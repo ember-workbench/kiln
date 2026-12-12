@@ -122,7 +122,10 @@ The Electron binary downloads when it starts for the first time.
 
 ## The change ladder and ship
 
-`.skillsaw/config.json` has the change ladder (`ladder`) and the deploy config (`deploy`).
+`.skillsaw/config.json` has the change ladder (`ladder`) and the deploy config (`deploy`). DEC-26
+of the PRD and `docs/adr/0010-change-ladder-and-rollout` record the decision. Each deploy follows
+one order: the release one-pager, the deploy checklist, the deploy of the code, the release
+checklist, then the feature flags.
 
 - The ladder has four rungs: patch, fix, win and feature.
   - Patch: copy or style. The gate only.
