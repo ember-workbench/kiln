@@ -3,20 +3,25 @@ import {
   Gap,
   IssueSource,
   findIssue,
+  insightHint,
   knownKeys,
   linksMarkdown,
   pageUrl,
   parseLinks,
   planLines,
+  plansOf,
   prLinks,
   repoDocs,
+  reportPage,
   treeFolder,
+  workItemsOf,
   type RepoLinks,
 } from '@kiln/stacks'
-import { latticeLinks, latticeTree } from '@kiln/host'
+import { harnessedLinksWithInsights, latticeLinks, latticeLinksV2, latticeTree } from '@kiln/host'
 import { pr, stack12 } from './fixtures.ts'
 
 const PRD = 'prd/2026-12-01-lattice-plan'
+const TEMPLATE = 'prd/2026-12-04-template-configuration'
 const PRD_URL = 'https://claude.ai/artifact/LatticePlan'
 
 /** The links of joegaudet/ember-lattice: the Lattice plan, published, with LAT as the space. */
@@ -42,16 +47,174 @@ describe('parseLinks', () => {
     expect(links.items[`${PRD}#WI-8`]!.title).toBe('Port the virtualizer tests')
   })
 
+  it('reads an item of version 1 with no estimate, no team and no state (Tracker FR-7)', () => {
+    const links = parseLinks(JSON.stringify(latticeLinks()))
+
+    expect(links.version).toBe(1)
+    expect(links.items[`${PRD}#WI-8`]).toMatchObject({ estimate: null, team: null, state: null })
+  })
+
+  it('reads the three estimates, the team and the state of version 2 (Tracker FR-7)', () => {
+    const links = parseLinks(JSON.stringify(latticeLinksV2()))
+
+    expect(links.version).toBe(2)
+    expect(links.items[`${TEMPLATE}#WI-6`]).toEqual({
+      title: 'Column args of editing, ui, column types and charts',
+      issue: null,
+      reqs: ['FR-8'],
+      decisions: [],
+      adrs: [],
+      depends: ['WI-2', 'WI-3'],
+      estimate: { min: 3, median: 5, max: 13 },
+      team: 'Editing and UI',
+      state: 'started',
+    })
+    // The chips of version 1 read the same.
+    expect(links.issues['LAT-42']).toEqual([`${PRD}#WI-8`])
+  })
+
+  it('reads a card with no range as a median with no minimum and no maximum', () => {
+    const links = parseLinks(JSON.stringify(latticeLinksV2()))
+
+    expect(links.items[`${PRD}#WI-8`]!.estimate).toEqual({ min: null, median: 8, max: null })
+  })
+
+  it('reads a median of 0 as no estimate: skillsaw writes 0 for a card with none', () => {
+    const file = latticeLinksV2()
+    Object.assign(file.items[`${TEMPLATE}#WI-9`]!, { min: null, median: 0, max: null })
+
+    const links = parseLinks(JSON.stringify(file))
+
+    expect(links.items[`${TEMPLATE}#WI-9`]!.estimate).toBeNull()
+  })
+
+  it('leaves out an item of version 2 with a bad estimate, and keeps the others', () => {
+    const file = latticeLinksV2()
+    Object.assign(file.items[`${TEMPLATE}#WI-9`]!, { min: 'two' })
+
+    const links = parseLinks(JSON.stringify(file))
+
+    expect(links.items[`${TEMPLATE}#WI-9`]).toBeUndefined()
+    expect(links.items[`${TEMPLATE}#WI-10`]!.estimate).toEqual({ min: 5, median: 8, max: 13 })
+  })
+
+  it('reads the insights of version 2: ID, title, kind, state, pull request, evidence and recurrence (FR-11, FR-23)', () => {
+    const links = parseLinks(JSON.stringify(latticeLinksV2()))
+
+    expect(Object.keys(links.insights)).toEqual([
+      'console-log-in-src',
+      'dialog-focus-return',
+      'raw-colors-in-css',
+      'skipped-a11y-audit',
+    ])
+    expect(links.insights['console-log-in-src']).toEqual({
+      title: 'A console.log stays in src',
+      kind: 'check',
+      state: 'open',
+      pr: 'https://github.com/joegaudet/ember-lattice/pull/241',
+      evidence: [212, 219, 223, 230],
+      recurrence: null,
+      why: null,
+      findings: [],
+      replay: null,
+      dismissed: null,
+    })
+    expect(links.insights['dialog-focus-return']).toMatchObject({
+      state: 'measured',
+      recurrence: { before: [3, 10], after: [1, 10] },
+    })
+    expect(links.insights['raw-colors-in-css']!.pr).toBeNull()
+  })
+
+  it('reads the insights of version 1 (FR-11)', () => {
+    const links = parseLinks(JSON.stringify(latticeLinks()))
+
+    expect(links.insights['skipped-a11y-audit']).toMatchObject({ kind: 'rule', state: 'dismissed' })
+  })
+
+  it('reads a links.json with no insights key as no insights (FR-11)', () => {
+    const { insights: _, ...file } = latticeLinksV2()
+
+    expect(parseLinks(JSON.stringify(file)).insights).toEqual({})
+  })
+
+  it('leaves out a bad insight, and keeps the others (FR-11)', () => {
+    const file = latticeLinksV2()
+    const insights = file.insights as Record<string, Record<string, unknown>>
+    insights['console-log-in-src']!.pr = 'javascript:alert(1)'
+    insights['dialog-focus-return']!.evidence = ['#210']
+    insights['raw-colors-in-css']!.title = 7
+
+    const links = parseLinks(JSON.stringify(file))
+
+    expect(Object.keys(links.insights)).toEqual(['skipped-a11y-audit'])
+  })
+
+  it('reads the optional why, findings, replay and dismissed note of a group (board InsightsCoder)', () => {
+    const links = parseLinks(JSON.stringify(harnessedLinksWithInsights()))
+
+    expect(Object.keys(links.insights)).toEqual([
+      'console-log-in-src',
+      'state-label-cq-cc',
+      'dialog-focus-return',
+      'github-query-schema-test',
+    ])
+    const check = links.insights['console-log-in-src']!
+    expect(check.why).toBe(
+      'ESLint finds it on each push, so no person must see it. The fix adds no-console for src/.',
+    )
+    expect(check.findings[0]).toEqual({
+      pr: 131,
+      round: 2,
+      branch: 'feat/worker-pool',
+      date: '2026-11-18',
+      text: 'A console.log prints each worker start. Use the logger or remove it.',
+      path: 'packages/runner/src/pool.ts:57',
+      state: 'fixed',
+    })
+    expect(check.replay).toEqual({ flagged: 4, newHits: 0 })
+    expect(check.dismissed).toBeNull()
+    expect(links.insights['github-query-schema-test']!.dismissed).toEqual({
+      on: '2026-11-20',
+      reason: 'The team writes these by hand.',
+    })
+  })
+
+  it('reads a group of FR-11 with no optional part as no why, no findings, no replay and no note', () => {
+    const insight = parseLinks(JSON.stringify(latticeLinksV2())).insights['console-log-in-src']!
+
+    expect([insight.why, insight.findings, insight.replay, insight.dismissed]).toEqual([
+      null,
+      [],
+      null,
+      null,
+    ])
+  })
+
+  it('leaves out only the group with a bad finding, and keeps the links of the file', () => {
+    const file = harnessedLinksWithInsights()
+    ;(file.insights['console-log-in-src'].findings[0] as Record<string, unknown>).pr = '#131'
+
+    const links = parseLinks(JSON.stringify(file))
+
+    expect(Object.keys(links.insights)).toEqual([
+      'state-label-cq-cc',
+      'dialog-focus-return',
+      'github-query-schema-test',
+    ])
+    expect(Object.keys(links.items)).toHaveLength(5)
+  })
+
   it('refuses a links.json of an unknown version (FR-7)', () => {
-    expect(() => parseLinks(JSON.stringify({ ...latticeLinks(), version: 2 }))).toThrow(
-      'links.json has the version 2. Kiln reads the version 1.',
+    expect(() => parseLinks(JSON.stringify({ ...latticeLinks(), version: 3 }))).toThrow(
+      'links.json has the version 3. Kiln reads the versions 1 and 2.',
     )
   })
 
   it('refuses a file that is not a links file', () => {
     expect(() => parseLinks('{"version":1')).toThrow('links.json is not valid JSON.')
     expect(() => parseLinks('[]')).toThrow(
-      'links.json has the version none. Kiln reads the version 1.',
+      'links.json has the version none. Kiln reads the versions 1 and 2.',
     )
     expect(() => parseLinks('{"version":1,"issues":[]}')).toThrow(
       'Kiln cannot read links.json: issues: not an object.',
@@ -132,6 +295,17 @@ describe('knownKeys', () => {
     expect(
       [...knownKeys([lattice(), other, NONE, { state: 'error', message: 'x' }])].sort(),
     ).toEqual(['LAT', 'MER', 'SHOP'])
+  })
+
+  it('has the key of a Kiln team, so the links read Kiln keys (Tracker WI-15)', () => {
+    const kiln = lattice({ ...latticeLinksV2(), tracker: { kind: 'kiln', space: 'KLN' } })
+    const keys = knownKeys([kiln])
+    expect(keys.has('KLN')).toBe(true)
+    const pr = { repo: 'joegaudet/kiln', head: 'kln-14-stick-edits', title: 'Edits', body: '' }
+    expect(prLinks(pr, kiln, keys)!.issue).toMatchObject({
+      id: 'KLN-14',
+      source: IssueSource.Branch,
+    })
   })
 })
 
@@ -287,6 +461,32 @@ describe('pageUrl', () => {
   })
 })
 
+describe('reportPage: the report page of a polish round (FR-16)', () => {
+  const docs = repoDocs({
+    folder: 'docs',
+    links: parseLinks(JSON.stringify(latticeLinks())),
+    tree: JSON.stringify(latticeTree()),
+    config: '{"tracker":{"pagesUrl":"https://joegaudet.com/ember-lattice/"}}',
+  })
+
+  it('gives the path of the page key in the quality folder, and its address under pagesUrl', () => {
+    expect(reportPage(docs, 'quality/2026-12-06-feat-playwright-driver')).toEqual({
+      key: 'quality/2026-12-06-feat-playwright-driver',
+      path: 'docs/quality/2026-12-06-feat-playwright-driver/index.html',
+      url: 'https://joegaudet.com/ember-lattice/docs/quality/2026-12-06-feat-playwright-driver/index.html',
+    })
+    expect(reportPage({ ...docs, pagesUrl: null }, 'quality/a')?.url).toBeNull()
+  })
+
+  it('refuses a claude.ai link and a key that leaves the quality folder: tree.json is untrusted', () => {
+    expect(reportPage(docs, 'https://claude.ai/artifact/Round2')).toBeNull()
+    expect(reportPage(docs, 'quality/../prd/x')).toBeNull()
+    expect(reportPage(docs, 'quality/a:b')).toBeNull()
+    expect(reportPage(docs, 'prd/2026-12-01-lattice-plan')).toBeNull()
+    expect(reportPage(docs, 'quality/')).toBeNull()
+  })
+})
+
 describe('planLines: the plan line of a stack', () => {
   it('names each PRD of the stack, its work items in order, and its project', () => {
     const repo = lattice()
@@ -334,5 +534,103 @@ describe('linksMarkdown', () => {
         '',
       ].join('\n'),
     )
+  })
+})
+
+describe('the plans of a links file (Kiln Tracker FR-7)', () => {
+  it('lists each PRD with work items: its folder, title, item count and estimates', () => {
+    expect(plansOf(parseLinks(JSON.stringify(latticeLinksV2())))).toEqual([
+      {
+        key: PRD,
+        folder: '2026-12-01-lattice-plan',
+        title: 'Lattice plan',
+        items: 2,
+        estimated: true,
+      },
+      {
+        key: TEMPLATE,
+        folder: '2026-12-04-template-configuration',
+        title: 'The template is the configuration',
+        items: 11,
+        estimated: true,
+      },
+    ])
+  })
+
+  it('says that a plan of version 1 has no estimates', () => {
+    expect(plansOf(parseLinks(JSON.stringify(latticeLinks())))).toEqual([
+      {
+        key: PRD,
+        folder: '2026-12-01-lattice-plan',
+        title: 'Lattice plan',
+        items: 2,
+        estimated: false,
+      },
+    ])
+  })
+
+  it('gives the work items of one plan in order of number, with their blockers', () => {
+    const items = workItemsOf(parseLinks(JSON.stringify(latticeLinksV2())), TEMPLATE)
+
+    expect(items.map(item => item.id)).toEqual([
+      'WI-1',
+      'WI-2',
+      'WI-3',
+      'WI-4',
+      'WI-5',
+      'WI-6',
+      'WI-7',
+      'WI-8',
+      'WI-9',
+      'WI-10',
+      'WI-11',
+    ])
+    expect(items[10]).toEqual({
+      id: 'WI-11',
+      title: 'Guide, site, llms.txt, READMEs and stories',
+      team: 'Docs',
+      state: 'todo',
+      estimate: { min: 5, median: 8, max: 21 },
+      blockers: ['WI-8', 'WI-9', 'WI-10'],
+    })
+  })
+
+  it('gives no work item for a plan that is not in the file', () => {
+    expect(workItemsOf(parseLinks(JSON.stringify(latticeLinksV2())), 'prd/none')).toEqual([])
+  })
+})
+
+describe('insightHint (FR-24)', () => {
+  const links = () => parseLinks(JSON.stringify(latticeLinksV2()))
+
+  it('gives the group of a pull request that is evidence, with the count of the other pull requests (FR-24)', () => {
+    expect(insightHint(links(), 219)).toEqual({
+      id: 'console-log-in-src',
+      title: 'A console.log stays in src',
+      others: 3,
+      url: 'https://github.com/joegaudet/ember-lattice/pull/241',
+      text: 'Coder insights: this pull request is in a group that came back in 3 other pull requests',
+    })
+  })
+
+  it('gives no link for a group with no pull request, and one "other pull request" in the singular (FR-24)', () => {
+    const file = links()
+    const hint = insightHint(
+      {
+        ...file,
+        insights: { one: { ...file.insights['raw-colors-in-css']!, evidence: [205, 214, 214] } },
+      },
+      214,
+    )
+
+    expect(hint?.url).toBeNull()
+    expect(hint?.text).toBe(
+      'Coder insights: this pull request is in a group that came back in 1 other pull request',
+    )
+  })
+
+  it('gives null for a pull request that is in no group, or only in a dismissed group (FR-24)', () => {
+    expect(insightHint(links(), 999)).toBeNull()
+    expect(insightHint(links(), 207)).toBeNull()
   })
 })

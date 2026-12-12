@@ -2,7 +2,7 @@
 // class names each field of its wire interface in queries/list.ts and queries/pr.ts, and the
 // type checker compares the two. The enums stay wire strings: the mappers read them with
 // `valueFor`, so a new value of GitHub reads as Unknown.
-import type { ListData, ListNode } from './queries/list.ts'
+import type { CheckCounts, ListData, ListNode } from './queries/list.ts'
 import type {
   AnnotationNode,
   CommitNode,
@@ -35,9 +35,24 @@ type Nodes<W> = W extends { nodes: (infer Item)[] } ? Item : never
 
 const LoginValue = defineValue<Login>('login', { login: text() })
 const OidValue = defineValue<{ oid: string }>('oid', { oid: text() })
-const RollupValue = defineValue<NonNullable<ListNode['statusCheckRollup']>>('rollup', {
+/** The rollup of a commit of the PR frame: its state only. */
+const RollupValue = defineValue<{ state: NonNullable<ListNode['statusCheckRollup']>['state'] }>(
+  'rollup',
+  { state: text() },
+)
+
+const StateCountValue = defineValue<{ state: string; count: number }>('state-count', {
   state: text(),
+  count: num(),
 })
+
+/** The counts of the checks of a head, in the list and in the PR frame. */
+const COUNTS: FieldsOf<CheckCounts> = {
+  checkRunCount: num(),
+  checkRunCountsByState: orNull(nodes(one(StateCountValue))),
+  statusContextCount: num(),
+  statusContextCountsByState: orNull(nodes(one(StateCountValue))),
+}
 
 /* The list query ---------------------------------------------------------------------------- */
 
@@ -57,9 +72,12 @@ const SHARED: FieldsOf<Omit<ListNode, 'stack' | 'stackEntry' | 'statusCheckRollu
   author: orNull(one(LoginValue)),
   repository: one(defineValue<ListNode['repository']>('repository', { nameWithOwner: text() })),
   baseRefName: text(),
+  baseRefOid: text(),
   headRefName: text(),
   headRefOid: text(),
   isCrossRepository: bool(),
+  additions: num(),
+  deletions: num(),
   reviewDecision: orNull(text()),
   mergeable: text(),
   mergeStateStatus: text(),
@@ -77,7 +95,14 @@ export const ListNodeValue = defineValue<ListNode>('list-node', {
     ),
   ),
   stackEntry: orNullOrMissing(one(EntryValue)),
-  statusCheckRollup: orNull(one(RollupValue)),
+  statusCheckRollup: orNull(
+    one(
+      defineValue<NonNullable<ListNode['statusCheckRollup']>>('list-rollup', {
+        state: text(),
+        contexts: one(defineValue<CheckCounts>('check-counts', COUNTS)),
+      }),
+    ),
+  ),
 })
 
 /** The answer of the list query. A pull request that Kiln cannot read is dropped (FR-8). */
@@ -221,6 +246,7 @@ const TimelineValue = poly<TimelineNode>({
     state: text(),
     submittedAt: orNull(text()),
     bodyHTML: text(),
+    body: text(),
   }),
   IssueComment: defineValue<Of<TimelineNode, 'IssueComment'>>('tl-comment', {
     __typename: text(),
@@ -325,9 +351,6 @@ export const PrNodeValue = defineValue<PrNode>('pr-node', {
   ...SHARED,
   bodyHTML: text(),
   createdAt: text(),
-  baseRefOid: text(),
-  additions: num(),
-  deletions: num(),
   changedFiles: num(),
   stack: orNullOrMissing(one(PrStackValue)),
   stackEntry: orNullOrMissing(one(EntryValue)),
@@ -335,7 +358,9 @@ export const PrNodeValue = defineValue<PrNode>('pr-node', {
     one(
       defineValue<Rollup>('pr-rollup', {
         state: text(),
-        contexts: one(defineValue<Rollup['contexts']>('contexts', { nodes: nodes(ContextValue) })),
+        contexts: one(
+          defineValue<Rollup['contexts']>('contexts', { ...COUNTS, nodes: nodes(ContextValue) }),
+        ),
       }),
     ),
   ),

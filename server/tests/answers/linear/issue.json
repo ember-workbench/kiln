@@ -1,0 +1,22 @@
+{
+  "data": {
+    "issue": {
+      "id": "2174add1-f7c8-44e3-bbf3-2d60b5ea8bc9",
+      "identifier": "ENG-1",
+      "title": "Mirror the Linear team",
+      "priority": 2,
+      "estimate": 5,
+      "createdAt": "2026-12-01T10:00:00.000Z",
+      "state": {
+        "id": "5f0e0d4c-1b2a-4c3d-8e9f-0a1b2c3d4e04",
+        "type": "completed"
+      },
+      "assignee": {
+        "displayName": "dana"
+      },
+      "team": {
+        "id": "9cfb482a-81e3-4154-b5b9-2c805e70a02d"
+      }
+    }
+  }
+}

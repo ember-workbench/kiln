@@ -43,6 +43,17 @@ export class StateSignal extends Worded {
   static Conflict = StateSignal.of('conflict', 'Conflicts')
 }
 
+/** The state word in the header of a card (board Main): what the pull request waits for. */
+export class CardState extends Worded {
+  static Draft = CardState.of('draft', 'Draft')
+  static Conflicts = CardState.of('conflicts', 'Conflicts')
+  static ReadyToMerge = CardState.of('ready', 'Ready to merge')
+  static ReReview = CardState.of('re-review', 'Re-review')
+  static ToReview = CardState.of('to-review', 'To review')
+  static Approved = CardState.of('approved', 'Approved')
+  static Open = CardState.of('open', 'Open')
+}
+
 /** How the list found a group (FR-5): a GitHub stack, a chain or a tree of branches, or one PR. */
 export class GroupKind extends Enum {
   static Stack = GroupKind.of('stack')

@@ -2,11 +2,12 @@ import Component from '@glimmer/component'
 import type { TOC } from '@ember/component/template-only'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
+import { htmlSafe } from '@ember/template'
 import { Badge, Collapsible } from '@ember-joinery/ember'
 import type { PrFrame } from '@kiln/pr'
 import type StackListService from 'kiln/services/stack-list'
 import { positionOf, prModels } from 'kiln/components/stack-list/text'
-import { GroupKind } from '@kiln/stacks'
+import { GroupKind, type Member, type PolishSignal } from '@kiln/stacks'
 import type { Tab } from 'kiln/enums'
 
 /** One pull request of the stack rail. */
@@ -16,15 +17,45 @@ interface RailItem {
   position: string
   current: boolean
   models: [string, string, number, string]
+  /** The member of the list, for the polish signal (FR-14), or null when the list has none. */
+  member: Member | null
 }
+
+/** The bar of one round in the mini ladder: 14 px for a health of 100, 2 px at the least. */
+const barsOf = (polish: PolishSignal) =>
+  polish.healths.map((health, i) => ({
+    last: i === polish.healths.length - 1,
+    style: htmlSafe(`block-size: ${Math.max(2, Math.round(((health ?? 0) / 100) * 14))}px`),
+  }))
+
+/**
+ * The mini ladder of a pull request of the rail (board PullRequest): a bar for each round and
+ * "87 · 3 rounds". Joinery and Lattice have no bar strip this small, so the bars are plain CSS.
+ */
+const MiniLadder: TOC<{ Args: { polish: PolishSignal } }> = <template>
+  <span class='kiln-rail-ladder' data-test-kiln-rail-ladder>
+    <span class='kiln-rail-bars' aria-hidden='true'>
+      {{#each (barsOf @polish) as |bar|}}
+        <span
+          class='kiln-rail-bar'
+          data-last={{if bar.last 'true'}}
+          style={{bar.style}}
+          data-test-kiln-rail-bar
+        ></span>
+      {{/each}}
+    </span>
+    {{@polish.railText}}
+  </span>
+</template>
 
 /** The list of the rail: a link for each pull request of the stack. */
 const RailNav: TOC<{ Args: { label: string; items: RailItem[] } }> = <template>
   <nav class='kiln-rail' aria-label={{@label}} data-test-kiln-rail>
-    <h2 class='kiln-rail-title'>{{@label}}</h2>
+    <h2 class='kiln-rail-title' data-test-kiln-rail-title>{{@label}}
+      <span class='kiln-muted'>· {{@items.length}} pull requests</span></h2>
     <ol class='kiln-rail-list'>
       {{#each @items key='number' as |item|}}
-        <li>
+        <li class='kiln-rail-item' data-test-kiln-rail-item>
           <LinkTo
             @route='pr'
             @models={{item.models}}
@@ -35,6 +66,9 @@ const RailNav: TOC<{ Args: { label: string; items: RailItem[] } }> = <template>
             <Badge @variant='secondary' class='kiln-pos'>{{item.position}}</Badge>
             <span class='kiln-rail-text'>#{{item.number}} {{item.title}}</span>
           </LinkTo>
+          {{#if item.member}}
+            <MiniLadder @polish={{item.member.signals.polish}} />
+          {{/if}}
         </li>
       {{/each}}
     </ol>
@@ -70,6 +104,7 @@ export default class StackRail extends Component<{
         position: `${entry.position}/${size}`,
         current: entry.number === frame.pr.number,
         models: prModels({ ...repo, number: entry.number }, tab),
+        member: this.stackList.memberOf(frame.pr.repo, entry.number)?.member ?? null,
       }))
     }
     const found = this.stackList.memberOf(frame.pr.repo, frame.pr.number)
@@ -81,6 +116,7 @@ export default class StackRail extends Component<{
       position: positionOf(member, group),
       current: member.pr.number === frame.pr.number,
       models: prModels(member.pr, tab),
+      member,
     }))
   }
 

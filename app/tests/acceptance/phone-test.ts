@@ -79,16 +79,18 @@ module('Acceptance | the phone layout of the list (FR-24)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('the phone layout shows only the signals with something to say', async function () {
+  test('on a phone, the header of a card keeps each part whole (FR-24, board Main)', async function () {
     await startKiln(this.owner)
     await visit('/?view=cards')
     await atWidth(390)
     const prs = await new StackListHarness(ember()).prs.all()
 
-    // #231 is up to date, so its restack signal does not show. #226 needs a restack.
-    await prs[0]!.shownSignals.should.eql(['Review required', 'Checks run', 'Draft'])
-    await prs[2]!.shownSignals.should.eql(['Approved', 'Checks pass', 'Needs restack', 'Ready'])
-    await prs[0]!.signals.should.eql(['Review required', 'Checks run', 'Up to date', 'Draft'])
+    await prs[0]!.head.should.equal('Draft Checks run +10 −2 joegaudet · 4 h ago')
+    await prs[2]!.head.should.equal('Approved 4 checks +10 −2 joegaudet · 4 h ago')
+    await new StackListHarness(ember()).cards.railFoot.should.equal(
+      'main at 3e9f0c2 · #226 needs a restack',
+    )
+    await a11yAuditChecked()
   })
 
   test('at 1,280 CSS px, the list has the wide layout', async function () {

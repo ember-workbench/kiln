@@ -1,0 +1,122 @@
+{
+  "versions": [
+    {
+      "id": "ver_flag_search_2",
+      "flagId": "flag_search",
+      "revision": 2,
+      "createdAt": 1793577600000,
+      "createdBy": "user_abc123",
+      "message": "Revision 2",
+      "changedEnvironments": ["production"],
+      "data": {
+        "description": "A feature",
+        "environments": {
+          "production": {
+            "active": false,
+            "pausedOutcome": {
+              "type": "variant",
+              "variantId": "off"
+            },
+            "fallthrough": {
+              "type": "variant",
+              "variantId": "off"
+            },
+            "rules": []
+          }
+        },
+        "seed": 42,
+        "state": "active",
+        "variants": [
+          {
+            "id": "off",
+            "label": "Off",
+            "value": false
+          },
+          {
+            "id": "on",
+            "label": "On",
+            "value": true
+          }
+        ],
+        "tags": []
+      }
+    },
+    {
+      "id": "ver_flag_search_1",
+      "flagId": "flag_search",
+      "revision": 1,
+      "createdAt": 1793491200000,
+      "createdBy": "user_abc123",
+      "message": "Revision 1",
+      "changedEnvironments": ["production"],
+      "data": {
+        "description": "A feature",
+        "environments": {
+          "production": {
+            "active": true,
+            "pausedOutcome": {
+              "type": "variant",
+              "variantId": "off"
+            },
+            "fallthrough": {
+              "type": "split",
+              "base": {
+                "type": "entity",
+                "kind": "user",
+                "attribute": "id"
+              },
+              "defaultVariantId": "off",
+              "weights": {
+                "off": 75,
+                "on": 25
+              }
+            },
+            "rules": [
+              {
+                "id": "rule_beta",
+                "conditions": [
+                  {
+                    "lhs": {
+                      "type": "segment"
+                    },
+                    "cmp": "oneOf",
+                    "rhs": {
+                      "type": "list",
+                      "items": [
+                        {
+                          "value": "seg_beta"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "outcome": {
+                  "type": "variant",
+                  "variantId": "on"
+                }
+              }
+            ]
+          }
+        },
+        "seed": 42,
+        "state": "active",
+        "variants": [
+          {
+            "id": "off",
+            "label": "Off",
+            "value": false
+          },
+          {
+            "id": "on",
+            "label": "On",
+            "value": true
+          }
+        ],
+        "tags": []
+      }
+    }
+  ],
+  "pagination": {
+    "next": null
+  }
+}

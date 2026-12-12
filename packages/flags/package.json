@@ -1,0 +1,27 @@
+{
+  "name": "@kiln/flags",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The flag sources of Kiln: the cycle events of each feature from Benchdog, Waffle, other flag providers or the deployments of GitHub.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./operate": "./src/operate.ts",
+    "./operate-load": "./src/operate-load.ts",
+    "./metrics": "./src/metrics.ts",
+    "./cycles": "./src/cycles.ts",
+    "./cycles-load": "./src/cycles-load.ts"
+  },
+  "dependencies": {
+    "@kiln/github": "workspace:*",
+    "@kiln/tracker": "workspace:*",
+    "@millwork-ts/core": "1.1.1",
+    "@real-enums/core": "2.3.1",
+    "@switchyard-ts/core": "0.8.0",
+    "@till-ts/core": "0.1.0"
+  },
+  "devDependencies": {
+    "@kiln/host": "workspace:*",
+    "vitest": "^5.1.2"
+  }
+}

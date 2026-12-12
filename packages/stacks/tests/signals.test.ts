@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { MergeStateStatus, MergeableState, ReviewDecision, StatusState } from '@kiln/github'
 import {
   ChecksSignal,
+  PolishSignal,
   RestackSignal,
   ReviewSignal,
   StateSignal,
@@ -10,13 +11,14 @@ import {
 } from '@kiln/stacks'
 import { pr } from './fixtures.ts'
 
-describe('the four signals of a row (FR-5)', () => {
-  it('give a word for the review, the checks, the restack need and the state', () => {
+describe('the signals of a row (FR-5, FR-14)', () => {
+  it('give a word for the review, the checks, the restack need, the state and the polish', () => {
     expect(signalsOf(pr({ number: 1 }))).toEqual({
       review: ReviewSignal.Approved,
       checks: ChecksSignal.Pass,
       restack: RestackSignal.Ok,
       state: StateSignal.Open,
+      polish: PolishSignal.None,
     })
   })
 
@@ -36,6 +38,7 @@ describe('the four signals of a row (FR-5)', () => {
       checks: ChecksSignal.Fail,
       restack: RestackSignal.Needed,
       state: StateSignal.Draft,
+      polish: PolishSignal.None,
     })
   })
 

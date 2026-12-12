@@ -33,5 +33,8 @@ describe('the REST calls are in the GitHub description', () => {
     )
     expect(REST.commit.path('o', 'r', 'abc')).toBe('/repos/o/r/commits/abc')
     expect(REST.jobLog.path('o', 'r', 399444496)).toBe('/repos/o/r/actions/jobs/399444496/logs')
+    expect(REST.compare.path('o', 'r', '32303eb', 'a'.repeat(40))).toBe(
+      `/repos/o/r/compare/32303eb...${'a'.repeat(40)}?per_page=1`,
+    )
   })
 })

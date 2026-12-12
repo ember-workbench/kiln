@@ -1,0 +1,30 @@
+{
+  "environment": "production",
+  "flags": {
+    "list.dense": {
+      "key": "list.dense",
+      "enabled": false,
+      "tags": ["client"],
+      "gates": { "percentageOfActors": 25 }
+    },
+    "pr.claude-panel": {
+      "key": "pr.claude-panel",
+      "enabled": true,
+      "tags": ["client"],
+      "gates": { "boolean": true }
+    },
+    "tracker.issues": { "key": "tracker.issues", "enabled": false, "tags": ["client"] },
+    "tracker.operate": {
+      "key": "tracker.operate",
+      "enabled": true,
+      "tags": ["client"],
+      "gates": { "groups": ["owners"] }
+    },
+    "tracker.story-stick": {
+      "key": "tracker.story-stick",
+      "enabled": true,
+      "tags": ["client"],
+      "gates": { "groups": ["owners"], "percentageOfActors": 25 }
+    }
+  }
+}

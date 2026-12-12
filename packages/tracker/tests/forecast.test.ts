@@ -4,13 +4,18 @@ import {
   FORECAST_MIN_LIVE,
   PlaceMode,
   RANGE_TARGET,
+  StateCategory,
   buildTimes,
+  chanceWithin,
   describeDuration,
   forecast,
   rangeCheck,
   sayDuration,
+  sayRangeCheck,
+  spanDriver,
   teamHistory,
   type LiveRecord,
+  type PlanItem,
   type ScheduleOptions,
   type TeamHistory,
 } from '@kiln/tracker'
@@ -151,5 +156,63 @@ describe('the check of the ranges (Kiln Tracker FR-25)', () => {
 
     expect(buildTimes([...records, record(3, 30)], 5)).toEqual({ p10: 2, p50: 6, p90: 10 })
     expect(buildTimes(records, 8)).toBeNull()
+  })
+})
+
+describe('the chance to land and the words of the check (board Plan of the design canvas)', () => {
+  it('gives the share of the runs of a forecast that land within a number of days', () => {
+    const result = forecast(itemsOf(), history, { mode: PlaceMode.Blockers, defaultEstimate })
+
+    expect(result.ready).toBe(true)
+    if (!result.ready) return
+    expect(result.spans).toHaveLength(2000)
+    expect(chanceWithin(result.spans, result.days.p50)).toBeCloseTo(0.5, 2)
+    expect(chanceWithin(result.spans, 0)).toBe(0)
+    expect(chanceWithin(result.spans, 10_000)).toBe(1)
+    expect(chanceWithin([], 7)).toBe(0)
+  })
+
+  it('says that the range hints get wider when fewer than 80% of the Live issues land inside', () => {
+    expect(sayRangeCheck('HAR', { count: 28, inside: 22, rate: 22 / 28 })).toBe(
+      '22 of 28 Live issues of HAR landed inside their range (79%). The target is 80%, so the range hints get wider.',
+    )
+    expect(sayRangeCheck('HAR', { count: 10, inside: 9, rate: 0.9 })).toBe(
+      '9 of 10 Live issues of HAR landed inside their range (90%). The target is 80%, so the range hints stay.',
+    )
+  })
+
+  it('names the open item that sets the span most often, and of two, the one with the widest range', () => {
+    const items: PlanItem[] = [
+      {
+        id: 'WI-1',
+        team: 'HAR',
+        state: StateCategory.Done,
+        estimate: { min: 2, median: 3, max: 5 },
+        blockers: [],
+      },
+      {
+        id: 'WI-2',
+        team: 'HAR',
+        state: StateCategory.Review,
+        estimate: { min: 3, median: 5, max: 8 },
+        blockers: ['WI-1'],
+      },
+      {
+        id: 'WI-3',
+        team: 'HAR',
+        state: StateCategory.Review,
+        estimate: { min: 3, median: 5, max: 13 },
+        blockers: ['WI-2'],
+      },
+      { id: 'WI-4', team: 'HAR', state: StateCategory.Todo, estimate: null, blockers: ['WI-3'] },
+    ]
+
+    expect(spanDriver(items, { 'WI-1': 1, 'WI-2': 1, 'WI-3': 1, 'WI-4': 0.7 })).toEqual({
+      id: 'WI-3',
+      share: 1,
+      min: 3,
+      max: 13,
+    })
+    expect(spanDriver(items, { 'WI-1': 1 })).toBeNull()
   })
 })

@@ -92,6 +92,14 @@ describe('the prediction of a feature (FR-34 and FR-35)', () => {
     })
   })
 
+  it('gives the days to Live of each run in order, for the chart of the runs', () => {
+    const { runs, days } = predict('rollout')
+    expect(runs).toHaveLength(options.runs)
+    expect([...runs].sort((a, b) => a - b)).toEqual(runs)
+    expect(runs[0]).toBeLessThanOrEqual(days.p10)
+    expect(runs.at(-1)).toBeGreaterThanOrEqual(days.p90)
+  })
+
   it('gives the same numbers for the same seed', () => {
     expect(predict('rollout')).toEqual(predict('rollout'))
   })

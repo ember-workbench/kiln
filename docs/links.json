@@ -25,6 +25,9 @@
       ],
       "depends": [],
       "issue": null,
+      "max": null,
+      "median": 21,
+      "min": null,
       "reqs": [
         "FR-1",
         "FR-2",
@@ -39,6 +42,8 @@
         "NFR-7",
         "NFR-8"
       ],
+      "state": null,
+      "team": "kiln",
       "title": "The Kiln shell and the stack list, read only"
     },
     "prd/2026-12-04-kiln-plan#WI-2": {
@@ -48,9 +53,14 @@
         "WI-1"
       ],
       "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
       "reqs": [
         "FR-7"
       ],
+      "state": null,
+      "team": "kiln",
       "title": "Links to the issues and the plan"
     },
     "prd/2026-12-04-kiln-plan#WI-3": {
@@ -65,6 +75,9 @@
         "WI-2"
       ],
       "issue": null,
+      "max": null,
+      "median": 13,
+      "min": null,
       "reqs": [
         "FR-9",
         "FR-10",
@@ -74,6 +87,8 @@
         "NFR-5",
         "NFR-6"
       ],
+      "state": null,
+      "team": "kiln",
       "title": "The pull request pages, read only"
     },
     "prd/2026-12-04-kiln-plan#WI-4": {
@@ -86,6 +101,9 @@
         "WI-3"
       ],
       "issue": null,
+      "max": null,
+      "median": 13,
+      "min": null,
       "reqs": [
         "FR-8",
         "FR-13",
@@ -93,6 +111,8 @@
         "FR-15",
         "FR-16"
       ],
+      "state": null,
+      "team": "kiln",
       "title": "Review"
     },
     "prd/2026-12-04-kiln-plan#WI-5": {
@@ -108,12 +128,17 @@
         "WI-4"
       ],
       "issue": null,
+      "max": null,
+      "median": 13,
+      "min": null,
       "reqs": [
         "FR-17",
         "FR-18",
         "FR-19",
         "NFR-2"
       ],
+      "state": null,
+      "team": "kiln",
       "title": "Documents in situ and the polish reports"
     },
     "prd/2026-12-04-kiln-plan#WI-6": {
@@ -133,12 +158,17 @@
         "WI-4"
       ],
       "issue": null,
+      "max": null,
+      "median": 13,
+      "min": null,
       "reqs": [
         "FR-20",
         "FR-21",
         "FR-22",
         "FR-23"
       ],
+      "state": null,
+      "team": "kiln",
       "title": "The writes: merge, collapse and restack"
     },
     "prd/2026-12-04-kiln-plan#WI-7": {
@@ -154,11 +184,16 @@
         "WI-4"
       ],
       "issue": null,
+      "max": null,
+      "median": 8,
+      "min": null,
       "reqs": [
         "FR-26",
         "FR-27",
         "NFR-9"
       ],
+      "state": null,
+      "team": "kiln",
       "title": "Claude and agents, on the desktop"
     },
     "prd/2026-12-04-kiln-plan#WI-8": {
@@ -174,9 +209,14 @@
         "WI-5"
       ],
       "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
       "reqs": [
         "FR-28"
       ],
+      "state": null,
+      "team": "kiln",
       "title": "Kiln as the review app of skillsaw"
     },
     "prd/2026-12-04-kiln-plan#WI-9": {
@@ -191,9 +231,14 @@
         "WI-8"
       ],
       "issue": null,
+      "max": null,
+      "median": 8,
+      "min": null,
       "reqs": [
         "FR-29"
       ],
+      "state": null,
+      "team": "kiln",
       "title": "Deploy your own server on Vercel"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-1": {
@@ -204,10 +249,15 @@
       ],
       "depends": [],
       "issue": null,
+      "max": null,
+      "median": 2,
+      "min": null,
       "reqs": [
         "FR-1",
         "NFR-2"
       ],
+      "state": null,
+      "team": "Kiln",
       "title": "Move Kiln to the newest Workbench releases"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-10": {
@@ -217,10 +267,15 @@
       ],
       "depends": [],
       "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
       "reqs": [
         "FR-5",
         "NFR-3"
       ],
+      "state": null,
+      "team": "Joinery",
       "title": "SplitView and Inspector with two breakpoints and a compact mode"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-11": {
@@ -233,10 +288,15 @@
         "WI-4"
       ],
       "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
       "reqs": [
         "FR-5",
         "NFR-3"
       ],
+      "state": null,
+      "team": "Kiln",
       "title": "The PR frame on Joinery parts"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-12": {
@@ -252,10 +312,15 @@
         "WI-4"
       ],
       "issue": null,
+      "max": null,
+      "median": 3,
+      "min": null,
       "reqs": [
         "FR-12",
         "NFR-3"
       ],
+      "state": null,
+      "team": "Kiln",
       "title": "The command palette and the search"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-13": {
@@ -271,9 +336,14 @@
         "WI-4"
       ],
       "issue": null,
+      "max": null,
+      "median": 3,
+      "min": null,
       "reqs": [
         "FR-10"
       ],
+      "state": null,
+      "team": "Kiln",
       "title": "The Formwright base for the review forms"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-14": {
@@ -288,9 +358,14 @@
         "WI-2"
       ],
       "issue": null,
+      "max": null,
+      "median": 3,
+      "min": null,
       "reqs": [
         "FR-11"
       ],
+      "state": null,
+      "team": "Kiln",
       "title": "The Marquetry transport for the Claude panel"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-15": {
@@ -300,9 +375,14 @@
       ],
       "depends": [],
       "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
       "reqs": [
         "FR-13"
       ],
+      "state": null,
+      "team": "skillsaw",
       "title": "A skillsaw release for Kiln"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-16": {
@@ -312,9 +392,14 @@
       ],
       "depends": [],
       "issue": null,
+      "max": null,
+      "median": 1,
+      "min": null,
       "reqs": [
         "FR-14"
       ],
+      "state": null,
+      "team": "Site",
       "title": "Kiln in the Workbench knowledge base"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-17": {
@@ -331,11 +416,16 @@
         "WI-15"
       ],
       "issue": null,
+      "max": null,
+      "median": 2,
+      "min": null,
       "reqs": [
         "FR-1",
         "FR-2",
         "FR-13"
       ],
+      "state": null,
+      "team": "Kiln",
       "title": "Remove the overrides and the workarounds"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-2": {
@@ -345,9 +435,14 @@
       ],
       "depends": [],
       "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
       "reqs": [
         "FR-2"
       ],
+      "state": null,
+      "team": "Workbench tools",
       "title": "Widen the Harnessed and Switchyard ranges in each tool"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-3": {
@@ -359,10 +454,15 @@
         "WI-1"
       ],
       "issue": null,
+      "max": null,
+      "median": 3,
+      "min": null,
       "reqs": [
         "FR-3",
         "NFR-1"
       ],
+      "state": null,
+      "team": "Kiln",
       "title": "The Tree in the template form of Lattice"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-4": {
@@ -374,10 +474,15 @@
         "WI-1"
       ],
       "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
       "reqs": [
         "FR-6",
         "NFR-2"
       ],
+      "state": null,
+      "team": "Kiln",
       "title": "Harness-only tests and stories"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-5": {
@@ -387,9 +492,14 @@
         "WI-1"
       ],
       "issue": null,
+      "max": null,
+      "median": 3,
+      "min": null,
       "reqs": [
         "FR-7"
       ],
+      "state": null,
+      "team": "Kiln",
       "title": "Real enums for the closed sets"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-6": {
@@ -404,10 +514,15 @@
         "WI-5"
       ],
       "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
       "reqs": [
         "FR-8",
         "NFR-1"
       ],
+      "state": null,
+      "team": "Kiln",
       "title": "Millwork values for the GitHub answers"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-7": {
@@ -417,9 +532,14 @@
         "WI-1"
       ],
       "issue": null,
+      "max": null,
+      "median": 3,
+      "min": null,
       "reqs": [
         "FR-9"
       ],
+      "state": null,
+      "team": "Kiln",
       "title": "Machines for the app sign-in and the PR frame load"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-8": {
@@ -429,9 +549,14 @@
       ],
       "depends": [],
       "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
       "reqs": [
         "FR-4"
       ],
+      "state": null,
+      "team": "Lattice",
       "title": "LatticeList for a diff, and the flex pass upstream"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-9": {
@@ -444,11 +569,733 @@
         "WI-4"
       ],
       "issue": null,
+      "max": null,
+      "median": 3,
+      "min": null,
       "reqs": [
         "FR-4",
         "NFR-1"
       ],
+      "state": null,
+      "team": "Kiln",
       "title": "Files changed on LatticeList"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-1": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-4",
+        "NFR-2"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "The schedule engine: bars by blockers and by lanes"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-10": {
+      "adrs": [],
+      "decisions": [
+        "DEC-9",
+        "DEC-6",
+        "DEC-10",
+        "DEC-12"
+      ],
+      "depends": [],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-12"
+      ],
+      "state": null,
+      "team": "Dovetail",
+      "title": "Postgres stores for Dovetail"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-11": {
+      "adrs": [],
+      "decisions": [
+        "DEC-2",
+        "DEC-15",
+        "DEC-9",
+        "DEC-10",
+        "DEC-11"
+      ],
+      "depends": [],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-8",
+        "FR-9",
+        "FR-10",
+        "FR-11",
+        "FR-31",
+        "FR-37"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "The document schema of the tracker"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-12": {
+      "adrs": [],
+      "decisions": [
+        "DEC-2",
+        "DEC-15",
+        "DEC-10",
+        "DEC-11"
+      ],
+      "depends": [
+        "WI-4",
+        "WI-10",
+        "WI-11",
+        "WI-27",
+        "WI-33",
+        "WI-34"
+      ],
+      "issue": null,
+      "max": 13,
+      "median": 8,
+      "min": 5,
+      "reqs": [
+        "FR-8",
+        "FR-9",
+        "FR-10",
+        "FR-11",
+        "FR-13",
+        "FR-37"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "The tracker rooms on the server: checks, keys and the projection"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-13": {
+      "adrs": [],
+      "decisions": [
+        "DEC-2",
+        "DEC-9",
+        "DEC-6",
+        "DEC-10",
+        "DEC-11",
+        "DEC-12"
+      ],
+      "depends": [
+        "WI-12",
+        "WI-28"
+      ],
+      "issue": null,
+      "max": 13,
+      "median": 8,
+      "min": 5,
+      "reqs": [
+        "FR-9",
+        "FR-10",
+        "FR-12",
+        "FR-31",
+        "NFR-4",
+        "NFR-5",
+        "NFR-6",
+        "NFR-8"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "The issue list and panel, on the local documents"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-14": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-8",
+        "WI-12"
+      ],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-14",
+        "FR-17"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Import a PRD, and the tracker kind kiln"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-15": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-12"
+      ],
+      "issue": null,
+      "max": 5,
+      "median": 3,
+      "min": 2,
+      "reqs": [
+        "FR-15"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Pull requests move their issues"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-16": {
+      "adrs": [],
+      "decisions": [
+        "DEC-9"
+      ],
+      "depends": [
+        "WI-9",
+        "WI-13"
+      ],
+      "issue": null,
+      "max": 13,
+      "median": 8,
+      "min": 5,
+      "reqs": [
+        "FR-16",
+        "FR-31"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "The story stick over issues, with edits"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-17": {
+      "adrs": [],
+      "decisions": [
+        "DEC-4"
+      ],
+      "depends": [
+        "WI-5"
+      ],
+      "issue": null,
+      "max": 13,
+      "median": 8,
+      "min": 5,
+      "reqs": [
+        "FR-18",
+        "FR-20"
+      ],
+      "state": null,
+      "team": "Benchdog",
+      "title": "Metrics, guards and rollout.completed in Benchdog"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-18": {
+      "adrs": [],
+      "decisions": [
+        "DEC-4"
+      ],
+      "depends": [
+        "WI-6",
+        "WI-12",
+        "WI-17"
+      ],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-18",
+        "FR-19",
+        "FR-20",
+        "NFR-3"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Metrics, ops issues and the Live state in Kiln"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-19": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-21"
+      ],
+      "state": null,
+      "team": "Lattice",
+      "title": "Swimlanes on the Lattice board"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-2": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-7"
+      ],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "max": 5,
+      "median": 3,
+      "min": 2,
+      "reqs": [
+        "FR-5",
+        "FR-6",
+        "NFR-2"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Three estimates and the range of a plan"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-20": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-13",
+        "WI-19"
+      ],
+      "issue": null,
+      "max": 13,
+      "median": 8,
+      "min": 5,
+      "reqs": [
+        "FR-21"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Board, table, sheet and saved views"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-21": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-13"
+      ],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-22"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "The palette and search"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-22": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-13"
+      ],
+      "issue": null,
+      "max": 21,
+      "median": 13,
+      "min": 8,
+      "reqs": [
+        "FR-23"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Projects, cycles, triage and the inbox"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-23": {
+      "adrs": [],
+      "decisions": [
+        "DEC-3",
+        "DEC-8"
+      ],
+      "depends": [
+        "WI-3",
+        "WI-16",
+        "WI-18",
+        "WI-22"
+      ],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-24",
+        "FR-25",
+        "FR-26"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Forecasts, the range check and insights in the app"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-24": {
+      "adrs": [],
+      "decisions": [
+        "DEC-5"
+      ],
+      "depends": [
+        "WI-12"
+      ],
+      "issue": null,
+      "max": 21,
+      "median": 13,
+      "min": 8,
+      "reqs": [
+        "FR-27"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Linear-backed teams, and imports"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-25": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-13",
+        "WI-15"
+      ],
+      "issue": null,
+      "max": 13,
+      "median": 8,
+      "min": 5,
+      "reqs": [
+        "FR-28"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Agents take ready work"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-26": {
+      "adrs": [],
+      "decisions": [
+        "DEC-16"
+      ],
+      "depends": [
+        "WI-20",
+        "WI-22"
+      ],
+      "issue": null,
+      "max": 21,
+      "median": 13,
+      "min": 8,
+      "reqs": [
+        "FR-29",
+        "FR-30"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Parity rows, and your own server"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-27": {
+      "adrs": [],
+      "decisions": [
+        "DEC-4",
+        "DEC-9",
+        "DEC-6",
+        "DEC-10",
+        "DEC-12"
+      ],
+      "depends": [],
+      "issue": null,
+      "max": 13,
+      "median": 8,
+      "min": 5,
+      "reqs": [
+        "FR-12",
+        "FR-15",
+        "FR-20",
+        "NFR-8"
+      ],
+      "state": null,
+      "team": "Dovetail",
+      "title": "Server writes, a local cache and a tracked map in Dovetail"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-28": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-27"
+      ],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-16",
+        "FR-21"
+      ],
+      "state": null,
+      "team": "Dovetail",
+      "title": "A Lattice data source on a shared map"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-29": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-17"
+      ],
+      "issue": null,
+      "max": 5,
+      "median": 3,
+      "min": 2,
+      "reqs": [
+        "FR-33"
+      ],
+      "state": null,
+      "team": "Benchdog",
+      "title": "Rollout events in the Benchdog audit log"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-3": {
+      "adrs": [],
+      "decisions": [
+        "DEC-3",
+        "DEC-8"
+      ],
+      "depends": [
+        "WI-2"
+      ],
+      "issue": null,
+      "max": 5,
+      "median": 3,
+      "min": 2,
+      "reqs": [
+        "FR-24",
+        "FR-25",
+        "NFR-2"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "The forecast from the history"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-30": {
+      "adrs": [],
+      "decisions": [
+        "DEC-14"
+      ],
+      "depends": [],
+      "issue": null,
+      "max": 5,
+      "median": 3,
+      "min": 2,
+      "reqs": [
+        "FR-32",
+        "FR-33",
+        "FR-36",
+        "NFR-9"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "The cycle of a feature"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-31": {
+      "adrs": [],
+      "decisions": [
+        "DEC-13"
+      ],
+      "depends": [
+        "WI-3",
+        "WI-30"
+      ],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-34",
+        "FR-35",
+        "NFR-9"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "The prediction of a feature"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-32": {
+      "adrs": [],
+      "decisions": [
+        "DEC-14",
+        "DEC-13"
+      ],
+      "depends": [
+        "WI-18",
+        "WI-23",
+        "WI-29",
+        "WI-31"
+      ],
+      "issue": null,
+      "max": 13,
+      "median": 8,
+      "min": 5,
+      "reqs": [
+        "FR-32",
+        "FR-33",
+        "FR-34",
+        "FR-35",
+        "FR-36"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Feature cycles in the app and on the server"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-33": {
+      "adrs": [],
+      "decisions": [
+        "DEC-2",
+        "DEC-15",
+        "DEC-5",
+        "DEC-10",
+        "DEC-11"
+      ],
+      "depends": [],
+      "issue": null,
+      "max": 5,
+      "median": 3,
+      "min": 2,
+      "reqs": [
+        "FR-9",
+        "FR-15",
+        "FR-27",
+        "FR-37"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Issue keys: the ledger and its rules"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-34": {
+      "adrs": [],
+      "decisions": [
+        "DEC-15",
+        "DEC-16"
+      ],
+      "depends": [
+        "WI-33"
+      ],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-37",
+        "NFR-7",
+        "NFR-10"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "The database: Neon, Supabase or any Postgres, and the key ledger"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-4": {
+      "adrs": [],
+      "decisions": [
+        "DEC-9",
+        "DEC-6",
+        "DEC-10",
+        "DEC-12",
+        "DEC-16"
+      ],
+      "depends": [
+        "WI-34"
+      ],
+      "issue": null,
+      "max": 13,
+      "median": 8,
+      "min": 5,
+      "reqs": [
+        "FR-1",
+        "FR-12",
+        "NFR-7",
+        "NFR-10"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "The Kiln server: Hono, Postgres, sessions and Dovetail rooms"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-5": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-2"
+      ],
+      "state": null,
+      "team": "Benchdog",
+      "title": "A Kysely store for Benchdog"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-6": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-4",
+        "WI-5"
+      ],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-2",
+        "FR-3"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "Benchdog flags in Kiln and the Operate area"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-7": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1"
+      ],
+      "depends": [],
+      "issue": null,
+      "max": 21,
+      "median": 13,
+      "min": 8,
+      "reqs": [
+        "FR-5",
+        "NFR-1",
+        "NFR-5"
+      ],
+      "state": null,
+      "team": "Lattice",
+      "title": "LatticeTimeline: bars on a number axis"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-8": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [],
+      "issue": null,
+      "max": 5,
+      "median": 3,
+      "min": 2,
+      "reqs": [
+        "FR-7"
+      ],
+      "state": null,
+      "team": "skillsaw",
+      "title": "links.json version 2 with three estimates"
+    },
+    "prd/2026-12-06-kiln-tracker#WI-9": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-7"
+      ],
+      "depends": [
+        "WI-2",
+        "WI-6",
+        "WI-7",
+        "WI-8"
+      ],
+      "issue": null,
+      "max": 8,
+      "median": 5,
+      "min": 3,
+      "reqs": [
+        "FR-4",
+        "FR-5",
+        "FR-6",
+        "FR-7",
+        "NFR-1",
+        "NFR-5"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "The story stick of a plan, read only"
     }
   },
   "pages": {
@@ -494,11 +1341,39 @@
       "title": "Use Formwright, Marquetry, Scribe and Millwork in Kiln",
       "tracker": null
     },
+    "adr/0007-macos-package": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0007-macos-package/index.html",
+      "title": "Package the macOS App with electron-builder",
+      "tracker": null
+    },
+    "adr/0008-flag-sources": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0008-flag-sources/index.html",
+      "title": "Flag sources: one port with three levels",
+      "tracker": null
+    },
+    "adr/0009-benchdog-authz": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0009-benchdog-authz/index.html",
+      "title": "Kiln checks access with Benchdog Authz",
+      "tracker": null
+    },
     "one-pager/2026-12-04-kiln": {
       "kind": "one-pager",
       "onePager": null,
       "path": "docs/one-pagers/2026-12-04-kiln/index.html",
       "title": "Kiln: your pull requests as stacks, on the desktop and the phone",
+      "tracker": null
+    },
+    "one-pager/2026-12-05-kiln-tracker": {
+      "kind": "one-pager",
+      "onePager": null,
+      "path": "docs/one-pagers/2026-12-05-kiln-tracker/index.html",
+      "title": "Kiln Tracker: plan the work in difficulty, and run the Workbench on it",
       "tracker": null
     },
     "prd/2026-12-04-kiln-plan": {
@@ -514,8 +1389,15 @@
       "path": "docs/prd/2026-12-05-kiln-workbench-rebuild/index.html",
       "title": "Rebuild Kiln on the current Ember Workbench",
       "tracker": null
+    },
+    "prd/2026-12-06-kiln-tracker": {
+      "kind": "prd",
+      "onePager": "one-pager/2026-12-05-kiln-tracker",
+      "path": "docs/prd/2026-12-06-kiln-tracker/index.html",
+      "title": "Kiln Tracker",
+      "tracker": null
     }
   },
   "tracker": null,
-  "version": 1
+  "version": 2
 }

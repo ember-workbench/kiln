@@ -1,0 +1,177 @@
+# The settings of the Kiln server (Kiln Tracker FR-30), as a Till manifest
+# (https://joegaudet.com/till/). `serverManifest` (src/config.ts) and `flagManifest` of
+# @kiln/flags read the same keys at the start. A test checks that this file lists each key.
+# A secret never goes into this file: give each one from your secret store or the environment.
+version: 1
+
+environments:
+  production: { local: true }
+
+keys:
+  # The keys of the server.
+  KILN_DATABASE_URL:
+    kind: secret
+    type: string
+    production: env:KILN_DATABASE_URL
+  KILN_DATABASE_DIRECT_URL:
+    kind: secret
+    type: string
+    optional: true
+  KILN_DATABASE_TLS:
+    kind: server
+    type: string
+    optional: true
+  KILN_DATABASE_CA:
+    kind: server
+    type: string
+    optional: true
+  KILN_DATABASE_CA_FILE:
+    kind: server
+    type: string
+    optional: true
+  KILN_DATABASE_POOL_MODE:
+    kind: server
+    type: string
+    optional: true
+  KILN_DATABASE_POOL_MAX:
+    kind: server
+    type: string
+    optional: true
+  KILN_DATABASE_CONNECT_TIMEOUT_MS:
+    kind: server
+    type: string
+    optional: true
+  KILN_GITHUB_API_URL:
+    kind: server
+    type: url
+    default: 'https://api.github.com'
+  KILN_ALLOWED_ORIGINS:
+    kind: server
+    type: string
+    production: env:KILN_ALLOWED_ORIGINS
+  KILN_OWNERS:
+    kind: server
+    type: string
+    default: ''
+  CRON_SECRET:
+    kind: secret
+    type: string
+    optional: true
+  KILN_GITHUB_WEBHOOK_SECRET:
+    kind: secret
+    type: string
+    optional: true
+  KILN_BENCHDOG_WEBHOOK_SECRET:
+    kind: secret
+    type: string
+    optional: true
+  KILN_LINEAR_TOKEN_KEY:
+    kind: secret
+    type: string
+    optional: true
+  KILN_LINEAR_WEBHOOK_SECRET:
+    kind: secret
+    type: string
+    optional: true
+  KILN_WEBHOOK_KEY:
+    kind: secret
+    type: string
+    optional: true
+  KILN_PUBLIC_URL:
+    kind: server
+    type: url
+    optional: true
+  KILN_CLIENT_ID:
+    kind: server
+    type: string
+    optional: true
+  KILN_CLIENT_SECRET:
+    kind: secret
+    type: string
+    optional: true
+  KILN_BENCHDOG_DASHBOARD_DIR:
+    kind: server
+    type: string
+    optional: true
+  KILN_LINEAR_API_URL:
+    kind: server
+    type: url
+    default: 'https://api.linear.app/graphql'
+  # The port and the host of a server of your own (src/main.ts). Vercel does not read them.
+  PORT:
+    kind: server
+    type: int
+    default: 3000
+  HOST:
+    kind: server
+    type: string
+    default: '0.0.0.0'
+  # The keys of the flag sources.
+  KILN_FLAGS_ENVIRONMENT:
+    kind: server
+    type: string
+    default: 'production'
+  KILN_BENCHDOG_URL:
+    kind: server
+    type: url
+    optional: true
+  KILN_BENCHDOG_TOKEN:
+    kind: secret
+    type: string
+    optional: true
+  KILN_WAFFLE_DATABASE_URL:
+    kind: secret
+    type: url
+    optional: true
+  KILN_WAFFLE_URL:
+    kind: server
+    type: url
+    optional: true
+  KILN_WAFFLE_TOKEN:
+    kind: secret
+    type: string
+    optional: true
+  KILN_WAFFLE_ADMIN_URL:
+    kind: server
+    type: url
+    optional: true
+  KILN_LAUNCHDARKLY_TOKEN:
+    kind: secret
+    type: string
+    optional: true
+  KILN_LAUNCHDARKLY_PROJECT:
+    kind: server
+    type: string
+    optional: true
+  KILN_UNLEASH_URL:
+    kind: server
+    type: url
+    optional: true
+  KILN_UNLEASH_TOKEN:
+    kind: secret
+    type: string
+    optional: true
+  KILN_GROWTHBOOK_URL:
+    kind: server
+    type: url
+    default: 'https://api.growthbook.io'
+  KILN_GROWTHBOOK_TOKEN:
+    kind: secret
+    type: string
+    optional: true
+  KILN_STATSIG_TOKEN:
+    kind: secret
+    type: string
+    optional: true
+  KILN_VERCEL_TOKEN:
+    kind: secret
+    type: string
+    optional: true
+  KILN_VERCEL_PROJECT:
+    kind: server
+    type: string
+    optional: true
+  KILN_VERCEL_TEAM:
+    kind: server
+    type: string
+    optional: true

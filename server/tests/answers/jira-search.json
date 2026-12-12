@@ -1,0 +1,43 @@
+{
+  "issues": [
+    {
+      "id": "10007",
+      "key": "PROJ-7",
+      "self": "https://kiln.atlassian.net/rest/api/3/issue/10007",
+      "fields": {
+        "summary": "Import the old tracker",
+        "status": {
+          "name": "In Progress",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "priority": {
+          "name": "High"
+        },
+        "assignee": {
+          "displayName": "Dana Okafor"
+        },
+        "created": "2026-11-02T09:00:00.000+0000"
+      }
+    },
+    {
+      "id": "10008",
+      "key": "PROJ-8",
+      "self": "https://kiln.atlassian.net/rest/api/3/issue/10008",
+      "fields": {
+        "summary": "Keep the old keys",
+        "status": {
+          "name": "To Do",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "priority": null,
+        "assignee": null,
+        "created": "2026-11-03T09:00:00.000+0000"
+      }
+    }
+  ],
+  "isLast": true
+}

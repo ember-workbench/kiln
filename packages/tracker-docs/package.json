@@ -1,0 +1,21 @@
+{
+  "name": "@kiln/tracker-docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The document schema of the tracker: typed readers, writers and checks on the shared maps of a team document.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@dovetail-ts/crdt": "1.1.1",
+    "@kiln/github": "workspace:*",
+    "@kiln/tracker": "workspace:*",
+    "@real-enums/core": "2.3.1"
+  },
+  "devDependencies": {
+    "@dovetail-ts/crdt-yjs": "1.1.1",
+    "vitest": "^5.1.2"
+  }
+}

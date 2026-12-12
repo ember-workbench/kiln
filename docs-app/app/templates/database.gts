@@ -34,13 +34,23 @@ const variable = (row: (typeof SETTINGS)[number]) => row.names.join(' or ')
   <article class='guide-prose'>
     <h1>The database</h1>
     <GuideStatus @state='In progress'>
-      The database package is built and tested. The Kiln server is not built.
+      The Kiln server keeps the key ledger and the projection. The server is not deployed.
     </GuideStatus>
     <p>
       The Kiln server of the tracker keeps its data in Postgres. The package @kiln/db connects to
       Neon, to Supabase, or to a Postgres server of your own. It runs the migrations, and it keeps
       the key ledger of
       <LinkTo @route='issues'>issues and keys</LinkTo>.
+    </p>
+    <p>
+      The documents of the teams are the source of the data. After each change of a team document,
+      the server writes the team, its issues, the relations and the changes of state into the tables
+      <code>tracker_teams</code>,
+      <code>tracker_issues</code>,
+      <code>tracker_relations</code>
+      and
+      <code>tracker_state_changes</code>. Only the server writes these tables. The export reads
+      them.
     </p>
 
     <h2>The settings</h2>

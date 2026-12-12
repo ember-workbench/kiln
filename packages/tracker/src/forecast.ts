@@ -70,8 +70,47 @@ export function teamHistory(records: readonly LiveRecord[]): TeamHistory {
   }
 }
 
+/** The share of the runs that land in this count of weeks or less. */
+export interface Chance {
+  weeks: number
+  share: number
+}
+
 export type Forecast =
-  { ready: true; days: Percentiles } | { ready: false; live: number; need: number }
+  | {
+      ready: true
+      days: Percentiles
+      /** The days of each run, sorted: the chance to land reads them. */
+      spans: number[]
+      chances: Chance[]
+    }
+  | { ready: false; live: number; need: number }
+
+/** The share of the sorted runs of a forecast that land within `days`. */
+export function chanceWithin(spans: readonly number[], days: number): number {
+  if (spans.length === 0) return 0
+  let low = 0
+  let high = spans.length
+  while (low < high) {
+    const mid = (low + high) >> 1
+    if (spans[mid]! <= days) low = mid + 1
+    else high = mid
+  }
+  return low / spans.length
+}
+
+/**
+ * The chance to land by each count of weeks, from 1 week to the week of the 90th percentile.
+ * `days` is sorted.
+ */
+export function chancesOf(days: readonly number[]): Chance[] {
+  if (days.length === 0) return []
+  const last = Math.max(1, Math.ceil(percentilesOf(days).p90 / 7))
+  return Array.from({ length: last }, (_, i) => ({
+    weeks: i + 1,
+    share: days.filter(day => day <= (i + 1) * 7).length / days.length,
+  }))
+}
 
 /**
  * What is left of a plan, as calendar days (FR-24). Each run draws the points of each item that
@@ -97,7 +136,7 @@ export function forecast(
           : drawEstimate(random, node.estimate) * drawEstimate(random, history.perPoint),
     after: random => drawEstimate(random, history.ship),
   })
-  return { ready: true, days: percentilesOf(spans) }
+  return { ready: true, days: percentilesOf(spans), spans, chances: chancesOf(spans) }
 }
 
 /** A forecast as a person reads it: whole days, or weeks to the half week. */
@@ -131,6 +170,44 @@ export interface RangeTally {
   count: number
   inside: number
   rate: number
+}
+
+/** The words of a check: "22 of 28 Live issues of HAR landed inside their range (79%). ..." */
+export function sayRangeCheck(team: string, tally: RangeTally): string {
+  const percent = (rate: number) => `${Math.round(rate * 100)}%`
+  const next = tally.rate < RANGE_TARGET ? 'the range hints get wider' : 'the range hints stay'
+  return `${tally.inside} of ${tally.count} Live issues of ${team} landed inside their range (${percent(tally.rate)}). The target is ${percent(RANGE_TARGET)}, so ${next}.`
+}
+
+/** The open item that sets the span most often, and its range in points. */
+export interface SpanDriver {
+  id: string
+  share: number
+  min: number
+  max: number
+}
+
+/**
+ * The open item with an estimate that sets the span in the most runs. Of two with the same share,
+ * the item with the widest range: a smaller range for it makes the forecast shorter.
+ */
+export function spanDriver(
+  items: readonly PlanItem[],
+  share: Readonly<Record<string, number>>,
+): SpanDriver | null {
+  let best: SpanDriver | null = null
+  for (const item of items) {
+    const runs = share[item.id]
+    if (item.state.finished || item.estimate === null || runs === undefined) continue
+    const next = { id: item.id, share: runs, min: item.estimate.min, max: item.estimate.max }
+    if (
+      best === null ||
+      runs > best.share ||
+      (runs === best.share && next.max - next.min > best.max - best.min)
+    )
+      best = next
+  }
+  return best
 }
 
 /** The tally of one size: the issues with one median. */

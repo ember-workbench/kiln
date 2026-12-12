@@ -20,7 +20,7 @@ pnpm gate
 
 `pnpm gate` runs each check that CI runs, in the same order: format, the copies check
 (`scripts/check-copies.mjs`: one version of `@switchyard-ts/ember` and of `@harnessed-ts/core` in
-the lockfile), build, the check of the PWA
+the lockfile), the migration check of the server (`server/tests/migrations.test.ts` on PGlite), build, the check of the PWA
 build (`scripts/check-pwa.mjs`: the policy, the manifest, the shell list, no `FakeHost`, and the
 scripts of the page at 435,639 bytes with gzip or less, rebuild NFR-1), the check of the guide
 build (`scripts/check-guide.mjs`), lint,
@@ -148,6 +148,36 @@ The Electron binary downloads when it starts for the first time.
   with a seed. The vectors of the plan in `spec/vectors` come from the engine of the one-pager
   mock-up. `spec/gen-feature-cycles.mjs` makes the history of the feature vectors. Each project
   with the engine runs them (NFR-2 and NFR-9).
+- `packages/tracker-docs`: the schema of the team document of the tracker (Tracker WI-11). It
+  uses only the `DocEngine` interface of Dovetail, and the tests run on the Yjs engine (DEC-12).
+  - The room `team:<KEY>` has the document `issues` and one text `issue:<ID>` for each issue.
+  - The team document has the maps `team`, `issues` (`<id>/<field>`), `relations`
+    (`<from>/<kind>/<to>`), `events` (`<id>/<event id>`), `aliases` and `views` (`<view id>`),
+    and the maps of projects, cycles, triage and the inbox (see that section). Each fact is one
+    key, so two peers never lose a change.
+  - `TeamDoc` has the readers and the writers. A reader drops an entry that it cannot read.
+  - `checkChange` is the one check of a change. The writers of `TeamDoc` and `checkUpdate` (for
+    `validateUpdate` of the server) both use it.
+  - Only the server writes keys and aliases. Nobody changes or deletes an entry of `events`.
+  - A client writes events, relations and issues only in its own name (`Actor`). Only the
+    server writes as GitHub or Benchdog. An agent cannot move an issue to Done, In release or
+    Live (FR-28). A person cannot move an issue to In release or Live: GitHub and Benchdog do.
+    The author and the time of creation of an issue do not change.
+  - The history entries have the origin `HISTORY_ORIGIN`, so an undo keeps them.
+  - `views.ts` has the pure reads of the issue screens (Tracker WI-13): the listed issues, the
+    stages with their days, the Live records, the range check, the hint of a size and the effect
+    on the plan. The app gives the words.
+  - `releases.ts` (Tracker WI-18): `ReleaseStep` (In release, Live), `releaseStepOf` of a flag
+    event, `moveFlagIssues`, and `fileOpsIssue` with `OpsKind` (a halt or a stale flag). An open
+    OPS issue of the same kind and flag gets no second issue.
+  - `import.ts` imports the work items of a plan (Tracker WI-14, FR-14). The ID of each issue is a
+    UUID version 5 of the plan and the work item, so a second import changes the same issues. The
+    field `import` holds `<repo>/prd/<folder>#WI-n`. `deleteImport` uses `TeamDoc.deleteIssue`,
+    and keeps each issue that has a change of state. `deleteIssue` keeps the key of the server,
+    so a new import of the work item gets the same key. Two peers that import the same plan
+    offline write two times of creation, so the server refuses the update of one of them. The
+    import button of the story stick is off while Kiln is offline.
+  - `@kiln/tracker-docs/testing` has the team HAR of the design data set, for tests and stories.
 - `packages/db`: the Postgres of the Kiln server (Kiln Tracker DEC-16, NFR-10 and WI-34).
   - `config.ts` reads `KILN_DATABASE_URL` and finds the provider by the host: Neon, Supabase or
     any Postgres. It sets the pool mode, the URL of the migrations and TLS. TLS checks the
@@ -160,14 +190,182 @@ The Electron binary downloads when it starts for the first time.
     (`tests/pglite.ts`). With `KILN_TEST_DATABASE_URL`, the unit step also runs them on that
     Postgres server with a real pool. CI sets it to the Postgres service of the gate job.
 - `packages/host`: the `Host` interface, the capabilities of each build, `DesktopHost` (it calls
-  `window.kiln.invoke` of the preload script), `FakeHost` and `fakeMainProcess`.
+  `window.kiln.invoke` of the preload script), `FakeHost` and `fakeMainProcess`. The optional
+  `kilnServer` port calls the Kiln server with a session. `WebHost` has it when the build sets
+  `KILN_TRACKER_SERVER`. `FakeHost.serve` records its answers. `DesktopHost` has none yet.
+  The optional `tracker` port opens the team room as a `TeamSource` (Tracker WI-13).
+  `FakeHost.withTeam` gives a `MemoryTeamSource`, which a test can take offline.
 - `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on
   IndexedDB, the server check, and the page side of the service worker. Its `./build` entry has
   the build parts: the policy, the manifest, the shell list and the service worker itself
-  (`app/vite-pwa.mjs` uses them).
+  (`app/vite-pwa.mjs` uses them). The `tracker` port of WebHost asks `GET /teams`, then opens
+  the room of the first team with Dovetail (`team-room.ts`, loaded on the first open).
 - `packages/test-support`: the Harnessed harnesses of the Kiln components. It is built (tsup and
   tsc), because the harnesses use the TC39 decorators and the app compiles legacy ones.
-- `worker`: the auth worker, as Vercel functions.
+- `worker`: the auth worker, as Vercel functions and as one Node server for Railway. The two
+  serve the same routes from `handle` of `src/routes.ts`. Vercel serves
+  `kiln-auth.ember-workbench.dev` until the cutover.
+  - `src/node.ts` is the Node server, and `src/main.ts` starts it on `PORT`.
+    `pnpm --filter @kiln/worker bundle` writes `dist/main.mjs` with esbuild.
+  - `worker/Dockerfile` builds the image from the root of the repo. `worker/railway.json` sets
+    the Dockerfile and the health check `GET /health`. `worker/railyard.json` is the Railyard
+    spec of the service `kiln-auth`. It has no secret.
+  - `tests/node.test.ts` sends each call to the Node server and to the Vercel functions, and
+    the answers must be equal. `tests/railway.test.ts` bundles `main.ts` and starts it in Node.
+  - The cutover to Railway, in this order:
+    1. Set the IDs in `worker/railyard.json`. Then run `railyard deploy worker/railyard.json`.
+       It makes the service and builds `worker/Dockerfile` (the variable
+       `RAILWAY_DOCKERFILE_PATH`).
+    2. In the settings of the service, set the config file to `/worker/railway.json`. The path
+       does not follow the root directory. From now on, each deploy needs `GET /health`.
+    3. Copy the five keys of `KEYS` in `src/config.ts` from the Vercel project of the worker (team
+       `josephgaudet-3780`) to the Railway service: `KILN_APP_ID`, `KILN_CLIENT_ID`,
+       `KILN_CLIENT_SECRET`, `KILN_PRIVATE_KEY` and `KILN_ALLOWED_ORIGINS`. Copy them in the
+       dashboards. Do not write a value in a file, a log or a message. Then deploy again.
+    4. Make sure that `GET /health` of the Railway domain gives the slug of the app. The health
+       check calls GitHub, so a deploy with a bad key or no GitHub fails.
+    5. Add the custom domain `kiln-auth.ember-workbench.dev` to the service, and change its
+       DNS record to the target that Railway gives. The URL stays the same, so `KILN_SERVER`
+       and the server of the PWA do not change.
+    6. Run `node scripts/fw8.mjs --server https://kiln-auth.ember-workbench.dev`. Then remove the
+       Vercel project.
+- `server`: the Kiln server of the tracker (Kiln Tracker WI-4), as Vercel functions with Hono on
+  the Postgres of `packages/db`.
+  - `POST /session` checks the GitHub token of the app with `GET /user` and gives a session for
+    one day. The database keeps the SHA-256 of the session token, and never the GitHub token.
+  - `GET /dovetail/ws` (`api/dovetail.ts`) is the Dovetail server of `nodeServer`, with the
+    Postgres stores and the Postgres bus of `@dovetail-ts/server/postgres` (Dovetail ADR 0028).
+    A session joins the room `team:<KEY>` only when its login is in `kiln_team_members`.
+  - The tracker of the rooms (Tracker WI-12, `src/tracker.ts`):
+    - `validateUpdate` applies each update of the document `issues` to a copy of the stored
+      document, and refuses it when `checkUpdate` of `@kiln/tracker-docs` finds a problem. The
+      log names the map, the key and the problem, never a value. A room takes only `issues` and
+      `issue:<ID>`.
+    - The store of the rooms wraps `PostgresDocPersistence`. After it stores an update of
+      `issues`, a pass of the room runs: it gives the keys with `PostgresKeyLedger` (FR-37), then
+      projects the document into the `tracker_*` tables. A pass that fails is logged, and the
+      update stays. Passes of one room run one at a time, and a burst of updates runs at most
+      two.
+    - The ledger gets a team at the first sync of its room, with the room key as the team ID and
+      the prefix. The workspace is `kiln` (`WORKSPACE`).
+    - The server writes keys and aliases to the store, and relays them on the bus with the origin
+      `server`. Use `writeDoc` of Dovetail 1.2.0 (WI-27) when it is released.
+    - Only the pass writes the projection. `GET /export` (FR-13, owners only) reads it, with the
+      snapshot of each document of the team rooms.
+  - `src/config.ts` has the Till manifest of the settings. The first start of an instance runs
+    the migrations on the direct URL, never on a pooler in transaction mode. Only `startRooms`
+    (the Dovetail function) opens the LISTEN of the bus, also on the direct URL.
+  - `POST /session` reads its body as a Millwork value (`defineValue` of `@kiln/github`).
+  - `GET /teams` gives the teams of the user of the session (Tracker WI-13), with `OPS` last,
+    because the app opens the first team.
+  - `POST /hooks/github` (`src/hooks.ts`, Tracker WI-15, FR-15) is the `pull_request` webhook of
+    the Kiln GitHub App. It checks `x-hub-signature-256` with `KILN_GITHUB_WEBHOOK_SECRET`, and
+    with no secret it refuses each event. `Tracker.movePullRequest` finds the key with
+    `findIssue` of `@kiln/stacks` and the prefixes of the ledger. It moves the issue with
+    `moveByPullRequest` of `@kiln/tracker-docs`, as GitHub, in the lock of the team, then runs
+    the pass. Open, open again and ready for review give In review. A merge into the default
+    branch gives Done. A move only goes forward. A refused move is logged and answers 200. The
+    HTTP functions have a tracker whose bus only publishes: only `startRooms` opens the LISTEN.
+  - `POST /hooks/benchdog` (`src/benchdog-hook.ts`, Tracker WI-18, FR-19 and FR-20) takes each
+    entry of the webhook audit sink of Benchdog. It checks `x-benchdog-signature` with
+    `KILN_BENCHDOG_WEBHOOK_SECRET`, and with no secret it refuses each entry. It reads the entry
+    with `cycleEventOfAudit` for `KILN_FLAGS_ENVIRONMENT` only. A step over 0% moves the merged
+    issues of the flag to In release, and `rollout.completed` moves them to Live
+    (`Tracker.releaseFlag`, `moveFlagIssues` of `@kiln/tracker-docs`), as Benchdog, at the time of
+    the entry. `rollout.halted` files an issue in the team `OPS` (`Tracker.fileOps`,
+    `fileOpsIssue`). The owners join the room `team:OPS`. A kill files nothing. Each write of the
+    server runs in `Tracker.#change`: the lock of the team, the load, the write, then the pass.
+  - `GET /cron/flags` also runs `syncFlagIssues` (`src/flag-issues.ts`): the issues of each
+    polled flag move to In release and Live (`withBake`), and each stale flag of Operate files an
+    OPS issue with a fixed ID.
+  - `POST /metrics` (Tracker WI-18, FR-18) takes `{ samples }` from a session, checks them with
+    `readMetricSamples` of `@kiln/flags/metrics`, and sends them to `POST /metrics` of Benchdog.
+    Each sample must be a metric of `KILN_METRICS` for a variation that the user gets.
+    With no Benchdog, it drops them. The `metrics` service of the app sends the client errors and
+    the route timings of each flag variation each minute.
+  - Operate (Tracker FR-3, WI-6): `GET /operate` and `POST /operate/flags/{key}/{step|halt|restart}`
+    are for the owners only (`kiln.operate.read` and `kiln.operate.write`: 401 with no session,
+    403 for another user). The
+    server reads the flag sources of `configuredSources(readFlagEnv(env))` of `@kiln/flags`.
+    Benchdog is the admin API at `KILN_BENCHDOG_URL` (`src/benchdog.ts`): step and start again
+    are a PUT of the flag with `If-Match`, and halt is the kill. The answer is the Millwork value
+    `OperateAnswerValue` of `@kiln/flags`, and it never holds a token or a database URL.
+  - `GET /cycles` (Tracker WI-32, FR-32 to FR-36) gives the feature cycles of a team of the user
+    of the session (`?team=KEY`, or the first team in the order of `GET /teams`): 401 with no
+    session, 403 for a team of another user. `flagHistories` (`src/flag-issues.ts`) reads the
+    audit log of Benchdog, then the saved poll of each polled source. The cron sync uses it too.
+    `src/cycles.ts` joins the histories with the projection of the team. A flag key with no
+    history at a source is a feature with no flag: its first good production deployment after the
+    last merge is its Live time (`deployments` of `ServerDeps`, not set by a build yet). The
+    answer is `cyclesOf` of `@kiln/flags` as the Millwork value `CyclesAnswerValue`.
+  - Agents (Tracker WI-25, FR-28, `src/agents.ts`): `POST /teams/:team/agents` (owners) gives a
+    token for the agent `agent:<name>` of one team, and `kiln_agent_tokens` keeps only its
+    SHA-256. A new token of the same name replaces the old one.
+    `POST /teams/:team/agents/:name/revoke` stops it. `POST /mcp` is the MCP server of
+    `@modelcontextprotocol/sdk` (Streamable HTTP, no session, JSON answers) with the tools
+    `kiln_ready_issues`, `kiln_issue`, `kiln_take_issue` and `kiln_comment_issue`. The tools read
+    the stored team document, not the projection. A take runs in `Tracker.#change` as the agent.
+    A comment is a thread of `@dovetail-ts/tiptap` in `issue:<ID>`. An agent token also joins the
+    room of its team: `KilnUser.agentTeam` is set, and `validateUpdate` checks it as
+    `ActorKind.Agent`. An agent writes no issue text in the room, a comment has 10 KB or less,
+    and a Linear-backed team gives an agent no ready issue and refuses its take and comment.
+    `checkChange` lets an agent take an issue that nobody has, let go of its own issue, move its
+    own issue to a started or review state, and write its own events (`DocProblem.AgentOnly`).
+    The comment limit counts the bytes of UTF-8. `agents.ts` of
+    `@kiln/tracker-docs` has `readyIssues`, `findIssueByKey`, `agentIssue` and `takeIssue`.
+  - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
+    group `owners` is the logins with an `owner` grant. With no Benchdog, the payload is empty.
+  - Access (plan `docs/plans/benchdog-iam.md`, ADR 0009): Benchdog Authz (`@benchdog-ts/authz`)
+    decides each guard of Kiln and each permission of the Benchdog dashboard.
+    - `src/policy.ts` is the one policy. The role `owner` has no tenant: each `kiln.*`
+      permission and each dashboard permission. `team-admin`, `team-member` and `team-guest` have
+      the team key as the tenant. A `team-guest` only reads (FR-29): `kiln.cycle.read` and
+      `kiln.member.read`. `kiln-server` is the role of the service token: `flag.read`,
+      `flag.write`, `flag.kill` and `audit.read`, and no `authz.*` permission. A principal with no
+      grant gets `NO_MATCH`.
+    - Each guard calls `need(c, access, Permission.X, '<message>', team)` of `src/access.ts`. Keep
+      the status codes and the messages of a guard when you change it. A new guard gets a new
+      permission `kiln.<resource>.<action>` in `Permission`, and a row in `tests/policy.test.ts`.
+    - The grants (`pgAuthzStore` of `@benchdog-ts/authz-drizzle`, with Drizzle on the `pg` pool of
+      Kysely) are the one source of truth for the roles. The member routes write the grant of the
+      role and still call `tracker.setRole`. They write the grant before the row of
+      `kiln_team_members`, and remove the grant before the row. `kiln_team_members` is the list of
+      members. No code reads its `role` column.
+    - The rooms and the tracker read the grants and fail closed. A person joins the room of a team
+      only with an effective `team-admin`, `team-member` or `team-guest` role in the tenant (an
+      owner with no team role does not join). A person writes an issue text only with an
+      effective `owner`, `team-admin` or `team-member` role. A deny grant removes its role.
+    - Kiln ignores each store grant to `kiln:server`, and the admin API refuses a new one with a 400.
+    - `KILN_OWNERS` is a bootstrap: before the first check, the server grants `owner` to each login
+      in it (source `cli`). It never removes a grant. `KILN_OWNERS` only adds owner grants at
+      start: to remove an owner, remove the login from `KILN_OWNERS` and revoke the grant on the
+      Access page.
+    - The principal of a Kiln route is the session of the bearer header, or the service token
+      `KILN_BENCHDOG_TOKEN` (compared in constant time, principal `kiln:server`). Only the
+      `/benchdog/*` routes read the session cookie.
+  - The Benchdog in the server (`src/benchdog-mount.ts`): the admin API of `@benchdog-ts/hono` at
+    `/benchdog/api/*` on `KyselyStore` and `KyselyMetricStore`, and the files of
+    `@benchdog-ts/dashboard` at `/benchdog/`. `authzAdmin()` serves the Access pages.
+    - The Benchdog migrations have their own migrator (`kiln_benchdog_migration`): the tables of
+      `@benchdog-ts/kysely`, `AUTHZ_TABLES_SQL`, and the copy of `kiln_team_members` into grants.
+    - CSRF: an unsafe request under `/benchdog/` that signs in by the cookie must have the origin
+      of `KILN_PUBLIC_URL`. On `/benchdog/*`, only that origin may call, with no CORS.
+    - The sign-in (`src/benchdog-sign-in.ts`): `GET /benchdog/login` and `GET /benchdog/callback`
+      do the web flow of the Kiln GitHub App (`KILN_CLIENT_ID`, `KILN_CLIENT_SECRET`). The
+      callback checks `state`, makes a Kiln session, and sets the cookie `__Host-kiln_benchdog`
+      (HttpOnly, Secure, SameSite=Lax, `Path=/`, no `Domain`). The state cookie is
+      `__Host-kiln_benchdog_state`. The prefix `__Host-` stops a sibling host on
+      `*.ember-workbench.dev` from setting them. `POST /benchdog/logout` ends the session.
+    - When `KILN_BENCHDOG_URL` is `<KILN_PUBLIC_URL>/benchdog/api`, the calls of Kiln go to
+      `app.fetch` and never leave the process. `withAuditSinks` sends each audit entry to
+      `benchdogHook` in the process: no webhook secret.
+    - The Docker image copies the dashboard files and sets `KILN_BENCHDOG_DASHBOARD_DIR`.
+  - `GET /cron/flags` is the Vercel cron job of `vercel.json` (every 5 minutes, the Pro plan). It
+    needs `Bearer <CRON_SECRET>`. It polls Waffle, LaunchDarkly, Statsig and GrowthBook, and
+    keeps each `SnapshotHistory` in `kiln_flag_snapshots`, with the row locked from the read to
+    the write.
+  - The gate step `migrations` runs `server/tests/migrations.test.ts` on PGlite. A PGlite takes
+    seconds to start, so each test file starts one and empties it for each test.
 - `desktop`: the Electron main process (esbuild, CommonJS): the window, the preload script, the
   IPC router, the gh accounts, the scheme `kiln://app`, and the sign-in with the Kiln GitHub App
   by the device flow (DEC-25, ADR-0005). The logic is in `desktop/src` with Vitest tests.
@@ -198,6 +396,192 @@ The Electron binary downloads when it starts for the first time.
   the page (a call of a fake, the URL) goes through `value()` of `app/tests/helpers/value.ts`:
   `await value(() => callsOf(host)).should.eql([...])`. A new harness read gets a test in
   `app/tests/integration/harnesses-test.gts`.
+
+## The issues
+
+`#/issues` (Tracker WI-13, behind the flag `tracker.issues`) is the list by state, the board and
+the issue panel of the Issues design board. The `tracker` service holds the team document, the
+edits that wait to sync, the undo of the person (Mod+Z) and the presence. Each write goes through
+the writers of `TeamDoc`, so the form and the server refuse the same changes. The board writes the
+state and the rank of a card. A refused move puts the card back.
+
+The views of the issues (Tracker WI-20, FR-21) are behind the flag `tracker.views`:
+
+- The View switch gets Table and Sheet, and `ViewTools` (`components/issues/view-tools.gts`)
+  shows the saved views, the filters, Group by, Swimlanes and the columns. `ViewState` holds the
+  view now.
+- The board takes the swimlanes of Lattice (ember-lattice WI-19). `groupKeys` gives each key of
+  the rows, so the board drops no card. A move to another swimlane sets its field with the state
+  and the rank, as one undo step. A move in the same state writes no change of state.
+- `IssueTable` is the table (a Lattice treegrid: `issueTree` puts each sub-issue under its
+  parent, and a loop of parents becomes roots) and the sheet (a Lattice grid with
+  `<g.SelectionColumn>`). The sheet sets one field of the selected issues with `bulkSet`: each
+  issue is its own write, and the report names each issue that the document refused.
+- The team document has the map `views` (`<view id>`), read by `savedViews`. A view with an
+  `owner` is for that person only: nobody else writes or deletes it. A view with no owner is for
+  the team. `checkChange` checks each view, so the server refuses the same views.
+
+The palette and search (Tracker WI-21, FR-22) are behind the flag `tracker.palette`:
+
+- The page has the `CommandPalette` of `@scribe-ts/palette`, opened with Mod+K or the button
+  **Search or run a command**. `components/issues/palette.ts` has the commands and the search.
+- `issueCommands` gives the commands of the issue of the panel. The palette reads `commands`
+  through a getter, so each title names the issue now. Each run writes through the `tracker`
+  service, so Mod+Z of the page takes it back. Kiln does not use the `UndoStack` of Scribe.
+  After a run the button of the palette gets the focus, so Mod+Z reaches the page.
+- `IssueSearch` reads the local team document with `@scribe-ts/local` (MiniSearch): the key,
+  the title and the old keys of `TeamDoc.aliases()`. Online, it also asks the server with
+  `@scribe-ts/postgres` through the `kilnServer` port, for the other teams only. A 200 answer must
+  read as a Millwork value.
+- `POST /scribe/search-results` of the server (`server/src/search.ts`) is the search endpoint of
+  `@scribe-ts/server` on the view `tracker_issue_search`. It needs a session (401), and its
+  filter keeps each hit in the teams of the user. The migration adds `pg_trgm`, so a PGlite of a
+  test needs the extension: use `newPGlite()` of `packages/db/tests/pglite.ts`.
+- Test the palette with `PaletteHarness` of `@scribe-ts/test-support`.
+
+## Projects, cycles, triage and the inbox
+
+`#/issues/planning` (Tracker WI-22, FR-23, behind the flags `tracker.issues` and
+`tracker.planning`) has four tabs: Projects, Cycles, Triage and Inbox. No design board has these
+screens, so the page uses the parts of the Issues board. The issues page links to it.
+
+- The team document has the maps `projects`, `initiatives` and `cycles` (`<id>/<field>`),
+  `milestones` and `updates` (`<project id>/<id>`), `subscriptions` (`<issue id>/<login>`),
+  `attachments` (`<issue id>/<id>`) and `inbox` (`<login>`). `checkChange` checks each one.
+- An issue points at a project or a cycle by name (its fields `project` and `cycle`), so the name
+  and the creation of a project, an initiative or a cycle do not change (`DocProblem.Fixed`).
+- Only the author changes or deletes a project update or an attachment. A person subscribes and
+  marks the inbox only in that person's name. An attachment is an https link.
+- The author and the assignee always follow an issue, so the panel shows them no Subscribe
+  button. `subscribed` reads the subscription row of one person.
+- The panel shows only the refusals of its own writes. The page alert shows the other refusals.
+- `planning.ts` of `@kiln/tracker-docs` has the reads: `projects`, `initiatives`, `cycles`,
+  `cycleLoad` (the medians against the capacity), `triageIssues`, `subscribers`, `attachments`
+  and `inbox` (the moves of others on the issues that a person follows, for 14 days).
+- A decline moves an issue from Triage to Canceled with no estimate. `TeamDoc.accept` writes the
+  estimate and the state in one write. The panel shows the cycle as the Issues board has it:
+  "Cycle 4 · medians 18 of 24 points".
+- The server does not project these maps into tables yet. `GET /export` has them in the snapshot.
+
+## The feature cycles
+
+`#/insights/cycles` (Tracker WI-32, behind the flag `tracker.cycles`) is the InsightsCycles
+board. The item Cycles of the bar opens it, because the Coder insights have the name Insights. The `cycles` service reads `GET /cycles` with
+`CyclesLoad` of `@kiln/flags/cycles-load`. The server makes all the numbers with `cyclesOf` of
+`@kiln/flags` (`src/insights.ts`), and the page only gives the words
+(`app/app/components/cycles/text.ts`). The halt rate says how many Live features have a source
+that reports halts (`haltCoverage`). A source with no halts shows n/a. The chart of the runs and
+the chart of the cycles are markup, because no Workbench part draws a histogram or a bar of
+stages with marks. `cyclesAnswer` of `@kiln/host` is the recorded answer of the board.
+
+## Forecasts, the range check and the insights of the estimates
+
+The flag `tracker.forecast` (Tracker WI-23, FR-24 to FR-26) gives the forecast in time. When the
+flag is off, the forecast panel of the stick shows only where the plan ends in points.
+
+- The issues page gets the Ranges card, the Plan card (the forecast of the first started project
+  with points left) and the link **Insights**. The issue panel gets the hint of a size, in the
+  words of the Issues board: "3 of the 13 went over their maximum."
+- `#/insights/estimates?project=<name>` (`components/estimates/`) shows the range check, a
+  Lattice grid of the sizes (build time and ship time), the progress of the projects and the
+  cycles, and the issues in each state. No design board has this screen, so it uses the parts of
+  the InsightsCycles board. The project detail of the planning page links to it.
+- `insights.ts` of `@kiln/tracker-docs` has the reads: `estimateInsights`, `progressOf` and
+  `stageCounts`. The range check of a project uses the build time of one point of the whole team.
+- The server has no `GET /api/forecast` yet. The app runs the forecast in the Web Worker.
+
+## Linear-backed teams and imports
+
+Tracker WI-24 (FR-27, DEC-5): a team has one source of issues, Kiln or Linear. A write to Linear
+has no rollback: test a change on a scratch Linear workspace first.
+
+- The team document has `team/backing` (`Backing` of `@kiln/tracker-docs`). Only the server
+  writes it. In a Linear-backed team, `checkChange` refuses each write of a person or an agent
+  with `DocProblem.LinearBacked`. The server writes as `ActorKind.Linear`, and `checkChange`
+  treats it as the server. `validateUpdate` also refuses each issue text of a Linear-backed room.
+- `external.ts` of `@kiln/tracker-docs`: `linkLinear`, `mirrorIssue` (field by field, so a
+  second delivery writes nothing) and `importIssues`. The key of a mirrored issue is the
+  identifier of Linear, and the ID is the UUID of Linear. The ledger gives a Linear-backed team no
+  key (`Tracker.#giveKeys` reads `kiln_linear_links`). Linear keeps one estimate: Kiln sends the
+  median, and keeps the minimum and the maximum while they hold it.
+- `server/src/linear.ts` is the GraphQL client of Linear, the check of `Linear-Signature`, and the
+  seal of the Linear API key (AES-256-GCM with `KILN_LINEAR_TOKEN_KEY`). The comments name the
+  pages of the documentation of Linear. Do not write a query from memory. The table
+  `kiln_linear_links` keeps the sealed key.
+- `server/src/linear-routes.ts`: `POST /teams/:team/linear` (owners: link a new team),
+  `POST /teams/:team/linear/issues/:id` (members: Linear first, then the document),
+  `POST /hooks/linear` (it reads the issue again from Linear) and `POST /teams/:team/import`
+  (owners: the pages of Linear, Jira or GitHub Issues, read in `server/src/imports.ts`). The
+  import gives keys, then adds each old key to the ledger and to the document as an alias. An
+  alias can be a key or `owner/repo#n` of GitHub Issues (`GITHUB_ISSUE`).
+- The tests read recorded answers in `server/tests/answers/linear/`, `jira-search.json` and
+  `github-issues.json`. No test calls Linear, Jira or GitHub.
+- In the app, the `tracker` service sends an edit of a Linear-backed team through the
+  `kilnServer` port, behind the flag `tracker.linear`. With no network, it refuses the edit with
+  the words of `DocProblem.LinearBacked`. The issues page shows the note **Linear backs this
+  team**.
+
+## The parity rows and your own server
+
+Tracker WI-26 (FR-29, FR-30). `packages/tracker-docs/spec/parity.json` is the parity matrix of
+the one-pager: each row names its tests, and `tests/parity-matrix.test.ts` checks that each named
+test exists. A renamed test must change the matrix too.
+
+- `parity.ts` of `@kiln/tracker-docs`: the maps `types`, `fields`, `templates`, `rules`
+  (`<id>`, admins only), `values` (`<issue id>/<field id>`), `roles` (`<login>`) and `fired`
+  (`<rule id>/<issue id>/<event id>`). Only the server writes `roles` and `fired`. A person with
+  no role is a member. `checkChange` refuses each write of a guest (`DocProblem.ReadOnly`), except
+  its own `inbox` and `subscriptions` entries, and
+  each change of the settings maps by a person who is not an admin (`DocProblem.AdminOnly`).
+- `checkFieldValue` checks a custom field value by its kind. The Formwright form of the issue
+  panel (`components/issues/fields.gts`) uses the same check. The issue field `type` points at a
+  type of the team.
+- A saved view has `fields` (`<field id>=<value>`). A view saved before WI-26 reads with no
+  field filter (`readSavedView`).
+- `runRules` runs each rule one time for each change of state after the rule was saved. A rule
+  never sets the state, so a rule cannot start another rule. The server runs it in the pass of
+  the room (`Tracker.#runRules`).
+- The server (`src/members.ts`, `src/webhooks.ts`): `POST /teams/:team/members`, `GET` and
+  `.../members/:login/remove` (owners and team admins). The role is in `kiln_team_members.role`,
+  and `Tracker.setRole` writes it into the team document. Each team is private: Kiln has no
+  workspace membership above the GitHub sign-in, so it has no public team.
+- Webhooks out: `POST /teams/:team/webhooks` gives a signing secret one time, and the table keeps
+  it sealed with `KILN_WEBHOOK_KEY`. `deliverWebhooks` runs after each pass (`afterPass` of the
+  tracker), posts each new change of state with `x-kiln-signature`, and marks it in
+  `kiln_webhook_deliveries`. A failed delivery goes again at the next pass. The URL must be https on a
+  public host: `isPublicHttps` refuses `localhost`, a private address and a name with no dot.
+- `#/issues/settings` (`components/settings/`, behind the flags `tracker.issues` and
+  `tracker.parity`): the tabs Types, Fields, Templates and Rules, with Formwright forms for an
+  admin, and **Make the issue** from a template. No design board has this screen, so it uses the
+  parts of the Issues board. Test it with `TeamSettingsHarness`, and the forms with `FormHarness`
+  of `@ember-formwright/test-support`.
+- Your own server: `server/src/main.ts` starts the database (the migrations run first), then
+  serves the routes and the Dovetail rooms on one port (`standaloneServer`). With `CRON_SECRET`, it
+  polls the flags each 5 minutes. `pnpm --filter @kiln/server bundle` writes `dist/main.mjs` with
+  esbuild. `server/Dockerfile` and `server/compose.yaml` (Postgres 17, `KILN_DATABASE_TLS: 'off'`
+  on the private network) run it. `server/till.yml` lists each key of `serverManifest` and
+  `flagManifest` and `standaloneManifest`, and a test checks it. `main.ts` reads `PORT`, `HOST` and `CRON_SECRET` through
+  `readStandaloneEnv` and `readServerEnv`, never from `process.env`.
+
+## The import of a plan
+
+The story stick of a plan has the button **Import into <KEY>** (Tracker WI-14, behind the flag
+`tracker.import`, in `app/app/components/story-stick/plan-import.gts`). The route `stick-plan`
+opens the team with `tracker.open`, as the route `issues` does. A plan whose `links.json` has the
+tracker kind `kiln` and another space does not go into the team.
+
+## The story stick over issues
+
+`#/issues/stick?project=<project>` (or `?cycle=<cycle>`) is the stick over the issues of the team
+(Tracker WI-16, FR-16, behind the flags `tracker.issues` and `tracker.issue-stick`). The plan of
+an issue in the issue panel links to it. `issueStick` of `@kiln/tracker-docs` gives the items:
+the key is the ID of the bar, and each assignee is a lane. `StickChart`
+(`app/app/components/story-stick/chart.gts`) draws the stick of a plan and the stick over issues.
+`StickForecast` is the forecast panel of the Plan board; the Web Worker of the stick gives its
+`outlookOf`. The edits go through the writers of `TeamDoc` with the undo of the person: the
+median (a drag of the end of a bar, Shift+Arrow on a bar, or the panel), the lane (the
+assignee) and a new blocker (only `blockerChoices`, so no loop). LatticeTimeline has no drag:
+the page reads the pointer on the bar that Lattice draws.
 
 ## Jig stories
 

@@ -14,6 +14,8 @@ export const STEPS = [
   ['format', 'pnpm format:check'],
   // One copy of Switchyard ember and of Harnessed core (rebuild plan FR-1).
   ['copies', 'node scripts/check-copies.mjs pnpm-lock.yaml'],
+  // The migrations of the Kiln server on an empty PGlite: up, again, down and up (Tracker WI-4).
+  ['migrations', 'vitest run server/tests/migrations.test.ts'],
   ['build', 'pnpm build'],
   // The production build of the PWA, before the ember step builds the tests into app/dist.
   ['pwa', 'node scripts/check-pwa.mjs app/dist'],

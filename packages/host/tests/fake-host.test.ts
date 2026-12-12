@@ -251,3 +251,27 @@ describe('fakeMainProcess: the main process of the desktop, on a FakeHost', () =
     })
   })
 })
+
+describe('FakeHost: the Kiln server of the tracker', () => {
+  it('has no Kiln server until a test serves an answer', () => {
+    expect(new FakeHost().kilnServer).toBeUndefined()
+  })
+
+  it('answers a request with the recorded answer of its method and path, and lists the calls', async () => {
+    const host = new FakeHost().serve('GET', '/flags', 200, { flags: {} })
+    host.serve('POST', '/operate/flags/a/halt', 409, { error: 'no' })
+    expect(await host.kilnServer!.request('GET', '/flags')).toEqual({
+      status: 200,
+      body: { flags: {} },
+    })
+    expect((await host.kilnServer!.request('POST', '/operate/flags/a/halt')).status).toBe(409)
+    expect(host.serverCalls).toEqual(['GET /flags', 'POST /operate/flags/a/halt'])
+  })
+
+  it('fails a request with no recorded answer, so a test never reaches a server', async () => {
+    const host = new FakeHost().serve('GET', '/flags', 200, {})
+    await expect(host.kilnServer!.request('GET', '/operate')).rejects.toThrow(
+      'FakeHost has no answer for GET /operate',
+    )
+  })
+})

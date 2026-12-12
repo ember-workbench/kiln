@@ -57,9 +57,12 @@ export const LIST_QUERY = /* GraphQL */ `
             nameWithOwner
           }
           baseRefName
+          baseRefOid
           headRefName
           headRefOid
           isCrossRepository
+          additions
+          deletions
           reviewDecision
           mergeable
           mergeStateStatus
@@ -73,6 +76,18 @@ export const LIST_QUERY = /* GraphQL */ `
           }
           statusCheckRollup {
             state
+            contexts(first: 1) {
+              checkRunCount
+              checkRunCountsByState {
+                state
+                count
+              }
+              statusContextCount
+              statusContextCountsByState {
+                state
+                count
+              }
+            }
           }
         }
       }
@@ -94,16 +109,34 @@ export interface ListNode {
   author: { login: string } | null
   repository: { nameWithOwner: string }
   baseRefName: string
+  /** The tip of the base branch: the rail foot of the stack says "main at 3e9f0c2". */
+  baseRefOid: string
   headRefName: string
   headRefOid: string
   isCrossRepository: boolean
+  /** The lines that the pull request adds and removes: "+188 −4" in the header of a card. */
+  additions: number
+  deletions: number
   reviewDecision: WireOf<typeof ReviewDecision> | null
   mergeable: WireOf<typeof MergeableState>
   mergeStateStatus: WireOf<typeof MergeStateStatus>
   /** Undefined when GitHub sent no stack fields (FR-5). */
   stack?: { number: number; size: number; baseRefName: string } | null
   stackEntry?: { position: number } | null
-  statusCheckRollup: { state: WireOf<typeof StatusState> } | null
+  statusCheckRollup: { state: WireOf<typeof StatusState>; contexts: CheckCounts } | null
+}
+
+/**
+ * The counts of the checks of a head, for "12 checks" or "1 failing". Only the fields of the
+ * connection: `contexts(first: 1)`, because GitHub refuses a connection with no `first`.
+ * https://docs.github.com/graphql/reference/objects#statuscheckrollupcontextconnection
+ */
+export interface CheckCounts {
+  checkRunCount: number
+  /** CheckRunState: https://docs.github.com/graphql/reference/enums#checkrunstate */
+  checkRunCountsByState: { state: string; count: number }[] | null
+  statusContextCount: number
+  statusContextCountsByState: { state: string; count: number }[] | null
 }
 
 export interface ListData {

@@ -23,10 +23,31 @@ import { LinkTo } from '@ember/routing'
       <li><strong>Commits</strong>: the commits of the pull request.</li>
       <li><strong>Checks</strong>: the checks of the head commit, in groups.</li>
       <li><strong>Files changed</strong>: the changed files and their diff.</li>
+      <li><strong>Polish</strong>: the polish rounds of the pull request, newest first, with the
+        findings of each round. A pull request in a Coder insights group shows a hint.</li>
     </ul>
     <p>
       The URL has the tab, for example
       <code>#/pr/joegaudet/kiln/12/files</code>. Share it to open the same tab.
+    </p>
+
+    <h2>The polish report of a round</h2>
+    <p>
+      The skillsaw
+      <code>polish-once</code>
+      skill can commit the report of each round to the quality folder of the knowledge base. In the
+      Polish tab, click
+      <strong>Open the report</strong>
+      to see that page in Kiln, for example
+      <code>#/pr/joegaudet/harnessed/144/polish/3</code>. Use the round switch to see the report of
+      another round. Click
+      <strong>Copy the team link</strong>
+      to copy the address of the report in the knowledge base.
+    </p>
+    <p>
+      The report page comes from the branch of the pull request, so Kiln does not trust it. Kiln
+      shows it in a sandboxed frame: the page cannot run a script, and it gets no token. A report
+      that is a claude.ai link opens in the browser.
     </p>
 
     <h2>The stack rail</h2>

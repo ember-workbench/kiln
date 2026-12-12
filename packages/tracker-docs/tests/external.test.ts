@@ -1,0 +1,196 @@
+// Linear-backed teams and the imports of other trackers (Kiln Tracker FR-27, WI-24).
+import { describe, expect, it } from 'vitest'
+import { yjsEngine } from '@dovetail-ts/crdt-yjs'
+import { StateCategory } from '@kiln/tracker'
+import {
+  ActorKind,
+  Backing,
+  checkUpdate,
+  DocProblem,
+  DocRefused,
+  importIssues,
+  linearAuthor,
+  linkLinear,
+  mirrorIssue,
+  Priority,
+  TeamDoc,
+  type Author,
+  type ExternalIssue,
+} from '@kiln/tracker-docs'
+
+const engine = yjsEngine({ now: () => 0 })
+const joe: Author = { actor: { kind: ActorKind.Person, id: 'joe' }, at: 1000, origin: 'joe' }
+const linear = linearAuthor(2000)
+
+const STATES = [
+  { id: '0b1f8a42-7c55-4c1e-9b0a-1f0c2a3d4e01', name: 'Triage', category: StateCategory.Triage },
+  { id: '0b1f8a42-7c55-4c1e-9b0a-1f0c2a3d4e02', name: 'Todo', category: StateCategory.Todo },
+  {
+    id: '0b1f8a42-7c55-4c1e-9b0a-1f0c2a3d4e03',
+    name: 'In Progress',
+    category: StateCategory.Started,
+  },
+  { id: '0b1f8a42-7c55-4c1e-9b0a-1f0c2a3d4e04', name: 'Done', category: StateCategory.Done },
+]
+const ISSUE = 'f2b6c1d0-3a4e-4b5c-8d9e-0a1b2c3d4e5f'
+
+const issue = (change: Partial<ExternalIssue> = {}): ExternalIssue => ({
+  id: ISSUE,
+  key: 'ENG-12',
+  title: 'Mirror the team',
+  category: StateCategory.Started,
+  state: STATES[2]!.id,
+  priority: Priority.High,
+  estimate: 5,
+  assignee: 'Dana Okafor',
+  createdAt: 500,
+  ...change,
+})
+
+function linked() {
+  const team = new TeamDoc(engine.create())
+  linkLinear(team, { key: 'ENG', name: 'Engineering', states: STATES })
+  return team
+}
+
+describe('a Linear-backed team', () => {
+  it('takes the workflow of Linear, and says that Linear backs it', () => {
+    const team = linked()
+    expect(team.team().backing).toBe(Backing.Linear)
+    expect(team.team().key).toBe('ENG')
+    expect(team.team().workflow.map(s => s.name)).toEqual(['Triage', 'Todo', 'In Progress', 'Done'])
+  })
+
+  it('a new team is backed by Kiln', () => {
+    const team = new TeamDoc(engine.create())
+    team.createTeam({ name: 'Kiln' }, joe)
+    expect(team.team().backing).toBe(Backing.Kiln)
+  })
+
+  it('a person cannot write the backing of a team', () => {
+    const team = new TeamDoc(engine.create())
+    const update = (() => {
+      const other = engine.create()
+      other.map('team').set('backing', 'kiln')
+      return other.encodeUpdate()
+    })()
+    const problems = checkUpdate(team.doc, update, joe.actor)
+    expect(problems.map(p => p.problem)).toEqual([DocProblem.ServerOnly])
+  })
+
+  it('mirrors a Linear issue with its key, state and estimate, and each later move', () => {
+    const team = linked()
+    mirrorIssue(team, issue(), linear)
+    const read = team.issue(ISSUE)!
+    expect(read.key).toBe('ENG-12')
+    expect(read.state).toBe(STATES[2]!.id)
+    expect(read.priority).toBe(Priority.High)
+    expect(read.estimate).toEqual({ min: null, median: 5, max: null })
+    expect(read.assignee).toBe('Dana Okafor')
+    expect(read.createdAt).toBe(500)
+    expect(team.history(ISSUE)).toEqual([])
+    mirrorIssue(team, issue({ state: STATES[3]!.id, category: StateCategory.Done }), linear)
+    expect(team.history(ISSUE).map(c => [c.from, c.to, c.actor.kind])).toEqual([
+      [STATES[2]!.id, STATES[3]!.id, ActorKind.Linear],
+    ])
+  })
+
+  it('deletes an issue that Linear removed, as Linear', () => {
+    const team = linked()
+    mirrorIssue(team, issue(), linear)
+    team.deleteIssue(ISSUE, linear)
+    expect(team.issue(ISSUE)).toBeNull()
+  })
+
+  it('writes nothing when Linear sends the same issue again', () => {
+    const team = linked()
+    mirrorIssue(team, issue(), linear)
+    const before = team.doc.encodeStateVector()
+    mirrorIssue(team, issue(), linearAuthor(3000))
+    expect(team.doc.encodeStateVector()).toEqual(before)
+  })
+
+  it('keeps the minimum and the maximum of Kiln while they hold the median of Linear', () => {
+    const team = linked()
+    mirrorIssue(team, issue(), linear)
+    mirrorIssue(team, issue(), linear, { min: 3, median: 5, max: 8 })
+    expect(team.issue(ISSUE)!.estimate).toEqual({ min: 3, median: 5, max: 8 })
+    mirrorIssue(team, issue({ estimate: 13 }), linear)
+    expect(team.issue(ISSUE)!.estimate).toEqual({ min: null, median: 13, max: null })
+  })
+
+  it('refuses each write of a person, with the words of the backing', () => {
+    const team = linked()
+    mirrorIssue(team, issue(), linear)
+    const refusal = (() => {
+      try {
+        team.set(ISSUE, 'title', 'An edit offline', joe)
+      } catch (error) {
+        return error
+      }
+    })()
+    expect(refusal).toBeInstanceOf(DocRefused)
+    expect((refusal as DocRefused).problems[0]!.problem).toBe(DocProblem.LinearBacked)
+    expect(DocProblem.LinearBacked.word).toBe(
+      'Linear backs this team. Kiln sends each edit to Linear, so this team needs the network.',
+    )
+  })
+
+  it('the server refuses an update of a person to the team document', () => {
+    const team = linked()
+    const peer = engine.load(team.doc.snapshot())
+    const before = peer.encodeStateVector()
+    peer.map('views').set('5d6c7b8a-9e0f-4a1b-8c2d-3e4f5a6b7c8d', null)
+    peer.map('issues').set(`${ISSUE}/title`, 'Offline')
+    const problems = checkUpdate(team.doc, peer.encodeUpdate(before), joe.actor)
+    expect(problems.map(p => p.problem)).toContain(DocProblem.LinearBacked)
+  })
+})
+
+describe('an import from another tracker', () => {
+  function kilnTeam() {
+    const team = new TeamDoc(engine.create())
+    team.createTeam({ name: 'Kiln' }, joe)
+    return team
+  }
+
+  it('writes each issue in the first state of its category, with the source in import', async () => {
+    const team = kilnTeam()
+    const report = await importIssues(team, 'jira', [
+      issue({
+        id: '',
+        key: 'PROJ-7',
+        category: StateCategory.Started,
+        state: null,
+        estimate: null,
+      }),
+    ])
+    expect(report.created).toEqual(['PROJ-7'])
+    const [read] = team.issues().issues
+    expect(read!.state).toBe('started')
+    expect(read!.import).toBe('jira:PROJ-7')
+    expect(read!.key).toBeNull()
+    expect(read!.createdBy).toBe('kiln')
+    expect(report.ids.get('PROJ-7')).toBe(read!.id)
+  })
+
+  it('a second import changes the same issues and makes no copy', async () => {
+    const team = kilnTeam()
+    const item = issue({ id: '', key: 'PROJ-7', state: null })
+    await importIssues(team, 'jira', [item])
+    const report = await importIssues(team, 'jira', [{ ...item, title: 'A new title' }])
+    expect(report.created).toEqual([])
+    expect(report.changed).toEqual(['PROJ-7'])
+    expect(team.issues().issues.map(i => i.title)).toEqual(['A new title'])
+  })
+})
+
+describe('the old keys of an import', () => {
+  it('the server adds a key of Jira or Linear, and the form owner/repo#n of GitHub Issues', () => {
+    const team = new TeamDoc(engine.create())
+    team.addAlias('PROJ-7', ISSUE)
+    team.addAlias('joegaudet/kiln#12', ISSUE)
+    expect(team.aliases().get(ISSUE)).toEqual(['PROJ-7', 'joegaudet/kiln#12'])
+    expect(() => team.addAlias('not a key', ISSUE)).toThrow(DocRefused)
+  })
+})

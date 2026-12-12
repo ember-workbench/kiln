@@ -31,32 +31,82 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Issues and keys',
     'Issues and keys',
-    'Planned. The key rules and the key ledger are built and tested. The issue screens are not built.',
+    'In progress. The issue list, the board and the issue panel are built, behind the flag tracker.issues. The swimlanes, the table, the sheet and the saved views are built, behind the flag tracker.views. The palette and search are built, behind the flag tracker.palette. The co-edit of the issue text and its named versions are not built.',
+  ],
+  [
+    'Projects, cycles and triage',
+    'Projects, cycles and triage',
+    'In progress. Projects, initiatives, cycles, triage, the inbox, subscriptions and links are built, behind the flag tracker.planning. File uploads, comments in the inbox and the export of these records are not built.',
+  ],
+  [
+    'Import a plan',
+    'Import a plan',
+    'In progress. The import from the story stick is built, behind the flag tracker.import. The issue tools for agents are built on the server, and the server is not deployed.',
+  ],
+  [
+    'Pull requests move issues',
+    'Pull requests move issues',
+    'In progress. The server moves issues on the pull request events of GitHub. The server is not deployed, and the Kiln GitHub App has no webhook yet.',
+  ],
+  [
+    'Linear and imports',
+    'Linear and imports',
+    'In progress. The server links a team to Linear, sends the edits to Linear, reads its webhook and imports Linear, Jira and GitHub Issues. The edits are behind the flag tracker.linear. The import has no screen, and the server is not deployed.',
   ],
   [
     'Estimates and the story stick',
     'Estimates and the story stick',
-    'Planned. The schedule and the simulation are built and tested. The story stick is not built.',
+    'In progress. The story stick of a plan and the stick over the issues of a project or a cycle are built, behind flags. The stick of a view, the drag to a lane and the arrow of a blocker are not built.',
   ],
   [
     'Forecasts and the range check',
     'Forecasts and the range check',
-    'Planned. The forecast and the range check are built and tested. The screens are not built.',
+    'In progress. The forecast panel, the Plan card, the hints and the insights of the estimates are built, behind the flag tracker.forecast. The forecast route of the server is not built.',
   ],
   [
     'Rollouts and the Live state',
     'Rollouts and the Live state',
-    'Planned. Kiln does not read Benchdog yet.',
+    'In progress. The server moves issues to In release and Live, files OPS issues, and sends the metrics of each variation. It waits for the guards of Benchdog, and it is not deployed.',
+  ],
+  [
+    'Operate and the flag sources',
+    'Operate and the flag sources',
+    'In progress. Operate and the flag sources are built, behind the flag tracker.operate. The guard metrics and the issues of Benchdog are not built. The Benchdog in the Kiln server is built, and it is not deployed.',
   ],
   [
     'Feature cycles and predictions',
     'Feature cycles and predictions',
-    'Planned. The cycle and the prediction are built and tested. The screens are not built.',
+    'In progress. Insights shows the feature cycles, behind the flag tracker.cycles. The server is not deployed, and the issue panel does not show the cycle yet.',
+  ],
+  [
+    'Types, fields, templates and rules',
+    'Types, fields, templates and rules',
+    'In progress. Issue types, custom fields, templates and rules are built, behind the flag tracker.parity. The server is not deployed, so the rules do not run yet.',
   ],
   [
     'The database',
     'The database',
-    'In progress. The database package is built and tested. The Kiln server is not built.',
+    'In progress. The Kiln server keeps the key ledger and the projection. The server is not deployed.',
+  ],
+  [
+    'Run your own server',
+    'Run your own server',
+    'In progress. The Docker image, the Compose file and till.yml are built. No release publishes the image, and the desktop app cannot use a server yet.',
+  ],
+  [
+    'Agents take ready work',
+    'Agents take ready work',
+    'In progress. The agent tokens, the MCP tools and the checks of an agent are built on the server. The server is not deployed. The MCP tools of the desktop app and "Work this issue" in the Claude panel are not built.',
+  ],
+  [
+    'Teams, roles and webhooks',
+    'Teams, roles and webhooks',
+    'In progress. The members, the roles and the webhooks out are built on the server, with no screen. The server is not deployed.',
+  ],
+  [
+    'Flag sources',
+    'Flag sources',
+    'In progress. The engine reads Benchdog, Waffle, GitHub deployments, LaunchDarkly, Unleash, GrowthBook, Statsig and Vercel Flags. The server and Operate read the sources. The server is not deployed.',
   ],
   [
     'Kiln and Lumberyard',
@@ -118,10 +168,27 @@ module('Acceptance | the guide', function (hooks) {
     await page.linksOut().should.include(`Knowledge base → ${SITE}docs/`)
   })
 
-  test('the demo page links to the demo and to the four screens of the tracker plan', async function () {
+  test('the demo page links to the demo, to each screen of Stack #5, to its story stick and to the four screens of the tracker plan', async function () {
     await visit('/demo')
     const page = new GuidePageHarness(ember())
     await page.linksOut().should.include(`Open the demo → ${SITE}demo/`)
+    await page.linksOut().should.include(`Stack #5 → ${SITE}demo/#/stack/joegaudet/harnessed/5`)
+    await page
+      .linksOut()
+      .should.include(
+        `The plan Playwright driver → ${SITE}demo/#/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver`,
+      )
+    await page
+      .linksOut()
+      .should.include(`the polish ladder of #144 → ${SITE}demo/#/pr/joegaudet/harnessed/144/polish`)
+    await page
+      .linksOut()
+      .should.include(`Coder insights → ${SITE}demo/#/repo/joegaudet/harnessed/insights`)
+    await page
+      .linksOut()
+      .should.include(
+        `Open the story stick → ${SITE}demo/#/stick/joegaudet/harnessed/2026-12-01-playwright-driver`,
+      )
     await page.linksOut().should.include(`The issue list → ${MOCKUPS}issues.html`)
     await page.linksOut().should.include(`The story stick → ${MOCKUPS}story-stick.html`)
     await page.linksOut().should.include(`Feature cycles → ${MOCKUPS}cycles.html`)
@@ -139,6 +206,37 @@ module('Acceptance | the guide', function (hooks) {
         'Planned: the Linked panel',
         'From a plan to a release',
         'Three apps, three GitHub Apps',
+      ])
+  })
+
+  test('the flag sources page gives the three levels, the two ways to read Waffle, the providers and the settings', async function () {
+    await visit('/flag-sources')
+    const page = new GuidePageHarness(ember())
+    await page
+      .sections()
+      .should.eql([
+        'Three levels',
+        'No flag provider: GitHub deployments',
+        'Waffle',
+        'The providers',
+        'Settings',
+        'Halts and the halt rate',
+        'Why not OpenFeature',
+      ])
+    await page
+      .linksOut()
+      .should.include('django-waffle → https://github.com/django-waffle/django-waffle')
+  })
+
+  test('the agents page tells how to make a token and connect Foreman or Claude Code', async function () {
+    await visit('/agents')
+    await new GuidePageHarness(ember())
+      .sections()
+      .should.eql([
+        'What an agent can do',
+        'Make a token for an agent',
+        'Connect an agent',
+        'An agent in the room of its team',
       ])
   })
 

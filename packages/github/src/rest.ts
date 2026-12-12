@@ -79,7 +79,28 @@ export const REST = {
     path: (owner: string, repo: string, jobId: number) =>
       `/repos/${e(owner)}/${e(repo)}/actions/jobs/${jobId}/logs`,
   } satisfies RestCall<[string, string, number]>,
+
+  /**
+   * Two commits: the head of the last polish round and the head of the pull request (FR-15 of
+   * the ladders and insights PRD). Spike FW-4: GitHub accepts the short SHA of a rung, and a SHA
+   * that it cannot find gives 404. One commit on a page keeps the answer small.
+   * https://docs.github.com/rest/commits/commits#compare-two-commits
+   */
+  compare: {
+    method: Method.Get,
+    template: '/repos/{owner}/{repo}/compare/{basehead}',
+    status: 200,
+    reads: { 'commit-comparison': ['status', 'ahead_by'] },
+    path: (owner: string, repo: string, base: string, head: string) =>
+      `/repos/${e(owner)}/${e(repo)}/compare/${e(base)}...${e(head)}?per_page=1`,
+  } satisfies RestCall<[string, string, string, string]>,
 } as const
+
+/** The answer of `REST.compare`: where the head is from the base. */
+export interface CompareAnswer {
+  status: 'diverged' | 'ahead' | 'behind' | 'identical'
+  ahead_by: number
+}
 
 /** The answer of `REST.commit`. */
 export interface CommitAnswer {

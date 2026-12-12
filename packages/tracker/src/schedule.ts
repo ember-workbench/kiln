@@ -116,7 +116,7 @@ const WAIT_KINDS = [WaitKind.Free, WaitKind.After, WaitKind.Lane]
 const EPSILON = 1e-9
 
 /** The number at the end of an ID, so KLN-9 comes before KLN-10. */
-function compareIds(a: string, b: string): number {
+export function compareIds(a: string, b: string): number {
   const number = (id: string) => Number(/(\d+)$/.exec(id)?.[1] ?? Number.NaN)
   const [x, y] = [number(a), number(b)]
   if (Number.isNaN(x) || Number.isNaN(y) || x === y) return a < b ? -1 : a > b ? 1 : 0

@@ -1,0 +1,47 @@
+{
+  "name": "@kiln/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Kiln server (Kiln Tracker WI-4): sessions from the token of the Kiln GitHub App, the Dovetail rooms of the teams with their checks and keys, the projection to Postgres and the export, as Vercel functions on Postgres.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@benchdog-ts/admin-api": "0.7.0",
+    "@benchdog-ts/authz": "0.7.0",
+    "@benchdog-ts/authz-drizzle": "0.7.0",
+    "@benchdog-ts/core": "0.7.0",
+    "@benchdog-ts/dashboard": "0.7.0",
+    "@benchdog-ts/hono": "0.7.0",
+    "@benchdog-ts/kysely": "0.7.0",
+    "@dovetail-ts/crdt": "1.1.1",
+    "@dovetail-ts/crdt-yjs": "1.1.1",
+    "@dovetail-ts/server": "1.1.1",
+    "@hono/node-server": "2.1.11",
+    "@kiln/db": "workspace:*",
+    "@kiln/flags": "workspace:*",
+    "@kiln/github": "workspace:*",
+    "@kiln/stacks": "workspace:*",
+    "@kiln/tracker": "workspace:*",
+    "@kiln/tracker-docs": "workspace:*",
+    "@millwork-ts/core": "1.1.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@scribe-ts/server": "1.0.0",
+    "@till-ts/core": "0.1.0",
+    "drizzle-orm": "0.45.4",
+    "hono": "^4.13.23",
+    "kysely": "0.29.9",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@dovetail-ts/protocol": "1.1.1",
+    "@electric-sql/pglite": "0.6.1",
+    "@types/pg": "8.23.1",
+    "esbuild": "^0.27.7",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "bundle": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/main.mjs --external:pg-native \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\""
+  }
+}

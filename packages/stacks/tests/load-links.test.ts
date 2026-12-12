@@ -62,7 +62,7 @@ describe('loadLinks', () => {
     const host = new FakeHost().respond(
       'KilnLinks',
       linksAnswer({
-        'o/v2': { 'docs/links.json': JSON.stringify({ ...latticeLinks(), version: 2 }) },
+        'o/v3': { 'docs/links.json': JSON.stringify({ ...latticeLinks(), version: 3 }) },
       }),
     )
     const big = new FakeHost().respond('KilnLinks', () => ({
@@ -71,9 +71,9 @@ describe('loadLinks', () => {
     }))
     const failed = new FakeHost().respond('KilnLinks', new Error('GitHub is down.'))
 
-    expect((await loadLinks(graphqlOf(host), ['o/v2'])).get('o/v2')).toEqual({
+    expect((await loadLinks(graphqlOf(host), ['o/v3'])).get('o/v3')).toEqual({
       state: 'error',
-      message: 'links.json has the version 2. Kiln reads the version 1.',
+      message: 'links.json has the version 3. Kiln reads the versions 1 and 2.',
     })
     expect((await loadLinks(graphqlOf(big), ['o/big'])).get('o/big')).toEqual({
       state: 'error',

@@ -44,11 +44,13 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
     await list.cards.chips(231).should.eql(['No issue'])
     await list.cards.planLine.should.equal('Plan: Lattice plan WI-7, WI-8 · Project')
     await a11yAuditChecked()
-    // One more query for the links of the repo. This reads the fake, not the page.
+    // One more query for the links of the repo, then the ladders of its heads (FR-14). This reads
+    // the fake, not the page.
     await value(() => callsOf(host)).should.eql([
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
+      'KilnLadders joegaudet',
     ])
   })
 

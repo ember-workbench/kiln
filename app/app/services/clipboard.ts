@@ -1,4 +1,6 @@
 import Service from '@ember/service'
+import { waitForPromise } from '@ember/test-waiters'
+import { toast } from '@ember-joinery/ember'
 
 type Write = (text: string) => Promise<void>
 
@@ -15,6 +17,16 @@ export default class ClipboardService extends Service {
 
   write(text: string): Promise<void> {
     return this.#write(text)
+  }
+
+  /** Copies a command, then says "Copied" or that the copy failed in a toast (FR-27). */
+  copy(text: string): Promise<void> {
+    return waitForPromise(
+      this.write(text).then(
+        () => toast('Copied'),
+        () => toast.error('Kiln could not copy the command'),
+      ),
+    ).then(() => {})
   }
 }
 

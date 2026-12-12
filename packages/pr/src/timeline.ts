@@ -14,6 +14,25 @@ export interface TimelineItem {
   /** The short SHA of a commit. */
   short?: string
   oid?: string
+  /** The polish round of a review with the marker of skillsaw (FR-16 of the ladders PRD). */
+  round?: number
+}
+
+const MARKER = /<!-- skillsaw:polish (\{.*?\}) -->/
+
+/**
+ * The round in the polish marker of a review body, or null. The marker is the HTML comment of
+ * polishMarker in packages/cli/src/polish/review.ts of skillsaw: `{"round": 2, "report": "..."}`.
+ */
+export function polishRoundOf(body: string): number | null {
+  const json = MARKER.exec(body)?.[1]
+  if (json === undefined) return null
+  try {
+    const round = (JSON.parse(json) as { round?: unknown }).round
+    return typeof round === 'number' && Number.isInteger(round) ? round : null
+  } catch {
+    return null
+  }
 }
 
 const REVIEW_TEXT: Record<string, string> = {
@@ -74,15 +93,18 @@ function item(
         text: `Force-pushed ${node.beforeCommit?.abbreviatedOid ?? 'a commit'} to ${node.afterCommit?.abbreviatedOid ?? 'a commit'}`,
       }
     }
-    case 'PullRequestReview':
+    case 'PullRequestReview': {
       if (node.submittedAt === null || REVIEW_TEXT[node.state] === undefined) return null
+      const round = polishRoundOf(node.body)
       return {
         kind: TimelineKind.Review,
         at: node.submittedAt,
         actor: node.author?.login ?? null,
         text: REVIEW_TEXT[node.state]!,
         html: node.bodyHTML,
+        ...(round === null ? {} : { round }),
       }
+    }
     case 'IssueComment':
       return {
         kind: TimelineKind.Comment,

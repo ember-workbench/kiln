@@ -2,7 +2,8 @@
 // test. So the gate runs the SQL of the key ledger on real Postgres with no server (WI-34). PGlite
 // has one session, so the pool lends it to one client at a time, and a transaction never shares
 // it. The concurrency of a real pool runs only on a Postgres server (KILN_TEST_DATABASE_URL).
-import type { PGlite } from '@electric-sql/pglite'
+import { PGlite } from '@electric-sql/pglite'
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
 import type { PostgresPool, PostgresPoolClient, PostgresQueryResult } from 'kysely'
 
 export function pglitePool(pglite: PGlite): PostgresPool {
@@ -33,3 +34,6 @@ export function pglitePool(pglite: PGlite): PostgresPool {
     },
   }
 }
+
+/** A PGlite with the extensions that the migrations need: pg_trgm for the issue search (WI-21). */
+export const newPGlite = () => new PGlite({ extensions: { pg_trgm } })

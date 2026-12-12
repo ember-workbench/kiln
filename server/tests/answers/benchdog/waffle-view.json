@@ -1,0 +1,5 @@
+{
+  "flags": [{ "name": "checkout.v2", "everyone": null, "percent": "25.0" }],
+  "switches": [{ "name": "maintenance", "active": false }],
+  "samples": [{ "name": "log.sample", "percent": "12.5" }]
+}

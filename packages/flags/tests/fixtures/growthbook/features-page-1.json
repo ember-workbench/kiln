@@ -1,0 +1,133 @@
+{
+  "features": [
+    {
+      "id": "checkout-v2",
+      "dateCreated": "2026-11-20T10:00:00.000Z",
+      "dateUpdated": "2026-12-01T10:00:00.000Z",
+      "archived": false,
+      "description": "The new checkout",
+      "owner": "u_abc123",
+      "project": "prj_web",
+      "valueType": "boolean",
+      "defaultValue": "false",
+      "tags": ["checkout"],
+      "environments": {
+        "dev": {
+          "enabled": true,
+          "defaultValue": "true",
+          "rules": []
+        },
+        "production": {
+          "enabled": true,
+          "defaultValue": "false",
+          "rules": [
+            {
+              "id": "fr_rollout1",
+              "type": "rollout",
+              "description": "",
+              "condition": "",
+              "enabled": true,
+              "value": "true",
+              "coverage": 0.25,
+              "hashAttribute": "id"
+            }
+          ]
+        }
+      },
+      "revision": {
+        "version": 3,
+        "comment": "",
+        "date": "2026-12-01T10:00:00.000Z",
+        "createdBy": "u_abc123",
+        "publishedBy": "u_abc123"
+      }
+    },
+    {
+      "id": "beta-banner",
+      "dateCreated": "2026-11-20T10:00:00.000Z",
+      "dateUpdated": "2026-12-01T10:00:00.000Z",
+      "archived": false,
+      "description": "A banner for the beta users",
+      "owner": "u_abc123",
+      "project": "prj_web",
+      "valueType": "boolean",
+      "defaultValue": "false",
+      "tags": [],
+      "environments": {
+        "production": {
+          "enabled": true,
+          "defaultValue": "false",
+          "rules": [
+            {
+              "id": "fr_force1",
+              "type": "force",
+              "description": "Staff only",
+              "condition": "{\"email\":{\"$regex\":\"@example.com$\"}}",
+              "enabled": true,
+              "value": "true"
+            },
+            {
+              "id": "fr_rollout2",
+              "type": "rollout",
+              "description": "Beta group",
+              "condition": "",
+              "enabled": true,
+              "value": "true",
+              "coverage": 1,
+              "hashAttribute": "id",
+              "savedGroupTargeting": [{ "matchType": "all", "savedGroups": ["grp_beta"] }]
+            }
+          ]
+        }
+      },
+      "revision": {
+        "version": 1,
+        "comment": "",
+        "date": "2026-11-20T10:00:00.000Z",
+        "createdBy": "u_abc123",
+        "publishedBy": "u_abc123"
+      }
+    },
+    {
+      "id": "search-fast",
+      "dateCreated": "2026-11-20T10:00:00.000Z",
+      "dateUpdated": "2026-12-01T10:00:00.000Z",
+      "archived": false,
+      "description": "",
+      "owner": "u_abc123",
+      "project": "prj_web",
+      "valueType": "boolean",
+      "defaultValue": "false",
+      "tags": [],
+      "environments": {
+        "production": {
+          "enabled": true,
+          "defaultValue": "false",
+          "rules": [
+            {
+              "id": "fr_force2",
+              "type": "force",
+              "description": "",
+              "condition": "",
+              "enabled": true,
+              "value": "true"
+            }
+          ]
+        }
+      },
+      "revision": {
+        "version": 2,
+        "comment": "",
+        "date": "2026-11-21T10:00:00.000Z",
+        "createdBy": "u_abc123",
+        "publishedBy": "u_abc123"
+      }
+    }
+  ],
+  "limit": 3,
+  "offset": 0,
+  "count": 3,
+  "total": 6,
+  "hasMore": true,
+  "nextOffset": 3
+}

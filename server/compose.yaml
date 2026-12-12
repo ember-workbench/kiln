@@ -1,0 +1,41 @@
+# A Kiln server of your own with Postgres (Kiln Tracker FR-30). From the root of the repo:
+#   docker compose -f server/compose.yaml up
+# The server waits for Postgres, runs the migrations, then listens on port 3000.
+# Set the other keys of till.yml in the environment or in a .env file next to this file.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: kiln
+      POSTGRES_PASSWORD: kiln
+      POSTGRES_DB: kiln
+    volumes:
+      - kiln-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kiln -d kiln']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '3000:3000'
+    environment:
+      # The Postgres of this file is on the private network of Compose, with no certificate.
+      KILN_DATABASE_URL: postgres://kiln:kiln@postgres:5432/kiln
+      KILN_DATABASE_TLS: 'off'
+      # The origins of your PWA and of the desktop app, with commas.
+      KILN_ALLOWED_ORIGINS: ${KILN_ALLOWED_ORIGINS:-http://localhost:4200,kiln://app}
+      KILN_OWNERS: ${KILN_OWNERS:-}
+      # With a secret, the server polls the flag sources each 5 minutes.
+      CRON_SECRET: ${CRON_SECRET:-}
+      KILN_GITHUB_WEBHOOK_SECRET: ${KILN_GITHUB_WEBHOOK_SECRET:-}
+
+volumes:
+  kiln-data:

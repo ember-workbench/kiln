@@ -1,16 +1,22 @@
 import { MergeStateStatus, MergeableState, ReviewDecision, StatusState } from '@kiln/github'
 import { ChecksSignal, RestackSignal, ReviewSignal, StateSignal } from './enums.ts'
 import type { PullRequest } from './model.ts'
+import { PolishSignal } from './polish.ts'
 
-/** The four signals of a row. Each member has the word next to its icon (NFR-7). */
+/** The five signals of a row. Each member has the word next to its icon (NFR-7). */
 export interface Signals {
   review: ReviewSignal
   checks: ChecksSignal
   restack: RestackSignal
   state: StateSignal
+  /** The polish ladder (FR-14 of the ladders and insights PRD). The list reads it later. */
+  polish: PolishSignal
 }
 
-/** The four signals of a row: the review, the checks, the restack need and the state (FR-5). */
+/**
+ * The signals of a row: the review, the checks, the restack need and the state (FR-5). The polish
+ * signal is No rounds until the list reads the ladders (withPolish).
+ */
 export function signalsOf(pr: PullRequest): Signals {
   return {
     review: review(pr.reviewDecision),
@@ -21,6 +27,7 @@ export function signalsOf(pr: PullRequest): Signals {
       : pr.mergeable === MergeableState.Conflicting
         ? StateSignal.Conflict
         : StateSignal.Open,
+    polish: PolishSignal.None,
   }
 }
 

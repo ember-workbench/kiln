@@ -1,0 +1,30 @@
+{
+  "data": {
+    "team": {
+      "issues": {
+        "nodes": [
+          {
+            "id": "6a1c2b3d-4e5f-4a6b-9c7d-8e9f0a1b2c3d",
+            "identifier": "ENG-3",
+            "title": "Read the webhook",
+            "priority": 0,
+            "estimate": null,
+            "createdAt": "2026-12-01T10:00:00.000Z",
+            "state": {
+              "id": "5f0e0d4c-1b2a-4c3d-8e9f-0a1b2c3d4e01",
+              "type": "backlog"
+            },
+            "assignee": null,
+            "team": {
+              "id": "9cfb482a-81e3-4154-b5b9-2c805e70a02d"
+            }
+          }
+        ],
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "c3"
+        }
+      }
+    }
+  }
+}

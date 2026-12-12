@@ -1,0 +1,43 @@
+{
+  "data": {
+    "team": {
+      "id": "9cfb482a-81e3-4154-b5b9-2c805e70a02d",
+      "key": "ENG",
+      "name": "Engineering",
+      "states": {
+        "nodes": [
+          {
+            "id": "5f0e0d4c-1b2a-4c3d-8e9f-0a1b2c3d4e01",
+            "name": "Backlog",
+            "type": "backlog",
+            "position": 0
+          },
+          {
+            "id": "5f0e0d4c-1b2a-4c3d-8e9f-0a1b2c3d4e02",
+            "name": "Todo",
+            "type": "unstarted",
+            "position": 1
+          },
+          {
+            "id": "5f0e0d4c-1b2a-4c3d-8e9f-0a1b2c3d4e03",
+            "name": "In Progress",
+            "type": "started",
+            "position": 2
+          },
+          {
+            "id": "5f0e0d4c-1b2a-4c3d-8e9f-0a1b2c3d4e04",
+            "name": "Done",
+            "type": "completed",
+            "position": 3
+          },
+          {
+            "id": "5f0e0d4c-1b2a-4c3d-8e9f-0a1b2c3d4e05",
+            "name": "Canceled",
+            "type": "canceled",
+            "position": 4
+          }
+        ]
+      }
+    }
+  }
+}

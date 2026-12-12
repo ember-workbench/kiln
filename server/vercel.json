@@ -1,0 +1,71 @@
+{
+  "functions": {
+    "api/dovetail.ts": {
+      "maxDuration": 800
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/session",
+      "destination": "/api/session"
+    },
+    {
+      "source": "/health",
+      "destination": "/api/health"
+    },
+    {
+      "source": "/dovetail/:path*",
+      "destination": "/api/dovetail"
+    },
+    {
+      "source": "/flags",
+      "destination": "/api/flags"
+    },
+    {
+      "source": "/metrics",
+      "destination": "/api/metrics"
+    },
+    {
+      "source": "/teams",
+      "destination": "/api/teams"
+    },
+    {
+      "source": "/teams/:path*",
+      "destination": "/api/teams"
+    },
+    {
+      "source": "/operate",
+      "destination": "/api/operate"
+    },
+    {
+      "source": "/operate/:path*",
+      "destination": "/api/operate"
+    },
+    {
+      "source": "/export",
+      "destination": "/api/export"
+    },
+    {
+      "source": "/scribe/:path*",
+      "destination": "/api/scribe"
+    },
+    {
+      "source": "/hooks/:path*",
+      "destination": "/api/hooks"
+    },
+    {
+      "source": "/cron/flags",
+      "destination": "/api/cron"
+    },
+    {
+      "source": "/mcp",
+      "destination": "/api/mcp"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/cron/flags",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}

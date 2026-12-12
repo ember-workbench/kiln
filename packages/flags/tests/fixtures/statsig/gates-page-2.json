@@ -1,0 +1,50 @@
+{
+  "message": "Gates listed successfully.",
+  "data": [
+    {
+      "id": "new_nav",
+      "name": "New nav",
+      "isEnabled": true,
+      "status": "In Progress",
+      "rules": [
+        {
+          "id": "25KPZcLjTY7AS1uZdBolPZ",
+          "name": "Staging all",
+          "passPercentage": 50,
+          "conditions": [{ "type": "public" }],
+          "environments": ["development", "staging"]
+        },
+        {
+          "id": "19LZJaPtCM4GT1sUbWlqVC",
+          "name": "Production slice",
+          "passPercentage": 10,
+          "conditions": [{ "type": "public" }],
+          "environments": ["production"]
+        }
+      ]
+    },
+    {
+      "id": "log_sample",
+      "name": "Log sample",
+      "isEnabled": true,
+      "status": "In Progress",
+      "rules": [
+        {
+          "id": "76LGVrItCR9WE1iDfNmpHT",
+          "name": "No conditions",
+          "passPercentage": 30,
+          "conditions": [],
+          "environments": null
+        }
+      ]
+    }
+  ],
+  "pagination": {
+    "all": "statsigapi.net/console/v1/gates",
+    "itemsPerPage": 4,
+    "nextPage": null,
+    "pageNumber": 2,
+    "previousPage": "statsigapi.net/console/v1/gates?page=1&limit=4",
+    "totalItems": 6
+  }
+}

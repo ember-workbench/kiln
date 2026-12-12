@@ -15,18 +15,44 @@ const node: ListNode = {
   author: { login: 'joegaudet' },
   repository: { nameWithOwner: 'joegaudet/ember-lattice' },
   baseRefName: 'virtual-1',
+  baseRefOid: '3e9f0c2a',
   headRefName: 'virtual-2',
   headRefOid: 'c0ffee1',
   isCrossRepository: false,
+  additions: 188,
+  deletions: 4,
   reviewDecision: 'APPROVED',
   mergeable: 'MERGEABLE',
   mergeStateStatus: 'CLEAN',
   stack: { number: 12, size: 4, baseRefName: 'main' },
   stackEntry: { position: 2 },
-  statusCheckRollup: { state: 'SUCCESS' },
+  statusCheckRollup: {
+    state: 'FAILURE',
+    contexts: {
+      checkRunCount: 11,
+      checkRunCountsByState: [
+        { state: 'SUCCESS', count: 7 },
+        { state: 'FAILURE', count: 1 },
+        { state: 'TIMED_OUT', count: 1 },
+        { state: 'CANCELLED', count: 1 },
+        { state: 'IN_PROGRESS', count: 1 },
+      ],
+      statusContextCount: 2,
+      statusContextCountsByState: [
+        { state: 'SUCCESS', count: 1 },
+        { state: 'ERROR', count: 1 },
+      ],
+    },
+  },
 }
 
 describe('fromListNodes', () => {
+  it('counts as failing the runs that the PR frame calls failed, and the failed statuses', () => {
+    // FAILURE and TIMED_OUT fail, CANCELLED does not (packages/pr/src/checks.ts); ERROR fails.
+    const [pr] = fromListNodes([node], new Map())
+    expect(pr!.checkCounts).toEqual({ total: 13, failing: 3 })
+  })
+
   it('maps a node of the list query and its restack count', () => {
     const [pr] = fromListNodes([node], new Map([['PR_kwDO1', 3]]))
     expect(pr).toEqual({
@@ -40,9 +66,15 @@ describe('fromListNodes', () => {
       isDraft: false,
       base: 'virtual-1',
       head: 'virtual-2',
+      headOid: 'c0ffee1',
       isCrossRepository: false,
       reviewDecision: ReviewDecision.Approved,
-      checks: StatusState.Success,
+      checks: StatusState.Failure,
+      checkCounts: { total: 13, failing: 3 },
+      additions: 188,
+      deletions: 4,
+      updatedAt: '2026-12-04T10:00:00Z',
+      baseOid: '3e9f0c2a',
       mergeable: MergeableState.Mergeable,
       mergeStateStatus: MergeStateStatus.Clean,
       stack: { number: 12, size: 4, position: 2, base: 'main' },
@@ -69,6 +101,7 @@ describe('fromListNodes', () => {
   it('gives null checks and a null author when GitHub has none', () => {
     const [pr] = fromListNodes([{ ...node, statusCheckRollup: null, author: null }], new Map())
     expect(pr!.checks).toBeNull()
+    expect(pr!.checkCounts).toBeNull()
     expect(pr!.author).toBeNull()
   })
 })

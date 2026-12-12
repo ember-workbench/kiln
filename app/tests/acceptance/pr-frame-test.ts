@@ -51,8 +51,20 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
       'joegaudet wants to merge 4 commits into virtual/package from virtual/port-tests',
     )
     // The same signals as the row of the list: #226 is two commits behind #224.
-    await frame.signals.should.eql(['Approved', 'Checks pass', 'Needs restack', 'Ready'])
-    await frame.tabs.should.eql(['Conversation 2', 'Commits 4', 'Checks 4', 'Files changed 7'])
+    await frame.signals.should.eql([
+      'Approved',
+      'Checks pass',
+      'Needs restack',
+      'Ready',
+      'No rounds',
+    ])
+    await frame.tabs.should.eql([
+      'Conversation 2',
+      'Commits 4',
+      'Checks 4',
+      'Files changed 7',
+      'Polish 0',
+    ])
     await frame.selectedTab.should.equal('Conversation 2')
     await frame.rail.should.eql([
       '4/4 #231 Add row pinning to the virtualizer',
@@ -70,8 +82,12 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
       ['Project', 'https://linear.app/workbench/project/lattice'],
     ])
     await a11yAuditChecked()
-    // One query for the frame (NFR-6). The list had read the links of the repo.
-    await value(() => callsOf(host).slice(-1)).should.eql(['KilnPr joegaudet'])
+    // One query for the frame (NFR-6), then the PRD page of its plan for the acceptance criteria
+    // of the plan panel, once in the session. The list had read the links of the repo.
+    await value(() => callsOf(host).slice(-2)).should.eql([
+      'KilnPr joegaudet',
+      'KilnPage joegaudet',
+    ])
   })
 
   test('the frame tells how many parts of the pull request Kiln cannot read (rebuild WI-6)', async function () {

@@ -5,7 +5,7 @@ import { CASES, canvasUrl, fileOf, findings, framesOf, judge, readArgs, typeOf }
 
 const byId = id => CASES.find(c => c.id === id)
 
-test('the cases are the limits of NFR-5', () => {
+test('the cases are the limits of NFR-5, and of NFR-1 of the Tracker PRD', () => {
   assert.deepEqual(
     CASES.map(c => [c.id, c.device, c.limitMs, c.scroll]),
     [
@@ -13,8 +13,15 @@ test('the cases are the limits of NFR-5', () => {
       ['frame', 'desktop', 2000, false],
       ['files', 'desktop', 1000, true],
       ['files-phone', 'phone', 2000, true],
+      ['stick', 'desktop', 100, false],
+      ['stick-range', 'desktop', 1000, false],
     ],
   )
+  // The first draw of the bars, then the range from the Web Worker.
+  assert.equal(byId('stick').story, 'Kiln/Perf/Story stick, 1,000 work items')
+  assert.deepEqual(byId('stick').done, ['[data-test-kiln-stick] [role="gridcell"][data-bar-id]'])
+  assert.equal(byId('stick-range').story, 'Kiln/Perf/Story stick, 1,000 work items')
+  assert.deepEqual(byId('stick-range').done, ['[data-test-kiln-stick-stats][data-range="ready"]'])
   assert.equal(byId('list').story, 'Kiln/Perf/Created, 100 pull requests')
   assert.equal(byId('frame').story, 'Kiln/Perf/PR frame')
   assert.equal(byId('files-phone').story, 'Kiln/Perf/Files changed, 3,000 lines')
@@ -36,7 +43,7 @@ test('the arguments: 20 runs of each case by default', () => {
   assert.equal(args.runs, 20)
   assert.deepEqual(
     args.cases.map(c => c.id),
-    ['list', 'frame', 'files', 'files-phone'],
+    ['list', 'frame', 'files', 'files-phone', 'stick', 'stick-range'],
   )
   assert.equal(args.phoneCpu, 4)
   assert.equal(args.out, null)

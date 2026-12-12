@@ -1,0 +1,37 @@
+[
+  {
+    "number": 12,
+    "title": "Import GitHub Issues",
+    "state": "open",
+    "state_reason": null,
+    "html_url": "https://github.com/joegaudet/kiln/issues/12",
+    "repository_url": "https://api.github.com/repos/joegaudet/kiln",
+    "created_at": "2026-11-04T09:00:00Z",
+    "assignee": {
+      "login": "joegaudet"
+    }
+  },
+  {
+    "number": 13,
+    "title": "A pull request is not an issue",
+    "state": "open",
+    "state_reason": null,
+    "html_url": "https://github.com/joegaudet/kiln/pull/13",
+    "repository_url": "https://api.github.com/repos/joegaudet/kiln",
+    "created_at": "2026-11-05T09:00:00Z",
+    "assignee": null,
+    "pull_request": {
+      "url": "https://api.github.com/repos/joegaudet/kiln/pulls/13"
+    }
+  },
+  {
+    "number": 14,
+    "title": "A closed issue",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "html_url": "https://github.com/joegaudet/kiln/issues/14",
+    "repository_url": "https://api.github.com/repos/joegaudet/kiln",
+    "created_at": "2026-11-06T09:00:00Z",
+    "assignee": null
+  }
+]

@@ -2,6 +2,7 @@
 // DesktopHost calls the Electron main process, WebHost calls GitHub from the browser, and
 // FakeHost answers tests. WI-1 has the capabilities, the accounts, GitHub and the restack;
 // the later work items add the documents (WI-5) and Claude (WI-7).
+import type { DocHandle } from '@dovetail-ts/crdt'
 import type { CallOptions, GraphQLAnswer, Method, RestAnswer, RestOptions } from '@kiln/github'
 
 export interface Capabilities {
@@ -75,6 +76,43 @@ export interface OperationsPort {
   restack(repo: string, stack: number): Promise<Operation>
 }
 
+/** The answer of the Kiln server: the HTTP status and the JSON body. */
+export interface KilnServerAnswer {
+  status: number
+  body: unknown
+}
+
+/**
+ * The Kiln server of the tracker (Kiln Tracker WI-4): a request with the session of the user.
+ * The host gets the session with its GitHub token, so the page never has the token.
+ */
+export interface KilnServerPort {
+  /** Calls the server. A `body` goes as JSON. */
+  request(method: 'GET' | 'POST', path: string, body?: unknown): Promise<KilnServerAnswer>
+}
+
+/**
+ * The team document of the tracker (Kiln Tracker WI-13): the Dovetail room `team:<KEY>` of the
+ * user, with the local copy. Each write to `handle` waits in the local copy until the server has it.
+ */
+export interface TeamSource {
+  readonly handle: DocHandle
+  /** The login of the user: the actor of each write. */
+  readonly login: string
+  /** False when the client has no connection to the server. */
+  readonly online: boolean
+  /** True when the server has each local update. */
+  readonly synced: boolean
+  /** Calls `listener` on each change of `online` or `synced`. Returns a function that stops it. */
+  onChange(listener: () => void): () => void
+  destroy(): void
+}
+
+/** The tracker of the user: the team room, or null when the user is in no team. */
+export interface TrackerPort {
+  openTeam(): Promise<TeamSource | null>
+}
+
 export interface Host {
   capabilities(): Capabilities
   accounts: { list(): Promise<Account[]> }
@@ -87,6 +125,10 @@ export interface Host {
    * has it: its account sees only the repos of the app. Null when the server does not answer.
    */
   installUrl?(): Promise<string | null>
+  /** The Kiln server of the tracker. A build with no server has none (FR-2). */
+  kilnServer?: KilnServerPort
+  /** The team rooms of the tracker. Only a build with a Kiln server has them. */
+  tracker?: TrackerPort
 }
 
 /** A call that this host cannot do. */

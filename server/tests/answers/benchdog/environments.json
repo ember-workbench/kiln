@@ -1,0 +1,6 @@
+{
+  "environments": [
+    { "name": "development", "protected": false, "promotesTo": "production" },
+    { "name": "production", "protected": false, "promotesTo": null }
+  ]
+}

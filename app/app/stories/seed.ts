@@ -4,25 +4,51 @@
 // the PWA build refuses a build with the code of FakeHost.
 import type Owner from '@ember/owner'
 import {
+  OPERATE_NOW,
+  cyclesAnswer,
+  operateAnswer,
   DESKTOP,
   FakeClock,
   FakeHost,
   fakeMainProcess,
+  MemoryTeamSource,
   FOUR_G,
+  harnessedDocs,
+  harnessedInsightNodes,
+  harnessedLinksWithInsights,
+  harnessedPlanPage,
+  harnessedPolishRest,
+  harnessedPolishTree,
+  HARNESSED_REPORT_ROUNDS,
+  harnessedRounds144,
+  harnessedReportPage,
+  insightStatesAnswer,
+  laddersAnswer,
+  latticeDocs,
+  latticeLinksV2,
+  latticePlanPage,
   linksAnswer,
+  pageAnswer,
   listAnswer,
   perfFiles,
   perfListNodes,
+  perfPlanLinks,
+  polishRest,
+  polishTree,
   prAnswer,
+  prNode,
   prRest,
   restackAnswer,
   PWA,
   stack12Nodes,
+  stack5Nodes,
   type Account,
   type Capabilities,
   type NetworkProfile,
 } from '@kiln/host'
 import { REST, type ListNode } from '@kiln/github'
+import type { LiveRecord, TeamHistory } from '@kiln/tracker'
+import { Flag } from 'kiln/enums'
 import type ClipboardService from 'kiln/services/clipboard'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
@@ -30,6 +56,22 @@ import { memoryStorage, type default as PreferencesService } from 'kiln/services
 import type PrFrameService from 'kiln/services/pr-frame'
 import type { PrRef } from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
+import type TeamHistoryService from 'kiln/services/team-history'
+import type OperateService from 'kiln/services/operate'
+import type CyclesService from 'kiln/services/cycles'
+import type TrackerService from 'kiln/services/tracker'
+import { yjsEngine } from '@dovetail-ts/crdt-yjs'
+import {
+  ActorKind,
+  FieldKind,
+  linkLinear,
+  Priority,
+  RuleField,
+  TeamDoc,
+  TeamRole,
+} from '@kiln/tracker-docs'
+import { HAR_NOW, harId, harTeam } from '@kiln/tracker-docs/testing'
+import type FlagsService from 'kiln/services/flags'
 
 /** 14:02 UTC on the day of the plan. */
 export const START = Date.UTC(2026, 11, 4, 14, 2)
@@ -50,9 +92,121 @@ export function storyHost(
     .respond('KilnList', listAnswer(nodes))
     .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
     .respond('KilnLinks', linksAnswer())
+    .respond('KilnPage', pageAnswer())
+    .respond('KilnLadders', laddersAnswer())
     .respond('KilnPr', prAnswer())
+    // #241, the recorded open pull request of the Coder insights of ember-lattice, merged (FR-23).
+    .respond('KilnInsightStates', insightStatesAnswer({ 241: 'MERGED' }))
   for (const [operation, answer] of prRest()) host.respond(operation, answer)
   return host
+}
+
+/**
+ * The story host with the polish ladders of stack #12 (FR-14, FR-15): #226 with 2 rounds, rebased
+ * after them, and #229 with one commit after its round.
+ */
+export function polishHost(): FakeHost {
+  const tree = JSON.stringify(polishTree())
+  const heads = [224, 226, 229, 231].map(n => `${n}`.padStart(40, '0'))
+  const host = storyHost().respond(
+    'KilnLadders',
+    laddersAnswer(Object.fromEntries(heads.map(head => [head, tree]))),
+  )
+  for (const [operation, answer] of polishRest()) host.respond(operation, answer)
+  return host
+}
+
+/**
+ * Stack #5 of joegaudet/harnessed, the data set of the design canvas (board Main): #141 to #145
+ * with the knowledge base of the plan "Playwright driver", the polish ladders (FR-14, FR-15) and
+ * the report page of each round of #144 (FR-16).
+ */
+export function stack5Host(capabilities: Capabilities = DESKTOP): FakeHost {
+  const tree = JSON.stringify(harnessedPolishTree())
+  // The heads of the list, and the heads of the PR answers that the PR frame reads (FR-16).
+  const heads = [141, 142, 144, 145].flatMap(n => [`${n}`.padStart(40, '0'), prNode(n).headRefOid])
+  const host = storyHost(stack5Nodes(), gh('joegaudet'), capabilities)
+    .respond('KilnLinks', linksAnswer({ 'joegaudet/harnessed': harnessedDocs() }))
+    .respond('KilnLadders', laddersAnswer(Object.fromEntries(heads.map(h => [h, tree]))))
+    .respond(
+      'KilnPage',
+      pageAnswer({
+        'joegaudet/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html': latticePlanPage(),
+        'joegaudet/harnessed:docs/prd/2026-12-01-playwright-driver/index.html': harnessedPlanPage(),
+        // The report page of each polish round of #144, in the quality folder (FR-16).
+        ...Object.fromEntries(
+          HARNESSED_REPORT_ROUNDS.map(round => [
+            `joegaudet/harnessed:docs/${harnessedRounds144()[round - 1]!.url}/index.html`,
+            harnessedReportPage(round),
+          ]),
+        ),
+      }),
+    )
+  for (const [operation, answer] of harnessedPolishRest()) host.respond(operation, answer)
+  return host
+}
+
+/**
+ * Stack #5 of joegaudet/harnessed, the draft insight pull request #147, and links.json with the
+ * Coder insights of the board InsightsCoder (FR-23). The insights screens use it: the boards
+ * Main and PullRequest show no insights. The demo uses it too: the list shows #147 next to the stack.
+ */
+export function harnessedInsightsHost(capabilities: Capabilities = DESKTOP): FakeHost {
+  return stack5Host(capabilities)
+    .respond('KilnList', listAnswer(harnessedInsightNodes()))
+    .respond(
+      'KilnLinks',
+      linksAnswer({
+        'joegaudet/harnessed': {
+          ...harnessedDocs(),
+          'docs/links.json': JSON.stringify(harnessedLinksWithInsights()),
+        },
+      }),
+    )
+}
+
+/**
+ * The history of the team HAR from its 28 Live issues, in calendar days, as the design spec gives
+ * it: a point takes 0.4 to 1.6 days, most likely 0.8, and the ship time is 1.1 to 4 days. With it,
+ * the forecast of the plan "Playwright driver" is 1 to 3 weeks, most likely 1.5 (Kiln Tracker FR-24).
+ */
+export const HAR_HISTORY: TeamHistory = {
+  live: 28,
+  perPoint: { min: 0.4, median: 0.8, max: 1.6 },
+  review: { min: 1, median: 2, max: 6 },
+  ship: { min: 1.1, median: 2, max: 4 },
+}
+
+const DAY = 86_400_000
+
+/**
+ * The 28 Live issues of HAR for the check of the ranges (Kiln Tracker FR-25): each has the range
+ * 2 to 5 points. 22 merged in 2.4 days, inside 1.6 to 4 days at 0.8 days for each point. 6 merged
+ * in 6 days, outside. shortcut: HAR_HISTORY and these records are two fixtures, so the history
+ * does not come from the records; make one fixture when the tracker server sends the Live issues.
+ */
+export const HAR_LIVE: LiveRecord[] = Array.from({ length: 28 }, (_, n) => {
+  const startedAt = START - (n + 2) * 7 * DAY
+  const mergedAt = startedAt + (n < 22 ? 2.4 : 6) * DAY
+  return {
+    estimate: { min: 2, median: 3, max: 5 },
+    startedAt,
+    reviewAt: mergedAt - DAY,
+    mergedAt,
+    liveAt: mergedAt + 2 * DAY,
+  }
+})
+
+/** A story setup: Stack #5 of joegaudet/harnessed, its PRD page and the history of HAR (board Main). */
+export function withStack5() {
+  return async (context: StorySetupContext): Promise<void> => {
+    lookup<TeamHistoryService>(context.owner, 'service:team-history').use(
+      'HAR',
+      HAR_HISTORY,
+      HAR_LIVE,
+    )
+    await withStack('joegaudet/harnessed', 5, stack5Host)(context)
+  }
 }
 
 /**
@@ -61,10 +215,15 @@ export function storyHost(
  */
 export function siteDemo() {
   return {
-    host: storyHost(stack12Nodes(), gh('joegaudet'), PWA),
+    // The data set of the design canvas: Stack #5 of joegaudet/harnessed, its plan, its polish
+    // rounds, the Coder insights and the history of the team HAR.
+    host: harnessedInsightsHost(PWA),
+    teams: { HAR: { history: HAR_HISTORY, live: HAR_LIVE } },
     clock: new FakeClock(START),
     appUrl: '../app/',
     siteUrl: '../',
+    // WI-9 comes before WI-6 for the demo: the story stick is on, and Kiln has no flags server.
+    flags: { [Flag.StoryStick.value]: true },
   }
 }
 
@@ -88,6 +247,7 @@ export function perfHost(network: NetworkProfile | null = networkOf(window.locat
     .respond('KilnList', listAnswer(perfListNodes()))
     .respond('KilnRestack', restackAnswer({}))
     .respond('KilnLinks', linksAnswer())
+    .respond('KilnLadders', laddersAnswer())
     .respond('KilnPr', prAnswer({ 226: { changedFiles: 40 } }))
   for (const [operation, answer] of prRest()) host.respond(operation, answer)
   host.respond(`GET ${REST.pullFiles.path('joegaudet', 'ember-lattice', 226, 1)}`, {
@@ -120,6 +280,32 @@ export function withPr(ref: PrRef, host: () => FakeHost = () => storyHost()) {
   }
 }
 
+/** A story setup: the list, then the live state of the recorded open insight pull requests (FR-23). */
+export function withInsights(repo: string, host: () => FakeHost = () => storyHost()) {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withList(host)(context)
+    await lookup<StackListService>(context.owner, 'service:stack-list').readInsightStates(repo)
+  }
+}
+
+/** A story setup: the list, then the PRD pages of one GitHub stack of it (FR-17, FR-18). */
+export function withStack(repo: string, number: number, host: () => FakeHost = () => storyHost()) {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withList(host)(context)
+    const stacks = lookup<StackListService>(context.owner, 'service:stack-list')
+    const group = stacks.stackOf(repo, number)
+    if (group) await stacks.readPlanPages(group)
+  }
+}
+
+/** A story setup: the list, then the PRD page of one plan (FR-19). */
+export function withPlan(repo: string, key: string, host: () => FakeHost = () => storyHost()) {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withList(host)(context)
+    await lookup<StackListService>(context.owner, 'service:stack-list').readPrdPage(repo, key)
+  }
+}
+
 /** The performance mark that `scripts/perf.mjs` measures from (NFR-5). */
 export const PERF_START = 'kiln-perf-start'
 
@@ -143,6 +329,56 @@ export function perfPr(ref: PrRef) {
   }
 }
 
+/** The story host, with this links.json in the knowledge base of ember-lattice. */
+export function stickHost(links: object = latticeLinksV2()): FakeHost {
+  return withPlanLinks(storyHost(), links)
+}
+
+/** The host with this links.json in the knowledge base of ember-lattice. */
+function withPlanLinks(host: FakeHost, links: object): FakeHost {
+  return host.respond('KilnLinks', linksAnswer({ 'joegaudet/ember-lattice': latticeDocs(links) }))
+}
+
+/**
+ * A story setup of the story stick (Kiln Tracker FR-7): the list, and the links of its repos.
+ * ember-lattice has this links.json: by default version 2, with the template plan.
+ */
+export function withStick(links: object = latticeLinksV2()) {
+  return withList(() => stickHost(links))
+}
+
+/**
+ * The story stick of the template plan with the import on (Kiln Tracker FR-14, WI-14): the flag
+ * tracker.import, and an empty team KLN in memory.
+ */
+export function withPlanImport() {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withStick()(context)
+    const { owner } = context
+    lookup<FlagsService>(owner, 'service:flags').use({ [Flag.Import.value]: true })
+    const doc = new TeamDoc(yjsEngine({ now: () => START }).create())
+    doc.createTeam(
+      { name: 'Kiln' },
+      { actor: { kind: ActorKind.Person, id: 'joegaudet' }, at: START },
+    )
+    doc.giveTeamKey('KLN')
+    await lookup<TrackerService>(owner, 'service:tracker').use(
+      new MemoryTeamSource(doc.doc, 'joegaudet'),
+    )
+  }
+}
+
+/**
+ * The setup of the perf story of the stick (Tracker NFR-1): the links are there, and the measure
+ * starts before the first draw of the plan of 1,000 work items.
+ */
+export function perfStick() {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withStick(perfPlanLinks())(context)
+    performance.mark(PERF_START)
+  }
+}
+
 /** A story setup: the desktop build on the bridge of a fake main process. */
 export function withDesktop(host: () => FakeHost, platform = 'darwin') {
   return async ({ owner }: StorySetupContext): Promise<void> => {
@@ -154,4 +390,118 @@ export function withDesktop(host: () => FakeHost, platform = 'darwin') {
       platform,
     })
   }
+}
+
+/**
+ * A story setup of Operate (Kiln Tracker FR-3, WI-6): the Kiln server gives the answer of the
+ * Operate board, with the rollout of driver.playwright at 25% or halted, or a 403 for a user who
+ * is not an owner.
+ */
+export function withOperate(scenario: 'running' | 'halted' | 'not-owner' = 'running') {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(OPERATE_NOW))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const host = storyHost()
+    if (scenario === 'not-owner') host.serve('GET', '/operate', 403, { error: 'Owners only' })
+    else
+      host.serve(
+        'GET',
+        '/operate',
+        200,
+        operateAnswer({ scenario: scenario === 'halted' ? 'halted' : 'running' }),
+      )
+    await lookup<HostService>(owner, 'service:host').use(host)
+    await lookup<OperateService>(owner, 'service:operate').load()
+  }
+}
+
+/**
+ * The feature cycles of the team HAR (Kiln Tracker WI-32): the data set of the InsightsCycles
+ * board, with driver.playwright in its rollout or halted, or a team with 9 Live features.
+ */
+export function withCycles(scenario: 'running' | 'halted' | 'few' = 'running') {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const host = storyHost().serve('GET', '/cycles', 200, cyclesAnswer({ scenario }))
+    await lookup<HostService>(owner, 'service:host').use(host)
+    await lookup<CyclesService>(owner, 'service:cycles').load()
+  }
+}
+
+/**
+ * The team HAR of the design data set in memory (Kiln Tracker WI-13), with the issue `select`
+ * open. `offline`: no network, and two edits that wait. `presence`: Agent A has the issue open.
+ */
+export function withIssues(
+  options: {
+    select?: number
+    offline?: boolean
+    presence?: boolean
+    /** The flag tracker.views, with HAR-63 and HAR-64 as sub-issues of HAR-62 (WI-20). */
+    views?: boolean
+    /** The flag tracker.palette (WI-21). */
+    palette?: boolean
+    /** The flag tracker.planning: projects, cycles, triage and the inbox (WI-22). */
+    planning?: boolean
+    /** The flag tracker.forecast: the forecasts, the range check and the hints (WI-23). */
+    forecast?: boolean
+    /** Linear backs the team, with the flag tracker.linear (WI-24). */
+    linear?: boolean
+    /** The flag tracker.parity, with a type Bug and the fields Size and Website (WI-26). */
+    parity?: boolean
+  } = {},
+) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(HAR_NOW))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const doc = harTeam(yjsEngine({ now: () => HAR_NOW }))
+    if (options.linear)
+      linkLinear(doc, { key: 'HAR', name: 'Harnessed', states: doc.team().workflow })
+    if (options.parity) parityOf(doc)
+    const team = new MemoryTeamSource(doc.doc, 'joegaudet')
+    await lookup<HostService>(owner, 'service:host').use(storyHost().withTeam(team))
+    const tracker = lookup<TrackerService>(owner, 'service:tracker')
+    await tracker.use(team)
+    const any = [options.views, options.palette, options.planning, options.forecast]
+    if (any.some(Boolean) || options.linear || options.parity)
+      lookup<FlagsService>(owner, 'service:flags').use({
+        [Flag.Parity.value]: options.parity ?? false,
+        [Flag.Linear.value]: options.linear ?? false,
+        [Flag.Views.value]: options.views ?? false,
+        [Flag.Palette.value]: options.palette ?? false,
+        [Flag.Planning.value]: options.planning ?? false,
+        [Flag.Forecast.value]: options.forecast ?? false,
+      })
+    if (options.views) {
+      for (const n of [63, 64]) tracker.setField(harId(n), 'parent', harId(62), 'the parent')
+    }
+    if (options.select) tracker.select(harId(options.select))
+    if (options.presence)
+      team.handle.awareness.applyRemoteState('agent-a', { user: 'agent-a', issue: harId(62) })
+    if (options.offline) {
+      team.setOnline(false)
+      tracker.setEstimate(harId(62), { min: 3, median: 8, max: 13 }, 'the estimate of HAR-62')
+      tracker.move(harId(63), 'review', 'the state of HAR-63')
+    }
+  }
+}
+
+/**
+ * The settings of the team HAR for the stories of WI-26: joegaudet is an admin, with a type Bug,
+ * the fields Size and Website, a template and a rule.
+ */
+function parityOf(doc: TeamDoc): void {
+  const me = { actor: { kind: ActorKind.Person, id: 'joegaudet' }, at: HAR_NOW - 1000 }
+  doc.setRole('joegaudet', TeamRole.Admin)
+  const bug = doc.defineType({ name: 'Bug' }, me)
+  doc.defineField({ name: 'Size', kind: FieldKind.Select, options: ['S', 'M', 'L'] }, me)
+  doc.defineField({ name: 'Website', kind: FieldKind.Url, options: [] }, me)
+  doc.saveTemplate(
+    { name: 'Bug report', type: bug, title: 'Bug: ', priority: Priority.High, labels: ['bug'] },
+    me,
+  )
+  doc.saveRule(
+    { name: 'Review to joegaudet', state: 'review', field: RuleField.Assignee, value: 'joegaudet' },
+    me,
+  )
 }

@@ -1,6 +1,7 @@
 // The links of a pull request to its issue and its plan (FR-7). Kiln finds the issue ID with
 // the rules of Linear, then reads it in links.json of the knowledge base of the repo. skillsaw
-// tree build writes that file (version 1), next to tree.json.
+// tree build writes that file next to tree.json: version 1, or version 2 with the estimates, the
+// team and the state of each work item (Kiln Tracker FR-7).
 //
 // The magic words are an assumption of the plan: linear.app cannot be read from the build
 // machine, so the list is the union of what the search results of FR-7 give. Only the keys of a
@@ -18,12 +19,26 @@ import {
   readValue,
   text,
   type Read,
+  type ValueClass,
 } from '@kiln/github'
 import type { PullRequest } from './model.ts'
 import { Gap, IssueSource } from './enums.ts'
 
-export const LINKS_VERSION = 1
+/** The versions of links.json that Kiln reads (Kiln Tracker FR-7). */
+export const LINKS_VERSIONS = [1, 2] as const
+export type LinksVersion = (typeof LINKS_VERSIONS)[number]
 
+/**
+ * The three estimates of a work item in points (Kiln Tracker FR-5). A card with no range has
+ * no minimum and no maximum.
+ */
+export interface LinkedEstimate {
+  min: number | null
+  median: number
+  max: number | null
+}
+
+/** A work item of links.json, as Kiln reads it. Version 1 has no estimate, team or state. */
 export interface LinkedItem {
   title: string
   issue: string | null
@@ -31,6 +46,10 @@ export interface LinkedItem {
   decisions: string[]
   adrs: string[]
   depends: string[]
+  estimate: LinkedEstimate | null
+  team: string | null
+  /** The state category of the card, as skillsaw writes it, or null. */
+  state: string | null
 }
 
 export interface LinkedPage {
@@ -41,62 +60,212 @@ export interface LinkedPage {
   tracker: { kind: string; url: string } | null
 }
 
-/** links.json of a knowledge base, version 1. */
+/** The counts of one side of a recurrence: [pull requests in the group, polished pull requests]. */
+export interface InsightRecurrence {
+  before: number[]
+  after: number[]
+}
+
+/** One evidence finding of a group: the finding of a polish round of an evidence pull request. */
+export interface InsightFinding {
+  pr: number
+  round: number
+  branch: string
+  /** The date of the round, as YYYY-MM-DD. */
+  date: string
+  text: string
+  /** The file and the line, for example "packages/core/src/config.ts:88". */
+  path: string
+  /** fixed, accepted or open. */
+  state: string
+}
+
+/** The replay of a check: the evidence lines that it flags, and its new hits on main. */
+export interface InsightReplay {
+  flagged: number
+  newHits: number
+}
+
+/** Why the team dismissed a group, and when (YYYY-MM-DD). */
+export interface InsightDismissal {
+  on: string
+  reason: string
+}
+
+/**
+ * A Coder insights group of links.json (FR-11), by its ID. Each link is https. The board
+ * InsightsCoder of the design canvas also shows why, the findings, the replay and the dismissal.
+ * They are optional, because FR-11 does not list them and skillsaw does not write them yet.
+ */
+export interface LinkedInsight {
+  title: string
+  kind: string
+  state: string
+  /** The URL of the insight pull request, or null. */
+  pr: string | null
+  /** The numbers of the evidence pull requests. */
+  evidence: number[]
+  recurrence: InsightRecurrence | null
+  /** Why this kind of fix, or null. */
+  why: string | null
+  findings: InsightFinding[]
+  replay: InsightReplay | null
+  dismissed: InsightDismissal | null
+}
+
+/** links.json of a knowledge base, as Kiln reads it: version 1 or version 2. */
 export interface LinksFile {
-  version: typeof LINKS_VERSION
+  version: LinksVersion
   tracker: { kind?: string; space?: string; issueUrl?: string } | null
   issues: Record<string, string[]>
   items: Record<string, LinkedItem>
   pages: Record<string, LinkedPage>
+  /** The Coder insights groups. A file with no insights key has none (FR-11). */
+  insights: Record<string, LinkedInsight>
+}
+
+/** A work item on the wire, version 1. */
+interface ItemWire {
+  title: string
+  issue: string | null
+  reqs: string[]
+  decisions: string[]
+  adrs: string[]
+  depends: string[]
+}
+
+/** A work item on the wire, version 2: skillsaw adds the estimates, the team and the state. */
+interface ItemWireV2 extends ItemWire {
+  min: number | null
+  median: number
+  max: number | null
+  team: string
+  state: string | null
+}
+
+/** An insight on the wire: skillsaw leaves out each part that has no value. */
+interface InsightWire extends Omit<
+  LinkedInsight,
+  'pr' | 'recurrence' | 'why' | 'findings' | 'replay' | 'dismissed'
+> {
+  pr: string | undefined
+  recurrence: InsightRecurrence | undefined
+  why: string | undefined
+  findings: InsightFinding[] | undefined
+  replay: InsightReplay | undefined
+  dismissed: InsightDismissal | undefined
+}
+
+/** links.json on the wire, with the items of its version. */
+interface FileWire<Item> extends Omit<LinksFile, 'version' | 'items' | 'insights'> {
+  version: number
+  items: Record<string, Item>
+  insights: Record<string, InsightWire> | undefined
+}
+
+const itemFields = {
+  title: text(),
+  issue: orNull(httpsUrl()),
+  reqs: list(text()),
+  decisions: list(text()),
+  adrs: list(text()),
+  depends: list(text()),
 }
 
 /**
- * The value of links.json (rebuild WI-6). Kiln opens each link of the file, so each one is https:
- * an item or a page with another link is left out, and the other links show.
+ * The value of links.json with the items of one version (rebuild WI-6). Kiln opens each link of
+ * the file, so each one is https: an item or a page with another link is left out, and the other
+ * links show.
  */
-export const LinksFileValue = defineValue<LinksFile>('links-file', {
-  version: num(),
+const TrackerValue = defineValue<NonNullable<LinksFile['tracker']>>('links-tracker', {
+  kind: orMissing(text()),
+  space: orMissing(text()),
+  issueUrl: orMissing(httpsUrl()),
+})
+
+const PageValue = defineValue<LinkedPage>('linked-page', {
+  title: text(),
+  kind: text(),
+  path: text(),
+  onePager: orNull(text()),
   tracker: orNull(
     one(
-      defineValue<NonNullable<LinksFile['tracker']>>('links-tracker', {
-        kind: orMissing(text()),
-        space: orMissing(text()),
-        issueUrl: orMissing(httpsUrl()),
-      }),
-    ),
-  ),
-  issues: entries(list(text())),
-  items: entries(
-    one(
-      defineValue<LinkedItem>('linked-item', {
-        title: text(),
-        issue: orNull(httpsUrl()),
-        reqs: list(text()),
-        decisions: list(text()),
-        adrs: list(text()),
-        depends: list(text()),
-      }),
-    ),
-  ),
-  pages: entries(
-    one(
-      defineValue<LinkedPage>('linked-page', {
-        title: text(),
+      defineValue<NonNullable<LinkedPage['tracker']>>('page-tracker', {
         kind: text(),
-        path: text(),
-        onePager: orNull(text()),
-        tracker: orNull(
-          one(
-            defineValue<NonNullable<LinkedPage['tracker']>>('page-tracker', {
-              kind: text(),
-              url: httpsUrl(),
-            }),
-          ),
-        ),
+        url: httpsUrl(),
       }),
     ),
   ),
 })
+
+const InsightValue = defineValue<InsightWire>('linked-insight', {
+  title: text(),
+  kind: text(),
+  state: text(),
+  pr: orMissing(httpsUrl()),
+  evidence: list(num()),
+  recurrence: orMissing(
+    one(
+      defineValue<InsightRecurrence>('insight-recurrence', {
+        before: list(num()),
+        after: list(num()),
+      }),
+    ),
+  ),
+  why: orMissing(text()),
+  // Strict: a bad finding leaves out its group only, because the insights are forgiving entries.
+  findings: orMissing(
+    list(
+      one(
+        defineValue<InsightFinding>('insight-finding', {
+          pr: num(),
+          round: num(),
+          branch: text(),
+          date: text(),
+          text: text(),
+          path: text(),
+          state: text(),
+        }),
+      ),
+    ),
+  ),
+  replay: orMissing(
+    one(defineValue<InsightReplay>('insight-replay', { flagged: num(), newHits: num() })),
+  ),
+  dismissed: orMissing(
+    one(defineValue<InsightDismissal>('insight-dismissal', { on: text(), reason: text() })),
+  ),
+})
+
+function fileValue<Item>(type: string, item: ValueClass<Item>): ValueClass<FileWire<Item>> {
+  return defineValue<FileWire<Item>>(type, {
+    version: num(),
+    tracker: orNull(one(TrackerValue)),
+    issues: entries(list(text())),
+    items: entries(one(item)),
+    pages: entries(one(PageValue)),
+    insights: orMissing(entries(one(InsightValue))),
+  })
+}
+
+/** The value of links.json version 1. */
+export const LinksFileValue = fileValue<ItemWire>(
+  'links-file',
+  defineValue<ItemWire>('linked-item', itemFields),
+)
+
+/** The value of links.json version 2 (Kiln Tracker FR-7). */
+export const LinksFileV2Value = fileValue<ItemWireV2>(
+  'links-file-v2',
+  defineValue<ItemWireV2>('linked-item-v2', {
+    ...itemFields,
+    min: orNull(num()),
+    median: num(),
+    max: orNull(num()),
+    team: text(),
+    state: orNull(text()),
+  }),
+)
 
 /** The knowledge base of one repo, as Kiln reads it from the default branch. */
 export interface RepoDocs {
@@ -125,7 +294,68 @@ function parseJson(text: string | null): unknown {
   }
 }
 
-/** Reads links.json. It refuses a file of another version (FR-7). */
+const readItem = (item: Read<ItemWire>): Read<LinkedItem> => ({
+  title: item.title,
+  issue: item.issue,
+  reqs: item.reqs,
+  decisions: item.decisions,
+  adrs: item.adrs,
+  depends: item.depends,
+  estimate: null,
+  team: null,
+  state: null,
+})
+
+/** A median of 0 is a card with no estimate: skillsaw writes 0 for it. */
+const readItemV2 = (item: Read<ItemWireV2>): Read<LinkedItem> => ({
+  ...readItem(item),
+  estimate: item.median > 0 ? { min: item.min, median: item.median, max: item.max } : null,
+  team: item.team,
+  state: item.state,
+})
+
+/** The file of a version, read, with its items in the form of Kiln. */
+function readFile<Item>(
+  value: ValueClass<FileWire<Item>>,
+  version: LinksVersion,
+  raw: unknown,
+  item: (item: Read<Item>) => Read<LinkedItem>,
+): Read<LinksFile> {
+  const file = readValue(value, raw).value as Read<FileWire<Item>>
+  const items: Record<string, Read<LinkedItem>> = {}
+  for (const [key, entry] of Object.entries(file.items as Record<string, Read<Item>>))
+    items[key] = item(entry)
+  const insights: Record<string, Read<LinkedInsight>> = {}
+  for (const [key, entry] of Object.entries(file.insights ?? {}))
+    insights[key] = {
+      title: entry.title,
+      kind: entry.kind,
+      state: entry.state,
+      pr: entry.pr ?? null,
+      evidence: entry.evidence,
+      recurrence: entry.recurrence ?? null,
+      why: entry.why ?? null,
+      // Plain objects, as the other parts of the file: the page compares and copies them.
+      findings: (entry.findings ?? []).map(({ pr, round, branch, date, text, path, state }) => ({
+        pr,
+        round,
+        branch,
+        date,
+        text,
+        path,
+        state,
+      })),
+      replay: entry.replay
+        ? { flagged: entry.replay.flagged, newHits: entry.replay.newHits }
+        : null,
+      dismissed: entry.dismissed
+        ? { on: entry.dismissed.on, reason: entry.dismissed.reason }
+        : null,
+    }
+  return { version, tracker: file.tracker, issues: file.issues, items, pages: file.pages, insights }
+}
+
+/** Reads links.json, version 1 or 2. It refuses a file of another version (FR-7). */
 export function parseLinks(text: string): Read<LinksFile> {
   let value: unknown
   try {
@@ -134,12 +364,14 @@ export function parseLinks(text: string): Read<LinksFile> {
     throw new Error('links.json is not valid JSON.')
   }
   const version = isObject(value) ? value.version : undefined
-  if (version !== LINKS_VERSION)
+  if (version !== 1 && version !== 2)
     throw new Error(
-      `links.json has the version ${version === undefined ? 'none' : String(version)}. Kiln reads the version ${LINKS_VERSION}.`,
+      `links.json has the version ${version === undefined ? 'none' : String(version)}. Kiln reads the versions ${LINKS_VERSIONS.join(' and ')}.`,
     )
   try {
-    return readValue(LinksFileValue, value).value
+    return version === 1
+      ? readFile(LinksFileValue, 1, value, readItem)
+      : readFile(LinksFileV2Value, 2, value, readItemV2)
   } catch (error) {
     if (error instanceof UnreadableAnswer)
       throw new Error(`Kiln cannot read links.json: ${error.reason}.`, { cause: error })
@@ -216,6 +448,32 @@ export function pageUrl(docs: RepoDocs, key: string, anchor?: string): string | 
   const path = docs.links.pages[key]?.path
   if (docs.pagesUrl && path) return `${docs.pagesUrl.replace(/\/$/, '')}/${path}${hash}`
   return null
+}
+
+/** The report page of a polish round in the knowledge base (FR-16). */
+export interface ReportPage {
+  /** The page key: `quality/<folder>`. */
+  key: string
+  /** The path of the page in the repo. */
+  path: string
+  /** The address of the page under pagesUrl, or null. */
+  url: string | null
+}
+
+// One folder name under quality/, with no "..", no ":" and no "/": the key comes from tree.json at
+// the head of the pull request, so Kiln reads no other file with it.
+const REPORT_KEY = /^quality\/(?!\.\.?$)[A-Za-z0-9._-]+$/
+
+/**
+ * The report page of a rung, from the `url` of the rung: a page key in the quality folder
+ * (`report=repo` of skillsaw). Null for a claude.ai link or another key.
+ */
+export function reportPage(docs: RepoDocs, url: string): ReportPage | null {
+  if (!REPORT_KEY.test(url) || url.includes('..')) return null
+  const path = `${docs.folder}/${url}/index.html`
+  const published = docs.published[url]
+  const base = docs.pagesUrl?.replace(/\/$/, '')
+  return { key: url, path, url: published ?? (base ? `${base}/${path}` : null) }
 }
 
 const KEY = /^[A-Z][A-Z0-9_]*$/
@@ -474,4 +732,106 @@ export function linksMarkdown(
   if (links.gap) lines.push(`- ${links.gap.label}`)
   lines.push('')
   return lines.join('\n')
+}
+
+/** A plan of a links file: a PRD with work items (Kiln Tracker FR-7). */
+export interface LinkedPlan {
+  /** prd/<folder> */
+  key: string
+  folder: string
+  title: string
+  /** The number of its work items. */
+  items: number
+  /** True when one item or more has an estimate: links.json version 2. */
+  estimated: boolean
+}
+
+/**
+ * One work item of a plan, as the story stick takes it (StickItem of @kiln/tracker). Plain data:
+ * a Web Worker gets it.
+ */
+export interface PlanWorkItem {
+  id: string
+  title: string
+  team: string | null
+  state: string | null
+  estimate: LinkedEstimate | null
+  blockers: string[]
+}
+
+/** The plan and the ID of the key of a work item: prd/<folder>#WI-n. */
+const splitKey = (key: string) => {
+  const at = key.lastIndexOf('#')
+  return at === -1 ? null : { plan: key.slice(0, at), id: key.slice(at + 1) }
+}
+
+/** The plans of a links file, in the order of their keys. */
+export function plansOf(links: Read<LinksFile>): LinkedPlan[] {
+  const plans = new Map<string, LinkedPlan>()
+  for (const [key, item] of Object.entries(links.items)) {
+    const parts = splitKey(key)
+    if (parts === null || !parts.plan.startsWith('prd/')) continue
+    const plan = plans.get(parts.plan) ?? {
+      key: parts.plan,
+      folder: parts.plan.slice('prd/'.length),
+      title: links.pages[parts.plan]?.title ?? parts.plan,
+      items: 0,
+      estimated: false,
+    }
+    plan.items++
+    plan.estimated ||= item.estimate !== null
+    plans.set(parts.plan, plan)
+  }
+  return [...plans.values()].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+}
+
+/** The work items of one plan, in the order of their numbers. */
+export function workItemsOf(links: Read<LinksFile>, plan: string): PlanWorkItem[] {
+  const items: PlanWorkItem[] = []
+  for (const [key, item] of Object.entries(links.items)) {
+    const parts = splitKey(key)
+    if (parts?.plan !== plan) continue
+    items.push({
+      id: parts.id,
+      title: item.title,
+      team: item.team,
+      state: item.state,
+      estimate: item.estimate && { ...item.estimate },
+      blockers: [...item.depends],
+    })
+  }
+  return items.sort((a, b) => itemNumber(a.id) - itemNumber(b.id))
+}
+
+/** The Coder insights hint of the Polish tab (FR-24 of the ladders and insights PRD). */
+export interface InsightHint {
+  /** The ID of the group. */
+  id: string
+  title: string
+  /** The count of the other pull requests in the evidence of the group. */
+  others: number
+  /** The insight pull request of the group (https), or null. */
+  url: string | null
+  text: string
+}
+
+/**
+ * The hint of a pull request that is evidence of a Coder insights group, or null. links.json keeps
+ * the evidence by pull request number, so the hint is for the pull request. A dismissed group gives
+ * no hint: the owner decided it is not a problem.
+ */
+export function insightHint(links: Read<LinksFile>, number: number): InsightHint | null {
+  for (const [id, group] of Object.entries(links.insights)) {
+    if (group.state === 'dismissed' || !group.evidence.includes(number)) continue
+    const others = new Set(group.evidence).size - 1
+    const word = others === 1 ? 'pull request' : 'pull requests'
+    return {
+      id,
+      title: group.title,
+      others,
+      url: group.pr,
+      text: `Coder insights: this pull request is in a group that came back in ${others} other ${word}`,
+    }
+  }
+  return null
 }

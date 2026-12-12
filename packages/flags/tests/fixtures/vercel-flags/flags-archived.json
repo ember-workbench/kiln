@@ -1,0 +1,49 @@
+{
+  "data": [
+    {
+      "id": "flag_banner",
+      "slug": "old-banner",
+      "kind": "boolean",
+      "state": "archived",
+      "description": "The old-banner feature",
+      "variants": [
+        {
+          "id": "off",
+          "label": "Off",
+          "value": false
+        },
+        {
+          "id": "on",
+          "label": "On",
+          "value": true
+        }
+      ],
+      "environments": {
+        "production": {
+          "active": true,
+          "pausedOutcome": {
+            "type": "variant",
+            "variantId": "off"
+          },
+          "fallthrough": {
+            "type": "variant",
+            "variantId": "on"
+          },
+          "rules": []
+        }
+      },
+      "createdAt": 1793491200000,
+      "updatedAt": 1793491200000,
+      "createdBy": "user_abc123",
+      "ownerId": "team_kiln",
+      "projectId": "prj_kiln",
+      "revision": 1,
+      "seed": 42,
+      "typeName": "flag",
+      "tags": []
+    }
+  ],
+  "pagination": {
+    "next": null
+  }
+}

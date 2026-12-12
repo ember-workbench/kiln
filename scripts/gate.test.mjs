@@ -8,6 +8,7 @@ test('the gate runs each step in the order of CI', () => {
     [
       'format',
       'copies',
+      'migrations',
       'build',
       'pwa',
       'guide',
@@ -25,6 +26,13 @@ test('the copies step reads the lockfile before the build', () => {
   assert.deepEqual(
     STEPS.find(([name]) => name === 'copies'),
     ['copies', 'node scripts/check-copies.mjs pnpm-lock.yaml'],
+  )
+})
+
+test('the migrations step checks the migrations of the server on PGlite before the build', () => {
+  assert.deepEqual(
+    STEPS.find(([name]) => name === 'migrations'),
+    ['migrations', 'vitest run server/tests/migrations.test.ts'],
   )
 })
 

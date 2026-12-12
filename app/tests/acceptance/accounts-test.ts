@@ -30,10 +30,11 @@ module('Acceptance | the account switch (FR-2)', function (hooks) {
     await accounts.selected.should.equal('jg-review')
     await list.cards.count.should.equal(1)
     await list.cards.label.should.equal('#88')
-    await value(() => callsOf(host).slice(-3)).should.eql([
+    await value(() => callsOf(host).slice(-4)).should.eql([
       'KilnList jg-review',
       'KilnRestack jg-review',
       'KilnLinks jg-review',
+      'KilnLadders jg-review',
     ])
     await a11yAuditChecked()
   })

@@ -147,6 +147,8 @@ export type Prediction =
       neighbours: { flag: string; distance: number }[]
       /** True when no past feature took as long in the current stage. */
       beyond: boolean
+      /** The days to Live of each run, in order: the chart of the runs. */
+      runs: number[]
     }
   | { ready: false; live: number; need: number }
 
@@ -190,6 +192,7 @@ export function predictFeature(
       stages: { build: ZERO, wait: ZERO, rollout: ZERO, bake: ZERO },
       neighbours,
       beyond: false,
+      runs: [],
     }
 
   const elapsed =
@@ -246,10 +249,11 @@ export function predictFeature(
     totals.push(build + wait + rollout + bake)
   }
   const range = (values: number[]) => percentilesOf(values.sort((a, b) => a - b))
+  const days = range(totals)
   return {
     ready: true,
     stage,
-    days: range(totals),
+    days,
     stages: {
       build: range(parts.build),
       wait: range(parts.wait),
@@ -258,6 +262,7 @@ export function predictFeature(
     },
     neighbours,
     beyond,
+    runs: totals,
   }
 }
 

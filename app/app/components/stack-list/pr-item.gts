@@ -1,7 +1,8 @@
 import type { TOC } from '@ember/component/template-only'
 import { LinkTo } from '@ember/routing'
-import { Badge } from '@ember-joinery/ember'
 import { GroupKind, type Group, type Member } from '@kiln/stacks'
+import CardHead from './card-head.gts'
+import LadderStrip from './ladder-strip.gts'
 import LinksChips from './links-chips.gts'
 import Signal from './signal.gts'
 import { positionOf, prModels } from './text.ts'
@@ -10,11 +11,15 @@ import { positionOf, prModels } from './text.ts'
 const inStack = (group: Group) => group.kind !== GroupKind.Single
 
 /**
- * One pull request of a group in the Cards and the Graph views: its position, its title, its
- * number and head branch, the link chips (FR-7), and the four signals. The title opens the pull
- * request in the PR frame (FR-9).
+ * One pull request of a group, as a card of the design canvas: the position on the rail, the
+ * title and number, the header of board Main (the four signals in a Graph lane), the link chips (FR-7) with the requirements that the work
+ * items cover, and the polish ladder (FR-14, FR-15). The title opens the PR frame (FR-9).
+ * The rail marker is a plain span: the Joinery Badge is a chip, and the board draws a box.
  */
-const PrItem: TOC<{ Args: { member: Member; group: Group }; Element: HTMLLIElement }> = <template>
+const PrItem: TOC<{
+  Args: { member: Member; group: Group; compact?: boolean }
+  Element: HTMLLIElement
+}> = <template>
   <li
     class='kiln-pr {{unless (inStack @group) "kiln-pr-single"}}'
     data-green={{if @member.green 'true'}}
@@ -22,30 +27,42 @@ const PrItem: TOC<{ Args: { member: Member; group: Group }; Element: HTMLLIEleme
     ...attributes
   >
     {{#if (inStack @group)}}
-      <Badge @variant='secondary' class='kiln-pos'>{{positionOf @member @group}}</Badge>
+      <span class='kiln-pos'>{{positionOf @member @group}}</span>
     {{/if}}
-    <span class='kiln-pr-text'>
-      <LinkTo
-        @route='pr'
-        @models={{prModels @member.pr}}
-        class='kiln-pr-title'
-        data-test-kiln-pr-title
-      >
-        {{@member.pr.title}}
-      </LinkTo>
-      <span class='kiln-muted' data-test-kiln-pr-meta>
-        <span data-test-kiln-pr-number>#{{@member.pr.number}}</span>
-        ·
-        {{@member.pr.head}}
-      </span>
-      <LinksChips @member={{@member}} @group={{@group}} />
-    </span>
-    <span class='kiln-signals'>
-      <Signal @member={{@member}} @kind='review' />
-      <Signal @member={{@member}} @kind='checks' />
-      <Signal @member={{@member}} @kind='restack' />
-      <Signal @member={{@member}} @kind='state' />
-    </span>
+    <article class='kiln-pr-card'>
+      <div class='kiln-pr-head-row'>
+        <h3 class='kiln-pr-heading-text'>
+          <LinkTo
+            @route='pr'
+            @models={{prModels @member.pr}}
+            class='kiln-pr-title'
+            data-test-kiln-pr-title
+          >{{@member.pr.title}}
+            <span
+              class='kiln-pr-number'
+              data-test-kiln-pr-number
+            >#{{@member.pr.number}}</span></LinkTo>
+        </h3>
+        {{! A lane row of the Graph keeps the four signals; a card has the header of board Main. }}
+        {{#if @compact}}
+          <span class='kiln-signals'>
+            <Signal @member={{@member}} @kind='review' />
+            <Signal @member={{@member}} @kind='checks' />
+            <Signal @member={{@member}} @kind='restack' />
+            <Signal @member={{@member}} @kind='state' />
+          </span>
+        {{else}}
+          <CardHead @member={{@member}} />
+        {{/if}}
+      </div>
+      <div class='kiln-pr-meta' data-test-kiln-pr-meta>
+        <LinksChips @member={{@member}} @group={{@group}} />
+      </div>
+      {{! A lane row of the Graph is 56 px: it has no room for the ladder. }}
+      {{#unless @compact}}
+        <LadderStrip @member={{@member}} />
+      {{/unless}}
+    </article>
   </li>
 </template>
 

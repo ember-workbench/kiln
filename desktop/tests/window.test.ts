@@ -25,6 +25,14 @@ describe('the window of the desktop app (NFR-1)', () => {
       titleBarOverlay: { height: 52 },
     })
   })
+
+  it('paints the controls of the system on the dark Workbench bar, over the warm canvas (FR-20)', () => {
+    expect(windowOptions('/p.cjs', 'darwin')).toMatchObject({ backgroundColor: '#f6f4f1' })
+    expect(windowOptions('/p.cjs', 'win32')).toMatchObject({
+      backgroundColor: '#f6f4f1',
+      titleBarOverlay: { color: '#0b0b14', symbolColor: '#f8fafc' },
+    })
+  })
 })
 
 describe('navigation and new windows (NFR-1)', () => {

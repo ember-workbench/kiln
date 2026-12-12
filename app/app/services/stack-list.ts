@@ -3,36 +3,72 @@ import { tracked } from '@glimmer/tracking'
 import { waitForPromise } from '@ember/test-waiters'
 import type RouterService from '@ember/routing/router-service'
 import {
+  CompareCache,
+  LaddersCache,
   createRefresher,
+  GroupKind,
   knownKeys,
   LinksCache,
   loadLinks,
   loadList,
+  loadLadders,
+  loadPolish,
+  insightHint,
+  insightRows,
+  newInsights,
   planLines,
   prLinks,
   type Group,
+  type InsightHint,
+  type InsightRow,
+  type Ladder,
   type LoadedList,
   type Member,
   type PlanLine,
+  type PolishSignal,
   type PrLinks,
   type PullRequest,
   type Refresher,
   type RepoLinks,
+  withPolish,
 } from '@kiln/stacks'
+import {
+  insightStatesQuery,
+  pageQuery,
+  readInsightStates,
+  readPage,
+  type ListKind,
+  type PrState,
+  type Read,
+} from '@kiln/github'
+import { parsePrdPage, type PrdCards } from 'kiln/prd-page'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
+import type PreferencesService from 'kiln/services/preferences'
+
+/** The read of the report page of a polish round: its HTML, or the message of a read that failed. */
+export type ReportRead = { text: string; message: null } | { text: null; message: string }
+
+/** The read of a PRD page: its cards, or the message of a read that gave none (FR-18). */
+export type PrdRead = { cards: PrdCards; message: null } | { cards: null; message: string }
+
+// Each read of the frame writes the ladder again, so the key has no head commit.
+const ladderKey = (pr: { repo: string; number: number }) => `${pr.repo}#${pr.number}`
 
 /**
  * The Created list of the account, and its refresh (FR-5): when the window gets the focus, each
  * 60 seconds while the page is visible, and with Refresh. A read that fails keeps the last list.
  * After the list, the links of its repos (FR-7): a repo is read again after 15 minutes, or with
- * Refresh (NFR-6).
+ * Refresh (NFR-6). After the links, the polish ladders of the pull requests (FR-14, FR-15).
  */
 export default class StackListService extends Service {
   @service declare host: HostService
   @service declare clock: ClockService
   @service declare router: RouterService
+  @service declare preferences: PreferencesService
 
+  /** The list that the page reads: Created, or Review requests (FR-20). */
+  @tracked kind: ListKind = 'created'
   @tracked list: LoadedList | null = null
   /** The message of the last read that failed, or null. */
   @tracked error: string | null = null
@@ -47,26 +83,70 @@ export default class StackListService extends Service {
   #refresher: Refresher | null = null
   #unlisten: (() => void) | null = null
   #links = new LinksCache()
+  #ladders = new LaddersCache()
+  #compares = new CompareCache()
+  /** The ladder of each pull request that the PR frame read, by repo and number (FR-16). */
+  @tracked frameLadders: Map<string, Read<Ladder> | null> = new Map()
+  /** The live state of each recorded open insight pull request, by repo (FR-23). */
+  @tracked insightStates: Map<string, ReadonlyMap<number, PrState>> = new Map()
+  /** The PRD pages that the stack page read, by repo and path. In memory only (NFR-8 of Kiln). */
+  @tracked prdPages: Map<string, PrdRead> = new Map()
+  /** The keys of the PRD pages whose read threw. The next visit reads them again. */
+  #failedPages = new Set<string>()
+  /** The polish signal of each pull request, by node id. */
+  #polish = new Map<string, PolishSignal>()
   /** Refresh reads the links again, with the list. */
   #forceLinks = false
 
   /** Reads the list of the account. An answer for an account that is not current is dropped. */
   load = async (): Promise<void> => {
     const account = this.host.account
+    const kind = this.kind
     const forceLinks = this.#forceLinks
     this.#forceLinks = false
     try {
-      const list = await waitForPromise(loadList(this.host.graphql, 'created'))
-      if (account !== this.host.account) return
-      this.list = list
+      const list = await waitForPromise(loadList(this.host.graphql, kind))
+      if (account !== this.host.account || kind !== this.kind) return
+      // The last polish signals stay on the rows until the next read of the ladders.
+      this.list = { ...list, groups: withPolish(list.groups, this.#polish) }
       this.error = null
       this.updatedAt = this.clock.clock.now()
     } catch (error) {
-      if (account !== this.host.account) return
+      if (account !== this.host.account || kind !== this.kind) return
       this.error = error instanceof Error ? error.message : String(error)
       return
     }
     await waitForPromise(this.#readLinks(account, forceLinks))
+    await waitForPromise(this.#readPolish(account))
+  }
+
+  /**
+   * The polish signal of each pull request of a repo with a knowledge base (FR-14, FR-15): one
+   * ladders query, then one compare call for each ladder. The caches keep each head commit.
+   * shortcut: a repo with no links.json on its default branch gets no ladder read; read each repo
+   * when a ladder can come before the knowledge base.
+   */
+  async #readPolish(account: string | null): Promise<void> {
+    const list = this.list
+    if (list === null) return
+    const folders = new Map<string, string>()
+    for (const [repo, links] of this.repoLinks)
+      if (links.state === 'ok') folders.set(repo, links.docs.folder)
+    const prs = list.groups
+      .flatMap(group => group.members.map(member => member.pr))
+      .filter(pr => folders.has(pr.repo))
+    if (prs.length === 0) return
+    const polish = await loadPolish(
+      this.host.graphql,
+      this.host.rest,
+      prs,
+      this.#ladders,
+      this.#compares,
+      repo => folders.get(repo)!,
+    )
+    if (account !== this.host.account || this.list === null) return
+    this.#polish = polish
+    this.list = { ...this.list, groups: withPolish(this.list.groups, polish) }
   }
 
   /** Reads the links of the repos that are new, old, or failed. A failed read shows no chip. */
@@ -91,6 +171,91 @@ export default class StackListService extends Service {
     this.#links.put(read, now)
     this.repoLinks = this.#links.all()
   }
+
+  /**
+   * Reads the ladder of the pull request of the PR frame (FR-16 of the ladders and insights PRD),
+   * after the links of its repo. The cache of the list keeps each head commit, so the read of a
+   * pull request of the list makes no query. A repo with no knowledge base has no ladder.
+   */
+  readLadder = (pr: PullRequest): Promise<void> =>
+    waitForPromise(
+      (async () => {
+        const account = this.host.account
+        await this.ensureLinks(pr.repo)
+        const links = this.repoLinks.get(pr.repo)
+        let ladder: Read<Ladder> | null = null
+        if (links?.state === 'ok') {
+          try {
+            const found = await loadLadders(
+              this.host.graphql,
+              [pr],
+              this.#ladders,
+              () => links.docs.folder,
+            )
+            ladder = found.get(pr.id) ?? null
+          } catch {
+            // FR-13: a failed read shows no ladder and no error.
+          }
+        }
+        if (account !== this.host.account) return
+        this.frameLadders = new Map(this.frameLadders).set(ladderKey(pr), ladder)
+      })(),
+    )
+
+  /** The ladder of a pull request that the PR frame read, or null. */
+  ladderOf = (pr: PullRequest): Read<Ladder> | null => this.frameLadders.get(ladderKey(pr)) ?? null
+
+  /** The Coder insights hint of a pull request (FR-24), or null. */
+  insightOf = (pr: PullRequest): InsightHint | null => {
+    const links = this.repoLinks.get(pr.repo)
+    return links?.state === 'ok' ? insightHint(links.docs.links, pr.number) : null
+  }
+
+  /**
+   * The Coder insights groups of a repo, with the live state (FR-23, DEC-13): the groups of
+   * links.json, with the open insight pull requests of the list and the live states on top.
+   */
+  insightsOf = (repo: string): InsightRow[] => this.#insightRows(repo, this.insightStates.get(repo))
+
+  #insightRows(repo: string, states?: ReadonlyMap<number, PrState>): InsightRow[] {
+    const links = this.repoLinks.get(repo)
+    const prs = this.list?.groups.flatMap(group => group.members.map(member => member.pr)) ?? []
+    return insightRows(repo, links?.state === 'ok' ? links.docs.links : null, prs, states)
+  }
+
+  /**
+   * Reads the live state of each insight pull request that links.json of the repo records as open
+   * (FR-23): one query of 1 point, on each visit of the screen. A read that fails keeps the
+   * recorded Open.
+   */
+  readInsightStates = (repo: string): Promise<void> =>
+    waitForPromise(
+      (async () => {
+        const account = this.host.account
+        // With no live state, each recorded Open that the list does not show is not live.
+        const numbers = this.#insightRows(repo).flatMap(row =>
+          row.state === 'open' && !row.live && row.prNumber !== null ? [row.prNumber] : [],
+        )
+        if (numbers.length === 0) return
+        let states: ReadonlyMap<number, PrState>
+        try {
+          const { query, variables } = insightStatesQuery(repo, numbers)
+          const answer = await this.host.graphql(query, variables)
+          states = readInsightStates(
+            numbers,
+            answer.data as Parameters<typeof readInsightStates>[1],
+          )
+        } catch {
+          return
+        }
+        if (account !== this.host.account) return
+        this.insightStates = new Map(this.insightStates).set(repo, states)
+      })(),
+    )
+
+  /** The open insight pull requests of a repo that the user did not see (FR-25). */
+  newInsightsOf = (repo: string): string[] =>
+    newInsights(this.insightsOf(repo), this.preferences.insightsSeen)
 
   /** The issue keys of the links files. */
   get linkKeys(): Set<string> {
@@ -119,6 +284,106 @@ export default class StackListService extends Service {
         .flatMap(group => group.members.map(member => [member.pr.head, member.pr.number] as const)),
     )
 
+  /** The group of a GitHub stack of the list, by repo and stack number, or null (FR-17). */
+  stackOf = (repo: string, number: number): Group | null =>
+    this.list?.groups.find(
+      group => group.kind === GroupKind.Stack && group.key === `${repo}#stack-${number}`,
+    ) ?? null
+
+  /** The path of the PRD page of a plan in the repo, or null. */
+  pagePathOf = (repo: string, prd: string): string | null => {
+    const links = this.repoLinks.get(repo)
+    return links?.state === 'ok' ? (links.docs.links.pages[prd]?.path ?? null) : null
+  }
+
+  /** The read of the PRD page of a plan in the repo, or null while it is not read (FR-18). */
+  prdPageOf = (repo: string, prd: string): PrdRead | null => {
+    const path = this.pagePathOf(repo, prd)
+    return path === null ? null : (this.prdPages.get(`${repo}:${path}`) ?? null)
+  }
+
+  /**
+   * Reads the PRD page of each plan of a stack at the head of the default branch, once (FR-18,
+   * DEC-12).
+   */
+  readPlanPages = (group: Group): Promise<void> =>
+    waitForPromise(
+      (async () => {
+        for (const line of this.planOf(group)) await this.readPrdPage(group.repo, line.prd.key)
+      })(),
+    )
+
+  /**
+   * Reads the PRD page of one plan at the head of the default branch, once: the stack page (FR-18)
+   * and the Plan page (FR-19). A read that failed is read again. A page that GitHub cut is not
+   * parsed (spike FW-4).
+   */
+  readPrdPage = (repo: string, prd: string): Promise<void> =>
+    waitForPromise(
+      (async () => {
+        const account = this.host.account
+        const path = this.pagePathOf(repo, prd)
+        const key = `${repo}:${path}`
+        if (path === null || (this.prdPages.has(key) && !this.#failedPages.has(key))) return
+        let read: PrdRead
+        let failed = false
+        try {
+          const { query, variables } = pageQuery(repo, path)
+          const answer = await this.host.graphql(query, variables)
+          const page = readPage(answer.data as Parameters<typeof readPage>[0])
+          read =
+            page === null
+              ? { cards: null, message: `Kiln cannot find ${path} on the default branch.` }
+              : page.truncated
+                ? { cards: null, message: 'The PRD page is too large to read.' }
+                : { cards: parsePrdPage(page.text), message: null }
+        } catch (error) {
+          read = { cards: null, message: error instanceof Error ? error.message : String(error) }
+          failed = true
+        }
+        if (account !== this.host.account) return
+        if (failed) this.#failedPages.add(key)
+        else this.#failedPages.delete(key)
+        this.prdPages = new Map(this.prdPages).set(key, read)
+      })(),
+    )
+
+  /**
+   * Reads the PRD page of each plan of a pull request, once, after the links of its repo: the plan
+   * panel of the PR frame shows the acceptance criteria of its work item (board PullRequest).
+   */
+  readPlanPagesOf = (pr: PullRequest): Promise<void> =>
+    waitForPromise(
+      (async () => {
+        await this.ensureLinks(pr.repo)
+        const keys = new Set((this.linksOf(pr)?.items ?? []).map(item => item.prd.key))
+        for (const key of keys) await this.readPrdPage(pr.repo, key)
+      })(),
+    )
+
+  /**
+   * Reads the report page of a polish round at a commit of the pull request (FR-16): the page is
+   * on the branch, committed with the round. The text is untrusted HTML: show it only in a
+   * sandboxed frame.
+   */
+  readReport = (repo: string, number: number, rev: string, path: string): Promise<ReportRead> =>
+    waitForPromise(
+      (async (): Promise<ReportRead> => {
+        try {
+          const { query, variables } = pageQuery(repo, path, rev)
+          const answer = await this.host.graphql(query, variables)
+          const page = readPage(answer.data as Parameters<typeof readPage>[0])
+          if (page === null)
+            return { text: null, message: `Kiln cannot find ${path} on the branch of #${number}.` }
+          if (page.truncated)
+            return { text: null, message: 'The report page is too large to read.' }
+          return { text: page.text, message: null }
+        } catch (error) {
+          return { text: null, message: error instanceof Error ? error.message : String(error) }
+        }
+      })(),
+    )
+
   /** The plan line of a group. */
   planOf = (group: Group): PlanLine[] =>
     planLines(group.members.map(member => this.linksOf(member.pr)))
@@ -140,6 +405,13 @@ export default class StackListService extends Service {
 
   #forgetLinks(): void {
     this.#links.clear()
+    this.#ladders.clear()
+    this.#compares.clear()
+    this.#polish = new Map()
+    this.frameLadders = new Map()
+    this.prdPages = new Map()
+    this.insightStates = new Map()
+    this.#failedPages.clear()
     this.repoLinks = new Map()
     this.linksOpen = null
   }
@@ -155,6 +427,11 @@ export default class StackListService extends Service {
       return
     }
     await this.switchAccount(login)
+    // The stack page, the Plan page and the Coder insights screen read their data in their model
+    // hooks, so they read it again here (FR-18, FR-19, FR-23).
+    const route = this.router.currentRouteName
+    if (route === 'stack' || route === 'plan' || route === 'insights')
+      await this.router.refresh(route)
   }
 
   /** Uses another account for the lists. The list of the old account goes at once. */
@@ -166,6 +443,15 @@ export default class StackListService extends Service {
     this.updatedAt = null
     this.#forgetLinks()
     await this.load()
+  }
+
+  /** Shows another list. The rows of the old list go at once, and the links and ladders stay. */
+  useKind(kind: ListKind): void {
+    if (kind === this.kind) return
+    this.kind = kind
+    this.list = null
+    this.error = null
+    this.updatedAt = null
   }
 
   /** Starts the refresh. Each call after the first does nothing. */

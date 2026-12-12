@@ -28,11 +28,13 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
       'github:graphql',
       'github:graphql',
       'github:graphql',
+      'github:graphql',
     ])
     await value(() => callsOf(host)).should.eql([
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
+      'KilnLadders joegaudet',
     ])
     await a11yAuditChecked()
   })
@@ -105,6 +107,7 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
+      'KilnLadders joegaudet',
     ])
   })
 
@@ -138,6 +141,7 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
       'KilnList octo-app',
       'KilnRestack octo-app',
       'KilnLinks octo-app',
+      'KilnLadders octo-app',
     ])
     await value(() => channels.slice(0, 3)).should.eql([
       'accounts:list',

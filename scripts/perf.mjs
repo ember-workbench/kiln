@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // `node scripts/perf.mjs [--case <id>] [--runs 20] [--channel chrome | --executable <path>]`:
-// the performance test of NFR-5. Build the stories page first: `pnpm --filter kiln build:jig`.
+// the performance test of NFR-5, and of NFR-1 of the Tracker PRD (the story stick). Build the
+// stories page first: `pnpm --filter kiln build:jig`.
 //
 // The script serves app/dist-jig on 127.0.0.1 and opens each perf story of
 // app/app/stories/perf/ alone (the canvas of Jig) in Chromium, 20 times. The stories use
 // recorded GitHub answers (FakeHost), so the script calls no network.
 //
 // - The time of a run starts at the performance mark `kiln-perf-start` of the story: the request
-//   of the list, or the open of the pull request when the list is there. It stops at the first
-//   frame after the rows show. The report also gives the time from the request of the page.
+//   of the list, the open of the pull request when the list is there, or the draw of the stick
+//   when its links are there. It stops at the first frame after the rows show, or after the
+//   range of the stick shows. The report also gives the time from the request of the page.
 // - The time of GitHub itself is not in the measure. Spike FW-1 measures the real answers.
 // - A phone run has a viewport of 390 x 844 CSS px, the 4G profile of NFR-5 (9 Mbit/s, a round
 //   trip of 170 ms) for the files of the page and for the FakeHost answers (`kiln-network=4g`),
@@ -42,8 +44,9 @@ const LIST = 'Kiln/Perf/Created, 100 pull requests'
 const FRAME = 'Kiln/Perf/PR frame'
 const FILES = 'Kiln/Perf/Files changed, 3,000 lines'
 const DIFF_ROW = ['[data-test-kiln-diff-row]']
+const STICK = 'Kiln/Perf/Story stick, 1,000 work items'
 
-/** The cases of NFR-5. `done` lists the selectors that must all match on the screen. */
+/** The cases of NFR-5 and of Tracker NFR-1. `done` lists the selectors that must all match on the screen. */
 export const CASES = Object.freeze([
   {
     id: 'list',
@@ -63,6 +66,24 @@ export const CASES = Object.freeze([
   },
   { id: 'files', story: FILES, device: 'desktop', limitMs: 1000, scroll: true, done: DIFF_ROW },
   { id: 'files-phone', story: FILES, device: 'phone', limitMs: 2000, scroll: true, done: DIFF_ROW },
+  // Tracker NFR-1: the medians draw first, in 100 ms. The range of 2,000 runs comes from the Web
+  // Worker in 1 s.
+  {
+    id: 'stick',
+    story: STICK,
+    device: 'desktop',
+    limitMs: 100,
+    scroll: false,
+    done: ['[data-test-kiln-stick] [role="gridcell"][data-bar-id]'],
+  },
+  {
+    id: 'stick-range',
+    story: STICK,
+    device: 'desktop',
+    limitMs: 1000,
+    scroll: false,
+    done: ['[data-test-kiln-stick-stats][data-range="ready"]'],
+  },
 ])
 
 /** The address of one story alone, with the 4G answers on a phone. */

@@ -1,3 +1,4 @@
+import { LinkTo } from '@ember/routing'
 import GuideStatus from 'docs-app/components/guide-status'
 import { MOCKUPS } from 'docs-app/pages'
 import { LatticeGrid } from '@ember-lattice/ember'
@@ -14,12 +15,41 @@ const STAGES = [
 <template>
   <article class='guide-prose'>
     <h1>Feature cycles and predictions</h1>
-    <GuideStatus @state='Planned'>
-      The cycle and the prediction are built and tested. The screens are not built.
+    <GuideStatus @state='In progress'>
+      Insights shows the feature cycles, behind the flag tracker.cycles. The server is not deployed,
+      and the issue panel does not show the cycle yet.
     </GuideStatus>
     <p>
-      A feature is one Benchdog flag, and the issues that have its key. Kiln makes the cycle of the
-      feature from the changes of state, the merges and the audit log of Benchdog.
+      A feature is one flag key, and the issues that have it. Kiln makes the cycle of the feature
+      from the changes of state of its issues and the events of its flag source.
+    </p>
+    <p>
+      A feature can also use a flag of Waffle or another provider, or no flag. Then the flag events
+      come from that source, or from the GitHub deployments. Read
+      <LinkTo @route='flag-sources'>Flag sources</LinkTo>.
+    </p>
+
+    <h2>The flag sources</h2>
+    <p>
+      The Kiln server reads each flag source that you configure. When two sources have the same key,
+      Kiln uses the first: Benchdog, then the read-only sources.
+    </p>
+    <table>
+      <thead><tr><th>Source</th><th>Steps</th><th>Halts</th><th>Live</th></tr></thead>
+      <tbody>
+        <tr><td>Benchdog</td><td>From the audit log</td><td>Yes</td><td>The
+            <code>rollout.completed</code>
+            event</td></tr>
+        <tr><td>Waffle and the other read-only sources</td><td>From the poll, every 5 minutes</td><td
+          >No</td><td>24 hours at 100%</td></tr>
+        <tr><td>GitHub deployments (no flag)</td><td>None</td><td>No</td><td>The first good
+            production deployment after the last merge</td></tr>
+      </tbody>
+    </table>
+    <p>
+      A source that reports no halts makes the halt rate too low. So Insights says how many Live
+      features have a source that reports halts, for example "Halts from 26 of 31 Live features".
+      The tables show n/a for the halts of such a feature.
     </p>
 
     <h2>The stages</h2>
@@ -41,6 +71,10 @@ const STAGES = [
       Kiln counts the halts, the kills, the fixes that merge after the first step, and the time from
       a halt to the next step. A change in staging does not change the cycle.
     </p>
+    <p>
+      Only Benchdog reports halts. When some features use another source, the halt rate counts only
+      the features on Benchdog, and Kiln shows how many they are.
+    </p>
 
     <h2>The prediction</h2>
     <p>
@@ -54,6 +88,21 @@ const STAGES = [
       Each new event changes the prediction. A stage in progress draws only from the features that
       took longer than the time so far. When a guard halts a rollout, the prediction moves out.
     </p>
+
+    <h2>Insights</h2>
+    <p>
+      Open
+      <strong>Cycles</strong>
+      in the bar. The page shows the cycles of the first team of your GitHub login:
+    </p>
+    <ul>
+      <li>The Live features each week, the days from the merge to Live, the share of the rollouts
+        with a halt or a kill, and the time to restore.</li>
+      <li>The feature now: the feature that is furthest in its cycle, with its stages, its signals
+        and its prediction. A chart shows the days to Live of the 2,000 runs.</li>
+      <li>The 10 Live features most like the feature now.</li>
+      <li>The cycles of the last 12 Live features, with the steps and the halts of each rollout.</li>
+    </ul>
 
     <h2>Kiln checks its predictions</h2>
     <p>

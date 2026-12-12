@@ -16,14 +16,15 @@ export function windowOptions(preload: string, platform: string) {
     minWidth: 360,
     minHeight: 480,
     title: 'Kiln',
-    backgroundColor: '#ffffff',
+    // The warm canvas of Kiln, and the controls of the system on the dark Workbench bar (FR-20).
+    backgroundColor: '#f6f4f1',
     // The page draws the bar with the Joinery TitleBar. macOS keeps its traffic lights, and
     // Windows and Linux get the controls of the system over the end of the bar.
     titleBarStyle: 'hidden' as const,
     ...(platform === 'darwin'
       ? {}
       : {
-          titleBarOverlay: { color: '#ffffff', symbolColor: '#0a0a0a', height: TITLE_BAR_HEIGHT },
+          titleBarOverlay: { color: '#0b0b14', symbolColor: '#f8fafc', height: TITLE_BAR_HEIGHT },
         }),
     webPreferences: {
       preload,

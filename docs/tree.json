@@ -57,7 +57,7 @@
     },
     "tree": {
       "url": "https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf",
-      "hash": "a4c88a75423abe8fed8119282dc1bcca060c536fe96f85334e300caaa494a894",
+      "hash": "7c37b72af37b569996b67b3abe2427bd4be0dfd3d4990cb8934ef492411c5bda",
       "pages": {
         "adr/0001-electron-desktop-shell": "ad7c40885c5944c153f1efa1e17a1280d6c37f040587b2951f8f898ec2e6fa86",
         "adr/0002-host-interface": "3a0c98a85a1e5fb1055dfd92b0be3c804927e41f022a714511097abc98fb122c",
@@ -65,13 +65,16 @@
         "adr/0004-auth-worker-on-vercel": "eda516d97cc9d4c6815513192b13d9e44128f454225796d063dfa83087eedad8",
         "adr/0005-desktop-device-flow": "62dbb7962823e26c942123cfd0483b4c1b968e1618efadc742b9a8ee0f1488a2",
         "adr/0006-workbench-tools-for-the-rebuild": "71283966986146178455e671afd89175175d06ded10e0fcd31dcc6dc47134e23",
-        "adr/index": "30567fefbe5dc5905a1a757bee084cadcda364ec5b9cd03d4307ff0efa023204",
+        "adr/0007-macos-package": "0a6dfe864e0f2ec64444f2e1334b6d49876c9cc75a4ab92c6fb8150c8621b9aa",
+        "adr/index": "9003b31f2ab09a3ee056a39a7dc7992675190ac0f8eb7037563b0590ff05b496",
         "one-pager/2026-12-04-kiln": "894758f50a04d87f1097b51d07bbdcd13e8876c628fdb72b2b28c03803e5ef9d",
+        "one-pager/2026-12-05-kiln-tracker": "9220dc81d87f4611c9b89cdf8cd2274473f7dee37185c09b50a469f053b9dc5b",
         "one-pager/index": "896f588020455339d3fe92a805cdd64f4c74b67ecb7b63c88499b6341752b513",
-        "prd/2026-12-04-kiln-plan": "ba466f472afeb4f5e6c035a49968e90dd558387a04836c9b792cbf65ffa88df3",
+        "prd/2026-12-04-kiln-plan": "4e471e532a6c38b4a302bbd64abedb33275e4ffb58e9e312da179cb66a4aee1f",
         "prd/2026-12-05-kiln-workbench-rebuild": "de3287ced406771339799cc49855040f4ac4b706426ef32a122fceb2c1716a9c",
-        "prd/index": "3711ba1a104dc3a9ceb2799e4c6a957de5ba94fbf954cdb0598d5bd5c0a62450",
-        "tree": "63e9aa2c5f714f573608d5f55327c24eaee991072adf73323ff61596c36fe59f"
+        "prd/2026-12-06-kiln-tracker": "41fac69385f6f12f758dddf90972dc391e114c283f7a042fcc14be1ac984a997",
+        "prd/index": "cb79b618f1a68878ed15eb4be900fc6e837563b1d7567e86a9b1dda2309e8dd4",
+        "tree": "36d518b73c7e6378147e04550466c2c3f5248187888c20995c4297d25206f842"
       },
       "assets": [
         "077982ba9d15.js",
@@ -95,7 +98,7 @@
         "cf0857cb4a15.css",
         "d4d1b7f0623e.js"
       ],
-      "root": "c8ea478140817b0e52dda1015b2e0b4fb03b68c5e0b2cb114a684be81e4fa008",
+      "root": "5c5b9e0f6ee26547989fda5ff1759ab4ea6f0a6dba10ab01ec675c5706ee5f6e",
       "cli": "0.5.0",
       "mode": "files"
     },
@@ -110,6 +113,14 @@
     "adr/0006-workbench-tools-for-the-rebuild": {
       "url": "https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi",
       "hash": "adae8fd5e9913331c8756c58ffb777d2cf13a8438c42a7a8a04efe5a769ab760"
+    },
+    "one-pager/2026-12-05-kiln-tracker": {
+      "url": "https://claude.ai/artifact/DbdqaVsL4ZpRXx39nFNrnb",
+      "hash": "8e6d37cfdf100f3b9499f37005dceaa5066a23cdb8b425e1d7dc06d4ae59b5ea"
+    },
+    "prd/2026-12-06-kiln-tracker": {
+      "url": "https://claude.ai/artifact/1YVDkKuPsWNNcB9QQPoeeR",
+      "hash": "9851b2eaad3b42b3dd28ac53d3c073dda6404a6eef208586c8ab4a88397f3008"
     }
   },
   "up": {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { StatusState } from '@kiln/github'
 import { prNode } from '@kiln/host'
-import { fromPrNode, timelineOf, TimelineKind } from '@kiln/pr'
+import { fromPrNode, polishRoundOf, timelineOf, TimelineKind } from '@kiln/pr'
 
 describe('fromPrNode (FR-9)', () => {
   it('gives the pull request of the list, so the header has the same four signals', () => {
@@ -98,5 +98,37 @@ describe('the timeline (FR-10)', () => {
       actor: 'joegaudet',
       html: expect.stringContaining('jsdom'),
     })
+  })
+})
+
+describe('the marker review of a polish round (FR-16)', () => {
+  // The marker of skillsaw polishMarker: each < and > of the JSON is an escape.
+  const marker = '<!-- skillsaw:polish {"round":2,"report":"quality/2026-12-05-a\\u003cb"} -->'
+
+  it('reads the round of the marker in the body of a review (FR-16)', () => {
+    expect(polishRoundOf(`### Round 2\n\nText\n\n${marker}`)).toBe(2)
+  })
+
+  it('gives null for a body with no marker, or a marker that is not valid (FR-16)', () => {
+    expect(polishRoundOf('A review')).toBeNull()
+    expect(polishRoundOf('<!-- skillsaw:polish {round: 2} -->')).toBeNull()
+    expect(polishRoundOf('<!-- skillsaw:polish {"round":"2"} -->')).toBeNull()
+  })
+
+  it('gives the round to the review item of the timeline (FR-16)', () => {
+    const node = prNode(226)
+    const review = node.timelineItems.nodes.find(n => n.__typename === 'PullRequestReview')!
+    if (review.__typename !== 'PullRequestReview') throw new Error('no review')
+    review.body = `Round 2\n\n${marker}`
+
+    const items = timelineOf(node, new Map())
+
+    expect(items.find(item => item.kind === TimelineKind.Review)?.round).toBe(2)
+  })
+
+  it('gives no round to a review with no marker (FR-16)', () => {
+    const items = timelineOf(prNode(226), new Map())
+
+    expect(items.find(item => item.kind === TimelineKind.Review)?.round).toBeUndefined()
   })
 })

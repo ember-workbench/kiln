@@ -4,8 +4,9 @@ import GuideStatus from 'docs-app/components/guide-status'
 <template>
   <article class='guide-prose'>
     <h1>Forecasts and the range check</h1>
-    <GuideStatus @state='Planned'>
-      The forecast and the range check are built and tested. The screens are not built.
+    <GuideStatus @state='In progress'>
+      The forecast panel, the Plan card, the hints and the insights of the estimates are built,
+      behind the flag tracker.forecast. The forecast route of the server is not built.
     </GuideStatus>
 
     <h2>The forecast</h2>
@@ -23,6 +24,19 @@ import GuideStatus from 'docs-app/components/guide-status'
       likely 2.5". A team needs 20 Live issues before Kiln gives a forecast.
     </p>
 
+    <h2>The forecast panel</h2>
+    <p>
+      The stick of a project or a cycle has the Forecast panel of the Plan board. It shows:
+    </p>
+    <ul>
+      <li>when what is left lands, for example "What is left lands in 1 to 2.5 weeks, most likely
+        1.5";</li>
+      <li>the build time of a point and the ship time of your team, from its Live issues;</li>
+      <li>where the plan ends in the 2,000 runs, as bars from the 1st to the 99th percentile;</li>
+      <li>the chance to land in 1 week, 2 weeks, and so on;</li>
+      <li>the item that sets the span most often.</li>
+    </ul>
+
     <h2>The range check</h2>
     <p>
       The range of an issue is right when its real difficulty is inside the minimum and the maximum.
@@ -34,8 +48,37 @@ import GuideStatus from 'docs-app/components/guide-status'
       and the target of 80%. The ranges of the team are too narrow.
     </p>
     <p>
-      Next to a new estimate, Kiln shows the build times of past issues of the same size. That helps
-      you choose the range.
+      Next to a new estimate, Kiln shows the build times of past issues of the same size, and how
+      many went over their maximum. That helps you choose the range.
+    </p>
+
+    <h2>The Plan card</h2>
+    <p>
+      The issues page has a Plan card next to the Ranges card. It shows the forecast of the first
+      started project with points left. For example: "Playwright driver: 15 of 18 points are left,
+      most likely 1.5 weeks."
+    </p>
+
+    <h2>The insights of the estimates</h2>
+    <p>
+      Select
+      <strong>Insights</strong>
+      on the issues page. To see one project, select
+      <strong>Insights of</strong>
+      the project on the Projects tab, or choose it in
+      <strong>Scope</strong>. The page shows:
+    </p>
+    <ul>
+      <li>the check of the ranges, its target of 80%, and the width of the ranges;</li>
+      <li>for each size: the Live issues, how many landed inside their range, how many went over
+        their maximum, the build time and the time from the merge to Live;</li>
+      <li>the points done and left of each project and each cycle;</li>
+      <li>the flow of the states: the issues in each state now.</li>
+    </ul>
+    <p>
+      The build time of one point comes from the whole team, so a project gets the same check as its
+      team. All times are calendar days. With the flag off, the stick shows the plan end in points
+      only.
     </p>
   </article>
 </template>

@@ -1,0 +1,115 @@
+{
+  "message": "Gates listed successfully.",
+  "data": [
+    {
+      "id": "checkout_v2",
+      "name": "Checkout v2",
+      "description": "description",
+      "idType": "userID",
+      "lastModifierID": "4R5PV7mvYdW6NLCwK8ocoz",
+      "lastModifiedTime": 1705439406750,
+      "lastModifierName": "CONSOLE API",
+      "lastModifierEmail": null,
+      "creatorID": "4R5PV7mvYdW6NLCwK8ocoz",
+      "createdTime": 1705439406615,
+      "creatorName": "CONSOLE API",
+      "creatorEmail": null,
+      "targetApps": [],
+      "holdoutIDs": [],
+      "tags": [],
+      "isEnabled": true,
+      "status": "In Progress",
+      "rules": [
+        {
+          "id": "5pjzfmF8KLFsh81kBPyxvR",
+          "baseID": "5pjzfmF8KLFsh81kBPyxvR",
+          "name": "Staff",
+          "passPercentage": 100,
+          "conditions": [{ "type": "user_id", "operator": "any", "targetValue": ["u1", "u2"] }],
+          "environments": null,
+          "completedAutomatedRollouts": [],
+          "pendingAutomatedRollouts": []
+        },
+        {
+          "id": "6jQEnu1fCnXqjXhm1qGEnt",
+          "baseID": "6jQEnu1fCnXqjXhm1qGEnt",
+          "name": "Everyone",
+          "passPercentage": 25,
+          "conditions": [{ "type": "public" }],
+          "environments": null,
+          "completedAutomatedRollouts": [],
+          "pendingAutomatedRollouts": []
+        }
+      ],
+      "checksPerHour": 0,
+      "type": "PERMANENT",
+      "typeReason": "NONE",
+      "team": null,
+      "reviewSettings": { "requiredReview": false, "allowedReviewers": [] },
+      "measureMetricLifts": true,
+      "store0100Exposures": false,
+      "owner": {
+        "ownerID": "user123",
+        "ownerName": "CONSOLE API",
+        "ownerType": "SDK_KEY",
+        "ownerEmail": ""
+      },
+      "monitoringMetrics": [],
+      "version": 1,
+      "permalink": "https://console.statsig.com/company_id/gates/checkout_v2"
+    },
+    {
+      "id": "search_fast",
+      "name": "Search fast",
+      "isEnabled": true,
+      "status": "Launched",
+      "rules": [
+        {
+          "id": "4DonExIcOjSV8kG3WSQ5Zm",
+          "name": "Everyone",
+          "passPercentage": 100,
+          "conditions": [{ "type": "public" }],
+          "environments": null
+        }
+      ]
+    },
+    {
+      "id": "beta_only",
+      "name": "Beta only",
+      "isEnabled": true,
+      "status": "In Progress",
+      "rules": [
+        {
+          "id": "BfGswoMDcsZ4y9Le1d9O",
+          "name": "Beta segment",
+          "passPercentage": 100,
+          "conditions": [{ "type": "passes_segment", "operator": "any", "targetValue": ["beta"] }],
+          "environments": null
+        }
+      ]
+    },
+    {
+      "id": "old_header",
+      "name": "Old header",
+      "isEnabled": false,
+      "status": "Disabled",
+      "rules": [
+        {
+          "id": "LcDWo6mFrWaS3DtoKtEAfg1",
+          "name": "Everyone",
+          "passPercentage": 100,
+          "conditions": [{ "type": "public" }],
+          "environments": null
+        }
+      ]
+    }
+  ],
+  "pagination": {
+    "all": "statsigapi.net/console/v1/gates",
+    "itemsPerPage": 4,
+    "nextPage": "statsigapi.net/console/v1/gates?page=2&limit=4",
+    "pageNumber": 1,
+    "previousPage": null,
+    "totalItems": 6
+  }
+}

@@ -9,6 +9,10 @@ import {
   type DeviceCode,
   type DeviceSignInPort,
   type Host,
+  type KilnServerAnswer,
+  type KilnServerPort,
+  type TeamSource,
+  type TrackerPort,
 } from './host.ts'
 
 /** A REST answer of FakeHost: the data of the answer. */
@@ -78,6 +82,39 @@ export class FakeHost implements Host {
 
   /** The page of the app, in a PWA test (FR-9). */
   installUrl?: () => Promise<string | null>
+
+  /** The Kiln server of the tracker. A FakeHost has one after the first `serve`. */
+  kilnServer?: KilnServerPort
+
+  /** The team rooms of the tracker. A FakeHost has them after `withTeam`. */
+  tracker?: TrackerPort
+
+  /** Opens this team source for the tracker (WI-13), or no team with null. */
+  withTeam(team: TeamSource | null): this {
+    this.tracker = { openTeam: async () => team }
+    return this
+  }
+  /** Each request to the Kiln server, as `METHOD /path`. */
+  readonly serverCalls: string[] = []
+  /** The JSON body of each request to the Kiln server that has one. */
+  readonly serverBodies: unknown[] = []
+  readonly #served = new Map<string, KilnServerAnswer>()
+
+  /** Records the answer of the Kiln server to one method and path. */
+  serve(method: 'GET' | 'POST', path: string, status: number, body: unknown): this {
+    this.#served.set(`${method} ${path}`, { status, body })
+    this.kilnServer ??= {
+      request: async (m, p, body) => {
+        const key = `${m} ${p}`
+        this.serverCalls.push(key)
+        if (body !== undefined) this.serverBodies.push(structuredClone(body))
+        const answer = this.#served.get(key)
+        if (!answer) throw new Error(`FakeHost has no answer for ${key}`)
+        return structuredClone(answer)
+      },
+    }
+    return this
+  }
 
   #waiting: Waiting | null = null
 

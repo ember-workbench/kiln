@@ -43,11 +43,13 @@ module('Acceptance | the stack list', function (hooks) {
     await tree().cell(2, 'state').text.should.contain('Draft')
     await tree().cell(5, 'state').text.should.contain('Ready')
     await a11yAuditChecked()
-    // One account, three queries: the list, the restack need and the links. This reads the fake.
+    // One account, four queries: the list, the restack need, the links and the ladders. This reads
+    // the fake.
     await value(() => callsOf(fake)).should.eql([
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
+      'KilnLadders joegaudet',
     ])
   })
 
@@ -65,9 +67,7 @@ module('Acceptance | the stack list', function (hooks) {
     await list.cards.label.should.equal('Stack #12')
     await list.cards.mergeLine.should.equal('Ready to merge: #224')
     await list.cards.numbers.should.eql(['#231', '#229', '#226', '#224'])
-    await list.cards
-      .signals(229)
-      .should.eql(['Review required', 'Checks fail', 'Up to date', 'Ready'])
+    await list.cards.head(229).should.equal('To review 1 failing +10 −2 joegaudet · 4 h ago')
     // The router state, not the page.
     await value(currentURL).should.equal('/?view=cards')
     await a11yAuditChecked()
@@ -132,6 +132,17 @@ module('Acceptance | the stack list', function (hooks) {
     await tree().rowCount.should.equal(2)
     await tree().cell(1, 'pr').text.should.contain('Fix the docs')
     await tree().cell(1, 'pr').level.should.equal(2)
+    await a11yAuditChecked()
+  })
+
+  test('a single pull request in the Cards view has no rail foot: it is not a stack (board Main)', async function () {
+    await useHost(this.owner, [listNode({ number: 7, title: 'Fix the docs' })])
+
+    await visit('/?view=cards')
+
+    const cards = new StackListHarness(ember()).cards
+    await cards.railFoot.should.equal('')
+    await cards.head(7).should.equal('Ready to merge 4 checks +10 −2 joegaudet · 4 h ago')
     await a11yAuditChecked()
   })
 

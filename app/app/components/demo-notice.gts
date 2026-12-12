@@ -18,7 +18,8 @@ export default class DemoNotice extends Component {
         <div class='kiln-demo-text'>
           <alert.Title data-test-kiln-demo-title>This is a demo of Kiln</alert.Title>
           <alert.Description data-test-kiln-demo-description>
-            It shows the recorded pull requests of one stack. It does not call GitHub.
+            It shows the recorded pull requests of one stack, and a plan with sample estimates. It
+            does not call GitHub.
           </alert.Description>
         </div>
         <alert.Action>

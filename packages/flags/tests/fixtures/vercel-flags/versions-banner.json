@@ -1,0 +1,105 @@
+{
+  "versions": [
+    {
+      "id": "ver_flag_banner_2",
+      "flagId": "flag_banner",
+      "revision": 2,
+      "createdAt": 1793750400000,
+      "createdBy": "user_abc123",
+      "message": "Revision 2",
+      "changedEnvironments": [],
+      "data": {
+        "description": "A feature",
+        "environments": {
+          "production": {
+            "active": true,
+            "pausedOutcome": {
+              "type": "variant",
+              "variantId": "off"
+            },
+            "fallthrough": {
+              "type": "variant",
+              "variantId": "on"
+            },
+            "rules": []
+          }
+        },
+        "seed": 42,
+        "state": "archived",
+        "variants": [
+          {
+            "id": "off",
+            "label": "Off",
+            "value": false
+          },
+          {
+            "id": "on",
+            "label": "On",
+            "value": true
+          }
+        ],
+        "tags": []
+      }
+    },
+    {
+      "id": "ver_flag_banner_1",
+      "flagId": "flag_banner",
+      "revision": 1,
+      "createdAt": 1793491200000,
+      "createdBy": "user_abc123",
+      "message": "Revision 1",
+      "changedEnvironments": ["production"],
+      "data": {
+        "description": "A feature",
+        "environments": {
+          "production": {
+            "active": true,
+            "pausedOutcome": {
+              "type": "variant",
+              "variantId": "off"
+            },
+            "fallthrough": {
+              "type": "variant",
+              "variantId": "on"
+            },
+            "rules": []
+          },
+          "preview": {
+            "active": true,
+            "pausedOutcome": {
+              "type": "variant",
+              "variantId": "off"
+            },
+            "fallthrough": {
+              "type": "variant",
+              "variantId": "off"
+            },
+            "rules": [],
+            "reuse": {
+              "active": true,
+              "environment": "production"
+            }
+          }
+        },
+        "seed": 42,
+        "state": "active",
+        "variants": [
+          {
+            "id": "off",
+            "label": "Off",
+            "value": false
+          },
+          {
+            "id": "on",
+            "label": "On",
+            "value": true
+          }
+        ],
+        "tags": []
+      }
+    }
+  ],
+  "pagination": {
+    "next": null
+  }
+}

@@ -1,10 +1,21 @@
 import type { TOC } from '@ember/component/template-only'
 import { Badge, Icon } from '@ember-joinery/ember'
 import type { BadgeVariant } from '@ember-joinery/ember'
-import { Check, Circle, CircleHelp, LoaderCircle, Minus, RefreshCw, X } from 'lucide'
+import {
+  Check,
+  Circle,
+  CircleAlert,
+  CircleHelp,
+  LoaderCircle,
+  Minus,
+  RefreshCw,
+  Sparkles,
+  X,
+} from 'lucide'
 import type { IconNode } from 'lucide'
 import {
   ChecksSignal,
+  PolishSignal,
   RestackSignal,
   ReviewSignal,
   StateSignal,
@@ -33,9 +44,17 @@ const ICONS = new Map<SignalValue, IconNode>([
   [StateSignal.Conflict, X],
 ])
 
-const iconOf = (value: SignalValue) => ICONS.get(value) ?? CircleHelp
+/** The icon of each value of the polish signal (FR-14). */
+const POLISH_ICONS = { none: Minus, ok: Sparkles, stale: CircleAlert, restacked: Sparkles } as const
+
+const iconOf = (value: SignalValue) =>
+  value instanceof PolishSignal ? POLISH_ICONS[value.value] : (ICONS.get(value) ?? CircleHelp)
 const signalOf = (member: Member, kind: SignalKind) => member.signals[kind]
 const isState = (kind: SignalKind) => kind === 'state'
+const isPolish = (kind: SignalKind) => kind === 'polish'
+/** The count of rounds of a polish signal, or null with no rounds. */
+const roundsOf = (value: SignalValue) =>
+  value instanceof PolishSignal && value.rounds > 0 ? value.roundsText : null
 
 /** The state is a chip, as in the mock-up: Draft, Ready or Conflicts. */
 const STATE_VARIANTS = new Map<SignalValue, BadgeVariant>([
@@ -52,7 +71,12 @@ const variantOf = (value: SignalValue) => STATE_VARIANTS.get(value) ?? 'outline'
  */
 const isQuiet = (member: Member, kind: SignalKind) => {
   const signal = signalOf(member, kind)
-  return signal === ReviewSignal.None || signal === ChecksSignal.None || signal === RestackSignal.Ok
+  return (
+    signal === ReviewSignal.None ||
+    signal === ChecksSignal.None ||
+    signal === RestackSignal.Ok ||
+    signal === PolishSignal.None
+  )
 }
 
 const Signal: TOC<{ Args: { member: Member; kind: SignalKind } }> = <template>
@@ -65,6 +89,21 @@ const Signal: TOC<{ Args: { member: Member; kind: SignalKind } }> = <template>
         data-value={{signal.value}}
         data-test-kiln-signal
       ><Icon @icon={{iconOf signal}} />{{signal.word}}</Badge>
+    {{else if (isPolish @kind)}}
+      {{! The polish signal (FR-14, FR-15): the word shows, and the count of rounds is in the
+        accessible name only. }}
+      <span
+        class='kiln-signal'
+        data-kind={{@kind}}
+        data-value={{signal.value}}
+        data-quiet={{if (isQuiet @member @kind) 'true'}}
+        data-test-kiln-signal
+        data-test-kiln-polish
+      ><Icon @icon={{iconOf signal}} @size={{14}} /><span
+          data-test-kiln-polish-word
+        >{{signal.word}}</span>{{#let (roundsOf signal) as |rounds|}}{{#if rounds}}<span
+              class='kiln-sr-only'
+            >, {{rounds}}</span>{{/if}}{{/let}}</span>
     {{else}}
       <span
         class='kiln-signal'

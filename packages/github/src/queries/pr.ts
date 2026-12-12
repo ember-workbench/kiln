@@ -13,7 +13,7 @@ import type {
   StatusState,
   WireOf,
 } from '../enums.ts'
-import type { ListNode } from './list.ts'
+import type { CheckCounts, ListNode } from './list.ts'
 
 /** The types of the timeline of FR-10, in the order of PullRequestTimelineItemsItemType. */
 export const TIMELINE_TYPES = [
@@ -104,6 +104,16 @@ export const PR_QUERY = /* GraphQL */ `
         statusCheckRollup {
           state
           contexts(first: 100) {
+            checkRunCount
+            checkRunCountsByState {
+              state
+              count
+            }
+            statusContextCount
+            statusContextCountsByState {
+              state
+              count
+            }
             nodes {
               __typename
               ... on CheckRun {
@@ -218,6 +228,7 @@ export const PR_QUERY = /* GraphQL */ `
               state
               submittedAt
               bodyHTML
+              body
             }
             ... on IssueComment {
               author {
@@ -428,6 +439,8 @@ export type TimelineNode =
       state: WireOf<typeof ReviewState>
       submittedAt: string | null
       bodyHTML: string
+      /** The Markdown of the review. bodyHTML has no HTML comment, so the polish marker is only here. */
+      body: string
     }
   | { __typename: 'IssueComment'; author: Login | null; createdAt: string; bodyHTML: string }
   | ({
@@ -478,9 +491,6 @@ export interface FileNode {
 export interface PrNode extends Omit<ListNode, 'stack' | 'statusCheckRollup'> {
   bodyHTML: string
   createdAt: string
-  baseRefOid: string
-  additions: number
-  deletions: number
   changedFiles: number
   stack?: {
     number: number
@@ -501,7 +511,7 @@ export interface PrNode extends Omit<ListNode, 'stack' | 'statusCheckRollup'> {
   } | null
   statusCheckRollup: {
     state: NonNullable<ListNode['statusCheckRollup']>['state']
-    contexts: { nodes: ContextNode[] }
+    contexts: CheckCounts & { nodes: ContextNode[] }
   } | null
   labels: { nodes: { name: string; color: string }[] }
   assignees: { nodes: Login[] }

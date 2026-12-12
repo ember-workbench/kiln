@@ -7,6 +7,7 @@ import type { Group } from '@kiln/stacks'
 import type RouterService from '@ember/routing/router-service'
 import { Layout } from 'kiln/enums'
 import { prModels } from './text.ts'
+import type { SignalKind } from './signal.gts'
 import { PrCell, SignalCell } from './tree-cells.gts'
 import { childrenOf, treeRows, type TreeRow } from './tree-rows.ts'
 
@@ -22,7 +23,7 @@ const OPTIONS = {
 
 const rowId = (row: TreeRow) => row.id
 const prValue = (row: TreeRow) => row.id
-const word = (kind: 'review' | 'checks' | 'restack' | 'state') => (row: TreeRow) =>
+const word = (kind: SignalKind) => (row: TreeRow) =>
   row.kind === 'pr' ? row.member.signals[kind].word : ''
 
 /** The expanded rows of the engine: true for all rows, or one entry for each row ID. */

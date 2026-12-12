@@ -1,0 +1,312 @@
+import { module, test } from 'qunit'
+import { setupApplicationTest } from 'ember-qunit'
+import { currentURL, visit } from '@ember/test-helpers'
+import type Owner from '@ember/owner'
+import { ember } from '@harnessed-ts/ember'
+import { latticePlanPage, listNode, pageAnswer } from '@kiln/host'
+import {
+  AccountSwitchHarness,
+  ShellHarness,
+  StackListHarness,
+  StackPageHarness,
+} from '@kiln/test-support'
+import {
+  atWidth,
+  callsOf,
+  fakeHost,
+  resetWidth,
+  startKiln,
+  withPolish,
+} from 'kiln/tests/helpers/kiln'
+import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { value } from 'kiln/tests/helpers/value'
+import { stack5Host, HAR_HISTORY } from 'kiln/stories/seed'
+import type TeamHistoryService from 'kiln/services/team-history'
+
+const STACK = '/stack/joegaudet/ember-lattice'
+const PAGE = 'joegaudet/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html'
+const STACK5 = '/stack/joegaudet/harnessed/5'
+const HAR_PLAN = '/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver'
+
+/** Gives the history of HAR to Kiln: the forecast needs it (Kiln Tracker FR-24). */
+const withHarHistory = (owner: Owner) =>
+  (owner.lookup('service:team-history') as TeamHistoryService).use('HAR', HAR_HISTORY)
+
+/** Stack #142: two pull requests that name no issue, so the stack has no plan. */
+const stack142 = () => {
+  const stack = { number: 142, size: 2, baseRefName: 'main' }
+  return [
+    listNode({
+      number: 301,
+      headRefName: 'b',
+      baseRefName: 'a',
+      stack,
+      stackEntry: { position: 2 },
+    }),
+    listNode({ number: 300, headRefName: 'a', stack, stackEntry: { position: 1 } }),
+  ]
+}
+
+module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hooks) {
+  setupApplicationTest(hooks)
+  hooks.afterEach(() => resetWidth())
+
+  test('a stack whose pull requests link one PRD has the title of the PRD, four tiles and the plan panel (FR-17)', async function () {
+    await startKiln(this.owner)
+    await visit(`${STACK}/12`)
+    const page = new StackPageHarness(ember())
+
+    await page.title.should.equal('Lattice plan')
+    await page.overline.should.equal('Stack #12 · 4 pull requests · base main')
+    await page.tiles.should.contain('Plan 2 work items')
+    await page.prs.should.eql(['#231', '#229', '#226', '#224'])
+    await page.hasPlanPanel.should.be.true()
+    await a11yAuditChecked()
+  })
+
+  test('the Polish tile counts the pull requests with rounds (FR-17)', async function () {
+    await startKiln(this.owner, withPolish(fakeHost()))
+    await visit(`${STACK}/12`)
+
+    await new StackPageHarness(ember()).notes.should.contain(
+      '2 of 4 polished in 3 rounds. One ladder is stale.',
+    )
+    await a11yAuditChecked()
+  })
+
+  test('a stack with no plan has the title "Stack #142", and reads no PRD page (FR-17)', async function () {
+    const { host } = await startKiln(this.owner, fakeHost(stack142()))
+    await visit(`${STACK}/142`)
+    const page = new StackPageHarness(ember())
+
+    await page.title.should.equal('Stack #142')
+    await page.tiles.should.contain('Plan No plan')
+    await page.planMessage.should.equal('The pull requests of this stack link no plan.')
+    await value(() => callsOf(host)).should.not.contain('KilnPage joegaudet')
+    await a11yAuditChecked()
+  })
+
+  test('the plan panel shows each work item of the plan and the requirements of the PRD page (FR-18)', async function () {
+    const { host } = await startKiln(this.owner)
+    await visit(`${STACK}/12`)
+    const page = new StackPageHarness(ember())
+
+    await page.workItems.should.eql([
+      'WI-7 Add the virtual package #224 Ready',
+      'WI-8 Port the virtualizer tests #229 To review',
+    ])
+    await page.requirements.should.eql(['FR-1 ready', 'FR-3 review', 'NFR-1 review'])
+    await value(() => callsOf(host)).should.contain('KilnPage joegaudet')
+    await a11yAuditChecked()
+  })
+
+  test('a PRD page that GitHub cut is not parsed, and the panel says so (FR-18, FW-4)', async function () {
+    const cut = { text: latticePlanPage().slice(0, 400), truncated: true as const }
+    await startKiln(this.owner, fakeHost().respond('KilnPage', pageAnswer({ [PAGE]: cut })))
+    await visit(`${STACK}/12`)
+    const page = new StackPageHarness(ember())
+
+    await page.planMessage.should.equal('The PRD page is too large to read.')
+    await page.requirements.should.eql(['FR-1 ready', 'FR-3 review', 'NFR-1 review'])
+    await a11yAuditChecked()
+  })
+
+  test('a PRD page that is not on the default branch shows the requirements of links.json (FR-18)', async function () {
+    await startKiln(this.owner, fakeHost().respond('KilnPage', pageAnswer({})))
+    await visit(`${STACK}/12`)
+    const page = new StackPageHarness(ember())
+
+    await page.planMessage.should.equal(
+      'Kiln cannot find docs/prd/2026-12-01-lattice-plan/index.html on the default branch.',
+    )
+    await page.requirements.should.contain('FR-1 ready')
+    await a11yAuditChecked()
+  })
+
+  test('a PRD page read that failed is read again on the next visit (FR-18)', async function () {
+    const host = fakeHost().respond('KilnPage', new Error('Bad gateway'))
+    await startKiln(this.owner, host)
+    await visit(`${STACK}/12`)
+    const page = new StackPageHarness(ember())
+    await page.planMessage.should.equal('Bad gateway')
+
+    host.respond('KilnPage', pageAnswer())
+    await visit('/')
+    await visit(`${STACK}/12`)
+
+    await page.planMessage.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('an account switch on the stack page reads the PRD page again for the new account (FR-18)', async function () {
+    const host = fakeHost(undefined, ['joegaudet', 'jg-review'])
+    await startKiln(this.owner, host)
+    await visit(`${STACK}/12`)
+    await value(() => callsOf(host)).should.contain('KilnPage joegaudet')
+
+    await new AccountSwitchHarness(ember()).select('jg-review')
+
+    await value(() => callsOf(host)).should.contain('KilnPage jg-review')
+    await new StackPageHarness(ember()).planMessage.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('a stack that is not in the list says so (FR-17)', async function () {
+    await startKiln(this.owner)
+    await visit(`${STACK}/99`)
+    const page = new StackPageHarness(ember())
+
+    await page.title.should.equal('Stack #99')
+    await page.planMessage.should.equal(
+      'Kiln has no Stack #99 of joegaudet/ember-lattice in your list.',
+    )
+    await a11yAuditChecked()
+  })
+
+  test('the label of a stack in the list opens its stack page (FR-17)', async function () {
+    await startKiln(this.owner)
+    await visit('/?view=cards')
+
+    await new StackListHarness(ember()).cards.openStack()
+
+    await value(currentURL).should.equal(`${STACK}/12`)
+    await new StackPageHarness(ember()).title.should.equal('Lattice plan')
+    await a11yAuditChecked()
+  })
+
+  test('at 390 CSS px the stack page has one column and nothing scrolls to the side (NFR-9)', async function () {
+    await startKiln(this.owner)
+    await visit(`${STACK}/12`)
+    await atWidth(390)
+
+    await new ShellHarness(ember()).scrollsSideways.should.be.false()
+    await new StackPageHarness(ember()).columns.should.equal(1)
+    await a11yAuditChecked()
+  })
+
+  test('Stack #5 has the header of the board: crumbs, overline, name and chips (FR-17)', async function () {
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+    const page = new StackPageHarness(ember())
+
+    await page.crumbs.should.equal('Stacks › joegaudet/harnessed › Stack #5')
+    await page.overline.should.equal('Stack #5 · 4 pull requests · base main')
+    await page.title.should.equal('Playwright driver')
+    await page.chips.should.eql(['PRD · Playwright driver', 'HAR-58'])
+    await a11yAuditChecked()
+  })
+
+  test('the four tiles of Stack #5 show the forecast, the polish, the reviews and the checks (FR-17)', async function () {
+    withHarHistory(this.owner)
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+    const page = new StackPageHarness(ember())
+
+    await page.tiles.should.eql([
+      'Plan 1 to 3 weeks most likely 1.5',
+      'Polish 90 mean health',
+      'Review 2 to do',
+      'Checks 1 failing',
+    ])
+    await page.notes.should.eql([
+      '15 of 18 points are left. 4 of 5 work items have a pull request.',
+      '3 of 4 polished in 6 rounds. One ladder is stale.',
+      'Re-review #142, then review #144.',
+      'Checks fail on #142.',
+    ])
+    await a11yAuditChecked()
+  })
+
+  test('the header of each card of Stack #5 shows the state, the checks, the lines, the author and the age (board Main)', async function () {
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+    const page = new StackPageHarness(ember())
+
+    await page.heads.should.eql([
+      'Draft Checks run +188 −4 dokafor · 40 min ago',
+      'To review 12 checks +412 −38 dokafor · 2 h ago',
+      'Re-review 1 failing +236 −71 dokafor · 19 h ago',
+      'Ready to merge 11 checks +164 −210 dokafor · 1 d ago',
+    ])
+    await page.railFoot.should.equal('main at 3e9f0c2 · the stack needs no restack')
+    await a11yAuditChecked()
+  })
+
+  test('with no history of the team, the Plan tile shows the work items and the points (FR-17)', async function () {
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+    const page = new StackPageHarness(ember())
+
+    await page.tiles.should.contain('Plan 5 work items')
+    await page.notes.should.contain(
+      '15 of 18 points are left. 4 of 5 work items have a pull request.',
+    )
+    await a11yAuditChecked()
+  })
+
+  test('the link of the Plan tile opens the Plan page (FR-17, FR-19)', async function () {
+    withHarHistory(this.owner)
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+
+    await new StackPageHarness(ember()).openForecast()
+
+    await value(currentURL).should.equal(HAR_PLAN)
+    await a11yAuditChecked()
+  })
+
+  test('the PRD card of Stack #5 shows the progress and each work item of the plan (FR-18)', async function () {
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+    const page = new StackPageHarness(ember())
+
+    await page.progress.should.equal(
+      'Work items: 1 ready, 2 in review, 1 draft, 1 with no pull request',
+    )
+    await page.workItems.should.eql([
+      'WI-1 The runner, on its own #141 Ready',
+      'WI-2 The driver interface #142 Re-review',
+      'WI-3 The Playwright driver #144 To review',
+      'WI-4 The fixtures #145 Draft',
+      'WI-5 The guide of the driver No PR',
+    ])
+    await page.openPlan()
+    await value(currentURL).should.equal(HAR_PLAN)
+    await a11yAuditChecked()
+  })
+
+  test('the requirements of Stack #5 have the state of the pull request that covers them (FR-18)', async function () {
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+    const page = new StackPageHarness(ember())
+
+    await page.coverage.should.equal('7 of 9 covered')
+    await page.waiting.should.equal('FR-8 and FR-9 wait on WI-5.')
+    await page.requirements.should.eql([
+      'FR-1 ready',
+      'FR-2 review',
+      'FR-3 review',
+      'FR-4 review',
+      'FR-5 review',
+      'FR-6 review',
+      'FR-7 draft',
+      'FR-8 none',
+      'FR-9 none',
+      'NFR-1 ready',
+      'NFR-2 review',
+      'NFR-3 draft',
+    ])
+    await a11yAuditChecked()
+  })
+
+  test('the decisions of Stack #5 name the pull requests that use them (FR-18)', async function () {
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+
+    await new StackPageHarness(ember()).decisions.should.eql([
+      'ADR-0011 Drivers implement one interface. #142, #144',
+      'DEC-2 The runner owns the browser, and the driver only drives it. #141, #142',
+    ])
+    await a11yAuditChecked()
+  })
+})

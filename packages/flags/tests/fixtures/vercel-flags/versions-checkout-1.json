@@ -1,0 +1,149 @@
+{
+  "versions": [
+    {
+      "id": "ver_flag_checkout_3",
+      "flagId": "flag_checkout",
+      "revision": 3,
+      "createdAt": 1793664000000,
+      "createdBy": "user_abc123",
+      "message": "Revision 3",
+      "changedEnvironments": ["preview"],
+      "data": {
+        "description": "A feature",
+        "environments": {
+          "production": {
+            "active": true,
+            "pausedOutcome": {
+              "type": "variant",
+              "variantId": "off"
+            },
+            "fallthrough": {
+              "type": "rollout",
+              "base": {
+                "type": "entity",
+                "kind": "user",
+                "attribute": "id"
+              },
+              "startTimestamp": 1793577600000,
+              "rollFromVariantId": "off",
+              "rollToVariantId": "on",
+              "defaultVariantId": "off",
+              "slots": [
+                {
+                  "durationMs": 21600000,
+                  "promille": 5000
+                },
+                {
+                  "durationMs": 43200000,
+                  "promille": 25000
+                }
+              ]
+            },
+            "rules": []
+          },
+          "preview": {
+            "active": true,
+            "pausedOutcome": {
+              "type": "variant",
+              "variantId": "off"
+            },
+            "fallthrough": {
+              "type": "variant",
+              "variantId": "on"
+            },
+            "rules": []
+          }
+        },
+        "seed": 42,
+        "state": "active",
+        "variants": [
+          {
+            "id": "off",
+            "label": "Off",
+            "value": false
+          },
+          {
+            "id": "on",
+            "label": "On",
+            "value": true
+          }
+        ],
+        "tags": []
+      }
+    },
+    {
+      "id": "ver_flag_checkout_2",
+      "flagId": "flag_checkout",
+      "revision": 2,
+      "createdAt": 1793577600000,
+      "createdBy": "user_abc123",
+      "message": "Revision 2",
+      "changedEnvironments": ["production"],
+      "data": {
+        "description": "A feature",
+        "environments": {
+          "production": {
+            "active": true,
+            "pausedOutcome": {
+              "type": "variant",
+              "variantId": "off"
+            },
+            "fallthrough": {
+              "type": "rollout",
+              "base": {
+                "type": "entity",
+                "kind": "user",
+                "attribute": "id"
+              },
+              "startTimestamp": 1793577600000,
+              "rollFromVariantId": "off",
+              "rollToVariantId": "on",
+              "defaultVariantId": "off",
+              "slots": [
+                {
+                  "durationMs": 21600000,
+                  "promille": 5000
+                },
+                {
+                  "durationMs": 43200000,
+                  "promille": 25000
+                }
+              ]
+            },
+            "rules": []
+          },
+          "preview": {
+            "active": true,
+            "pausedOutcome": {
+              "type": "variant",
+              "variantId": "off"
+            },
+            "fallthrough": {
+              "type": "variant",
+              "variantId": "off"
+            },
+            "rules": []
+          }
+        },
+        "seed": 42,
+        "state": "active",
+        "variants": [
+          {
+            "id": "off",
+            "label": "Off",
+            "value": false
+          },
+          {
+            "id": "on",
+            "label": "On",
+            "value": true
+          }
+        ],
+        "tags": []
+      }
+    }
+  ],
+  "pagination": {
+    "next": "cursor_versions_2"
+  }
+}

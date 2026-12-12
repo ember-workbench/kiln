@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@dovetail-ts/crdt": "1.1.1",
     "@kiln/github": "workspace:*",
     "@real-enums/core": "2.3.1",
     "@switchyard-ts/core": "0.8.0"

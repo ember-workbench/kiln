@@ -153,6 +153,12 @@ const HTTPS_URL = defineCodec<string, string>({
 export const text = <T extends string = string>(): Field<T> => field(TEXT)
 export const num = <T extends number = number>(): Field<T> => field(NUMBER)
 export const bool = (): Field<boolean> => field(BOOLEAN)
+/**
+ * Any JSON value, not null. The caller checks it after the read, for example a field of an edit
+ * that the checks of the team document read.
+ */
+export const anyJson = (): Field<unknown> =>
+  field(primitive('JSON value', (raw): raw is unknown => raw !== null && raw !== undefined))
 /** A link that Kiln opens: only https. */
 export const httpsUrl = (): Field<string> => field(HTTPS_URL)
 

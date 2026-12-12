@@ -1,10 +1,39 @@
 import { ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
+import { PolishHarness } from './polish'
+import { PolishTabHarness } from './polish-tab'
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
+/** The signals of the header of the PR frame. The rail has signals too, so this scopes them. */
+@Harness({ host: testId('kiln-pr-frame-signals') })
+class FrameSignalsHarness extends ComponentHarness {
+  async words(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-signal')).texts()).map(flat)
+  }
+
+  get polish(): PolishHarness {
+    return this.childHarness(PolishHarness)
+  }
+}
+
+/** One pull request of the stack rail: its link and its mini ladder (FR-14, board PullRequest). */
+@Harness({ host: testId('kiln-rail-item') })
+class RailItemHarness extends ComponentHarness {
+  async number(): Promise<string> {
+    return /#\d+/.exec(await this.elementBy(testId('kiln-rail-pr')).text())?.[0] ?? ''
+  }
+
+  /** The line of the mini ladder, for example "87 · 3 rounds", and the count of its bars. */
+  async ladder(): Promise<[string, number]> {
+    const line = flat(await this.elementBy(testId('kiln-rail-ladder')).text())
+    return [line, await this.elementBy(testId('kiln-rail-bar')).count()]
+  }
+}
+
 /**
  * The PR frame (FR-9): the header of one pull request, its tabs, the stack rail and the plan
- * panel. The tabs of WI-3 are Conversation, Commits, Checks and Files changed.
+ * panel. The tabs are Conversation, Commits, Checks, Files changed and Polish (FR-16 of the
+ * ladders and insights PRD).
  */
 @Harness({ host: testId('kiln-pr-frame') })
 export class PrFrameHarness extends ComponentHarness {
@@ -35,19 +64,44 @@ export class PrFrameHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-pr-frame-branches')).text())
   }
 
-  /** The words of the four signals: review, checks, restack and state. */
+  /**
+   * The words of the five signals of the header: review, checks, restack, state and polish. The
+   * polish signal has its count of rounds in it, for example "Polish 81, 2 rounds".
+   */
   async signals(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-signal')).texts()).map(flat)
+    return this.childHarness(FrameSignalsHarness).words()
+  }
+
+  /** The polish signal of the header (FR-14). */
+  get polish(): PolishHarness {
+    return this.childHarness(FrameSignalsHarness).polish
+  }
+
+  /** The Polish tab (FR-16, FR-24 of the ladders and insights PRD). */
+  get polishTab(): PolishTabHarness {
+    return this.childHarness(PolishTabHarness)
+  }
+
+  /**
+   * The mini ladder of one pull request of the stack rail (FR-14, board PullRequest): its line and
+   * the count of its bars, for example ["81 · 2 rounds", 2] or ["Not polished", 0].
+   */
+  async railLadder(number: number): Promise<[string, number]> {
+    const items = await this.childHarness(RailItemHarness).filter(
+      async item => (await item.number()) === `#${number}`,
+    )
+    if (items.length !== 1) throw new Error(`The rail has ${items.length} items #${number}`)
+    return items[0]!.ladder()
   }
 
   /** Each tab with its count, for example "Commits 4". */
   async tabs(): Promise<string[]> {
-    return (await this.elementBy(role('tab')).texts()).map(flat)
+    return (await this.elementBy(testId('kiln-pr-tab')).texts()).map(flat)
   }
 
   /** The tab that is selected, with its count. */
   async selectedTab(): Promise<string> {
-    const selected = await this.elementBy(role('tab')).filter(
+    const selected = await this.elementBy(testId('kiln-pr-tab')).filter(
       async tab => (await tab.attribute('aria-selected')) === 'true',
     )
     return selected.length === 1 ? flat(await selected[0]!.text()) : ''
@@ -55,11 +109,16 @@ export class PrFrameHarness extends ComponentHarness {
 
   /** Opens a tab by its name, for example "Commits". */
   async openTab(name: string): Promise<void> {
-    const tabs = await this.elementBy(role('tab')).filter(async tab =>
+    const tabs = await this.elementBy(testId('kiln-pr-tab')).filter(async tab =>
       flat(await tab.text()).startsWith(name),
     )
     if (tabs.length !== 1) throw new Error(`There are ${tabs.length} tabs "${name}"`)
     await tabs[0]!.click()
+  }
+
+  /** The heading of the stack rail, for example "Stack #5 · 4 pull requests". */
+  async railTitle(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-rail-title')).text())
   }
 
   /** The pull requests of the stack rail, top first, for example "4/4 #231 Add row pinning". */
@@ -125,6 +184,25 @@ export class PrFrameHarness extends ComponentHarness {
     const terms = await this.elementBy(testId('kiln-links-term')).texts()
     const values = await this.elementBy(testId('kiln-links-value')).texts()
     return terms.map((term, i) => [flat(term), flat(values[i] ?? '')])
+  }
+
+  /**
+   * The acceptance criteria of the plan panel (board PullRequest): the Given/When/Then criteria of
+   * each requirement that the work item covers, from the PRD page of the plan.
+   */
+  async criteria(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-criterion')).texts()).map(flat)
+  }
+
+  /** The link to the stack page over the frame, for example "Stack #5 · Playwright driver", or ''. */
+  async stackLink(): Promise<string> {
+    const link = this.elementBy(testId('kiln-pr-frame-stack'))
+    return (await link.count()) === 0 ? '' : flat(await link.text())
+  }
+
+  /** Opens the stack page with the link over the frame. */
+  async openStack(): Promise<void> {
+    await this.elementBy(testId('kiln-pr-frame-stack')).click()
   }
 
   /** The link chips of the header, in the two panes and on the phone. */

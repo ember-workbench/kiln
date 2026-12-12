@@ -6,5 +6,8 @@
   },
   "tracker": {
     "pagesUrl": "https://kiln.ember-workbench.dev"
+  },
+  "polish": {
+    "report": "repo"
   }
 }

@@ -150,7 +150,7 @@
           <figcaption>
             A drawing of the stack list of Kiln in the Cards view: stack #12 of
             joegaudet/ember-lattice. Each pull request links to the Lattice plan. The
-            <a href="#demo">live demo</a> shows the same stack.
+            <a href="#demo">live demo</a> shows Stack #5 of joegaudet/harnessed.
           </figcaption>
         </figure>
       </div>
@@ -226,8 +226,8 @@
             <p>
               The plans of the Workbench end with work items, but no tracker holds them. The
               tracker of Kiln will hold them as issues. Its engine is built and tested in
-              <code>@kiln/tracker</code>. Its screens are not built yet. Each card says what is
-              built now.
+              <code>@kiln/tracker</code>. Its first screen, the story stick, is in the demo. Each
+              card says what is built now.
             </p>
           </div>
           <ul class="cards">
@@ -242,22 +242,26 @@
               <a class="more" href="guide/#/issues">Issues and keys</a>
             </li>
             <li class="card">
-              <span class="tag">Engine built</span>
+              <span class="tag">In the demo</span>
               <h3>Three estimates and the story stick</h3>
               <p>
                 Each item has a minimum, a median and a maximum. The engine runs the plan 2,000
                 times, and gives the range of the plan in points. The story stick draws each item
-                with its range.
+                with its range. The demo draws
+                <a href="demo/#/stick/joegaudet/harnessed/2026-12-01-playwright-driver">the plan Playwright driver</a>
+                with sample estimates. The stick of a project or a cycle draws its issues, and you
+                edit a bar there.
               </p>
               <a class="more" href="guide/#/story-stick">Estimates and the story stick</a>
             </li>
             <li class="card">
-              <span class="tag">Engine built</span>
+              <span class="tag">In the demo</span>
               <h3>Forecasts in weeks</h3>
               <p>
                 The forecast turns what is left into days or weeks, from the history of the team:
                 "lands in 1.5 to 4.5 weeks, most likely 2.5". The range check shows how often the
-                estimates were right.
+                estimates were right. The demo gives the forecast of
+                <a href="demo/#/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver">the plan Playwright driver</a>.
               </p>
               <a class="more" href="guide/#/forecasts">Forecasts and the range check</a>
             </li>
@@ -281,6 +285,16 @@
               <a class="more" href="guide/#/feature-cycles">Feature cycles and predictions</a>
             </li>
             <li class="card">
+              <span class="tag">Engine reads them</span>
+              <h3>Works with your flags</h3>
+              <p>
+                Benchdog, Waffle, LaunchDarkly, Unleash, GrowthBook, Statsig, Vercel Flags, or no
+                flags: then GitHub deployments give the Live time. The engine reads Benchdog,
+                Waffle and GitHub deployments now. The other adapters are in review.
+              </p>
+              <a class="more" href="guide/#/flag-sources">Flag sources</a>
+            </li>
+            <li class="card">
               <span class="tag">Database package built</span>
               <h3>Neon, Supabase or Postgres</h3>
               <p>
@@ -291,7 +305,7 @@
             </li>
           </ul>
           <p class="note">
-            The screens of the plan are mock-ups with sample data:
+            The one-pager has mock-ups of the screens, with sample data:
             <a href="docs/one-pagers/2026-12-05-kiln-tracker/ui/issues.html">the issue list</a>,
             <a href="docs/one-pagers/2026-12-05-kiln-tracker/ui/story-stick.html">the story stick</a>,
             <a href="docs/one-pagers/2026-12-05-kiln-tracker/ui/cycles.html">feature cycles</a> and
@@ -327,7 +341,7 @@
             <li>
               <b>Kiln imports the work items</b>
               <p>Each work item becomes an issue, with its estimates, its team and its blockers.</p>
-              <span class="tag later">Planned</span>
+              <span class="tag">Import built, behind a flag</span>
             </li>
             <li>
               <b>Each pull request links to its plan</b>
@@ -388,9 +402,13 @@
             <p class="eyebrow">Try it</p>
             <h2 id="demo-title">The live demo<a class="section-link" href="#demo" aria-label="Link to “The live demo”">#</a></h2>
             <p>
-              The demo is the Kiln PWA on recorded GitHub data: stack #12 of
-              joegaudet/ember-lattice. It needs no account, and it does not call GitHub. Open a
-              pull request, change the view, or click a chip to see the links.
+              The demo is the Kiln PWA on recorded GitHub data:
+              <a href="demo/#/stack/joegaudet/harnessed/5">Stack #5</a> of joegaudet/harnessed,
+              with <a href="demo/#/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver">its
+              plan</a>, the polish ladder of each pull request and the
+              <a href="demo/#/repo/joegaudet/harnessed/insights">Coder insights</a> of the repo. It
+              needs no account, and it does not call GitHub. Open a pull request, change the view,
+              or click a chip to see the links.
             </p>
           </div>
           <div class="demo-frame">

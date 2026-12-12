@@ -8,7 +8,7 @@ import { Alert, Badge, Button, Empty, Icon, Skeleton, Tabs } from '@ember-joiner
 import { ArrowLeft } from 'lucide'
 import { lineParam, parseLine, unreadableText, type Place, type PrFrame } from '@kiln/pr'
 import { PullRequestState } from '@kiln/github'
-import { GroupKind, isGreen, signalsOf, type Group, type Member } from '@kiln/stacks'
+import { GroupKind, PolishSignal, isGreen, signalsOf, type Group, type Member } from '@kiln/stacks'
 import type RouterService from '@ember/routing/router-service'
 import type HostService from 'kiln/services/host'
 import type NavigationService from 'kiln/services/navigation'
@@ -22,11 +22,13 @@ import Signal from 'kiln/components/stack-list/signal'
 import { frameLayoutFor, watchWidth } from 'kiln/components/stack-list/layout'
 import { FrameLayout, Tab } from 'kiln/enums'
 import { prModels } from 'kiln/components/stack-list/text'
+import { stackModels } from 'kiln/components/stack-list/group-head'
 import Checks from './checks.gts'
 import Commits from './commits.gts'
 import Conversation from './conversation.gts'
 import Files from './files.gts'
 import PlanPanel from './plan-panel.gts'
+import PolishTab from './polish.gts'
 import StackRail from './rail.gts'
 
 interface TabItem {
@@ -39,13 +41,14 @@ interface TabItem {
 
 const isTab = (item: TabItem, tab: Tab) => item.tab === tab
 
-/** The count in the label of a tab, for example the 3 of "Checks 3". */
-const countOf = (counts: PrFrame['counts'], tab: Tab): number =>
+/** The count in the label of a tab, for example the 3 of "Checks 3". Polish counts the rounds. */
+const countOf = (counts: PrFrame['counts'], rounds: number, tab: Tab): number =>
   Tab.match(tab)
     .when([Tab.Conversation], () => counts.conversation)
     .when([Tab.Commits], () => counts.commits)
     .when([Tab.Checks], () => counts.checks)
     .when([Tab.Files], () => counts.files)
+    .when([Tab.Polish], () => rounds)
     .exhaustive()
 const commitsText = (count: number) => `${count} ${count === 1 ? 'commit' : 'commits'}`
 const isAccount = (offer: Offer) => offer.kind === 'account'
@@ -57,8 +60,9 @@ const stateWord = (frame: PrFrame) =>
 
 /**
  * The PR frame (FR-9): one pull request in place, in the same window. The header has the title,
- * the number, the head and base, the state, the place in the stack and the four signals. The
- * tabs of WI-3 are Conversation, Commits, Checks and Files changed: each tab is a link of the
+ * the number, the head and base, the state, the place in the stack and the five signals. The
+ * tabs are Conversation, Commits, Checks, Files changed and Polish (FR-16 of the ladders and
+ * insights PRD): each tab is a link of the
  * route, so Back and a reload keep it. On the desktop, the stack rail and the plan panel are next
  * to the page. In two panes (FR-25), the rail is next to the page, and link chips take the place
  * of the plan panel; in Files changed, the file list takes the place of the rail, and the rail is
@@ -88,13 +92,17 @@ export default class PrFrameView extends Component<{
     return this.prFrame.frame
   }
 
-  /** The four signals, on the pull request of the answer with the restack need of the list. */
+  /**
+   * The five signals, on the pull request of the answer with the restack need of the list. The
+   * polish signal comes from the list (FR-14): No rounds when the list does not have the PR.
+   */
   get member(): Member | null {
     const frame = this.frame
     if (frame === null) return null
+    const listed = this.stackList.memberOf(frame.pr.repo, frame.pr.number)?.member
     return {
       pr: frame.pr,
-      signals: signalsOf(frame.pr),
+      signals: { ...signalsOf(frame.pr), polish: listed?.signals.polish ?? PolishSignal.None },
       green: isGreen(frame.pr),
       depth: 0,
       parent: null,
@@ -120,6 +128,20 @@ export default class PrFrameView extends Component<{
     }
   }
 
+  /**
+   * The link to the stack page over the frame (board PullRequest): "Stack #5 · Playwright driver"
+   * with the one plan of the stack, else "Stack #5". Null for a pull request in no GitHub stack.
+   */
+  get stackLink(): { text: string; models: [string, string, string] } | null {
+    const frame = this.frame
+    const group = frame ? this.stackList.memberOf(frame.pr.repo, frame.pr.number)?.group : null
+    const models = group ? stackModels(group) : null
+    if (!group || !models) return null
+    const [line, ...more] = this.stackList.planOf(group)
+    const stack = `Stack #${models[2]}`
+    return { text: line && more.length === 0 ? `${stack} · ${line.prd.title}` : stack, models }
+  }
+
   /** The rail is next to the page on the desktop, and in two panes except in Files changed. */
   get showRail(): boolean {
     if (this.layout === FrameLayout.Desktop) return true
@@ -140,10 +162,11 @@ export default class PrFrameView extends Component<{
   get tabs(): TabItem[] {
     const frame = this.frame
     if (frame === null) return []
+    const rounds = this.stackList.ladderOf(frame.pr)?.rungs.length ?? 0
     return Tab.values.map(tab => ({
       tab,
       id: tab.value,
-      count: countOf(frame.counts, tab),
+      count: countOf(frame.counts, rounds, tab),
       models: prModels(frame.pr, tab),
     }))
   }
@@ -200,6 +223,15 @@ export default class PrFrameView extends Component<{
           data-test-kiln-pr-frame-back
           {{on 'click' this.navigation.back}}
         ><Icon @icon={{ArrowLeft}} />Back</Button>
+        {{! Back stays: the desktop app has no back button of a browser. }}
+        {{#if this.stackLink}}
+          <LinkTo
+            @route='stack'
+            @models={{this.stackLink.models}}
+            class='kiln-pr-stack-link'
+            data-test-kiln-pr-frame-stack
+          ><Icon @icon={{ArrowLeft}} />{{this.stackLink.text}}</LinkTo>
+        {{/if}}
       </div>
       {{#if this.frame}}
         {{#unless this.showRail}}
@@ -280,11 +312,12 @@ export default class PrFrameView extends Component<{
                 {{/if}}
               {{/let}}
               {{#if this.member}}
-                <span class='kiln-signals'>
+                <span class='kiln-signals' data-test-kiln-pr-frame-signals>
                   <Signal @member={{this.member}} @kind='review' />
                   <Signal @member={{this.member}} @kind='checks' />
                   <Signal @member={{this.member}} @kind='restack' />
                   <Signal @member={{this.member}} @kind='state' />
+                  <Signal @member={{this.member}} @kind='polish' />
                 </span>
                 {{#if this.group}}
                   {{#unless this.showPlan}}
@@ -296,7 +329,12 @@ export default class PrFrameView extends Component<{
             <Tabs @value={{@model.tab.value}} @activationMode='manual' @name='pr' as |t|>
               <div {{t.list variant='line'}} class='kiln-pr-tabs' aria-label='Pull request'>
                 {{#each this.tabs key='id' as |tab|}}
-                  <LinkTo @route='pr' @models={{tab.models}} {{t.trigger value=tab.id}}>
+                  <LinkTo
+                    @route='pr'
+                    @models={{tab.models}}
+                    data-test-kiln-pr-tab
+                    {{t.trigger value=tab.id}}
+                  >
                     {{tab.tab.label}}
                     <Badge @variant='secondary' class='kiln-count'>{{tab.count}}</Badge>
                   </LinkTo>
@@ -310,6 +348,8 @@ export default class PrFrameView extends Component<{
                     <Commits @frame={{this.frame}} />
                   {{else if (isTab tab Tab.Checks)}}
                     <Checks @frame={{this.frame}} />
+                  {{else if (isTab tab Tab.Polish)}}
+                    <PolishTab @frame={{this.frame}} />
                   {{else}}
                     <Files
                       @frame={{this.frame}}

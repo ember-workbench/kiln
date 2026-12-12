@@ -39,6 +39,14 @@ export default class StackList extends Component<StackListSignature> {
   /** The width of the shell. The first guess is the window, until the observer reports. */
   @tracked width = window.innerWidth
 
+  get reviews(): boolean {
+    return this.args.state.kind === 'review-requests'
+  }
+
+  get title(): string {
+    return this.reviews ? 'Review requests' : 'Stacks'
+  }
+
   get layout(): Layout {
     return layoutFor(this.width)
   }
@@ -56,7 +64,7 @@ export default class StackList extends Component<StackListSignature> {
       {{watchWidth this.setWidth}}
     >
       <div class='kiln-list-head'>
-        <h1 class='kiln-title' data-test-kiln-title>Stacks</h1>
+        <h1 class='kiln-title' data-test-kiln-title>{{this.title}}</h1>
         <div class='kiln-list-tools'>
           <ViewSwitch @view={{@view}} @onChange={{@onViewChange}} />
           {{#if @state.updatedAt}}
@@ -97,15 +105,21 @@ export default class StackList extends Component<StackListSignature> {
           {{else}}
             <Tree
               @groups={{@state.list.groups}}
-              @label='Created pull requests'
+              @label={{if this.reviews 'Review requests' 'Created pull requests'}}
               @layout={{this.layout}}
             />
           {{/if}}
         {{else}}
           <Empty class='kiln-empty' data-test-kiln-list-empty as |e|>
             <e.Header>
-              <e.Title>You have no open pull requests</e.Title>
-              <e.Description>Kiln shows each pull request that you open on GitHub.</e.Description>
+              {{#if this.reviews}}
+                <e.Title>No pull request asks for your review</e.Title>
+                <e.Description>Kiln shows each open pull request that asks for your review on
+                  GitHub.</e.Description>
+              {{else}}
+                <e.Title>You have no open pull requests</e.Title>
+                <e.Description>Kiln shows each pull request that you open on GitHub.</e.Description>
+              {{/if}}
             </e.Header>
           </Empty>
         {{/if}}

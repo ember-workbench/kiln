@@ -1,0 +1,356 @@
+{
+  "about": "The parity matrix of the Kiln Tracker one-pager (2026-12-05), with a test for each row (PRD goal: by step 10, each row of the parity matrix has a test). Each test names a file from the root of the repo and the exact title of a test in it. tests/parity-matrix.test.ts checks each one.",
+  "rows": [
+    {
+      "feature": "Issues: title, rich description, state, priority, estimate, assignee, labels, due date",
+      "step": "3",
+      "tests": [
+        {
+          "file": "packages/tracker-docs/tests/team-doc.test.ts",
+          "title": "refuses a value that does not fit its field"
+        },
+        {
+          "file": "app/tests/acceptance/issues-test.ts",
+          "title": "the panel shows the three estimates, the stages, the blockers and the effect on the plan"
+        }
+      ]
+    },
+    {
+      "feature": "Sub-issues and subtasks",
+      "step": "3",
+      "tests": [
+        {
+          "file": "packages/tracker-docs/tests/saved-views.test.ts",
+          "title": "puts each sub-issue under its parent, in the order of the rows"
+        }
+      ]
+    },
+    {
+      "feature": "Relations: blocks, related, duplicate",
+      "step": "3",
+      "tests": [
+        {
+          "file": "packages/tracker-docs/tests/team-doc.test.ts",
+          "title": "keeps two blockers that two offline peers add"
+        },
+        {
+          "file": "app/tests/acceptance/planning-test.ts",
+          "title": "triage: mark an issue as a duplicate of another"
+        }
+      ]
+    },
+    {
+      "feature": "Comments, threads, mentions, reactions",
+      "step": "3, 7",
+      "note": "Threads are the comment maps of @dovetail-ts/tiptap. Kiln has no test of its own for mentions and reactions yet.",
+      "tests": [
+        {
+          "file": "server/tests/agents.test.ts",
+          "title": "writes a comment of the agent into the text of the issue"
+        }
+      ]
+    },
+    {
+      "feature": "A workflow for each team",
+      "step": "3",
+      "tests": [
+        {
+          "file": "packages/tracker-docs/tests/team-doc.test.ts",
+          "title": "gives a new team the default scale and the default workflow"
+        },
+        {
+          "file": "packages/tracker-docs/tests/pull-requests.test.ts",
+          "title": "finds the state by its category, so a team can name its own states"
+        }
+      ]
+    },
+    {
+      "feature": "Real-time edits, offline, co-edit",
+      "step": "3",
+      "tests": [
+        {
+          "file": "packages/tracker-docs/tests/team-doc.test.ts",
+          "title": "merges 10 offline updates of two tabs to the same state"
+        },
+        {
+          "file": "app/tests/acceptance/issue-views-test.ts",
+          "title": "a drag on the board shows on another client (FR-21)"
+        }
+      ]
+    },
+    {
+      "feature": "The PWA and the phone",
+      "step": "3",
+      "tests": [
+        {
+          "file": "app/tests/acceptance/pwa-test.ts",
+          "title": "opened with no network, the shell shows the message and no pull request data"
+        }
+      ]
+    },
+    {
+      "feature": "Links to pull requests, branch names, auto state",
+      "step": "4",
+      "tests": [
+        {
+          "file": "server/tests/hooks.test.ts",
+          "title": "moves KLN-1 to In review when the pull request of the branch kln-1-stick-edits opens"
+        },
+        {
+          "file": "server/tests/hooks.test.ts",
+          "title": "moves the three issues of a collapsed stack to Done, at the time of each merge"
+        }
+      ]
+    },
+    {
+      "feature": "Timeline and roadmap",
+      "step": "2, 4",
+      "tests": [
+        {
+          "file": "app/tests/acceptance/issue-stick-test.ts",
+          "title": "the stick of a project gives the forecast panel of the Plan board"
+        },
+        {
+          "file": "app/tests/acceptance/forecast-test.ts",
+          "title": "the stick of a project gives the forecast in weeks"
+        }
+      ]
+    },
+    {
+      "feature": "Board, list, table",
+      "step": "3, 6",
+      "tests": [
+        {
+          "file": "app/tests/acceptance/issue-views-test.ts",
+          "title": "the board has swimlanes, and a move to another swimlane assigns the issue"
+        },
+        {
+          "file": "app/tests/acceptance/issue-views-test.ts",
+          "title": "the table shows the sub-issues as tree rows, and the view picks the columns"
+        }
+      ]
+    },
+    {
+      "feature": "Filters, saved and shared views",
+      "step": "6",
+      "tests": [
+        {
+          "file": "app/tests/acceptance/issue-views-test.ts",
+          "title": "a person saves a view for themselves or for the team, and opens it again"
+        }
+      ]
+    },
+    {
+      "feature": "Query language (JQL)",
+      "step": "6",
+      "tests": [
+        {
+          "file": "packages/tracker-docs/tests/saved-views.test.ts",
+          "title": "keeps each row with a value in each filter, and an empty filter keeps all"
+        }
+      ]
+    },
+    {
+      "feature": "Command palette and keys",
+      "step": "6",
+      "tests": [
+        {
+          "file": "app/tests/acceptance/palette-test.ts",
+          "title": "Mod+K on an open issue shows its commands (FR-22)"
+        }
+      ]
+    },
+    {
+      "feature": "Full-text search",
+      "step": "6",
+      "tests": [
+        {
+          "file": "server/tests/search.test.ts",
+          "title": "finds only the issues of the teams of the user"
+        },
+        {
+          "file": "packages/tracker-docs/tests/team-doc.test.ts",
+          "title": "reads the old keys of each issue, so a search finds an old key (FR-37, FR-22)"
+        }
+      ]
+    },
+    {
+      "feature": "Projects, milestones, updates",
+      "step": "7",
+      "tests": [
+        {
+          "file": "app/tests/acceptance/planning-test.ts",
+          "title": "a person sets the status, posts an update and adds a milestone"
+        }
+      ]
+    },
+    {
+      "feature": "Cycles and sprints, velocity",
+      "step": "7",
+      "tests": [
+        {
+          "file": "app/tests/acceptance/planning-test.ts",
+          "title": "a cycle of 30 points with medians of 34 points shows 4 points over (FR-23)"
+        }
+      ]
+    },
+    {
+      "feature": "Initiatives",
+      "step": "7",
+      "tests": [
+        {
+          "file": "app/tests/acceptance/planning-test.ts",
+          "title": "a person makes a project and an initiative"
+        }
+      ]
+    },
+    {
+      "feature": "Triage, backlog, inbox, subscriptions",
+      "step": "7",
+      "tests": [
+        {
+          "file": "app/tests/acceptance/planning-test.ts",
+          "title": "triage: accept needs all three numbers, then moves the issue to Backlog"
+        },
+        {
+          "file": "packages/tracker-docs/tests/planning.test.ts",
+          "title": "subscribes the author, the assignee and each person who subscribes"
+        }
+      ]
+    },
+    {
+      "feature": "Insights: burn-up, cumulative flow",
+      "step": "7",
+      "tests": [
+        {
+          "file": "packages/tracker-docs/tests/insights.test.ts",
+          "title": "gives the done and the remaining medians of each project and cycle"
+        },
+        {
+          "file": "packages/tracker-docs/tests/insights.test.ts",
+          "title": "counts the issues in each stage now"
+        }
+      ]
+    },
+    {
+      "feature": "Cycle time, lead time, control chart",
+      "step": "7",
+      "tests": [
+        {
+          "file": "packages/tracker-docs/tests/views.test.ts",
+          "title": "gives the days of each stage, and the days so far of the stage now"
+        },
+        {
+          "file": "packages/tracker-docs/tests/insights.test.ts",
+          "title": "gives the range check and the times of each size of the team"
+        }
+      ]
+    },
+    {
+      "feature": "Attachments",
+      "step": "7",
+      "tests": [
+        {
+          "file": "packages/tracker-docs/tests/planning.test.ts",
+          "title": "attaches https links only, and lets only the author remove one"
+        }
+      ]
+    },
+    {
+      "feature": "Import from Linear, Jira, GitHub Issues",
+      "step": "8",
+      "tests": [
+        {
+          "file": "packages/tracker-docs/tests/external.test.ts",
+          "title": "mirrors a Linear issue with its key, state and estimate, and each later move"
+        },
+        {
+          "file": "server/tests/linear-routes.test.ts",
+          "title": "imports a Jira page with keys of Kiln, and each old key as an alias"
+        },
+        {
+          "file": "server/tests/linear-routes.test.ts",
+          "title": "imports GitHub Issues with the old key owner/repo#n"
+        }
+      ]
+    },
+    {
+      "feature": "Agents assigned to issues",
+      "step": "9",
+      "tests": [
+        {
+          "file": "server/tests/agents.test.ts",
+          "title": "takes a ready issue as the agent, and refuses a blocked one"
+        }
+      ]
+    },
+    {
+      "feature": "Issue types, custom fields, templates",
+      "step": "10",
+      "tests": [
+        {
+          "file": "packages/tracker-docs/tests/parity.test.ts",
+          "title": "lets a member fill a custom field, refuses a bad value, and the server refuses it too"
+        },
+        {
+          "file": "packages/tracker-docs/tests/parity.test.ts",
+          "title": "makes a new issue from a template"
+        },
+        {
+          "file": "app/tests/acceptance/parity-test.ts",
+          "title": "a person fills a custom field in the issue form, and Formwright checks it (FR-29)"
+        },
+        {
+          "file": "app/tests/acceptance/parity-test.ts",
+          "title": "the view filters on a custom field (FR-29)"
+        }
+      ]
+    },
+    {
+      "feature": "Automation rules, webhooks out, API",
+      "step": "3, 10",
+      "tests": [
+        {
+          "file": "server/tests/parity.test.ts",
+          "title": "runs a rule in the pass of the room, as the server"
+        },
+        {
+          "file": "server/tests/parity.test.ts",
+          "title": "sends each change of state, signed with the secret, and not again when it got a 2xx"
+        },
+        {
+          "file": "server/tests/export.test.ts",
+          "title": "gives each team, issue, relation, change of state and snapshot to an owner"
+        }
+      ]
+    },
+    {
+      "feature": "Private teams, roles, permissions",
+      "step": "3, 10",
+      "tests": [
+        {
+          "file": "server/tests/rooms.test.ts",
+          "title": "refuse a user that is not a member, no user, and a room that is not a team"
+        },
+        {
+          "file": "server/tests/teams.test.ts",
+          "title": "gives the teams of the user, by key, and no other team"
+        },
+        {
+          "file": "server/tests/parity.test.ts",
+          "title": "refuses the update of a guest in the room"
+        },
+        {
+          "file": "packages/tracker-docs/tests/parity.test.ts",
+          "title": "lets an admin define them, and refuses a member"
+        }
+      ]
+    },
+    {
+      "feature": "Time tracking and worklogs, SLA timers",
+      "step": "None",
+      "note": "Not planned: Kiln measures each stage from the changes of state, and has no worklog.",
+      "tests": []
+    }
+  ]
+}

@@ -10,12 +10,22 @@
     ["GitHub", "https://github.com/joegaudet/kiln"]
   ],
   "targets": [
-    { "type": "html", "root": "docs/site", "pages": ["index.html"] },
+    {
+      "type": "html",
+      "root": "docs/site",
+      "pages": ["index.html"]
+    },
     {
       "type": "gts",
       "file": "docs-app/app/components/workbench-footer.gts",
       "base": "https://ember-workbench.dev/kiln/",
       "css": "docs-app/app/styles/workbench-footer.css"
+    },
+    {
+      "type": "gts",
+      "file": "app/app/components/workbench-footer.gts",
+      "base": "https://joegaudet.com/kiln/",
+      "css": "app/app/styles/workbench-footer.css"
     }
   ]
 }

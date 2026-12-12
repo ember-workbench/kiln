@@ -71,6 +71,29 @@ test('connect-src must have only GitHub and the server (NFR-4)', () => {
   ])
 })
 
+test('connect-src must have the tracker server when the build sets it (Kiln Railway plan R1)', () => {
+  const TRACKER = 'https://kiln-api.ember-workbench.dev'
+  const { dir, done } = built({ 'index.html': page(HEAD.replace(SERVER, `${SERVER} ${TRACKER}`)) })
+  try {
+    assert.deepEqual(checkPwa(dir, SERVER, '/', TRACKER), [])
+  } finally {
+    done()
+  }
+  assert.deepEqual(
+    (() => {
+      const { dir, done } = built({})
+      try {
+        return checkPwa(dir, SERVER, '/', TRACKER)
+      } finally {
+        done()
+      }
+    })(),
+    [
+      `index.html: connect-src is https://api.github.com ${SERVER}, not https://api.github.com ${SERVER} ${TRACKER}`,
+    ],
+  )
+})
+
 test('a page with no policy is refused', () => {
   assert.deepEqual(
     problemsOf({ 'index.html': page('<link rel="manifest" href="/manifest.webmanifest">') }),
@@ -96,7 +119,7 @@ test('the manifest, its icons and the service worker must be there (FR-4)', () =
 test('the shell has no file of /docs/ and no other origin (NFR-8)', () => {
   const shell = JSON.stringify({
     version: 'v1',
-    shell: ['/', '/docs/index.html', 'https://api.github.com/graphql'],
+    shell: ['/', '/assets/app-1.js', '/docs/index.html', 'https://api.github.com/graphql'],
   })
   assert.deepEqual(problemsOf({ 'kiln-shell.json': shell, 'docs/index.html': 'kb' }), [
     'kiln-shell.json: /docs/index.html is under /docs/',
@@ -161,6 +184,7 @@ test('under a base, the page, the manifest and the shell use the base (FR-4)', (
       'kiln-shell.json: /assets/app-1.js is not under /kiln/',
       'kiln-shell.json: /icons/icon-192.png is not under /kiln/',
       'kiln-shell.json: /manifest.webmanifest is not under /kiln/',
+      'kiln-shell.json: no /kiln/assets/app-1.js, so the screen does not open offline',
     ])
   } finally {
     done()
@@ -168,14 +192,20 @@ test('under a base, the page, the manifest and the shell use the base (FR-4)', (
 })
 
 test('under a base, the shell has no file of its /docs/ (NFR-8)', () => {
-  const shell = JSON.stringify({ version: 'v1', shell: ['/kiln/', '/kiln/docs/index.html'] })
+  const shell = JSON.stringify({
+    version: 'v1',
+    shell: ['/kiln/', '/kiln/assets/app-1.js', '/kiln/docs/index.html'],
+  })
   assert.deepEqual(problemsUnder('/kiln/', { 'kiln-shell.json': shell, 'docs/index.html': 'kb' }), [
     'kiln-shell.json: /kiln/docs/index.html is under /kiln/docs/',
   ])
 })
 
 test('under a base, the shell has no file of its /guide/', () => {
-  const shell = JSON.stringify({ version: 'v1', shell: ['/kiln/', '/kiln/guide/index.html'] })
+  const shell = JSON.stringify({
+    version: 'v1',
+    shell: ['/kiln/', '/kiln/assets/app-1.js', '/kiln/guide/index.html'],
+  })
   assert.deepEqual(
     problemsUnder('/kiln/', { 'kiln-shell.json': shell, 'guide/index.html': 'guide' }),
     ['kiln-shell.json: /kiln/guide/index.html is under /kiln/guide/'],
@@ -232,4 +262,32 @@ test('the size counts each script of the page, and not the service worker', () =
     1,
   )
   assert.deepEqual(problemsOf({ 'sw.js': randomScript(560_000) }), [])
+})
+
+test('a lazy script of a route is in the shell, but not in the size of the page', () => {
+  const lazy = randomScript(560_000)
+  assert.deepEqual(problemsOf({ 'assets/route_plan-1.js': lazy }), [
+    'kiln-shell.json: no /assets/route_plan-1.js, so the screen does not open offline',
+  ])
+
+  const shell = [
+    '/',
+    '/assets/app-1.js',
+    '/assets/route_plan-1.js',
+    '/icons/icon-192.png',
+    '/manifest.webmanifest',
+  ]
+  assert.deepEqual(
+    problemsOf({
+      'assets/route_plan-1.js': lazy,
+      'kiln-shell.json': JSON.stringify({ version: 'v1', shell }),
+    }),
+    [],
+  )
+})
+
+test('under a base, a lazy script of a route is in the shell', () => {
+  assert.deepEqual(problemsUnder('/kiln/', { 'assets/route_plan-1.js': 'x' }), [
+    'kiln-shell.json: no /kiln/assets/route_plan-1.js, so the screen does not open offline',
+  ])
 })

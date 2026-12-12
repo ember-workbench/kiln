@@ -1,0 +1,38 @@
+{
+  "action": "opened",
+  "number": 40,
+  "pull_request": {
+    "url": "https://api.github.com/repos/joegaudet/kiln/pulls/40",
+    "html_url": "https://github.com/joegaudet/kiln/pull/40",
+    "number": 40,
+    "state": "open",
+    "locked": false,
+    "title": "Tracker WI-16: the story stick over issues",
+    "body": "The stick reads the issues of the team.",
+    "draft": true,
+    "merged": false,
+    "merged_at": null,
+    "created_at": "2026-12-07T09:00:00Z",
+    "updated_at": "2026-12-07T09:00:00Z",
+    "head": {
+      "label": "joegaudet:kln-1-stick-edits",
+      "ref": "kln-1-stick-edits",
+      "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e"
+    },
+    "base": {
+      "label": "joegaudet:main",
+      "ref": "main",
+      "sha": "c5b97d5ae6c19d5c5df71a34c7fbeeda2479ccbc"
+    },
+    "user": { "login": "joegaudet", "id": 1, "type": "User" }
+  },
+  "repository": {
+    "id": 1296269,
+    "name": "kiln",
+    "full_name": "joegaudet/kiln",
+    "private": false,
+    "default_branch": "main",
+    "owner": { "login": "joegaudet", "id": 1, "type": "User" }
+  },
+  "sender": { "login": "joegaudet", "id": 1, "type": "User" }
+}

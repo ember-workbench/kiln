@@ -15,7 +15,11 @@ module.exports = function (environment) {
       EXTEND_PROTOTYPES: false,
       FEATURES: {},
     },
-    APP: {},
+    APP: {
+      // The Kiln server of the tracker (Kiln Tracker WI-4), for the flags (FR-2) and Operate
+      // (FR-3). With none, each flag keeps its default and Operate says that Kiln has no server.
+      trackerServer: process.env.KILN_TRACKER_SERVER || null,
+    },
   }
 
   if (environment === 'test') {

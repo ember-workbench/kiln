@@ -12,6 +12,9 @@
     "packages/*/tests/**/*.ts",
     "worker/src/**/*.ts",
     "worker/api/**/*.ts",
-    "worker/tests/**/*.ts"
+    "worker/tests/**/*.ts",
+    "server/src/**/*.ts",
+    "server/api/**/*.ts",
+    "server/tests/**/*.ts"
   ]
 }

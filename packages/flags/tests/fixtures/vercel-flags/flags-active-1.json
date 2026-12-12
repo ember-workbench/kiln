@@ -1,0 +1,67 @@
+{
+  "data": [
+    {
+      "id": "flag_checkout",
+      "slug": "redesigned-checkout",
+      "kind": "boolean",
+      "state": "active",
+      "description": "The redesigned-checkout feature",
+      "variants": [
+        {
+          "id": "off",
+          "label": "Off",
+          "value": false
+        },
+        {
+          "id": "on",
+          "label": "On",
+          "value": true
+        }
+      ],
+      "environments": {
+        "production": {
+          "active": true,
+          "pausedOutcome": {
+            "type": "variant",
+            "variantId": "off"
+          },
+          "fallthrough": {
+            "type": "rollout",
+            "base": {
+              "type": "entity",
+              "kind": "user",
+              "attribute": "id"
+            },
+            "startTimestamp": 1793577600000,
+            "rollFromVariantId": "off",
+            "rollToVariantId": "on",
+            "defaultVariantId": "off",
+            "slots": [
+              {
+                "durationMs": 21600000,
+                "promille": 5000
+              },
+              {
+                "durationMs": 43200000,
+                "promille": 25000
+              }
+            ]
+          },
+          "rules": []
+        }
+      },
+      "createdAt": 1793491200000,
+      "updatedAt": 1793491200000,
+      "createdBy": "user_abc123",
+      "ownerId": "team_kiln",
+      "projectId": "prj_kiln",
+      "revision": 1,
+      "seed": 42,
+      "typeName": "flag",
+      "tags": []
+    }
+  ],
+  "pagination": {
+    "next": "cursor_flags_2"
+  }
+}

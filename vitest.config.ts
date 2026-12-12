@@ -4,8 +4,8 @@ import { defineConfig } from 'vitest/config'
 
 const source = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
-// Vitest runs the unit tests of the plain TypeScript code: `packages/*/tests` and
-// `worker/tests`. A test imports the source of a package by its name. No test calls the
+// Vitest runs the unit tests of the plain TypeScript code: `packages/*/tests`, `worker/tests`
+// and `server/tests`. A test imports the source of a package by its name. No test calls the
 // network: a GitHub test uses a recorded answer and the `fetch` option (CLAUDE.md).
 export default defineConfig({
   plugins: [
@@ -36,6 +36,7 @@ export default defineConfig({
     include: [
       'packages/*/tests/**/*.test.ts',
       'worker/tests/**/*.test.ts',
+      'server/tests/**/*.test.ts',
       'desktop/tests/**/*.test.ts',
     ],
   },

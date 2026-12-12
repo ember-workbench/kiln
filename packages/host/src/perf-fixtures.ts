@@ -1,5 +1,6 @@
 // The data of the performance test of NFR-5: a Created list of 100 open pull requests in 12
-// repos, and a diff of 3,000 changed lines in 40 files. The shapes are the recorded answers of
+// repos, and a diff of 3,000 changed lines in 40 files. Also the plan of 1,000 work items of
+// NFR-1 of the Tracker PRD, as links.json version 2. The shapes are the recorded answers of
 // the other fixtures: the list nodes of the KilnList query, and the entries of the REST list of
 // the files of a pull request.
 // https://docs.github.com/en/rest/pulls/pulls#list-pull-requests-files
@@ -42,4 +43,53 @@ export function perfFiles(files = 40, added = 50, removed = 25): DiffEntry[] {
       blob_url: `https://github.com/joegaudet/ember-lattice/blob/${'c4bbbbb'.padEnd(40, '0')}/${filename}`,
     }
   })
+}
+
+const PERF_PLAN = 'prd/2026-12-06-perf-plan'
+const PERF_TEAMS = ['Render', 'Data', 'UI', 'Editing', 'Docs']
+const PERF_MEDIANS = [1, 2, 3, 5, 8]
+/** The states of the open items, in turn. */
+const PERF_OPEN = ['review', 'started', 'todo', 'todo', 'todo']
+
+/**
+ * links.json version 2 with one plan of 1,000 work items in 5 teams (Tracker NFR-1). Each item
+ * waits on one or two items with a lower number, so the plan has no loop. The first 20% are
+ * done.
+ */
+export function perfPlanLinks(count = 1000) {
+  const items: Record<string, unknown> = {}
+  for (let n = 1; n <= count; n++) {
+    const median = PERF_MEDIANS[n % PERF_MEDIANS.length]!
+    const blockers = new Set<number>()
+    if (n > 1) blockers.add(Math.max(1, n - 1 - ((n * 7) % 13)))
+    if (n > 6 && n % 3 === 0) blockers.add(n - 5 - (n % 5))
+    items[`${PERF_PLAN}#WI-${n}`] = {
+      title: `Work item ${n} of the perf plan`,
+      issue: null,
+      reqs: [],
+      decisions: [],
+      adrs: [],
+      depends: [...blockers].sort((a, b) => a - b).map(blocker => `WI-${blocker}`),
+      min: Math.max(1, median - 1),
+      median,
+      max: median * 2,
+      team: PERF_TEAMS[n % PERF_TEAMS.length]!,
+      state: n <= count / 5 ? 'done' : PERF_OPEN[n % PERF_OPEN.length]!,
+    }
+  }
+  return {
+    version: 2,
+    tracker: { kind: 'linear', space: 'PERF', issueUrl: 'https://linear.app/workbench/issue/{id}' },
+    issues: {},
+    items,
+    pages: {
+      [PERF_PLAN]: {
+        title: 'The perf plan',
+        kind: 'prd',
+        path: `docs/${PERF_PLAN}/index.html`,
+        onePager: null,
+        tracker: null,
+      },
+    },
+  }
 }

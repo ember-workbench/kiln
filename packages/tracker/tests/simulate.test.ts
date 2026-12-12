@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { PlaceMode, StateCategory, simulate, type SimulateOptions } from '@kiln/tracker'
+import {
+  BIN_POINTS,
+  PlaceMode,
+  StateCategory,
+  histogramOf,
+  simulate,
+  type SimulateOptions,
+} from '@kiln/tracker'
 import { defaultEstimate, itemsOf, vectors, type VectorCase } from './vectors.ts'
 
 const optionsOf = (vector: VectorCase): SimulateOptions => ({
@@ -55,5 +62,26 @@ describe('the range of a plan (Kiln Tracker FR-6)', () => {
   it('gives a plan with no items a range of 0', () => {
     const range = simulate([], { mode: PlaceMode.Blockers, defaultEstimate })
     expect([range.p10, range.p50, range.p90]).toEqual([0, 0, 0])
+  })
+})
+
+describe('the bins of the runs of a plan (board Plan of the design canvas)', () => {
+  it('counts the spans in bins of 1.5 points from the whole point under the first span', () => {
+    expect(histogramOf([11.2, 11.9, 12.6, 14.1, 15.9], 1.5)).toEqual([
+      { from: 11, to: 12.5, count: 2 },
+      { from: 12.5, to: 14, count: 1 },
+      { from: 14, to: 15.5, count: 1 },
+      { from: 15.5, to: 17, count: 1 },
+    ])
+    expect(histogramOf([], 1.5)).toEqual([])
+  })
+
+  it('gives the bins of the runs from the 1st to the 95th percentile with the range', () => {
+    const range = simulate(itemsOf(), { mode: PlaceMode.Blockers, defaultEstimate, runs: 400 })
+
+    // Runs 4 to 379 of 400: the long tail of the slowest runs would make each bar too thin.
+    expect(range.bins.reduce((sum, bin) => sum + bin.count, 0)).toBe(376)
+    expect(range.bins.every(bin => bin.to - bin.from === BIN_POINTS)).toBe(true)
+    expect(BIN_POINTS).toBe(1.5)
   })
 })

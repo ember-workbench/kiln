@@ -318,12 +318,19 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
 .audit code{font:600 12px var(--font-mono)}
 .audit small{color:var(--muted)}
 ul.audit{list-style:none;padding:0;margin:0}
+/* The source of each flag, and the panel of the flag sources. */
+.chip.src{font-size:11px;padding:0 8px;margin-left:6px}
+.chip.ro{background:var(--info-bg);color:var(--info)}
+.sources{list-style:none;padding:0;margin:0;font-size:13px}
+.sources li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.sources li:last-child{border-bottom:0}
+.sources small{color:var(--muted);font-size:12px}
 </style>
 </head>
 <body data-start="env:production rollout:running">
 <div class="ui-banner">
   <strong>Mock-up</strong>
-  <p>The Operate area of Kiln, for owners. Benchdog holds a flag for each step and each risky feature. In step 5, a guard watches the rollout of the story stick. Run the next check to make the guard trip: the rollout halts, and Kiln files an issue. A rollout that holds at 100% for 24 hours makes its issues Live.</p>
+  <p>The Operate area of Kiln, for owners. Benchdog holds a flag for each step and each risky feature. In step 5, a guard watches the rollout of the story stick. Run the next check to make the guard trip: the rollout halts, and Kiln files an issue. A rollout that holds at 100% for 24 hours makes its issues Live. Kiln also reads Waffle, read only: its flags link to the Django admin.</p>
   <span class="ui-states">State:
     <button class="btn small" data-set="rollout:running">The rollout runs</button>
     <button class="btn small" data-set="rollout:halted">The guard tripped</button>
@@ -346,21 +353,40 @@ ul.audit{list-style:none;padding:0;margin:0}
   <div class="op-cols">
     <div>
       <section class="op-panel">
-        <h2>The flags of Kiln</h2>
+        <h2>The flags</h2>
         <table>
           <thead><tr><th>Flag</th><th>Who gets it</th><th>State</th></tr></thead>
           <tbody>
-            <tr><td><code class="flag">tracker.story-stick</code><small>Step 2: the story stick of a plan</small></td>
+            <tr><td><code class="flag">tracker.story-stick</code><span class="chip src">Benchdog</span><small>Step 2: the story stick of a plan</small></td>
               <td><span data-when="rollout:running">25% of actors, guarded</span><span data-when="rollout:halted">0%: rolled back</span></td>
               <td><span class="chip accent" data-when="rollout:running">Rolling out</span><span class="chip bad" data-when="rollout:halted">Halted</span></td></tr>
-            <tr><td><code class="flag">tracker</code><small>Step 3: issues</small></td><td>The group <code>owners</code></td><td><span class="chip ok">On</span></td></tr>
-            <tr><td><code class="flag">collapse-stack</code><small>Plan WI-6 · issue KLN-5</small></td><td>100% of actors</td><td><span class="chip ok">Live</span></td></tr>
-            <tr><td><code class="flag">restack</code><small>Plan WI-6, desktop only</small></td><td>Each actor</td><td><span class="chip ok">On</span></td></tr>
-            <tr><td><code class="flag">claude-panel</code><small>Plan WI-7: waits for the answer on the terms</small></td><td>Nobody</td><td><span class="chip">Off</span></td></tr>
-            <tr><td><code class="flag">tracker.linear</code><small>Step 8</small></td><td>Nobody</td><td><span class="chip">Off</span></td></tr>
-            <tr><td><code class="flag">pr-frame.split-v1</code><small>Each actor gets the same value for 34 days</small></td><td>Each actor</td><td><span class="chip warn">Stale</span></td></tr>
+            <tr><td><code class="flag">tracker</code><span class="chip src">Benchdog</span><small>Step 3: issues</small></td><td>The group <code>owners</code></td><td><span class="chip ok">On</span></td></tr>
+            <tr><td><code class="flag">collapse-stack</code><span class="chip src">Benchdog</span><small>Plan WI-6 · issue KLN-5</small></td><td>100% of actors</td><td><span class="chip ok">Live</span></td></tr>
+            <tr><td><code class="flag">restack</code><span class="chip src">Benchdog</span><small>Plan WI-6, desktop only</small></td><td>Each actor</td><td><span class="chip ok">On</span></td></tr>
+            <tr><td><code class="flag">claude-panel</code><span class="chip src">Benchdog</span><small>Plan WI-7: waits for the answer on the terms</small></td><td>Nobody</td><td><span class="chip">Off</span></td></tr>
+            <tr><td><code class="flag">tracker.linear</code><span class="chip src">Benchdog</span><small>Step 8</small></td><td>Nobody</td><td><span class="chip">Off</span></td></tr>
+            <tr><td><code class="flag">pr-frame.split-v1</code><span class="chip src">Benchdog</span><small>Each actor gets the same value for 34 days</small></td><td>Each actor</td><td><span class="chip warn">Stale</span></td></tr>
+            <tr><td><code class="flag">flag:checkout.v2</code><span class="chip src ro">Waffle · read only</span><small>The shop app (Django) · polled 3 minutes ago</small></td>
+              <td>25% of users</td>
+              <td><a class="btn small" href="https://shop.example.com/admin/waffle/flag/" target="_blank" rel="noopener">Open in Django admin</a><small>Change it in Waffle</small></td></tr>
           </tbody>
         </table>
+      </section>
+      <section class="op-panel">
+        <h2>Flag sources</h2>
+        <ul class="sources">
+          <li><b>Benchdog</b><span class="chip ok">Connected</span><small>Control: step, halt and start again. The audit log has the halts.</small></li>
+          <li><b>Waffle</b><span class="chip ok">Connected</span><small>Read only. Polled every 5 minutes. Waffle reports no halts.</small></li>
+          <li><b>GitHub deployments</b><span class="chip">Fallback</span><small>A feature with no flag is Live at the first good production deployment after the merge.</small></li>
+        </ul>
+        <p class="ui-hint">Connect a provider, read only:</p>
+        <div class="ui-actions">
+          <button class="btn small" data-toast="The LaunchDarkly adapter is in review.">LaunchDarkly</button>
+          <button class="btn small" data-toast="The Unleash adapter is in review.">Unleash</button>
+          <button class="btn small" data-toast="The GrowthBook adapter is in review.">GrowthBook</button>
+          <button class="btn small" data-toast="The Statsig adapter is in review.">Statsig</button>
+          <button class="btn small" data-toast="The Vercel Flags adapter is in review.">Vercel Flags</button>
+        </div>
       </section>
       <section class="op-panel">
         <h2>Issues that Benchdog filed</h2>

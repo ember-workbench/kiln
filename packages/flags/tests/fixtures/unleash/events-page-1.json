@@ -1,0 +1,108 @@
+{
+  "events": [
+    {
+      "id": 27335,
+      "type": "feature-strategy-add",
+      "createdBy": "user@getunleash.io",
+      "createdAt": "2024-10-03T11:09:53.225Z",
+      "createdByUserId": 110,
+      "data": {
+        "id": "3f4bf713-696c-43a4-8ce7-d6c607108858",
+        "name": "flexibleRollout",
+        "title": null,
+        "disabled": false,
+        "parameters": { "groupId": "new-feature", "rollout": "67", "stickiness": "default" },
+        "variants": [],
+        "sortOrder": 0,
+        "segments": []
+      },
+      "preData": null,
+      "tags": [],
+      "featureName": "new-feature",
+      "project": "my-other-project",
+      "environment": "production",
+      "label": "Flag strategy added",
+      "summary": "**user@getunleash.io** added strategy"
+    },
+    {
+      "id": 27336,
+      "type": "feature-environment-enabled",
+      "createdBy": "user@getunleash.io",
+      "createdAt": "2024-10-03T12:00:00.000Z",
+      "createdByUserId": 110,
+      "data": null,
+      "preData": null,
+      "tags": [],
+      "featureName": "new-feature",
+      "project": "my-other-project",
+      "environment": "production"
+    },
+    {
+      "id": 27337,
+      "type": "feature-strategy-add",
+      "createdBy": "user@getunleash.io",
+      "createdAt": "2024-10-03T12:05:00.000Z",
+      "createdByUserId": 110,
+      "data": {
+        "id": "9a1c2f30-1d1e-4c7b-9b44-0f6f3b9d2c11",
+        "name": "flexibleRollout",
+        "title": null,
+        "disabled": false,
+        "parameters": { "groupId": "new-feature", "rollout": "100", "stickiness": "default" },
+        "variants": [],
+        "sortOrder": 0,
+        "segments": []
+      },
+      "preData": null,
+      "tags": [],
+      "featureName": "new-feature",
+      "project": "my-other-project",
+      "environment": "development"
+    },
+    {
+      "id": 27338,
+      "type": "feature-strategy-update",
+      "createdBy": "user@getunleash.io",
+      "createdAt": "2024-10-04T12:00:00.000Z",
+      "createdByUserId": 110,
+      "data": {
+        "id": "3f4bf713-696c-43a4-8ce7-d6c607108858",
+        "name": "flexibleRollout",
+        "title": null,
+        "disabled": false,
+        "parameters": { "groupId": "new-feature", "rollout": "100", "stickiness": "default" },
+        "variants": [],
+        "sortOrder": 0,
+        "segments": []
+      },
+      "preData": {
+        "id": "3f4bf713-696c-43a4-8ce7-d6c607108858",
+        "name": "flexibleRollout",
+        "title": null,
+        "disabled": false,
+        "parameters": { "groupId": "new-feature", "rollout": "67", "stickiness": "default" },
+        "variants": [],
+        "sortOrder": 0,
+        "segments": []
+      },
+      "tags": [],
+      "featureName": "new-feature",
+      "project": "my-other-project",
+      "environment": "production"
+    },
+    {
+      "id": 27339,
+      "type": "feature-environment-disabled",
+      "createdBy": "user@getunleash.io",
+      "createdAt": "2024-10-07T09:00:00.000Z",
+      "createdByUserId": 110,
+      "data": null,
+      "preData": null,
+      "tags": [],
+      "featureName": "new-feature",
+      "project": "my-other-project",
+      "environment": "production"
+    }
+  ],
+  "total": 10
+}

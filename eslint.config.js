@@ -18,6 +18,8 @@ export default tseslint.config(
       '**/dist-demo/**',
       'dist-site/**',
       '**/*.d.ts',
+      // The report pages that skillsaw wrote (packages/host/src/report-fixtures.ts).
+      'packages/host/src/report-pages.ts',
       'docs/**',
       '.skillsaw/**',
       '**/*.cjs',
@@ -28,6 +30,7 @@ export default tseslint.config(
       // The copy of the Ember Workbench footer kit and the footer that it writes.
       'scripts/workbench-footer/**',
       'docs-app/app/components/workbench-footer.gts',
+      'app/app/components/workbench-footer.gts',
     ],
   },
   js.configs.recommended,

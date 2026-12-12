@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "The engine of the tracker: the story stick in points, the range of a plan, and the delivery forecast.",
   "exports": {
     ".": "./src/index.ts",

@@ -47,7 +47,7 @@ const Graph: TOC<{ Args: { groups: Group[] } }> = <template>
           </svg>
           <ol class='kiln-prs'>
             {{#each group.members key='pr.id' as |member|}}
-              <PrItem @member={{member}} @group={{group}} />
+              <PrItem @member={{member}} @group={{group}} @compact={{true}} />
             {{/each}}
           </ol>
         </div>

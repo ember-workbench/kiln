@@ -1,4 +1,5 @@
 import { ChildHarness, ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
+import { LadderStripHarness, type LadderStripSummary } from './ladder-strip'
 
 /** The names of the three views of the list (FR-6). */
 export type ViewName = 'Tree' | 'Cards' | 'Graph'
@@ -11,9 +12,49 @@ export class PrItemHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-pr-number')).text()).trim()
   }
 
-  /** The words of the four signals: review, checks, restack and state. */
+  /** The words of the four signals: review, checks, restack and state, with flat white space. */
   async signals(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-signal')).texts()).map(t => t.trim())
+    return (await this.elementBy(testId('kiln-signal')).texts()).map(t =>
+      t.replace(/\s+/g, ' ').trim(),
+    )
+  }
+
+  /**
+   * The header of the card (board Main): the state, the checks, the lines, the author and the
+   * age, for example "To review 12 checks +412 −38 dokafor · 2 h ago". A Graph lane has none.
+   */
+  async head(): Promise<string> {
+    const head = this.elementBy(testId('kiln-pr-head'))
+    return (await head.count()) === 0 ? '' : (await head.text()).replace(/\s+/g, ' ').trim()
+  }
+
+  /** The ladder strip of the card (FR-14, FR-15). */
+  get ladderStrip(): LadderStripHarness {
+    return this.childHarness(LadderStripHarness)
+  }
+
+  /** What the ladder strip shows, or null when the pull request has no ladder (FR-13). */
+  async ladder(): Promise<LadderStripSummary | null> {
+    if ((await this.elementBy(testId('kiln-ladder-strip')).count()) === 0) return null
+    return this.ladderStrip.summary()
+  }
+
+  /** The text of the box of a pull request with no polish round, or null with a ladder. */
+  async noRounds(): Promise<string | null> {
+    const box = this.elementBy(testId('kiln-ladder-empty-text'))
+    if ((await box.count()) === 0) return null
+    return (await box.text()).replace(/\s+/g, ' ').trim()
+  }
+
+  /** The requirements that the work items cover, for example "covers FR-2, FR-5", or ''. */
+  async covers(): Promise<string> {
+    const covers = this.elementBy(testId('kiln-covers'))
+    return (await covers.count()) === 0 ? '' : (await covers.text()).trim()
+  }
+
+  /** Clicks "Copy the command" in the box of a pull request with no polish round (FR-27). */
+  async copyCommand(): Promise<void> {
+    await this.elementBy(testId('kiln-ladder-copy')).click()
   }
 
   /** The texts of the link chips, for example `['LAT-42', 'WI-8', 'ADR-0003']` (FR-7). */
@@ -39,13 +80,14 @@ export class PrItemHarness extends ComponentHarness {
 
   /**
    * The number of lines of text that the pull request takes: the title, the number and branch,
-   * and each row of signals. A line is a top position.
+   * and each row of signals or of the parts of the header. A line is a top position.
    */
   async lineCount(): Promise<number> {
     const parts = [
       this.elementBy(testId('kiln-pr-title')),
       this.elementBy(testId('kiln-pr-meta')),
       ...(await this.elementBy(testId('kiln-signal')).filter(signal => signal.isVisible())),
+      ...(await this.elementBy(testId('kiln-pr-head-part')).all()),
     ]
     const tops = await Promise.all(parts.map(async part => (await part.boundingBox()).y))
     // A badge and a word on one line can differ by a few px: a new line is 8 px lower or more.
@@ -65,6 +107,11 @@ abstract class GroupHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-group-label')).text()).trim()
   }
 
+  /** Opens the stack page of a GitHub stack: its label is a link (FR-17). */
+  async openStack(): Promise<void> {
+    await this.elementBy(testId('kiln-stack-link')).click()
+  }
+
   /** The text of the merge line, for example "Ready to merge: #224". */
   async mergeLine(): Promise<string> {
     return (await this.elementBy(testId('kiln-merge-line')).text()).trim()
@@ -78,6 +125,45 @@ abstract class GroupHarness extends ComponentHarness {
   /** The words of the signals of one pull request: review, checks, restack and state. */
   async signals(number: number): Promise<string[]> {
     return (await prOf(this.prs, number)).signals()
+  }
+
+  /** The header of the card of one pull request, for example "Draft Checks run +10 −2 …". */
+  async head(number: number): Promise<string> {
+    return (await prOf(this.prs, number)).head()
+  }
+
+  /**
+   * The foot of the rail, for example "main at 3e9f0c2 · the stack needs no restack", or an
+   * empty text: a single pull request has no rail.
+   */
+  async railFoot(): Promise<string> {
+    const foot = this.elementBy(testId('kiln-rail-foot'))
+    return (await foot.count()) === 0 ? '' : (await foot.text()).replace(/\s+/g, ' ').trim()
+  }
+
+  /** What the ladder strip of one pull request shows, or null with no ladder (FR-14, FR-15). */
+  async ladder(number: number): Promise<LadderStripSummary | null> {
+    return (await prOf(this.prs, number)).ladder()
+  }
+
+  /** The text of the no-rounds box of one pull request, or null when it has a ladder. */
+  async noRounds(number: number): Promise<string | null> {
+    return (await prOf(this.prs, number)).noRounds()
+  }
+
+  /** The requirements that the work items of one pull request cover, or ''. */
+  async covers(number: number): Promise<string> {
+    return (await prOf(this.prs, number)).covers()
+  }
+
+  /** Clicks the action of the ladder strip of one pull request (FR-27). */
+  async ladderAction(number: number): Promise<void> {
+    await (await prOf(this.prs, number)).ladderStrip.act()
+  }
+
+  /** Clicks "Copy the command" of one pull request with no polish round (FR-27). */
+  async copyCommand(number: number): Promise<void> {
+    await (await prOf(this.prs, number)).copyCommand()
   }
 
   /** The texts of the link chips of one pull request (FR-7). */
@@ -217,6 +303,32 @@ export class StackListHarness extends ComponentHarness {
   /** Opens one pull request in the PR frame, in the Cards or the Graph view (FR-9). */
   async openPr(number: number): Promise<void> {
     await (await prOf(this.prs, number)).open()
+  }
+
+  /** The text of each Coder insights badge of the list, for example `['1 insight']` (FR-25). */
+  async insightBadges(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-insight-badge')).texts()).map(flat)
+  }
+
+  /** The label of each Coder insights link of the list, with no badge (FR-23). */
+  async insightLinks(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-insights-link-label')).texts()).map(flat)
+  }
+
+  /**
+   * For each Coder insights link of the list, true when Tab reaches it: it has no tabindex -1
+   * (NFR-8).
+   */
+  async insightLinksInTabOrder(): Promise<boolean[]> {
+    const out: boolean[] = []
+    for (const link of await this.elementBy(testId('kiln-insights-link')).all())
+      out.push((await link.attribute('tabindex')) !== '-1')
+    return out
+  }
+
+  /** Opens the Coder insights screen with the first Coder insights link of the list (FR-23). */
+  async openInsights(): Promise<void> {
+    await this.elementBy(testId('kiln-insights-link')).first().click()
   }
 
   /** Reads the list again, with the Refresh button. */

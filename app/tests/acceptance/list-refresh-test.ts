@@ -3,7 +3,14 @@ import { setupApplicationTest } from 'ember-qunit'
 import { settled, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { GitHubError, type ListNode, GitHubErrorKind } from '@kiln/github'
-import { linksAnswer, listAnswer, listNode, stack12Nodes, type FakeHost } from '@kiln/host'
+import {
+  laddersAnswer,
+  linksAnswer,
+  listAnswer,
+  listNode,
+  stack12Nodes,
+  type FakeHost,
+} from '@kiln/host'
 import { StackListHarness } from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
@@ -23,10 +30,12 @@ function hostThatChanges(later: ListNode[] | Error) {
 /** A host whose answers say that 90 points or less remain (NFR-6). */
 function lowHost() {
   const links = linksAnswer()
+  const ladders = laddersAnswer()
   const low = { cost: 1, remaining: 89, resetAt: '2026-12-04T21:00:00Z' }
   return fakeHost()
     .respond('KilnList', listAnswer(stack12Nodes(), { remaining: 90 }))
     .respond('KilnLinks', variables => ({ ...links(variables), rateLimit: low }))
+    .respond('KilnLadders', variables => ({ ...ladders(variables), rateLimit: low }))
 }
 
 /** Reads the number of list queries that the fake answered. */
@@ -122,8 +131,8 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
 
     await visit('/')
 
-    // The links query comes after the list: its answer is the last one.
-    await new StackListHarness(ember()).points.should.equal('4,988 GitHub points left')
+    // The ladders query comes after the list and the links: its answer is the last one.
+    await new StackListHarness(ember()).points.should.equal('4,987 GitHub points left')
     await a11yAuditChecked()
   })
 

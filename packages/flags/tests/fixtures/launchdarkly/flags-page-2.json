@@ -1,0 +1,118 @@
+{
+  "items": [
+    {
+      "name": "My Flag",
+      "kind": "boolean",
+      "key": "staging-only",
+      "_version": 1,
+      "creationDate": 1494437420312,
+      "variations": [
+        {
+          "_id": "e432f62b-55f6-49dd-a02f-eb24acf39d05",
+          "value": true
+        },
+        {
+          "_id": "a00bf58d-d252-476c-b915-15a74becacb4",
+          "value": false
+        }
+      ],
+      "temporary": true,
+      "tags": ["example-tag"],
+      "_links": {
+        "parent": {
+          "href": "/api/v2/flags/my-project",
+          "type": "application/json"
+        },
+        "self": {
+          "href": "/api/v2/flags/my-project/staging-only",
+          "type": "application/json"
+        }
+      },
+      "experiments": {
+        "baselineIdx": 0,
+        "items": []
+      },
+      "customProperties": {},
+      "archived": false,
+      "environments": {
+        "production": {
+          "_environmentName": "Production",
+          "_site": {
+            "href": "/default/production/features/client-side-flag",
+            "type": "text/html"
+          },
+          "archived": false,
+          "contextTargets": [
+            {
+              "contextKind": "device",
+              "values": ["device-key-123abc"],
+              "variation": 0
+            }
+          ],
+          "fallthrough": {
+            "variation": 0
+          },
+          "lastModified": 1627071171347,
+          "offVariation": 1,
+          "on": false,
+          "prerequisites": [],
+          "rules": [],
+          "salt": "61eddeadbeef4da1facecafe3a60a397",
+          "sel": "810edeadbeef4844facecafe438f2999492",
+          "targets": [
+            {
+              "contextKind": "user",
+              "values": ["user-key-123abc"],
+              "variation": 0
+            }
+          ],
+          "trackEvents": false,
+          "trackEventsFallthrough": false,
+          "version": 1
+        },
+        "staging": {
+          "_environmentName": "Staging",
+          "_site": {
+            "href": "/default/production/features/client-side-flag",
+            "type": "text/html"
+          },
+          "archived": false,
+          "contextTargets": [
+            {
+              "contextKind": "device",
+              "values": ["device-key-123abc"],
+              "variation": 0
+            }
+          ],
+          "fallthrough": {
+            "variation": 0
+          },
+          "lastModified": 1627071171347,
+          "offVariation": 1,
+          "on": true,
+          "prerequisites": [],
+          "rules": [],
+          "salt": "61eddeadbeef4da1facecafe3a60a397",
+          "sel": "810edeadbeef4844facecafe438f2999492",
+          "targets": [
+            {
+              "contextKind": "user",
+              "values": ["user-key-123abc"],
+              "variation": 0
+            }
+          ],
+          "trackEvents": false,
+          "trackEventsFallthrough": false,
+          "version": 1
+        }
+      }
+    }
+  ],
+  "totalCount": 5,
+  "_links": {
+    "self": {
+      "href": "/api/v2/flags/my-project",
+      "type": "application/json"
+    }
+  }
+}
