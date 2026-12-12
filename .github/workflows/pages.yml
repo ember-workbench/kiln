@@ -15,44 +15,103 @@ name: pages
 #
 # Until the move to /kiln/app/, the PWA was at /kiln/. docs/site/sw.js retires its service worker.
 #
+# It runs after CI passes on main (`workflow_run`), or by hand. The job preflight runs the deploy
+# checklist of the site target (`pnpm ship site --check`, CLAUDE.md "The change ladder and ship").
+# The job deploy runs only when the checklist passes and a file of the site changed since the last
+# deploy. The paths of the site target in .skillsaw/config.json are the one list of those files.
+# To answer an `ask` item, or (the owner only) to accept a blocking item, run the workflow by hand.
+#
 # It deploys only once the repository's Pages source is set to "GitHub Actions" (Settings,
 # Pages). That is a repository setting, so the maintainer sets it. The domain
 # kiln.ember-workbench.dev comes later (FR-4).
 on:
-  push:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'app/**'
-      - 'docs-app/**'
-      - 'packages/*/src/**'
-      - 'docs/site/**'
-      - 'docs/adr/**'
-      - 'docs/prd/**'
-      - 'docs/one-pagers/**'
-      - 'docs/index.html'
-      - 'scripts/check-pwa.mjs'
-      - 'scripts/check-guide.mjs'
-      - 'scripts/site.mjs'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
+    inputs:
+      answers:
+        description: 'The answers of the ask items, with spaces (flag-off=done sw-reload=na)'
+        required: false
+        default: ''
+      accept:
+        description: 'The owner only: the IDs of the blocking items to accept, with spaces'
+        required: false
+        default: ''
+      reason:
+        description: 'The owner only: the reason to accept the items'
+        required: false
+        default: ''
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 jobs:
-  deploy:
+  # The deploy checklist of the site. It needs no install: scripts/ship.mjs has no dependency.
+  preflight:
+    # A completed CI run of a push to main of this repository, or a run by hand. A pull request
+    # from a fork can have a branch with the name main, so the event and the repository count.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pages: read
+      pull-requests: read
+    outputs:
+      deploy: ${{ steps.ship.outputs.deploy }}
+      sha: ${{ steps.ship.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # ship compares the commit with the commit of the last deploy.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.11.1
+      # The inputs go through the environment, never into the script text.
+      - id: ship
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANSWERS: ${{ inputs.answers }}
+          ACCEPT: ${{ inputs.accept }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          args=(site --check --ci --json)
+          for a in $ANSWERS; do args+=(--answer "$a"); done
+          for id in $ACCEPT; do args+=(--accept "$id" --reason "$REASON"); done
+          code=0
+          node scripts/ship.mjs "${args[@]}" > ship.json || code=$?
+          cat ship.json
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "deploy=$(node -p "require('./ship.json').noChange ? 'false' : 'true'")" >> "$GITHUB_OUTPUT"
+          exit "$code"
+
+  deploy:
+    needs: preflight
+    if: needs.preflight.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

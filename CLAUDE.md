@@ -29,6 +29,9 @@ Ember tests of the guide (`docs-app`). CI runs
 `pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step.
 
 `pages.yml` deploys the site of Kiln to GitHub Pages under `/kiln/` (`https://ember-workbench.dev/kiln/`).
+It runs after CI passes on main, or by hand. Its job `preflight` runs `pnpm ship site --check --ci`
+(see "The change ladder and ship"). The job `deploy` runs only when that checklist passes and a file
+of the site target changed. To answer an `ask` item, run the workflow by hand with `answers`.
 `pnpm site` (`scripts/site.mjs`) copies the parts into `dist-site` and checks the links:
 
 - `/kiln/`: the page of Kiln, from `docs/site/`. It has no framework and the look of the BRAND.md
