@@ -9,5 +9,337 @@
   },
   "polish": {
     "report": "repo"
+  },
+  "ladder": {
+    "limits": {
+      "lines": 200,
+      "files": 10,
+      "ignore": [
+        "**/tests/**",
+        "**/*.test.*",
+        "pnpm-lock.yaml",
+        "**/CHANGELOG.md",
+        "docs/**/index.html"
+      ]
+    },
+    "rungs": {
+      "patch": {
+        "test": "existing",
+        "polish": "none"
+      },
+      "fix": {
+        "test": "repro",
+        "polish": "once",
+        "level": "medium"
+      },
+      "win": {
+        "test": "first",
+        "polish": "once",
+        "level": "medium",
+        "changeset": true
+      },
+      "feature": {
+        "chain": [
+          "idea",
+          "prd",
+          "tickets",
+          "pr",
+          "one-pager"
+        ]
+      }
+    },
+    "raise": [
+      {
+        "id": "database",
+        "to": "win",
+        "why": "A database migration or schema change",
+        "paths": [
+          "packages/db/src/migrations.ts",
+          "packages/db/src/schema.ts",
+          "server/src/migrate.ts"
+        ],
+        "security": "high"
+      },
+      {
+        "id": "auth",
+        "to": "win",
+        "why": "Auth and tokens",
+        "paths": [
+          "worker/**",
+          "packages/web/src/token-store.ts",
+          "packages/web/src/sign-in.ts",
+          "desktop/src/vault.ts",
+          "desktop/src/app-accounts.ts",
+          "desktop/src/device-flow.ts"
+        ],
+        "security": "high"
+      },
+      {
+        "id": "dependency",
+        "to": "feature",
+        "why": "A new dependency",
+        "paths": [
+          "pnpm-lock.yaml",
+          "pnpm-workspace.yaml"
+        ]
+      },
+      {
+        "id": "decision",
+        "to": "feature",
+        "why": "A recorded decision",
+        "paths": [
+          "docs/prd/**",
+          "docs/adr/**"
+        ],
+        "ask": "Does the change go against a DEC-n of the PRD or an ADR?"
+      },
+      {
+        "id": "business-process",
+        "to": "feature",
+        "why": "A business process",
+        "ask": "Does the change materially change how a person reviews, merges, signs in, plans or forecasts?"
+      },
+      {
+        "id": "size",
+        "to": "feature",
+        "why": "Over the size limit",
+        "size": true
+      }
+    ],
+    "branch": "{rung}/{slug}",
+    "label": "rung:{rung}"
+  },
+  "deploy": {
+    "owner": "joegaudet",
+    "repo": "joegaudet/kiln",
+    "version": "app/package.json",
+    "checklist": {
+      "deploy": [
+        {
+          "id": "on-main",
+          "title": "HEAD is on main",
+          "run": "test \"$(git branch --show-current)\" = main",
+          "local": true
+        },
+        {
+          "id": "clean",
+          "title": "The working tree has no changes",
+          "run": "test -z \"$(git status --porcelain)\"",
+          "local": true
+        },
+        {
+          "id": "in-sync",
+          "title": "HEAD is the commit of origin/main",
+          "run": "git fetch -q origin main && test \"$(git rev-parse HEAD)\" = \"$(git rev-parse origin/main)\"",
+          "local": true
+        },
+        {
+          "id": "gate-green",
+          "title": "The gate job of CI passed on {short}",
+          "run": "gh api 'repos/{repo}/commits/{sha}/check-runs?check_name=gate' --jq '.check_runs[0].conclusion' | grep -qx success",
+          "docs": "https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference"
+        },
+        {
+          "id": "flag-off",
+          "title": "The flag of the feature is in Benchdog and is off",
+          "ask": "Is the Benchdog flag of this feature there, and off for each user?",
+          "when": {
+            "rung": "feature"
+          }
+        }
+      ],
+      "release": []
+    },
+    "targets": {
+      "site": {
+        "title": "The site, the PWA, the demo, the guide, the stories and the docs (GitHub Pages)",
+        "paths": [
+          "app/**",
+          "docs-app/**",
+          "packages/*/src/**",
+          "docs/site/**",
+          "docs/adr/**",
+          "docs/prd/**",
+          "docs/one-pagers/**",
+          "docs/index.html",
+          "scripts/check-pwa.mjs",
+          "scripts/check-guide.mjs",
+          "scripts/site.mjs",
+          ".github/workflows/pages.yml"
+        ],
+        "since": "gh api 'repos/{repo}/actions/workflows/pages.yml/runs?status=success&per_page=5' --jq '[.workflow_runs[] | select(.head_sha != \"{sha}\")][0].head_sha'",
+        "checklist": {
+          "deploy": [
+            {
+              "id": "pages-source",
+              "title": "The Pages source of the repo is GitHub Actions",
+              "run": "gh api repos/{repo}/pages --jq .build_type | grep -qx workflow",
+              "docs": "https://docs.github.com/en/rest/pages/pages#get-a-apiname-pages-site"
+            },
+            {
+              "id": "sw-reload",
+              "title": "Old clients get the Reload prompt for the new service worker",
+              "ask": "The service worker changed. Does an old client show Reload, and get the new shell after it?",
+              "blocking": false,
+              "when": {
+                "paths": [
+                  "packages/web/src/service-worker.ts",
+                  "packages/web/src/sw-entry.ts",
+                  "packages/web/src/pwa-build.ts"
+                ]
+              }
+            }
+          ],
+          "release": [
+            {
+              "id": "pages-run",
+              "title": "The pages run of {short} passed",
+              "run": "gh api 'repos/{repo}/actions/workflows/pages.yml/runs?head_sha={sha}&per_page=1' --jq '.workflow_runs[0].conclusion' | grep -qx success",
+              "retry": {
+                "times": 30,
+                "every": 20
+              },
+              "docs": "https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow"
+            },
+            {
+              "id": "site-up",
+              "title": "Each part of the site answers 200",
+              "run": "for p in '' app/ demo/ guide/ stories/ docs/; do curl -fsS -o /dev/null https://ember-workbench.dev/kiln/$p || exit 1; done"
+            },
+            {
+              "id": "pwa-smoke",
+              "title": "The PWA loads, signs in and shows a stack",
+              "ask": "Open https://ember-workbench.dev/kiln/app/, sign in and open one stack. Does it work?",
+              "when": {
+                "rung": "fix"
+              }
+            },
+            {
+              "id": "qa-steps",
+              "title": "A person ran the Q/A steps of the feature on the deploy",
+              "ask": "Did each check of the qa-steps page of the feature pass on the deployed site?",
+              "when": {
+                "rung": "feature"
+              }
+            }
+          ]
+        },
+        "steps": [
+          {
+            "id": "dispatch",
+            "title": "Start pages.yml for {short}, unless a push to main started it",
+            "run": "n=$(gh api 'repos/{repo}/actions/workflows/pages.yml/runs?head_sha={sha}' --jq .total_count); [ \"$n\" != 0 ] || gh api -X POST repos/{repo}/actions/workflows/pages.yml/dispatches -f ref=main",
+            "docs": "https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event"
+          }
+        ]
+      },
+      "desktop": {
+        "title": "The macOS app: tag {tag}, then release.yml builds, attests and attaches the files",
+        "paths": [
+          "app/**",
+          "desktop/**",
+          "packages/*/src/**"
+        ],
+        "since": "git describe --tags --abbrev=0 --match 'v*'",
+        "checklist": {
+          "deploy": [
+            {
+              "id": "no-changesets",
+              "title": "The version PR has merged: no changeset waits",
+              "run": "test -z \"$(find .changeset -name '*.md' ! -name README.md)\""
+            },
+            {
+              "id": "versions-match",
+              "title": "kiln and @kiln/desktop have the same version",
+              "run": "node -e \"process.exit(require('./app/package.json').version===require('./desktop/package.json').version?0:1)\""
+            },
+            {
+              "id": "tag-free",
+              "title": "The tag {tag} is not on origin",
+              "run": "! git ls-remote --exit-code --tags origin {tag}"
+            },
+            {
+              "id": "release-kit",
+              "title": "release.yml matches the release kit",
+              "run": "node scripts/release-kit/release-kit.mjs --check"
+            },
+            {
+              "id": "package-green",
+              "title": "The package (desktop) job passed on {short}",
+              "run": "gh api 'repos/{repo}/commits/{sha}/check-runs?check_name=package%20(desktop)' --jq '.check_runs[0].conclusion' | grep -qx success",
+              "docs": "https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference"
+            },
+            {
+              "id": "smoke-green",
+              "title": "The smoke (desktop) job passed on {short}",
+              "run": "gh api 'repos/{repo}/commits/{sha}/check-runs?check_name=smoke%20(desktop)' --jq '.check_runs[0].conclusion' | grep -qx success",
+              "docs": "https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference"
+            },
+            {
+              "id": "settings",
+              "title": "Each new setting is set in the release environment",
+              "ask": "The change reads a new setting. Is it set in the release environment of GitHub?",
+              "when": {
+                "paths": [
+                  "desktop/src/config.ts"
+                ]
+              }
+            }
+          ],
+          "release": [
+            {
+              "id": "release-run",
+              "title": "release.yml passed for {tag}",
+              "run": "gh api 'repos/{repo}/actions/workflows/release.yml/runs?branch={tag}&per_page=1' --jq '.workflow_runs[0].conclusion' | grep -qx success",
+              "retry": {
+                "times": 60,
+                "every": 30
+              },
+              "docs": "https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow"
+            },
+            {
+              "id": "release-files",
+              "title": "The release {tag} has the four Kiln-* files",
+              "run": "gh api repos/{repo}/releases/tags/{tag} --jq '[.assets[].name | select(startswith(\"Kiln-\"))] | length' | grep -qx 4",
+              "docs": "https://docs.github.com/en/rest/releases/releases#get-a-release-by-tag-name"
+            },
+            {
+              "id": "attested",
+              "title": "The zip of {tag} has a build provenance attestation",
+              "run": "d=$(mktemp -d) && gh release download {tag} -R {repo} -p 'Kiln-*-arm64.zip' -D \"$d\" && gh attestation verify \"$d\"/Kiln-*-arm64.zip -R {repo}",
+              "local": true
+            },
+            {
+              "id": "packaged-smoke",
+              "title": "The released app passes smoke:desktop on a Mac",
+              "ask": "On a Mac, unzip the released Kiln-*-arm64.zip and run KILN_SMOKE_APP=<Kiln.app> pnpm smoke:desktop. Did it pass?",
+              "when": {
+                "rung": "fix"
+              }
+            },
+            {
+              "id": "qa-steps",
+              "title": "A person ran the Q/A steps of the feature in the released app",
+              "ask": "Did each check of the qa-steps page of the feature pass in the released app?",
+              "when": {
+                "rung": "feature"
+              }
+            }
+          ]
+        },
+        "steps": [
+          {
+            "id": "tag",
+            "title": "Make the tag {tag}",
+            "run": "git tag -a {tag} -m {tag}"
+          },
+          {
+            "id": "push-tag",
+            "title": "Push the tag {tag}",
+            "run": "git push origin {tag}"
+          }
+        ]
+      }
+    }
   }
 }

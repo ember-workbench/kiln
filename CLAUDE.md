@@ -117,6 +117,44 @@ Remove it when FW-7 closes.
 `pnpm install` runs no install script of Electron (`allowBuilds` in `pnpm-workspace.yaml`).
 The Electron binary downloads when it starts for the first time.
 
+## The change ladder and ship
+
+`.skillsaw/config.json` has the change ladder (`ladder`) and the deploy config (`deploy`).
+
+- The ladder has four rungs: patch, fix, win and feature.
+  - Patch: copy or style. The gate only.
+  - Fix: a test that shows the bug first, then one polish round at medium.
+  - Win: a small new behaviour, a changeset and the release checklist.
+  - Feature: the full chain of skills.
+- A change of the database or of the auth makes a change at least a win, with a high security
+  pass. A new dependency, a recorded decision, a change of a business process, or more than 200
+  lines or 10 files makes a feature. The tests, the lockfile and the generated pages do not
+  count in the size.
+- `pnpm ship <target>` (`scripts/ship.mjs`) is the rollout of one deploy target, in this order:
+  the deploy checklist, the deploy steps, then the release checklist. The flag step starts only
+  when the release checklist is done.
+- Each item has `run` (a shell command: exit 0 is done) or `ask` (a person answers). `when`
+  limits an item to a rung and up (`rung`), to changed files (`paths`), or to a command
+  (`run`). A `local` item does not run in CI. An item blocks unless it has `blocking: false`.
+- `since` gives the commit of the last deploy of the target. When no file of the target changed
+  since then, ship says "No change" and stops with 0.
+- `--check` runs only the deploy checklist. `--release` runs only the release checklist, for
+  example 1 hour after the deploy. `--dry-run` prints the deploy steps. `--json` prints the report.
+- Only the owner (`deploy.owner`, a GitHub login) accepts a blocking item that is not done, and
+  only with a reason: `--accept <id> --reason <text>`. ship reads the login from
+  `$GITHUB_ACTOR` in CI, and from `gh api user` on a laptop.
+- An `ask` item with no answer is not done in CI. Answer it with `--answer <id>=done|no|na`.
+- The exit codes: 0 done, 1 a blocking item is not done, 2 a deploy step failed, 3 a usage error.
+- Each `gh api` command of the config names its GitHub page in `docs`. The test checks it.
+
+```bash
+pnpm ship
+```
+
+```bash
+pnpm ship site --check --rung fix
+```
+
 ## The packages
 
 - `packages/github`: the GitHub client (GraphQL and REST with `fetch`) and the queries. A test

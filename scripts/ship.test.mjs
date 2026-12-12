@@ -1,0 +1,325 @@
+// The tests of `pnpm ship` (scripts/ship.mjs). The pure parts run on the real config. The runs
+// use a git repo in a temporary folder and items that call only `test`, `touch` and `echo`, so
+// no test calls the network or GitHub.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import {
+  blockers,
+  expand,
+  matchesAny,
+  parseArgs,
+  planFor,
+  skipReason,
+  UsageError,
+} from './ship.mjs'
+
+const SHIP = fileURLToPath(new URL('./ship.mjs', import.meta.url))
+const config = JSON.parse(
+  readFileSync(new URL('../.skillsaw/config.json', import.meta.url), 'utf8'),
+)
+
+test('a glob matches the paths of a target', () => {
+  assert.ok(matchesAny('app/app/components/x.gts', ['app/**']))
+  assert.ok(matchesAny('app', ['app/**']))
+  assert.ok(matchesAny('packages/web/src/pwa.ts', ['packages/*/src/**']))
+  assert.ok(!matchesAny('packages/web/tests/pwa.test.ts', ['packages/*/src/**']))
+  assert.ok(matchesAny('docs/index.html', ['docs/index.html']))
+  assert.ok(!matchesAny('docs/indexXhtml', ['docs/index.html']))
+  assert.ok(matchesAny('a/b/c.test.ts', ['**/*.test.*']))
+})
+
+test('expand puts the variables in, and keeps an unknown name', () => {
+  assert.equal(
+    expand('repos/{repo}/commits/{sha}/{x}', { repo: 'o/r', sha: 'abc' }),
+    'repos/o/r/commits/abc/{x}',
+  )
+  assert.equal(expand('\'{"ref":"{sha}"}\'', { sha: 'abc' }), '\'{"ref":"abc"}\'')
+})
+
+test('an item applies by rung, by changed path, and by place', () => {
+  const db = { id: 'db', when: { paths: ['packages/db/src/migrations.ts'] } }
+  const flag = { id: 'flag', when: { rung: 'feature' } }
+  const local = { id: 'clean', local: true }
+  const ctx = { rung: 'fix', changed: ['app/x.ts'], ci: false }
+  assert.equal(skipReason(db, ctx), 'no change triggers it')
+  assert.equal(skipReason(db, { ...ctx, changed: ['packages/db/src/migrations.ts'] }), undefined)
+  assert.equal(skipReason(db, { ...ctx, changed: null }), undefined, 'unknown changes: it applies')
+  assert.equal(skipReason(flag, ctx), 'rung feature and up')
+  assert.equal(skipReason(flag, { ...ctx, rung: 'feature' }), undefined)
+  assert.equal(skipReason(local, { ...ctx, ci: true }), 'local only')
+  assert.equal(skipReason(local, ctx), undefined)
+  const lock = { id: 'lock', when: { paths: ['packages/db/**'], run: 'grep ...' } }
+  assert.equal(skipReason(lock, ctx, true), undefined, 'the command triggers it')
+  assert.equal(skipReason(lock, ctx, false), 'no change triggers it')
+  assert.equal(skipReason({ id: 'r', when: { run: 'x' } }, ctx, false), 'no change triggers it')
+})
+
+test('the plan of a target joins the shared items and its own items', () => {
+  const plan = planFor(config, 'site')
+  assert.deepEqual(plan.deployChecklist.map(i => i.id).slice(0, 4), [
+    'on-main',
+    'clean',
+    'in-sync',
+    'gate-green',
+  ])
+  assert.ok(plan.deployChecklist.some(i => i.id === 'pages-source'))
+  assert.deepEqual(
+    plan.steps.map(s => s.id),
+    ['dispatch'],
+  )
+  assert.deepEqual(
+    planFor(config, 'desktop').steps.map(s => s.id),
+    ['tag', 'push-tag'],
+  )
+  assert.throws(() => planFor(config, 'moon'), UsageError)
+})
+
+test('each item of the config has an id, a title, and one of run or ask', () => {
+  const all = [
+    ...config.deploy.checklist.deploy,
+    ...config.deploy.checklist.release,
+    ...Object.values(config.deploy.targets).flatMap(t => [
+      ...t.checklist.deploy,
+      ...t.checklist.release,
+      ...t.steps,
+    ]),
+  ]
+  for (const item of all) {
+    assert.ok(item.id && item.title, JSON.stringify(item))
+    assert.equal(Boolean(item.run) + Boolean(item.ask), 1, item.id)
+  }
+})
+
+test('each GitHub call of the config names its documentation', () => {
+  const all = [
+    ...config.deploy.checklist.deploy,
+    ...config.deploy.checklist.release,
+    ...Object.values(config.deploy.targets).flatMap(t => [
+      ...t.checklist.deploy,
+      ...t.checklist.release,
+      ...t.steps,
+    ]),
+  ]
+  for (const item of all.filter(i => /\bgh api\b/.test(i.run ?? '')))
+    assert.match(item.docs ?? '', /^https:\/\/docs\.github\.com\/en\/rest\//, item.id)
+})
+
+test('a blocking item that is not done blocks; n/a, accepted and non-blocking items do not', () => {
+  const r = (state, blocking) => ({ item: { id: state, blocking }, state })
+  const results = [
+    r('done'),
+    r('n/a'),
+    r('accepted'),
+    r('not done', false),
+    r('no answer'),
+    r('not done'),
+  ]
+  assert.deepEqual(
+    blockers(results).map(x => x.state),
+    ['no answer', 'not done'],
+  )
+})
+
+test('the arguments', () => {
+  const opts = parseArgs([
+    'site',
+    '--check',
+    '--rung',
+    'fix',
+    '--answer',
+    'pwa-smoke=done',
+    '--accept',
+    'gate-green',
+    '--reason',
+    'CI is down',
+  ])
+  assert.equal(opts.target, 'site')
+  assert.equal(opts.stage, 'check')
+  assert.equal(opts.rung, 'fix')
+  assert.deepEqual(opts.answers, { 'pwa-smoke': 'done' })
+  assert.deepEqual(opts.accept, { 'gate-green': 'CI is down' })
+  assert.throws(() => parseArgs(['--rung', 'huge']), UsageError)
+  assert.throws(() => parseArgs(['--answer', 'x=maybe']), UsageError)
+  assert.throws(() => parseArgs(['--accept', 'x']), /needs --reason/)
+  assert.throws(() => parseArgs(['a', 'b']), /one target/)
+})
+
+// A git repo with two commits, and a config with one target `app`. `since` is the first commit.
+function repo(lastFile, deploy = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'ship-'))
+  const git = (...args) => {
+    const r = spawnSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd: dir })
+    assert.equal(r.status, 0, String(r.stderr))
+  }
+  git('init', '-q', '-b', 'main')
+  git('config', 'user.email', 'test@example.com')
+  git('config', 'user.name', 'Test')
+  writeFileSync(join(dir, 'README.md'), 'one\n')
+  git('add', '.')
+  git('commit', '-q', '-m', 'one')
+  mkdirSync(join(dir, lastFile, '..'), { recursive: true })
+  writeFileSync(join(dir, lastFile), 'two\n')
+  git('add', '.')
+  git('commit', '-q', '-m', 'two')
+  const cfg = {
+    deploy: {
+      owner: 'the-owner',
+      repo: 'o/r',
+      checklist: { deploy: [{ id: 'ok', title: 'It is fine', run: 'true' }], release: [] },
+      targets: {
+        app: {
+          title: 'The app',
+          paths: ['app/**'],
+          since: 'git rev-parse HEAD~1',
+          checklist: {
+            deploy: [{ id: 'gate', title: 'The gate of {short} passed', run: 'test -f gate-ok' }],
+            release: [{ id: 'up', title: 'The app is up', run: 'test -f up-ok' }],
+          },
+          steps: [
+            { id: 'push', title: 'Push {short}', run: 'touch pushed && test ! -f step-fails' },
+          ],
+        },
+      },
+      ...deploy,
+    },
+  }
+  writeFileSync(join(dir, 'ship.json'), JSON.stringify(cfg))
+  return dir
+}
+
+function ship(dir, args, env = {}) {
+  const r = spawnSync('node', [SHIP, ...args, '--config', 'ship.json'], {
+    cwd: dir,
+    encoding: 'utf8',
+    env: { ...process.env, CI: '', GITHUB_ACTOR: '', ...env },
+  })
+  const json = args.includes('--json') && r.stdout.trim() ? JSON.parse(r.stdout) : undefined
+  return { code: r.status, out: r.stdout + r.stderr, json }
+}
+
+test('a target with no changed file since its last deploy needs no deploy', () => {
+  const dir = repo('docs/notes.md')
+  const json = ship(dir, ['app', '--check', '--ci', '--json'])
+  assert.equal(json.code, 0)
+  assert.equal(json.json.noChange, true)
+  assert.deepEqual(json.json.changed, [])
+  assert.equal(json.json.verdict, 'no change')
+  assert.deepEqual(json.json.stages, {})
+  const text = ship(dir, ['app', '--check', '--ci'])
+  assert.match(text.out, /^No change for app since [0-9a-f]{7}\.$/m)
+  assert.ok(!text.out.includes('deploy checklist'))
+})
+
+test('the deploy checklist stops a deploy while a blocking item is not done', () => {
+  const dir = repo('app/main.js')
+  const { code, json } = ship(dir, ['app', '--check', '--ci', '--json'])
+  assert.equal(code, 1)
+  assert.equal(json.verdict, 'not ready')
+  assert.equal(json.noChange, false)
+  assert.deepEqual(json.changed, ['app/main.js'])
+  assert.deepEqual(
+    json.stages.deploy.map(r => [r.id, r.state]),
+    [
+      ['ok', 'done'],
+      ['gate', 'not done'],
+    ],
+  )
+  assert.match(json.stages.deploy[1].title, /^The gate of [0-9a-f]{7} passed$/)
+})
+
+test('only the owner accepts a blocking item, and only with a reason', () => {
+  const dir = repo('app/main.js')
+  const accept = ['app', '--check', '--ci', '--json', '--accept', 'gate', '--reason', 'CI is down']
+  const other = ship(dir, accept, { GITHUB_ACTOR: 'someone' })
+  assert.equal(other.code, 3)
+  assert.match(other.out, /only the owner \(the-owner\) can accept gate/)
+  const owner = ship(dir, accept, { GITHUB_ACTOR: 'the-owner' })
+  assert.equal(owner.code, 0)
+  assert.equal(owner.json.verdict, 'ready')
+  assert.deepEqual(owner.json.stages.deploy[1], {
+    id: 'gate',
+    title: owner.json.stages.deploy[1].title,
+    state: 'accepted',
+    detail: 'the-owner: CI is down',
+  })
+})
+
+test('an ask item with no answer blocks in CI, and --answer answers it', () => {
+  const dir = repo('app/main.js', {
+    checklist: {
+      deploy: [{ id: 'flag', title: 'The flag is off', ask: 'Is the flag off?' }],
+      release: [],
+    },
+  })
+  writeFileSync(join(dir, 'gate-ok'), '')
+  const open = ship(dir, ['app', '--check', '--ci', '--json'])
+  assert.equal(open.code, 1)
+  assert.equal(open.json.stages.deploy[0].state, 'no answer')
+  const answered = ship(dir, ['app', '--check', '--ci', '--json', '--answer', 'flag=done'])
+  assert.equal(answered.code, 0)
+  assert.equal(answered.json.verdict, 'ready')
+})
+
+test('a deploy runs the checklist, the steps and the release checklist', () => {
+  const dir = repo('app/main.js')
+  writeFileSync(join(dir, 'gate-ok'), '')
+  writeFileSync(join(dir, 'up-ok'), '')
+  const { code, json } = ship(dir, ['app', '--yes', '--rung', 'fix', '--json'])
+  assert.equal(code, 0)
+  assert.equal(json.verdict, 'done')
+  assert.equal(json.rung, 'fix')
+  assert.equal(json.target, 'app')
+  assert.match(json.since, /^[0-9a-f]{40}$/)
+  assert.deepEqual(
+    json.stages.steps.map(r => [r.id, r.state]),
+    [['push', 'done']],
+  )
+  assert.deepEqual(
+    json.stages.release.map(r => [r.id, r.state]),
+    [['up', 'done']],
+  )
+  assert.ok(existsSync(join(dir, 'pushed')))
+})
+
+test('a failed step stops the deploy with exit code 2', () => {
+  const dir = repo('app/main.js')
+  writeFileSync(join(dir, 'gate-ok'), '')
+  writeFileSync(join(dir, 'step-fails'), '')
+  const { code, json } = ship(dir, ['app', '--yes', '--json'])
+  assert.equal(code, 2)
+  assert.equal(json.verdict, 'failed')
+  assert.equal(json.stages.release, undefined)
+})
+
+test('an open release checklist gives exit code 1, and --release runs it again', () => {
+  const dir = repo('app/main.js')
+  writeFileSync(join(dir, 'gate-ok'), '')
+  const first = ship(dir, ['app', '--yes', '--json'])
+  assert.equal(first.code, 1)
+  assert.equal(first.json.verdict, 'open')
+  writeFileSync(join(dir, 'up-ok'), '')
+  const again = ship(dir, ['app', '--release', '--json'])
+  assert.equal(again.code, 0)
+  assert.equal(again.json.verdict, 'done')
+  assert.equal(again.json.stages.deploy, undefined)
+})
+
+test('a deploy with no --yes and no terminal does not run a step', () => {
+  const dir = repo('app/main.js')
+  writeFileSync(join(dir, 'gate-ok'), '')
+  const { code, out } = ship(dir, ['app'])
+  assert.equal(code, 1)
+  assert.match(out, /give --yes/)
+  assert.ok(!existsSync(join(dir, 'pushed')))
+})
+
+test('a usage error gives exit code 3', () => {
+  const dir = repo('app/main.js')
+  assert.equal(ship(dir, ['moon']).code, 3)
+  assert.equal(ship(dir, ['app', '--rung', 'huge']).code, 3)
+})
