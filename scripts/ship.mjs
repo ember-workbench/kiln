@@ -10,6 +10,7 @@
 //   pnpm ship site --release      the release checklist only, for example 1 hour after the deploy
 //
 //   --rung patch|fix|win|feature  the rung of the change (default feature: each item applies)
+//   --rung auto                   the highest rung label of the pull requests since the last deploy
 //   --answer <id>=done|no|na      the answer of an `ask` item, with no prompt
 //   --accept <id> --reason <text> the owner accepts a blocking item that is not done
 //   --ci                          skip `local` items; an `ask` item with no answer is not done
@@ -18,6 +19,8 @@
 //   --config <file>               default .skillsaw/config.json
 //
 // When no file of the target changed since its last deploy, ship says so and stops with 0.
+// When the release checklist is done, ship runs the `record` commands of the target (or of
+// `deploy`): for the server and the worker, a GitHub deployment with the state success.
 // Exit codes: 0 done, 1 a blocking item is not done, 2 a deploy step failed, 3 a usage error.
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -27,6 +30,28 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 export const RUNGS = ['patch', 'fix', 'win', 'feature']
+
+/** The prefix of a rung label, from `ladder.label` (`rung:{rung}` gives `rung:`). */
+export const labelPrefix = config => (config.ladder?.label ?? 'rung:{rung}').split('{rung}')[0]
+
+/**
+ * The rung of a deploy: the highest rung label of its pull requests. A pull request with no rung
+ * label, a commit with no pull request, or no commit at all gives feature, so each item applies.
+ */
+export function rungOf(labelSets, prefix = 'rung:') {
+  if (labelSets.length === 0) return 'feature'
+  const rank = labels => {
+    const rungs = labels
+      .filter(label => label.startsWith(prefix))
+      .map(label => RUNGS.indexOf(label.slice(prefix.length)))
+    return rungs.length && rungs.every(r => r >= 0) ? Math.max(...rungs) : RUNGS.length - 1
+  }
+  return RUNGS[Math.max(...labelSets.map(rank))]
+}
+
+/** The record commands of a target. The `record` of a target replaces the shared one. */
+export const recordOf = (config, name) =>
+  config.deploy?.targets?.[name]?.record ?? config.deploy?.record ?? []
 
 /** A glob with `**`, `*` and `?` as a RegExp. `dir/**` also matches `dir`. */
 export function globToRegExp(glob) {
@@ -112,7 +137,8 @@ export function parseArgs(argv) {
     else if (arg === '--config') opts.config = next()
     else if (arg === '--rung') {
       opts.rung = next()
-      if (!RUNGS.includes(opts.rung)) throw new UsageError(`ship: --rung ${RUNGS.join('|')}`)
+      if (opts.rung !== 'auto' && !RUNGS.includes(opts.rung))
+        throw new UsageError(`ship: --rung auto|${RUNGS.join('|')}`)
     } else if (arg === '--answer') {
       const [id, value] = next().split('=')
       if (!['done', 'no', 'na'].includes(value))
@@ -169,6 +195,27 @@ function changedSince(target, vars) {
   if (!sh(`git cat-file -e ${ref}^{commit}`).ok) sh(`git fetch -q origin ${ref}`)
   const diff = sh(`git diff --name-only ${ref} HEAD`)
   return { ref, changed: diff.ok ? diff.out.split('\n').filter(Boolean) : null }
+}
+
+/**
+ * The labels of each pull request of the commits since `ref`, for `--rung auto`. A commit with
+ * no pull request gives no labels. More than 100 commits give no labels, so the rung is feature.
+ * https://docs.github.com/en/rest/commits/commits#list-pull-requests-associated-with-a-commit
+ */
+function labelSetsSince(ref, vars) {
+  const commits = sh(`git rev-list --max-count=101 ${ref}..HEAD`).out.split('\n').filter(Boolean)
+  if (commits.length > 100) return [[]]
+  const byPull = new Map()
+  const sets = []
+  for (const commit of commits) {
+    const r = sh(
+      `gh api repos/${vars.repo}/commits/${commit}/pulls --jq '[.[] | {n: .number, l: [.labels[].name]}]'`,
+    )
+    const pulls = r.ok ? JSON.parse(r.out || '[]') : []
+    if (pulls.length === 0) sets.push([])
+    for (const { n, l } of pulls) byPull.set(n, l)
+  }
+  return [...sets, ...byPull.values()]
 }
 
 /**
@@ -275,7 +322,12 @@ export async function main(argv) {
   const { ref, changed: all } = changedSince(plan.target, vars)
   vars.since = ref ?? ''
   const changed = all?.filter(file => matchesAny(file, plan.target.paths ?? ['**'])) ?? null
-  const rung = opts.rung
+  const rung =
+    opts.rung !== 'auto'
+      ? opts.rung
+      : ref
+        ? rungOf(labelSetsSince(ref, vars), labelPrefix(config))
+        : 'feature'
   const ctx = { opts, vars, rung, ci: opts.ci, changed, owner: config.deploy?.owner }
   const report = {
     target: opts.target,
@@ -336,7 +388,20 @@ export async function main(argv) {
   pnpm ship ${opts.target} --release --rung ${rung}`)
     return finish(1, 'open')
   }
-  if (!opts.json) console.log('\nship: the release checklist is done. The flag step can start.')
+  // The record: https://docs.github.com/en/rest/deployments/deployments#create-a-deployment and
+  // https://docs.github.com/en/rest/deployments/statuses#create-a-deployment-status
+  report.record = recordOf(config, opts.target).map(command => {
+    const run = expand(command, vars)
+    return { run, state: sh(run).ok ? 'done' : 'not done' }
+  })
+  if (!opts.json) {
+    for (const { run, state } of report.record) console.log(`${state.padEnd(10)} record: ${run}`)
+    if (report.record.some(r => r.state !== 'done'))
+      console.log(
+        '\nship: the record of the deploy failed. The next `since` is older, so more applies.',
+      )
+    console.log('\nship: the release checklist is done. The flag step can start.')
+  }
   return finish(0, 'done')
 }
 

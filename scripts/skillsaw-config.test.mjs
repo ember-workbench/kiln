@@ -53,3 +53,10 @@ test('each item of a release checklist blocks the flag step', () => {
     for (const item of [...config.deploy.checklist.release, ...target.checklist.release])
       assert.notEqual(item.blocking, false, `${name}: ${item.id}`)
 })
+
+test('a deploy of the server or the worker is a GitHub deployment; Pages and releases record their own', () => {
+  assert.equal(config.deploy.record.length, 1)
+  for (const name of ['site', 'desktop']) assert.deepEqual(config.deploy.targets[name].record, [])
+  for (const name of ['server', 'worker'])
+    assert.equal(config.deploy.targets[name].record, undefined)
+})

@@ -141,6 +141,16 @@ The Electron binary downloads when it starts for the first time.
   (`run`). A `local` item does not run in CI. An item blocks unless it has `blocking: false`.
 - `since` gives the commit of the last deploy of the target. When no file of the target changed
   since then, ship says "No change" and stops with 0.
+- Each pull request gets one rung label: `rung:patch`, `rung:fix`, `rung:win` or `rung:feature`
+  (`ladder.label`). `--rung auto` reads the labels of the pull requests since the last deploy and
+  takes the highest rung. A pull request or a commit with no rung label counts as a feature, so
+  each item applies. `pages.yml` runs with `--rung auto`. Kiln does not make the labels: add a
+  label to GitHub when a pull request needs it.
+- When the release checklist is done, ship runs the `record` commands. For the server and the
+  worker, the record is a GitHub deployment of the commit with the state success
+  (`deploy.recordDocs`), and `since` reads the last one. So `since` always names a deploy that
+  passed. Pages and the releases record their own deploys, so the site and the desktop app have
+  `"record": []`. A failed record does not stop ship: the next `since` is only older.
 - `--check` runs only the deploy checklist. `--release` runs only the release checklist, for
   example 1 hour after the deploy. `--dry-run` prints the deploy steps. `--json` prints the report.
 - Only the owner (`deploy.owner`, a GitHub login) accepts a blocking item that is not done, and

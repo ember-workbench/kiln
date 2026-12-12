@@ -41,7 +41,7 @@ test('the preflight job runs the deploy checklist of the site with least permiss
   assert.match(preflight, /ref: \$\{\{ github\.event\.workflow_run\.head_sha \|\| github\.sha \}\}/)
   assert.match(preflight, /fetch-depth: 0/)
   assert.match(preflight, /node scripts\/ship\.mjs "\$\{args\[@\]\}"/)
-  assert.match(preflight, /args=\(site --check --ci/)
+  assert.match(preflight, /args=\(site --check --ci --rung auto/)
   assert.match(preflight, /--json/)
   assert.match(preflight, /GH_TOKEN: \$\{\{ github\.token \}\}/)
   assert.match(preflight, /deploy: \$\{\{ steps\.ship\.outputs\.deploy \}\}/)

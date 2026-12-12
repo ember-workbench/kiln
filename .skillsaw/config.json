@@ -113,6 +113,13 @@
     "owner": "joegaudet",
     "repo": "joegaudet/kiln",
     "version": "app/package.json",
+    "record": [
+      "id=$(echo '{\"ref\":\"{sha}\",\"environment\":\"{target}\",\"auto_merge\":false,\"required_contexts\":[]}' | gh api repos/{repo}/deployments --input - --jq .id) && gh api -X POST repos/{repo}/deployments/$id/statuses -f state=success"
+    ],
+    "recordDocs": [
+      "https://docs.github.com/en/rest/deployments/deployments#create-a-deployment",
+      "https://docs.github.com/en/rest/deployments/statuses#create-a-deployment-status"
+    ],
     "checklist": {
       "deploy": [
         {
@@ -232,7 +239,8 @@
             "run": "n=$(gh api 'repos/{repo}/actions/workflows/pages.yml/runs?head_sha={sha}' --jq .total_count); [ \"$n\" != 0 ] || gh api -X POST repos/{repo}/actions/workflows/pages.yml/dispatches -f ref=main",
             "docs": "https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event"
           }
-        ]
+        ],
+        "record": []
       },
       "server": {
         "title": "The Kiln server, Benchdog and Postgres (Railway, from server/railyard.json)",
@@ -531,7 +539,8 @@
             "title": "Push the tag {tag}",
             "run": "git push origin {tag}"
           }
-        ]
+        ],
+        "record": []
       }
     }
   }

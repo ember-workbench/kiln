@@ -12,8 +12,11 @@ import {
   blockers,
   expand,
   matchesAny,
+  labelPrefix,
   parseArgs,
   planFor,
+  recordOf,
+  rungOf,
   skipReason,
   UsageError,
 } from './ship.mjs'
@@ -168,6 +171,38 @@ test('a blocking item that is not done blocks; n/a, accepted and non-blocking it
   )
 })
 
+test('the rung of a deploy is the highest rung label of its pull requests; no label is feature', () => {
+  assert.equal(rungOf([['rung:fix'], ['rung:patch', 'bug']]), 'fix')
+  assert.equal(rungOf([['rung:win'], ['rung:fix']]), 'win')
+  assert.equal(rungOf([['rung:fix'], []]), 'feature', 'a commit with no pull request')
+  assert.equal(rungOf([['rung:huge']]), 'feature')
+  assert.equal(rungOf([]), 'feature')
+  assert.equal(rungOf([['size:patch']], 'size:'), 'patch')
+  assert.equal(labelPrefix(config), 'rung:')
+  assert.equal(labelPrefix({}), 'rung:')
+})
+
+test('the record of a deploy: a target replaces the shared commands, and [] records nothing', () => {
+  assert.deepEqual(recordOf(config, 'site'), [])
+  assert.deepEqual(recordOf(config, 'desktop'), [])
+  assert.deepEqual(recordOf(config, 'server'), config.deploy.record)
+  assert.deepEqual(recordOf(config, 'worker'), config.deploy.record)
+  const [command] = config.deploy.record
+  assert.match(command, /gh api repos\/\{repo\}\/deployments --input -/)
+  assert.match(command, /"environment":"\{target\}"/)
+  assert.match(command, /"ref":"\{sha\}"/)
+  assert.match(command, /deployments\/\$id\/statuses -f state=success/)
+  assert.deepEqual(config.deploy.recordDocs, [
+    'https://docs.github.com/en/rest/deployments/deployments#create-a-deployment',
+    'https://docs.github.com/en/rest/deployments/statuses#create-a-deployment-status',
+  ])
+  for (const name of ['server', 'worker'])
+    assert.match(
+      config.deploy.targets[name].since,
+      new RegExp(`deployments\\?environment=${name}&`),
+    )
+})
+
 test('the arguments', () => {
   const opts = parseArgs([
     'site',
@@ -186,6 +221,7 @@ test('the arguments', () => {
   assert.equal(opts.rung, 'fix')
   assert.deepEqual(opts.answers, { 'pwa-smoke': 'done' })
   assert.deepEqual(opts.accept, { 'gate-green': 'CI is down' })
+  assert.equal(parseArgs(['--rung', 'auto']).rung, 'auto')
   assert.throws(() => parseArgs(['--rung', 'huge']), UsageError)
   assert.throws(() => parseArgs(['--answer', 'x=maybe']), UsageError)
   assert.throws(() => parseArgs(['--accept', 'x']), /needs --reason/)
@@ -327,6 +363,49 @@ test('a deploy runs the checklist, the steps and the release checklist', () => {
     [['up', 'done']],
   )
   assert.ok(existsSync(join(dir, 'pushed')))
+})
+
+test('a done release checklist records the deploy; an open one does not', () => {
+  const dir = repo('app/main.js', { record: ['echo {target} {sha} > recorded'] })
+  writeFileSync(join(dir, 'gate-ok'), '')
+  const open = ship(dir, ['app', '--yes', '--json'])
+  assert.equal(open.json.verdict, 'open')
+  assert.equal(open.json.record, undefined)
+  assert.ok(!existsSync(join(dir, 'recorded')))
+  writeFileSync(join(dir, 'up-ok'), '')
+  const { code, json } = ship(dir, ['app', '--release', '--json'])
+  assert.equal(code, 0)
+  assert.deepEqual(json.record, [{ run: `echo app ${json.sha} > recorded`, state: 'done' }])
+  assert.equal(readFileSync(join(dir, 'recorded'), 'utf8'), `app ${json.sha}\n`)
+})
+
+test('a target with record [] records nothing, and a failed record does not undo the deploy', () => {
+  const none = repo('app/main.js', { record: ['touch recorded'] })
+  const cfg = JSON.parse(readFileSync(join(none, 'ship.json'), 'utf8'))
+  cfg.deploy.targets.app.record = []
+  writeFileSync(join(none, 'ship.json'), JSON.stringify(cfg))
+  writeFileSync(join(none, 'up-ok'), '')
+  assert.deepEqual(ship(none, ['app', '--release', '--json']).json.record, [])
+  assert.ok(!existsSync(join(none, 'recorded')))
+
+  const fails = repo('app/main.js', { record: ['exit 4'] })
+  writeFileSync(join(fails, 'up-ok'), '')
+  const { code, json, out } = ship(fails, ['app', '--release'])
+  assert.equal(code, 0)
+  assert.equal(json, undefined)
+  assert.match(out, /the record of the deploy failed/)
+})
+
+test('--rung auto with no last deploy gives feature, so each item applies', () => {
+  const dir = repo('app/main.js')
+  const cfg = JSON.parse(readFileSync(join(dir, 'ship.json'), 'utf8'))
+  delete cfg.deploy.targets.app.since
+  writeFileSync(join(dir, 'ship.json'), JSON.stringify(cfg))
+  const { json } = ship(dir, ['app', '--check', '--ci', '--json', '--rung', 'auto'])
+  assert.equal(json.rung, 'feature')
+  assert.equal(json.since, null)
+  assert.equal(json.changed, null)
+  assert.equal(json.noChange, false)
 })
 
 test('a failed step stops the deploy with exit code 2', () => {

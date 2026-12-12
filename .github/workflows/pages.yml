@@ -87,7 +87,7 @@ jobs:
           ACCEPT: ${{ inputs.accept }}
           REASON: ${{ inputs.reason }}
         run: |
-          args=(site --check --ci --json)
+          args=(site --check --ci --rung auto --json)
           for a in $ANSWERS; do args+=(--answer "$a"); done
           for id in $ACCEPT; do args+=(--accept "$id" --reason "$REASON"); done
           code=0
