@@ -149,6 +149,14 @@ The Electron binary downloads when it starts for the first time.
 - An `ask` item with no answer is not done in CI. Answer it with `--answer <id>=done|no|na`.
 - The exit codes: 0 done, 1 a blocking item is not done, 2 a deploy step failed, 3 a usage error.
 - Each `gh api` command of the config names its GitHub page in `docs`. The test checks it.
+- The targets: `site` (GitHub Pages), `server` (kiln-server on Railway), `worker` (the auth
+  worker) and `desktop` (the tag that starts `release.yml`).
+- The server target reads `KILN_SERVER_URL` (the URL of kiln-server) and, for the step `migrate`,
+  `KILN_DATABASE_URL`. Set them in the shell. Do not write a value in a file.
+- The database items of the server apply when a migration of `packages/db` or of the server
+  changes, or when the lockfile changes a package that brings migrations (Benchdog and Dovetail):
+  the old code runs on the new schema, a snapshot of production exists, and the down migration
+  ran on a copy. Each one blocks. Then the step `migrate` runs before the step `railyard`.
 
 ```bash
 pnpm ship
@@ -296,6 +304,9 @@ pnpm ship site --check --rung fix
   - `src/config.ts` has the Till manifest of the settings. The first start of an instance runs
     the migrations on the direct URL, never on a pooler in transaction mode. Only `startRooms`
     (the Dovetail function) opens the LISTEN of the bus, also on the direct URL.
+  - `pnpm --filter @kiln/server migrate` (`src/migrate-command.ts`) runs the same migrations as a
+    deploy step of its own, before the new code starts. It reads only the `KILN_DATABASE_*` keys
+    and logs only the names of the migrations. A start of the server after it runs no migration.
   - `POST /session` reads its body as a Millwork value (`defineValue` of `@kiln/github`).
   - `GET /teams` gives the teams of the user of the session (Tracker WI-13), with `OPS` last,
     because the app opens the first team.

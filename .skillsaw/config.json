@@ -168,6 +168,7 @@
           ".github/workflows/pages.yml"
         ],
         "since": "gh api 'repos/{repo}/actions/workflows/pages.yml/runs?status=success&per_page=5' --jq '[.workflow_runs[] | select(.head_sha != \"{sha}\")][0].head_sha'",
+        "sinceDocs": "https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow",
         "checklist": {
           "deploy": [
             {
@@ -230,6 +231,198 @@
             "title": "Start pages.yml for {short}, unless a push to main started it",
             "run": "n=$(gh api 'repos/{repo}/actions/workflows/pages.yml/runs?head_sha={sha}' --jq .total_count); [ \"$n\" != 0 ] || gh api -X POST repos/{repo}/actions/workflows/pages.yml/dispatches -f ref=main",
             "docs": "https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event"
+          }
+        ]
+      },
+      "server": {
+        "title": "The Kiln server, Benchdog and Postgres (Railway, from server/railyard.json)",
+        "vars": {
+          "url": "$KILN_SERVER_URL"
+        },
+        "paths": [
+          "server/**",
+          "packages/**",
+          "pnpm-lock.yaml"
+        ],
+        "since": "gh api 'repos/{repo}/deployments?environment=server&per_page=1' --jq '.[0].sha'",
+        "sinceDocs": "https://docs.github.com/en/rest/deployments/deployments#list-deployments",
+        "checklist": {
+          "deploy": [
+            {
+              "id": "server-url",
+              "title": "KILN_SERVER_URL names the Kiln server (for example https://kiln-api.ember-workbench.dev)",
+              "run": "test -n \"$KILN_SERVER_URL\"",
+              "local": true
+            },
+            {
+              "id": "db-compatible",
+              "title": "The old code runs on the new schema (expand now, contract later)",
+              "ask": "Does the code of the last deploy still run on the schema after these migrations?",
+              "when": {
+                "paths": [
+                  "packages/db/src/migrations.ts",
+                  "packages/db/src/schema.ts",
+                  "server/src/migrate.ts"
+                ],
+                "run": "git diff {since} HEAD -- pnpm-lock.yaml | grep -qE '^[-+].*@(benchdog-ts/(kysely|authz-drizzle)|dovetail-ts/server)@'"
+              }
+            },
+            {
+              "id": "db-snapshot",
+              "title": "A snapshot of production exists from just before the migration",
+              "ask": "Is there a Neon branch or a Supabase backup of production from the last hour?",
+              "when": {
+                "paths": [
+                  "packages/db/src/migrations.ts",
+                  "packages/db/src/schema.ts",
+                  "server/src/migrate.ts"
+                ],
+                "run": "git diff {since} HEAD -- pnpm-lock.yaml | grep -qE '^[-+].*@(benchdog-ts/(kysely|authz-drizzle)|dovetail-ts/server)@'"
+              }
+            },
+            {
+              "id": "db-down-tested",
+              "title": "The down migration ran on a copy of production",
+              "ask": "Did the down migration run on a branch or a copy of production data, and pass?",
+              "when": {
+                "paths": [
+                  "packages/db/src/migrations.ts",
+                  "packages/db/src/schema.ts",
+                  "server/src/migrate.ts"
+                ],
+                "run": "git diff {since} HEAD -- pnpm-lock.yaml | grep -qE '^[-+].*@(benchdog-ts/(kysely|authz-drizzle)|dovetail-ts/server)@'"
+              }
+            },
+            {
+              "id": "migration-url",
+              "title": "KILN_DATABASE_URL names the production database, for the step migrate",
+              "run": "test -n \"$KILN_DATABASE_URL\"",
+              "local": true,
+              "when": {
+                "paths": [
+                  "packages/db/src/migrations.ts",
+                  "packages/db/src/schema.ts",
+                  "server/src/migrate.ts"
+                ],
+                "run": "git diff {since} HEAD -- pnpm-lock.yaml | grep -qE '^[-+].*@(benchdog-ts/(kysely|authz-drizzle)|dovetail-ts/server)@'"
+              }
+            },
+            {
+              "id": "settings",
+              "title": "Each new setting is set on its host",
+              "ask": "The change reads a new setting. Is it set on the kiln-server service of Railway?",
+              "when": {
+                "paths": [
+                  "server/src/config.ts",
+                  "server/till.yml"
+                ]
+              }
+            },
+            {
+              "id": "railyard-ids",
+              "title": "server/railyard.json has the real IDs of the Railway project",
+              "run": "node -e \"const s=require('./server/railyard.json');process.exit([s.projectId,s.environmentId].some(id=>/^<.+>$/.test(id))?1:0)\""
+            }
+          ],
+          "release": [
+            {
+              "id": "health",
+              "title": "GET {url}/health answers 200",
+              "run": "curl -fsS -o /dev/null {url}/health",
+              "retry": {
+                "times": 20,
+                "every": 15
+              }
+            },
+            {
+              "id": "benchdog",
+              "title": "The Benchdog dashboard answers at {url}/benchdog/",
+              "run": "curl -fsS -o /dev/null {url}/benchdog/"
+            },
+            {
+              "id": "errors-low",
+              "title": "Under 5% 5xx answers for 1 hour after the deploy",
+              "ask": "Has 1 hour gone by since the deploy of kiln-server, with under 5% 5xx answers?",
+              "when": {
+                "rung": "win"
+              }
+            },
+            {
+              "id": "qa-steps",
+              "title": "A person ran the Q/A steps of the feature on the deploy",
+              "ask": "Did each check of the qa-steps page of the feature pass against kiln-server?",
+              "when": {
+                "rung": "feature"
+              }
+            }
+          ]
+        },
+        "steps": [
+          {
+            "id": "migrate",
+            "title": "Run the migrations on their own session, before the new code starts",
+            "run": "pnpm --filter @kiln/server migrate",
+            "when": {
+              "paths": [
+                "packages/db/src/migrations.ts",
+                "packages/db/src/schema.ts",
+                "server/src/migrate.ts"
+              ],
+              "run": "git diff {since} HEAD -- pnpm-lock.yaml | grep -qE '^[-+].*@(benchdog-ts/(kysely|authz-drizzle)|dovetail-ts/server)@'"
+            }
+          },
+          {
+            "id": "railyard",
+            "title": "Deploy kiln-server with Railyard",
+            "run": "railyard deploy server/railyard.json"
+          }
+        ]
+      },
+      "worker": {
+        "title": "The auth worker at kiln-auth.ember-workbench.dev (Vercel, then Railway after the cutover)",
+        "paths": [
+          "worker/**"
+        ],
+        "since": "gh api 'repos/{repo}/deployments?environment=worker&per_page=1' --jq '.[0].sha'",
+        "sinceDocs": "https://docs.github.com/en/rest/deployments/deployments#list-deployments",
+        "checklist": {
+          "deploy": [
+            {
+              "id": "settings",
+              "title": "Each new setting is set on the worker host",
+              "ask": "The change reads a new setting. Is it set on the host of the worker?",
+              "when": {
+                "paths": [
+                  "worker/src/config.ts"
+                ]
+              }
+            }
+          ],
+          "release": [
+            {
+              "id": "health",
+              "title": "GET /health answers with the version and the client ID of the app",
+              "run": "curl -fsS https://kiln-auth.ember-workbench.dev/health | node -e \"let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);process.exit(j.kiln&&j.app&&j.app.clientId?0:1)})\"",
+              "retry": {
+                "times": 10,
+                "every": 15
+              }
+            },
+            {
+              "id": "errors-low",
+              "title": "The worker gave under 5% 5xx answers for 1 hour after the deploy",
+              "ask": "Has 1 hour gone by since the deploy, with the 5xx alert of ADR-0004 quiet?",
+              "when": {
+                "rung": "win"
+              }
+            }
+          ]
+        },
+        "steps": [
+          {
+            "id": "deploy-worker",
+            "title": "Deploy {short} of the worker",
+            "ask": "Deploy {short} of the worker (Vercel now; `railyard deploy worker/railyard.json` after the cutover). Did it finish?"
           }
         ]
       },

@@ -79,6 +79,46 @@ test('the plan of a target joins the shared items and its own items', () => {
   assert.throws(() => planFor(config, 'moon'), UsageError)
 })
 
+test('the targets are the site, the server, the worker and the desktop app', () => {
+  assert.deepEqual(Object.keys(config.deploy.targets), ['site', 'server', 'worker', 'desktop'])
+  const server = planFor(config, 'server')
+  assert.deepEqual(
+    server.steps.map(s => s.id),
+    ['migrate', 'railyard'],
+  )
+  assert.equal(server.steps[0].run, 'pnpm --filter @kiln/server migrate')
+  assert.equal(server.target.vars.url, '$KILN_SERVER_URL')
+  const local = server.deployChecklist.filter(i => i.local).map(i => i.id)
+  assert.ok(local.includes('server-url'))
+  assert.ok(local.includes('migration-url'))
+  assert.deepEqual(
+    planFor(config, 'worker').steps.map(s => s.id),
+    ['deploy-worker'],
+  )
+})
+
+test('the database items of the server apply when a migration or a dependency migration changes', () => {
+  const server = planFor(config, 'server')
+  const db = ['db-compatible', 'db-snapshot', 'db-down-tested', 'migration-url']
+  const items = [...server.deployChecklist, ...server.steps]
+  for (const id of [...db, 'migrate']) {
+    const item = items.find(i => i.id === id)
+    assert.ok(item, id)
+    assert.notEqual(item.blocking, false, `${id} blocks`)
+    const ctx = { rung: 'patch', ci: false }
+    assert.equal(
+      skipReason(item, { ...ctx, changed: ['app/x.ts'] }, false),
+      'no change triggers it',
+    )
+    assert.equal(
+      skipReason(item, { ...ctx, changed: ['packages/db/src/migrations.ts'] }, false),
+      undefined,
+    )
+    assert.equal(skipReason(item, { ...ctx, changed: ['app/x.ts'] }, true), undefined, id)
+    assert.match(item.when.run, /\{since\}/)
+  }
+})
+
 test('each item of the config has an id, a title, and one of run or ask', () => {
   const all = [
     ...config.deploy.checklist.deploy,
@@ -107,6 +147,9 @@ test('each GitHub call of the config names its documentation', () => {
   ]
   for (const item of all.filter(i => /\bgh api\b/.test(i.run ?? '')))
     assert.match(item.docs ?? '', /^https:\/\/docs\.github\.com\/en\/rest\//, item.id)
+  for (const [name, target] of Object.entries(config.deploy.targets))
+    if (/\bgh api\b/.test(target.since ?? ''))
+      assert.match(target.sinceDocs ?? '', /^https:\/\/docs\.github\.com\/en\/rest\//, name)
 })
 
 test('a blocking item that is not done blocks; n/a, accepted and non-blocking items do not', () => {
@@ -307,6 +350,31 @@ test('an open release checklist gives exit code 1, and --release runs it again',
   assert.equal(again.code, 0)
   assert.equal(again.json.verdict, 'done')
   assert.equal(again.json.stages.deploy, undefined)
+})
+
+test('a command of an item gets the commit of the last deploy as {since}', () => {
+  const dir = repo('app/main.js', {
+    checklist: {
+      deploy: [
+        {
+          id: 'since',
+          title: 'The last deploy is known',
+          run: 'test "{since}" = "$(git rev-parse HEAD~1)"',
+          when: { run: 'git diff --quiet {since} HEAD -- README.md' },
+        },
+      ],
+      release: [],
+    },
+  })
+  writeFileSync(join(dir, 'gate-ok'), '')
+  const { code, json } = ship(dir, ['app', '--check', '--json'])
+  assert.equal(code, 0)
+  assert.deepEqual(json.stages.deploy[0], {
+    id: 'since',
+    title: 'The last deploy is known',
+    state: 'done',
+    detail: '',
+  })
 })
 
 test('a deploy with no --yes and no terminal does not run a step', () => {

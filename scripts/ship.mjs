@@ -273,6 +273,7 @@ export async function main(argv) {
   const plan = planFor(config, opts.target)
   Object.assign(vars, plan.target.vars, { target: opts.target })
   const { ref, changed: all } = changedSince(plan.target, vars)
+  vars.since = ref ?? ''
   const changed = all?.filter(file => matchesAny(file, plan.target.paths ?? ['**'])) ?? null
   const rung = opts.rung
   const ctx = { opts, vars, rung, ci: opts.ci, changed, owner: config.deploy?.owner }
