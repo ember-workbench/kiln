@@ -1,0 +1,133 @@
+# Override resource names when needed. Keep names stable across upgrades.
+nameOverride: ''
+fullnameOverride: ''
+# Kubernetes Secrets used to pull private images, e.g. [{name: ghcr}].
+imagePullSecrets: []
+
+# Browser origin for the complete installation, e.g. https://kiln.example.com.
+# Sets the dashboard public URL and default allowed origins on the API and auth worker.
+publicURL: ''
+
+frontend:
+  # The existing Kiln web/PWA app, with same-origin API and auth proxies.
+  enabled: true
+  replicas: 1
+  image:
+    repository: ghcr.io/joegaudet/kiln-frontend
+    tag: ''
+    digest: ''
+    pullPolicy: IfNotPresent
+  # Empty uses the server and worker Services created by this chart.
+  apiUpstream: ''
+  # Required when worker.enabled=false and the frontend remains enabled.
+  authUpstream: ''
+  existingSecret: ''
+  envFrom: []
+  env: {}
+  extraEnv: []
+  service:
+    port: 3000
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  # Usually the only public ingress needed: /, /api, /identity, and /benchdog share an origin.
+  ingress:
+    enabled: false
+    className: ''
+    annotations: {}
+    hosts: []
+    tls: []
+
+server:
+  # One instance also runs the built-in flag polling loop.
+  replicas: 1
+  image:
+    repository: ghcr.io/joegaudet/kiln-server
+    # Empty uses Chart.appVersion. A digest takes precedence over the tag.
+    tag: ''
+    digest: ''
+    pullPolicy: IfNotPresent
+  # Existing Secret containing KILN_DATABASE_URL and other server credentials.
+  existingSecret: kiln-server
+  # Additional envFrom sources, including ConfigMaps and Secrets.
+  envFrom: []
+  # Non-secret overrides. Use publicURL above for the browser origin of the complete install.
+  env: {}
+  # Extra env entries support valueFrom, e.g. a mounted CA or a Secret key.
+  extraEnv: []
+  service:
+    port: 3000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  # Optional ingress. Set controller-specific WebSocket timeouts in annotations.
+  ingress:
+    enabled: false
+    className: ''
+    annotations: {}
+    hosts: []
+    tls: []
+
+worker:
+  # Disable when using a separately hosted auth worker.
+  enabled: true
+  replicas: 1
+  image:
+    repository: ghcr.io/joegaudet/kiln-worker
+    # Empty uses Chart.appVersion. A digest takes precedence over the tag.
+    tag: ''
+    digest: ''
+    pullPolicy: IfNotPresent
+  # Existing Secret with the five worker settings documented in README.md.
+  existingSecret: kiln-worker
+  # Extra envFrom sources and individual environment entries.
+  envFrom: []
+  env: {}
+  extraEnv: []
+  service:
+    port: 3000
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  # Independent ingress host, TLS Secret references, and controller annotations.
+  ingress:
+    enabled: false
+    className: ''
+    annotations: {}
+    hosts: []
+    tls: []
+
+postgresql:
+  # Disable for an external database; set its URLs and TLS through server settings.
+  enabled: true
+  image: postgres:17-bookworm
+  database: kiln
+  username: kiln
+  # Existing Secret with the password key below. Match the server database URL.
+  existingSecret: kiln-postgres
+  passwordKey: password
+  storage:
+    size: 10Gi
+    # Empty uses the cluster default. Use '-' for no storage class.
+    className: ''
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+# Application Pod scheduling and metadata, shared by all application components.
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

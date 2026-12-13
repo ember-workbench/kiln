@@ -1,0 +1,30 @@
+Kiln {{ .Chart.AppVersion }}
+
+Create the existing Secrets named in your values before starting the Pods.
+See charts/kiln/README.md for the required keys and External Secrets examples.
+
+The server runs its database migrations before opening port 3000.
+{{ if .Values.postgresql.enabled }}
+Set KILN_DATABASE_URL in {{ .Values.server.existingSecret }} to:
+  postgres://{{ .Values.postgresql.username }}:<URL-encoded-password>@{{ include "kiln.fullname" . }}-postgresql:5432/{{ .Values.postgresql.database }}
+Use the password from {{ .Values.postgresql.existingSecret }} (key {{ .Values.postgresql.passwordKey }}).
+{{ end }}
+{{ if .Values.frontend.enabled }}
+To reach the main Kiln app without ingress:
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/{{ include "kiln.fullname" . }}-frontend 3000:{{ .Values.frontend.service.port }}
+
+Set publicURL to the exact browser origin, e.g. http://localhost:3000 for this forward.
+Register that origin with a trailing slash as a GitHub App callback.
+The dashboard callback is <publicURL>/benchdog/callback.
+The main app is at /, the dashboard at /benchdog/, the tracker at /api/, and auth at /identity/.
+{{ else }}
+To reach the tracker API without ingress:
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/{{ include "kiln.fullname" . }}-server 3000:{{ .Values.server.service.port }}
+{{ end }}
+
+Set the client tracker and auth URLs to your service addresses.
+Allow the client origins in each component's KILN_ALLOWED_ORIGINS setting.
+{{ if .Values.worker.enabled }}
+The auth worker has its own Service: {{ include "kiln.fullname" . }}-worker.
+{{ end }}
+Postgres data stays in its PVC after uninstall. Back it up before upgrades.

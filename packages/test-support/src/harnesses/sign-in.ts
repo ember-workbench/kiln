@@ -36,6 +36,12 @@ export class SignInHarness extends ComponentHarness {
     return (await this.#button().attribute('aria-busy')) === 'true'
   }
 
+  /** True when the sign-in button is visible. */
+  async canSignIn(): Promise<boolean> {
+    const button = this.#button()
+    return (await button.count()) === 1 && (await button.isVisible())
+  }
+
   /** Clicks Sign in with GitHub. */
   async signIn(): Promise<void> {
     await this.#button().click()

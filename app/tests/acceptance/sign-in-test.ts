@@ -22,6 +22,7 @@ module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
     await visit('/')
 
     const signIn = new SignInHarness(ember())
+    await signIn.canSignIn.should.be.true()
     await signIn.title.should.equal('Review stacks of pull requests')
     await signIn.server.should.equal('Server: Hosted (Kiln)')
     await signIn.error.should.equal('')

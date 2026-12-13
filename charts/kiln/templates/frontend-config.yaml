@@ -1,0 +1,15 @@
+{{- if .Values.frontend.enabled }}
+{{- $connections := list "'self'" "https://api.github.com" }}
+{{- if .Values.publicURL }}
+{{- $connections = append $connections (replace "https://" "wss://" .Values.publicURL) }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kiln.fullname" . }}-frontend-config
+  labels:
+    {{- include "kiln.labels" (dict "root" . "component" "frontend") | nindent 4 }}
+data:
+  security-headers.conf: |
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; connect-src {{ $connections | uniq | join " " }}; img-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" always;
+{{- end }}

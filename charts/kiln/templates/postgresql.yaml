@@ -1,0 +1,96 @@
+{{- if .Values.postgresql.enabled }}
+{{- $scope := dict "root" . "component" "postgresql" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kiln.fullname" . }}-postgresql
+  labels:
+    {{- include "kiln.labels" $scope | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "kiln.selector" $scope | nindent 4 }}
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "kiln.fullname" . }}-postgresql
+  labels:
+    {{- include "kiln.labels" $scope | nindent 4 }}
+spec:
+  replicas: 1
+  serviceName: {{ include "kiln.fullname" . }}-postgresql
+  selector:
+    matchLabels:
+      {{- include "kiln.selector" $scope | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "kiln.selector" $scope | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: postgres
+          image: {{ .Values.postgresql.image | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_DB
+              value: {{ .Values.postgresql.database | quote }}
+            - name: POSTGRES_USER
+              value: {{ .Values.postgresql.username | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgresql.existingSecret | quote }}
+                  key: {{ .Values.postgresql.passwordKey | quote }}
+          startupProbe:
+            exec:
+              command: [sh, -c, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            periodSeconds: 2
+            failureThreshold: 90
+          readinessProbe:
+            exec:
+              command: [sh, -c, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.postgresql.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- if eq .Values.postgresql.storage.className "-" }}
+        storageClassName: ''
+        {{- else if .Values.postgresql.storage.className }}
+        storageClassName: {{ .Values.postgresql.storage.className | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.postgresql.storage.size | quote }}
+{{- end }}

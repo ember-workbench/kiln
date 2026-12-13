@@ -1,0 +1,114 @@
+name: images and chart
+
+on:
+  pull_request:
+    paths:
+      - 'server/**'
+      - 'frontend/**'
+      - 'app/**'
+      - 'worker/**'
+      - 'packages/**'
+      - 'charts/**'
+      - 'scripts/chart-tests/**'
+      - 'scripts/image-release*'
+      - 'scripts/image-tests/**'
+      - 'scripts/check-pwa*'
+      - '.github/workflows/images*.yml'
+      - '.dockerignore'
+      - 'package.json'
+      - 'pnpm-*.yaml'
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'frontend/**'
+      - 'app/**'
+      - 'worker/**'
+      - 'packages/**'
+      - 'charts/**'
+      - 'scripts/chart-tests/**'
+      - 'scripts/image-release*'
+      - 'scripts/image-tests/**'
+      - 'scripts/check-pwa*'
+      - '.github/workflows/images*.yml'
+      - '.dockerignore'
+      - 'package.json'
+      - 'pnpm-*.yaml'
+
+concurrency:
+  group: images-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.11.1
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
+        with:
+          version: v4.3.3
+      - run: helm lint charts/kiln --strict
+      - run: node --test scripts/image-release.test.mjs scripts/chart-tests/chart.test.mjs
+      - name: Validate Kubernetes manifests
+        run: |
+          set -euo pipefail
+          helm template kiln charts/kiln > "$RUNNER_TEMP/default.yaml"
+          helm template kiln charts/kiln -f scripts/chart-tests/ingress-values.yaml > "$RUNNER_TEMP/ingress.yaml"
+          helm template kiln charts/kiln --set postgresql.enabled=false,worker.enabled=false,frontend.enabled=false > "$RUNNER_TEMP/external.yaml"
+          docker run --rm -v "$RUNNER_TEMP:/manifests:ro" ghcr.io/yannh/kubeconform:v0.7.0@sha256:85dbef6b4b312b99133decc9c6fc9495e9fc5f92293d4ff3b7e1b30f5611823c -strict -summary -kubernetes-version 1.25.0 /manifests/default.yaml /manifests/ingress.yaml /manifests/external.yaml
+
+  images:
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [frontend, server, worker]
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.11.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Build without publishing
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: ${{ matrix.component }}/Dockerfile
+          load: true
+          push: false
+          tags: kiln-${{ matrix.component }}:smoke
+          cache-from: type=gha,scope=ci-${{ matrix.component }}-${{ matrix.runner }}
+          cache-to: type=gha,mode=max,scope=ci-${{ matrix.component }}-${{ matrix.runner }}
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+        with:
+          run_install: false
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
+        if: matrix.component == 'frontend'
+        with:
+          version: v4.3.3
+      - name: Install the smoke dependencies
+        run: pnpm install --frozen-lockfile --filter kiln-monorepo --filter @kiln/test-support
+      - name: Install the browser smoke dependencies
+        if: matrix.component == 'frontend'
+        run: |
+          pnpm --filter @kiln/test-support build
+          pnpm exec playwright install --with-deps chromium
+      - name: Smoke the image
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: |
+          node scripts/image-tests/smoke.mjs "$COMPONENT" "kiln-$COMPONENT:smoke"
+          if [[ "$COMPONENT" == frontend ]]; then
+            KILN_SMOKE_PUBLIC_URL=https://another-kiln.test node scripts/image-tests/smoke.mjs "$COMPONENT" "kiln-$COMPONENT:smoke"
+          fi

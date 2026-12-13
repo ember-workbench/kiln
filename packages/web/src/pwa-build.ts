@@ -92,11 +92,20 @@ export function webManifest(base = '/'): WebManifest {
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 
-/** The tags of the PWA for the head of index.html. The policy comes before each script. */
-export function pwaHead(server: string, base = '/', trackerServer: string | null = null): string {
-  const policy = contentSecurityPolicy(server, trackerServer)
+/** Static hosts use a meta policy; configurable web servers supply a response header. */
+export function pwaHead(
+  server: string,
+  base = '/',
+  trackerServer: string | null = null,
+  csp: 'meta' | 'header' = 'meta',
+): string {
+  if (csp !== 'meta' && csp !== 'header') throw new Error('CSP delivery must be meta or header')
   return [
-    `<meta http-equiv="Content-Security-Policy" content="${escape(policy)}">`,
+    ...(csp === 'meta'
+      ? [
+          `<meta http-equiv="Content-Security-Policy" content="${escape(contentSecurityPolicy(server, trackerServer))}">`,
+        ]
+      : []),
     `<link rel="manifest" href="${base}manifest.webmanifest">`,
     `<meta name="theme-color" content="${THEME_COLOR}">`,
     `<link rel="apple-touch-icon" href="${base}icons/apple-touch-icon.png">`,
