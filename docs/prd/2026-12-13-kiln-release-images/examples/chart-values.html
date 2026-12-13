@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Helm values example</title>
+<style>body{font:16px/1.6 ui-monospace,monospace;padding:1rem;background:#faf9f7;color:#2e2e2e}pre{white-space:pre-wrap}</style>
+<h1>Helm values</h1><p>Use one HTTPS host with existing credential Secrets.</p><pre>publicURL: https://kiln.example.com
+frontend:
+  ingress:
+    enabled: true
+    className: your-ingress-class
+    hosts:
+      - host: kiln.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: kiln-tls
+        hosts: [kiln.example.com]
+server:
+  existingSecret: kiln-server
+worker:
+  existingSecret: kiln-worker
+postgresql:
+  enabled: true
+  existingSecret: kiln-postgres
+  storage:
+    className: your-storage-class
+    size: 10Gi
+</pre><p>For CNPG, disable bundled Postgres and reference its application and CA Secret keys through server.extraEnv.</p></html>

@@ -28,6 +28,10 @@
     "prd/2026-12-06-kiln-tracker": {
       "group": "plan",
       "order": 5
+    },
+    "prd/2026-12-13-kiln-release-images": {
+      "group": "plan",
+      "order": 6
     }
   },
   "published": {
