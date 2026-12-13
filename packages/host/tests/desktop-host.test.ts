@@ -171,9 +171,9 @@ describe('DesktopHost: the host of the desktop build (DEC-13, NFR-1)', () => {
   })
 
   it('has no restack until the writes of WI-6', async () => {
-    await expect(bridge({}).host.operations.restack('joegaudet/kiln', 12)).rejects.toBeInstanceOf(
-      Unsupported,
-    )
+    await expect(
+      bridge({}).host.operations.restack('ember-workbench/kiln', 12),
+    ).rejects.toBeInstanceOf(Unsupported)
   })
 
   it('signs in with the Kiln GitHub App through the main process (FR-2, DEC-25)', async () => {

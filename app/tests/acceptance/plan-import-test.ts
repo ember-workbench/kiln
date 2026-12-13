@@ -19,8 +19,8 @@ import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
-const TEMPLATE = '/stick/joegaudet/ember-lattice/2026-12-04-template-configuration'
-const PLAN = 'joegaudet/ember-lattice/prd/2026-12-04-template-configuration'
+const TEMPLATE = '/stick/ember-workbench/ember-lattice/2026-12-04-template-configuration'
+const PLAN = 'ember-workbench/ember-lattice/prd/2026-12-04-template-configuration'
 
 /** An empty team KLN in memory, as the server has it after its first sync. */
 function emptyTeam(): MemoryTeamSource {
@@ -33,7 +33,7 @@ function emptyTeam(): MemoryTeamSource {
 function importHost(links: object = latticeLinksV2()): { host: FakeHost; team: MemoryTeamSource } {
   const team = emptyTeam()
   const host = fakeHost()
-    .respond('KilnLinks', linksAnswer({ 'joegaudet/ember-lattice': latticeDocs(links) }))
+    .respond('KilnLinks', linksAnswer({ 'ember-workbench/ember-lattice': latticeDocs(links) }))
     .withTeam(team)
   return { host, team }
 }

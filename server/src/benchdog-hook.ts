@@ -1,5 +1,5 @@
 // POST /hooks/benchdog (Kiln Tracker FR-19, FR-20, WI-18): the audit sink of Benchdog posts each
-// entry of its audit log (`webhookSink` of @benchdog-ts/core, joegaudet/benchdog PR #136). The
+// entry of its audit log (`webhookSink` of @benchdog-ts/core, ember-workbench/benchdog PR #136). The
 // route checks the signature first. This file reads the entry and acts on it.
 import type { FlagEnv } from '@kiln/flags'
 import { readValue } from '@kiln/github'

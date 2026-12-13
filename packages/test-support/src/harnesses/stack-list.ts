@@ -378,7 +378,7 @@ export class LinksDialogHarness extends ComponentHarness {
     return flat(await this.elementBy(role('heading')).first().text())
   }
 
-  /** The repo and the place in the stack, for example "joegaudet/ember-lattice · Stack #12, 2/4". */
+  /** The repo and the place in the stack, for example "ember-workbench/ember-lattice · Stack #12, 2/4". */
   async hint(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-links-hint')).text())
   }

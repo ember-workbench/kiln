@@ -1,5 +1,5 @@
 // Recorded answers of the PR frame (WI-3), for the pull requests of Stack #12 in
-// joegaudet/ember-lattice. The shapes are those of the PR query and of the REST description
+// ember-workbench/ember-lattice. The shapes are those of the PR query and of the REST description
 // (packages/github). #226 has a restack onto #224 before the review of joegaudet, and two
 // commits after it. #229 has a failed job with an annotation and a log of 250 lines.
 import type {
@@ -16,7 +16,7 @@ import type {
 } from '@kiln/github'
 import { stack12Nodes, stack5Nodes } from './fixtures.ts'
 
-const REPO = 'joegaudet/ember-lattice'
+const REPO = 'ember-workbench/ember-lattice'
 const oid = (seed: string) => seed.padEnd(40, '0')
 
 function commit(seed: string, headline: string, at: string, login = 'joegaudet'): CommitNode {

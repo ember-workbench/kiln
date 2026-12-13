@@ -30,7 +30,7 @@ module('Acceptance | the stack list', function (hooks) {
     await list.selectedView.should.equal('Tree')
     // The repo, the group, then the pull requests top first.
     await tree().rowCount.should.equal(6)
-    await tree().cell(0, 'pr').text.should.contain('joegaudet/ember-lattice')
+    await tree().cell(0, 'pr').text.should.contain('ember-workbench/ember-lattice')
     await tree().cell(1, 'pr').text.should.contain('Stack #12')
     await tree().cell(1, 'pr').text.should.contain('Ready to merge: #224')
     await tree().cell(2, 'pr').text.should.contain('#231')

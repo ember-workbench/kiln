@@ -51,7 +51,7 @@ describe('the queries are valid against the GitHub schema', () => {
   })
 
   it('the insight states query for two pull requests (FR-23)', () => {
-    const { query } = insightStatesQuery('joegaudet/ember-lattice', [241, 250])
+    const { query } = insightStatesQuery('ember-workbench/ember-lattice', [241, 250])
     expect(validate(query).map(e => e.message)).toEqual([])
   })
 
@@ -202,7 +202,7 @@ describe('linksQuery', () => {
 describe('pageQuery (FR-18)', () => {
   it('reads one page at the head of the default branch', () => {
     const { query, variables } = pageQuery(
-      'joegaudet/ember-lattice',
+      'ember-workbench/ember-lattice',
       'docs/prd/2026-12-01-lattice-plan/index.html',
     )
     expect(query).toMatch(/^query KilnPage\(/)
@@ -302,7 +302,7 @@ describe('readLadders', () => {
 
 describe('insightStatesQuery (FR-23)', () => {
   it('passes the repo and each number as a variable', () => {
-    const { query, variables } = insightStatesQuery('joegaudet/ember-lattice', [241, 250])
+    const { query, variables } = insightStatesQuery('ember-workbench/ember-lattice', [241, 250])
     expect(query).toContain('query KilnInsightStates(')
     expect(query).not.toContain('241')
     expect(variables).toEqual({ owner: 'joegaudet', name: 'ember-lattice', p0: 241, p1: 250 })

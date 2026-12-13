@@ -26,7 +26,7 @@ import {
     <p>
       The demo shows
       <a href={{DEMO_STACK}}>Stack #5</a>
-      of the repo joegaudet/harnessed: four pull requests for the plan "Playwright driver".
+      of the repo ember-workbench/harnessed: four pull requests for the plan "Playwright driver".
     </p>
     <ul>
       <li>#141 is ready to merge. Its polish ladder has two rounds.</li>

@@ -1,6 +1,6 @@
 // POST /metrics: the app sends counters and timings for each flag variation, and the server
 // sends them on to Benchdog (Kiln Tracker FR-18, WI-18). The route of Benchdog is POST /metrics
-// of its admin API (spec/openapi.yaml of joegaudet/benchdog, PR #136): at most 500 samples, and
+// of its admin API (spec/openapi.yaml of ember-workbench/benchdog, PR #136): at most 500 samples, and
 // each metric matches ^[a-z0-9][a-z0-9._-]{0,63}$. The token of Benchdog stays on the server.
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { KilnDatabase } from '@kiln/db'

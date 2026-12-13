@@ -9,7 +9,7 @@ const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
  */
 @Harness({ host: testId('kiln-stack-page') })
 export class StackPageHarness extends ComponentHarness {
-  /** The crumbs, for example "Stacks › joegaudet/harnessed › Stack #5". */
+  /** The crumbs, for example "Stacks › ember-workbench/harnessed › Stack #5". */
   async crumbs(): Promise<string> {
     const texts = await this.elementBy(testId('kiln-stack-crumb')).texts()
     return texts.map(flat).join(' › ')

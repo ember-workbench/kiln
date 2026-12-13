@@ -8,7 +8,7 @@ import { stack5Host } from 'kiln/stories/seed'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
-// The cards of Stack #5 of joegaudet/harnessed, the data set of the design canvas (board Main).
+// The cards of Stack #5 of ember-workbench/harnessed, the data set of the design canvas (board Main).
 module('Acceptance | the ladder strip of each card (FR-14, FR-15, FR-27)', function (hooks) {
   setupApplicationTest(hooks)
 
@@ -71,7 +71,7 @@ module('Acceptance | the ladder strip of each card (FR-14, FR-15, FR-27)', funct
 
     await new StackListHarness(ember()).cards.ladderAction(144)
 
-    await value(() => currentURL()).should.equal('/pr/joegaudet/harnessed/144/polish')
+    await value(() => currentURL()).should.equal('/pr/ember-workbench/harnessed/144/polish')
     await a11yAuditChecked()
   })
 })

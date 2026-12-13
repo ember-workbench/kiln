@@ -19,7 +19,7 @@ import { callsOf, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
-const TEMPLATE = '/stick/joegaudet/ember-lattice/2026-12-04-template-configuration'
+const TEMPLATE = '/stick/ember-workbench/ember-lattice/2026-12-04-template-configuration'
 const stick = () =>
   TimelineHarness.named(ember(), 'The story stick of The template is the configuration')
 
@@ -27,7 +27,7 @@ const stick = () =>
 function stickHost(links: object = latticeLinksV2()): FakeHost {
   return fakeHost().respond(
     'KilnLinks',
-    linksAnswer({ 'joegaudet/ember-lattice': latticeDocs(links) }),
+    linksAnswer({ 'ember-workbench/ember-lattice': latticeDocs(links) }),
   )
 }
 
@@ -70,8 +70,8 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     await shell.navCurrent.should.equal('Story stick')
     const plans = new StickPlansHarness(ember())
     await plans.plans.should.eql([
-      'Lattice plan joegaudet/ember-lattice · 2 work items',
-      'The template is the configuration joegaudet/ember-lattice · 11 work items',
+      'Lattice plan ember-workbench/ember-lattice · 2 work items',
+      'The template is the configuration ember-workbench/ember-lattice · 11 work items',
     ])
     await a11yAuditChecked()
     // The stick reads the links that the list read: no new query.
@@ -100,7 +100,7 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
   test('#/stick says so when no repo of the list has a plan', async function () {
     await startStick(
       this.owner,
-      fakeHost().respond('KilnLinks', linksAnswer({ 'joegaudet/ember-lattice': {} })),
+      fakeHost().respond('KilnLinks', linksAnswer({ 'ember-workbench/ember-lattice': {} })),
     )
 
     await visit('/stick')
@@ -319,12 +319,12 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
   test('a plan of links.json version 1 has no estimates: the page says so and draws no stick', async function () {
     await startStick(this.owner, stickHost(latticeLinks()))
 
-    await visit('/stick/joegaudet/ember-lattice/2026-12-01-lattice-plan')
+    await visit('/stick/ember-workbench/ember-lattice/2026-12-01-lattice-plan')
 
     const page = new StoryStickHarness(ember())
     await page.plan.should.equal('Lattice plan')
     await page.notice.should.equal(
-      'This plan has no estimates The links.json of joegaudet/ember-lattice is version 1. Build the knowledge base with a skillsaw that writes version 2: it gives each work item its three estimates, its team and its state.',
+      'This plan has no estimates The links.json of ember-workbench/ember-lattice is version 1. Build the knowledge base with a skillsaw that writes version 2: it gives each work item its three estimates, its team and its state.',
     )
     await stick().should.be.absent()
     await a11yAuditChecked()
@@ -333,18 +333,18 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
   test('a plan that the knowledge base does not have, or a repo with no links.json, gets a message', async function () {
     await startStick(this.owner)
 
-    await visit('/stick/joegaudet/ember-lattice/2026-01-01-nothing')
+    await visit('/stick/ember-workbench/ember-lattice/2026-01-01-nothing')
 
     const page = new StoryStickHarness(ember())
     await page.notice.should.equal(
-      'Kiln found no plan The knowledge base of joegaudet/ember-lattice has no plan 2026-01-01-nothing.',
+      'Kiln found no plan The knowledge base of ember-workbench/ember-lattice has no plan 2026-01-01-nothing.',
     )
     await a11yAuditChecked()
 
-    await visit('/stick/joegaudet/kiln/2026-12-06-kiln-tracker')
+    await visit('/stick/ember-workbench/kiln/2026-12-06-kiln-tracker')
 
     await page.notice.should.equal(
-      'Kiln found no plan The repo joegaudet/kiln has no links.json of a knowledge base.',
+      'Kiln found no plan The repo ember-workbench/kiln has no links.json of a knowledge base.',
     )
   })
 })

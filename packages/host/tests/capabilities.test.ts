@@ -37,7 +37,7 @@ describe('the capabilities of each build (FR-1)', () => {
 
 describe('opensUrl: the links that a build opens in a browser', () => {
   it('opens only https links to github.com on the desktop (NFR-1, item 15)', () => {
-    expect(opensUrl(DESKTOP, 'https://github.com/joegaudet/kiln/pull/3')).toBe(true)
+    expect(opensUrl(DESKTOP, 'https://github.com/ember-workbench/kiln/pull/3')).toBe(true)
     expect(opensUrl(DESKTOP, 'https://linear.app/workbench/issue/LAT-42')).toBe(false)
     expect(opensUrl(DESKTOP, 'https://claude.ai/artifact/LatticePlan#WI-8')).toBe(false)
     expect(opensUrl(DESKTOP, 'http://github.com/x')).toBe(false)

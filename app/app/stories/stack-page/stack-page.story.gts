@@ -4,7 +4,7 @@ import StackPage from 'kiln/components/stack-page/index'
 import { withStack5 } from 'kiln/stories/seed'
 
 /**
- * FR-17 and FR-18, board Main: Stack #5 of joegaudet/harnessed. Its pull requests link the plan
+ * FR-17 and FR-18, board Main: Stack #5 of ember-workbench/harnessed. Its pull requests link the plan
  * "Playwright driver", so the page has its title, the header of board Main on each card, the rail
  * foot, the forecast of the plan in the Plan tile, and
  * the plan panel with the work items, the requirements and the decisions.
@@ -41,6 +41,6 @@ export const story = {
 
 export const template = <template>
   <div class='kiln-shell kiln-story'>
-    <StackPage @repo='joegaudet/harnessed' @number={{5}} />
+    <StackPage @repo='ember-workbench/harnessed' @number={{5}} />
   </div>
 </template>

@@ -42,9 +42,12 @@ describe('a GitHub stack (FR-5)', () => {
   })
 
   it('keeps two stacks of two repos apart, in the order of the list', () => {
-    const other = stack12().map(p => ({ ...p, repo: 'joegaudet/harnessed', id: `${p.id}-h` }))
+    const other = stack12().map(p => ({ ...p, repo: 'ember-workbench/harnessed', id: `${p.id}-h` }))
     const { groups } = groupPullRequests([...stack12(), ...other])
-    expect(groups.map(g => g.repo)).toEqual(['joegaudet/ember-lattice', 'joegaudet/harnessed'])
+    expect(groups.map(g => g.repo)).toEqual([
+      'ember-workbench/ember-lattice',
+      'ember-workbench/harnessed',
+    ])
   })
 })
 
@@ -98,7 +101,7 @@ describe('the pull requests with no GitHub stack (FR-5)', () => {
   it('do not chain across repos', () => {
     const { groups } = groupPullRequests([
       pr({ number: 10, base: 'main', head: 'a' }),
-      pr({ number: 11, base: 'a', head: 'b', repo: 'joegaudet/harnessed' }),
+      pr({ number: 11, base: 'a', head: 'b', repo: 'ember-workbench/harnessed' }),
     ])
     expect(groups.map(g => g.kind)).toEqual([GroupKind.Single, GroupKind.Single])
   })

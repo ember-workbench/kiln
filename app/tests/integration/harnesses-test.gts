@@ -183,14 +183,14 @@ module('Integration | the Kiln harnesses', function (hooks) {
       <template>
         <div data-test-kiln-stick-plans style='color: #111; background: #fff'>
           <a href='#/stick/a/b/c' data-test-kiln-stick-plan>
-            Lattice plan joegaudet/ember-lattice · 2 work items
+            Lattice plan ember-workbench/ember-lattice · 2 work items
           </a>
         </div>
       </template>,
     )
     const plans = new StickPlansHarness(ember())
 
-    await plans.plans.should.eql(['Lattice plan joegaudet/ember-lattice · 2 work items'])
+    await plans.plans.should.eql(['Lattice plan ember-workbench/ember-lattice · 2 work items'])
     await plans.empty.should.equal('')
     await a11yAuditChecked()
   })

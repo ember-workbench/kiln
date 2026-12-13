@@ -1,10 +1,10 @@
-// The Coder insights of joegaudet/harnessed: the data set of the board InsightsCoder of the design
+// The Coder insights of ember-workbench/harnessed: the data set of the board InsightsCoder of the design
 // canvas (WI-15). The board gives the 4 groups, the evidence and the findings of the Check group.
 // The findings of the 3 other groups give the summary lines of the board.
 import { harnessedLinks, listNode, stack5Nodes } from './fixtures.ts'
 import type { ListNode } from '@kiln/github'
 
-const PULL = 'https://github.com/joegaudet/harnessed/pull'
+const PULL = 'https://github.com/ember-workbench/harnessed/pull'
 
 const finding = (
   pr: number,
@@ -16,7 +16,7 @@ const finding = (
   state: string,
 ) => ({ pr, round, branch, date, text, path, state })
 
-/** The insights key of links.json of joegaudet/harnessed, with the optional parts of the board. */
+/** The insights key of links.json of ember-workbench/harnessed, with the optional parts of the board. */
 export function harnessedInsights() {
   return {
     'console-log-in-src': {
@@ -183,7 +183,7 @@ export function harnessedInsights() {
   }
 }
 
-/** links.json of joegaudet/harnessed with its Coder insights (board InsightsCoder). */
+/** links.json of ember-workbench/harnessed with its Coder insights (board InsightsCoder). */
 export const harnessedLinksWithInsights = () => ({
   ...harnessedLinks(),
   insights: harnessedInsights(),
@@ -194,12 +194,12 @@ export const insightPr147 = (): ListNode =>
   listNode({
     number: 147,
     title: 'Coder insights: no console.log in src',
-    repository: { nameWithOwner: 'joegaudet/harnessed' },
+    repository: { nameWithOwner: 'ember-workbench/harnessed' },
     headRefName: 'insights/console-log-in-src',
     isDraft: true,
     reviewDecision: 'REVIEW_REQUIRED',
     mergeStateStatus: 'DRAFT',
   })
 
-/** Stack #5 of joegaudet/harnessed and the draft insight pull request #147. */
+/** Stack #5 of ember-workbench/harnessed and the draft insight pull request #147. */
 export const harnessedInsightNodes = (): ListNode[] => [...stack5Nodes(), insightPr147()]

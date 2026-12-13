@@ -1,6 +1,6 @@
 // The admin API of Benchdog, as the Kiln server calls it (Kiln Tracker WI-6). The token stays
 // on the server. The routes are those of `createAdminApi` in `@benchdog-ts/admin-api` 0.5.0
-// (packages/admin-api/src/index.ts of joegaudet/benchdog): GET /environments, GET and PUT
+// (packages/admin-api/src/index.ts of ember-workbench/benchdog): GET /environments, GET and PUT
 // /environments/{env}/flags/{key}, POST .../kill and GET /environments/{env}/audit.
 // The calls are by hand because Benchdog 0.5.0 ships no client for its admin API
 // (`@benchdog-ts/client` reads only the client payload). Millwork values check each answer.

@@ -16,7 +16,7 @@ class Holder {
 const holder = new Holder()
 
 /**
- * FR-16, board PolishReport: the report of round 3 of #144 of joegaudet/harnessed. Kiln reads the
+ * FR-16, board PolishReport: the report of round 3 of #144 of ember-workbench/harnessed. Kiln reads the
  * recorded report page from the quality folder of the knowledge base and shows it in a sandboxed
  * frame, with the crumbs, the round switch, "Back to the Polish tab" and the sandbox note.
  */

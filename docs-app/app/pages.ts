@@ -64,14 +64,14 @@ export const PAGES: Page[] = GROUPS.flatMap(group => group.pages)
 export const SITE = 'https://ember-workbench.dev/kiln/'
 export const APP = `${SITE}app/`
 export const DEMO = `${SITE}demo/`
-/** The screens of the demo: Stack #5 of joegaudet/harnessed, the data set of the design canvas. */
-export const DEMO_STACK = `${DEMO}#/stack/joegaudet/harnessed/5`
-export const DEMO_PLAN = `${DEMO}#/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver`
-export const DEMO_POLISH = `${DEMO}#/pr/joegaudet/harnessed/144/polish`
-export const DEMO_INSIGHTS = `${DEMO}#/repo/joegaudet/harnessed/insights`
+/** The screens of the demo: Stack #5 of ember-workbench/harnessed, the data set of the design canvas. */
+export const DEMO_STACK = `${DEMO}#/stack/ember-workbench/harnessed/5`
+export const DEMO_PLAN = `${DEMO}#/plan/ember-workbench/harnessed/prd/2026-12-01-playwright-driver`
+export const DEMO_POLISH = `${DEMO}#/pr/ember-workbench/harnessed/144/polish`
+export const DEMO_INSIGHTS = `${DEMO}#/repo/ember-workbench/harnessed/insights`
 /** The story stick of the plan Playwright driver, in the demo (Kiln Tracker WI-9). */
-export const DEMO_STICK = `${DEMO}#/stick/joegaudet/harnessed/2026-12-01-playwright-driver`
+export const DEMO_STICK = `${DEMO}#/stick/ember-workbench/harnessed/2026-12-01-playwright-driver`
 export const DOCS = `${SITE}docs/`
-export const REPO = 'https://github.com/joegaudet/kiln'
+export const REPO = 'https://github.com/ember-workbench/kiln'
 /** The screens of the tracker plan: the mock-ups of the one-pager, in the knowledge base. */
 export const MOCKUPS = `${DOCS}one-pagers/2026-12-05-kiln-tracker/ui/`

@@ -24,7 +24,7 @@ import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 import type PreferencesService from 'kiln/services/preferences'
 
-const SCREEN = '/repo/joegaudet/ember-lattice/insights'
+const SCREEN = '/repo/ember-workbench/ember-lattice/insights'
 
 /** Stack #12, and the open insight pull request #250 of the listed group raw-colors-in-css. */
 const withInsightPr = () => [
@@ -49,7 +49,7 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
     await visit(SCREEN)
     const screen = new CoderInsightsHarness(ember())
 
-    await screen.overline.should.equal('joegaudet/ember-lattice · TEAM LAT')
+    await screen.overline.should.equal('ember-workbench/ember-lattice · TEAM LAT')
     await screen.title.should.equal('Insights')
     const rows = await screen.rows()
     await value(() =>
@@ -232,7 +232,7 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
     ]
     await startKiln(this.owner, fakeHost(nodes))
     ;(this.owner.lookup('service:preferences') as PreferencesService).markInsightsSeen([
-      'https://github.com/joegaudet/ember-lattice/pull/250',
+      'https://github.com/ember-workbench/ember-lattice/pull/250',
     ])
     await visit('/')
 

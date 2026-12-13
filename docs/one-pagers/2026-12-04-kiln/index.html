@@ -264,7 +264,7 @@ img{max-width:100%;height:auto}
   <h2>The change and its purpose</h2>
   <p>GitHub stacked pull requests became generally available on 2026-10-06. A stack is a chain of pull requests in one repo, each on the branch of the one below it. The page of one pull request shows its stack. The pull request lists (<code>github.com/pulls</code> and the list of a repo) show each pull request as one row. They do not group the rows by stack, and they do not show the order.</p>
   <p>The result: to find the next action, you open each pull request of each stack. You must remember which pull request waits for which. A review request on pull request 3 of 4 does not tell you what is below it. This is the same for each of the accounts that you use.</p>
-  <p>Kiln is a new review app in its own repo, <code>joegaudet/kiln</code>, in Ember Workbench. It replaces the earlier plan of a skillsaw command. Kiln lists your pull requests and the pull requests that ask for your review. It groups them by repo and by stack, in all repos. Each pull request links to its Linear issue, and through the issue to its work item, its PRD and its ADRs.</p>
+  <p>Kiln is a new review app in its own repo, <code>ember-workbench/kiln</code>, in Ember Workbench. It replaces the earlier plan of a skillsaw command. Kiln lists your pull requests and the pull requests that ask for your review. It groups them by repo and by stack, in all repos. Each pull request links to its Linear issue, and through the issue to its work item, its PRD and its ADRs.</p>
   <p>One Ember app has two builds. The desktop build is an Electron app. It uses the accounts of the GitHub CLI, restacks in your checkouts, and runs Claude Code with your own login. The PWA build is on GitHub Pages at <code>kiln.ember-workbench.dev</code>. It signs in with the Kiln GitHub App, and it is the app for a phone and the iPhone Duo. The capability table below shows what each build can do.</p>
   <p>A click on a pull request opens it in place. Kiln draws the pages of GitHub from its API: Conversation, Commits, Checks and Files changed. You do each step of a code review there: comments on a line or a range, suggestions, threads, Viewed marks and the result. The Documents tab shows each page of the plan at the head of the pull request, with the changed parts marked. The Polish tab shows the polish rounds, and each polish report is a page of the knowledge base.</p>
   <p>Collapse stack is a main action of each stack. It lands each pull request of the stack on the trunk, from the bottom up, as one squash commit. A stack of 4 pull requests gives 4 commits. The action is on only when every part is green. Otherwise it lists what is not green, for each pull request.</p>
@@ -308,7 +308,7 @@ img{max-width:100%;height:auto}
 
 <section id="examples">
   <h2>UI examples, in delivery order</h2>
-  <p>Each page is interactive and uses the same invented data. The tabs follow the order of the release steps. Each tab shows the page on a desktop, then on a phone. A desktop page has the switch Frame: Desktop app or PWA. The desktop app has the title bar "Kiln". The PWA has the browser bar <code>kiln.ember-workbench.dev</code>, and it hides what a browser cannot do. Tabs 3 and 4 show one pull request: #142 of joegaudet/harnessed, a re-review in stack #5.</p>
+  <p>Each page is interactive and uses the same invented data. The tabs follow the order of the release steps. Each tab shows the page on a desktop, then on a phone. A desktop page has the switch Frame: Desktop app or PWA. The desktop app has the title bar "Kiln". The PWA has the browser bar <code>kiln.ember-workbench.dev</code>, and it hides what a browser cannot do. Tabs 3 and 4 show one pull request: #142 of ember-workbench/harnessed, a re-review in stack #5.</p>
   <div class="tabs" data-group="ui">
     <button data-tab="sign-in"><span class="id">1</span>Sign-in and the server<span class="pr">Steps 1 and 9</span></button>
     <button data-tab="stack-list"><span class="id">2</span>The stack list<span class="pr">Steps 1 and 2</span></button>
@@ -416,7 +416,7 @@ img{max-width:100%;height:auto}
   <div class="tab-panel" data-group="ui" data-tab="pull-request">
     <div class="viewer">
       <div class="viewer-bar">
-        <p class="viewer-say">Pull request #142 of joegaudet/harnessed asks for your re-review. Use the tabs, the range menu, Unified and Split, the comment form and Review. Select Claude next to Plan, then Draft review comments: the drafts go into your pending review. Switch the frame to PWA: the Claude panel says that it works in the desktop app.</p>
+        <p class="viewer-say">Pull request #142 of ember-workbench/harnessed asks for your re-review. Use the tabs, the range menu, Unified and Split, the comment form and Review. Select Claude next to Plan, then Draft review comments: the drafts go into your pending review. Switch the frame to PWA: the Claude panel says that it works in the desktop app.</p>
         <a href="ui/pull-request.html" target="_blank" rel="noopener">Open full page</a>
       </div>
       <iframe src="ui/pull-request.html" title="The pull request in Kiln, with the Claude panel" loading="lazy"></iframe>
@@ -439,7 +439,7 @@ img{max-width:100%;height:auto}
       <ol class="flow">
         <li><span class="where">POST /graphql</span><div><b>The client reads the pull request</b>One query reads the header, the timeline, the commits, the reviews, the threads, the files and the check rollup.</div></li>
         <li><span class="where">GET /repos/{o}/{r}/pulls/{n}/files</span><div><b>The client reads the diff</b>A range or one commit comes from the compare and commit routes of REST. A restack that changed no line of the pull request is left out.</div></li>
-        <li><span class="where">#/pr/joegaudet/harnessed/142/files</span><div><b>Kiln swaps the pull request in place</b>The route is in the hash, so GitHub Pages needs no rewrite. Back returns to the list, and a fold keeps the tab.</div></li>
+        <li><span class="where">#/pr/ember-workbench/harnessed/142/files</span><div><b>Kiln swaps the pull request in place</b>The route is in the hash, so GitHub Pages needs no rewrite. Back returns to the list, and a fold keeps the tab.</div></li>
       </ol>
     </div>
     <div class="hood">
@@ -539,7 +539,7 @@ img{max-width:100%;height:auto}
   <div class="tab-panel" data-group="ui" data-tab="merge-and-restack">
     <div class="viewer">
       <div class="viewer-bar">
-        <p class="viewer-say">Stack #12 of joegaudet/ember-lattice: #224 changed, so #226 needs a restack. Restack the stack, then merge up to #226. Switch the frame to PWA: Restack shows the commands to copy, or Update branch. Collapse stack is off, and its list tells why. Select All green, then Collapse stack. Then try Collapse ends and Collapse fails.</p>
+        <p class="viewer-say">Stack #12 of ember-workbench/ember-lattice: #224 changed, so #226 needs a restack. Restack the stack, then merge up to #226. Switch the frame to PWA: Restack shows the commands to copy, or Update branch. Collapse stack is off, and its list tells why. Select All green, then Collapse stack. Then try Collapse ends and Collapse fails.</p>
         <a href="ui/merge-and-restack.html" target="_blank" rel="noopener">Open full page</a>
       </div>
       <iframe src="ui/merge-and-restack.html" title="Restack, merge and collapse a stack" loading="lazy"></iframe>
@@ -589,7 +589,7 @@ img{max-width:100%;height:auto}
 
 <section id="codebase">
   <h2>Parts of the codebase</h2>
-  <p>No draft PR exists. The repo <code>joegaudet/kiln</code> has one commit, <code>4b9cb48</code>, with the README, the rules, the licence and <code>docs/tree.json</code>. The Kiln paths below are the plan of WI-1. The skillsaw paths come from the branch <code>claude/epic-ptolemy-sorpcd</code> on 2026-12-04.</p>
+  <p>No draft PR exists. The repo <code>ember-workbench/kiln</code> has one commit, <code>4b9cb48</code>, with the README, the rules, the licence and <code>docs/tree.json</code>. The Kiln paths below are the plan of WI-1. The skillsaw paths come from the branch <code>claude/epic-ptolemy-sorpcd</code> on 2026-12-04.</p>
   <h3>The Kiln repo</h3>
   <div class="table-wrap"><table>
     <thead><tr><th>Area</th><th>Paths</th><th>What changes</th></tr></thead>
@@ -621,7 +621,7 @@ img{max-width:100%;height:auto}
 
 <section id="release">
   <h2>Release logistics</h2>
-  <p>Nine steps, one pull request for each in <code>joegaudet/kiln</code>. Each step ships on the desktop, in the PWA and on the phone at the same time. A step makes a desktop release on GitHub Releases, deploys the PWA to GitHub Pages, and deploys the worker when it changes. Kiln is new, so there is no feature flag. After each PWA deploy, the service worker shows "A new version of Kiln is ready".</p>
+  <p>Nine steps, one pull request for each in <code>ember-workbench/kiln</code>. Each step ships on the desktop, in the PWA and on the phone at the same time. A step makes a desktop release on GitHub Releases, deploys the PWA to GitHub Pages, and deploys the worker when it changes. Kiln is new, so there is no feature flag. After each PWA deploy, the service worker shows "A new version of Kiln is ready".</p>
   <ol class="steps">
     <li>
       <h3>The Kiln shell, sign-in and the stack list, read only</h3>
@@ -752,7 +752,7 @@ img{max-width:100%;height:auto}
 <section id="migrations">
   <h2>Migrations</h2>
   <p>Kiln has no migration of data. It stores no GitHub data. The desktop app keeps only its settings, and the tokens stay in the GitHub CLI. The PWA keeps its settings and the sealed refresh token on the device.</p>
-  <p>The pages move from skillsaw into <code>joegaudet/kiln</code>: this one-pager, its mock-ups and the PRD. From step 5, the polish loop saves each new report in the <code>quality</code> folder of the knowledge base. The reports of earlier rounds stay in their own artifacts.</p>
+  <p>The pages move from skillsaw into <code>ember-workbench/kiln</code>: this one-pager, its mock-ups and the PRD. From step 5, the polish loop saves each new report in the <code>quality</code> folder of the knowledge base. The reports of earlier rounds stay in their own artifacts.</p>
 </section>
 
 <section id="infrastructure">
@@ -760,8 +760,8 @@ img{max-width:100%;height:auto}
   <ul>
     <li>The Kiln GitHub App, owned by Joe Gaudet: the permissions of the interface table, user-to-server tokens, and no webhooks in the first release.</li>
     <li>The hosted auth worker: Vercel functions, with the client secret and the private key in the settings of the Vercel project. The owner chose Vercel and its free tier. The hosted worker is at kiln-auth.ember-workbench.dev.</li>
-    <li>GitHub Pages of <code>joegaudet/kiln</code> serves the PWA at <code>kiln.ember-workbench.dev</code>, and the knowledge base under <code>docs/</code>.</li>
-    <li>GitHub Releases of <code>joegaudet/kiln</code> holds the desktop builds.</li>
+    <li>GitHub Pages of <code>ember-workbench/kiln</code> serves the PWA at <code>kiln.ember-workbench.dev</code>, and the knowledge base under <code>docs/</code>.</li>
+    <li>GitHub Releases of <code>ember-workbench/kiln</code> holds the desktop builds.</li>
     <li>A team's own server: a Vercel project and a GitHub App in the team's own accounts. The Kiln owner runs nothing for it.</li>
     <li>Cost: the GitHub API points of each account, the hosted worker on Vercel, and the Claude plan of each user for the Claude panel. Kiln uses no API key.</li>
     <li>The desktop app needs the GitHub CLI with one <code>github.com</code> account or more. Restack also needs the <code>gh stack</code> extension, and the Claude panel needs Claude Code.</li>
@@ -813,7 +813,7 @@ img{max-width:100%;height:auto}
       <tr><td>Where do the code polish reports go?</td><td>"Code polish reports should be in here too." "Everything should be in the knowledge base." <code>polish-once</code> saves each report as a page of the <code>quality</code> folder.</td><td>User</td></tr>
       <tr><td>How does the app find the polish rounds of a pull request?</td><td>From a hidden marker at the top of the body of each polish review, with the round and the page key of its report.</td><td>Assumption: today the body starts with a heading only (<code>packages/cli/src/polish/review.ts:268</code>).</td></tr>
       <tr><td>Where does a comment on a part outside the diff go?</td><td>Into a file comment, with a quote and the page link of the part. GitHub takes a line comment only on a line of the diff.</td><td>Assumption: a spike of the PRD checks the rules of review comments.</td></tr>
-      <tr><td>Which pull request do the new examples show?</td><td>#142 of joegaudet/harnessed, a re-review in stack #5. It changes code and its PRD, and it has one polish round.</td><td>Assumption</td></tr>
+      <tr><td>Which pull request do the new examples show?</td><td>#142 of ember-workbench/harnessed, a re-review in stack #5. It changes code and its PRD, and it has one polish round.</td><td>Assumption</td></tr>
       <tr><td>Is a collapse of the stack a main feature?</td><td>Yes. "We should support collapsing the stack as one of the main features, only when all parts are green."</td><td>User</td></tr>
       <tr><td>What does Collapse stack do?</td><td>"Land the whole stack, as squash commits for each PR." Each pull request becomes one squash commit on the trunk, from the bottom up.</td><td>User</td></tr>
       <tr><td>Does the stack merge of GitHub make one squash commit for each pull request?</td><td>Unknown. A spike checks it. If it does not, the collapse merges from the bottom in a loop.</td><td>Assumption</td></tr>
@@ -821,7 +821,7 @@ img{max-width:100%;height:auto}
           <tr><td>Is the stack view still a skillsaw command?</td><td>No. "Update the PRD, so we can launch it as one thing, I think we should build it as it own review app, and repo on workbench." This replaces the answer "A new skillsaw command".</td><td>User</td></tr>
       <tr><td>What is the name of the app?</td><td>"Kiln".</td><td>User</td></tr>
       <tr><td>Which shell runs the desktop app?</td><td>"Electron + Ember".</td><td>User</td></tr>
-      <tr><td>What happens to the repo and the pages?</td><td>"Create repo, move the PRD." The session could not create the repo (GitHub answered 403), so the owner made <code>joegaudet/kiln</code>. The pages move there.</td><td>User</td></tr>
+      <tr><td>What happens to the repo and the pages?</td><td>"Create repo, move the PRD." The session could not create the repo (GitHub answered 403), so the owner made <code>ember-workbench/kiln</code>. The pages move there.</td><td>User</td></tr>
       <tr><td>Are the phone and the iPhone Duo in scope?</td><td>"In scope now".</td><td>User</td></tr>
       <tr><td>Does Kiln ship as a PWA?</td><td>"It should also be able to be shipped as a PWA."</td><td>User</td></tr>
       <tr><td>How does the PWA sign in, and where is it served?</td><td>"GitHub App + auth worker", and "GitHub Pages of the repo". Later the owner chose the domain <code>kiln.ember-workbench.dev</code>.</td><td>User</td></tr>

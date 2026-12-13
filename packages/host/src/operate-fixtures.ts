@@ -1,6 +1,6 @@
 // The answer of GET /operate of the Kiln server for the stories and the tests of Operate (Kiln
 // Tracker WI-6). It is the data set of the Operate design board: the Benchdog flags of
-// joegaudet/harnessed and the Waffle flags of harnessed-web.
+// ember-workbench/harnessed and the Waffle flags of harnessed-web.
 
 const T0 = Date.UTC(2026, 11, 6, 21, 0, 0)
 const at = (msBefore: number) => new Date(T0 - msBefore).toISOString()

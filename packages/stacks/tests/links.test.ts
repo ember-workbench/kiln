@@ -24,7 +24,7 @@ const PRD = 'prd/2026-12-01-lattice-plan'
 const TEMPLATE = 'prd/2026-12-04-template-configuration'
 const PRD_URL = 'https://claude.ai/artifact/LatticePlan'
 
-/** The links of joegaudet/ember-lattice: the Lattice plan, published, with LAT as the space. */
+/** The links of ember-workbench/ember-lattice: the Lattice plan, published, with LAT as the space. */
 function lattice(file: object = latticeLinks()): RepoLinks {
   return {
     state: 'ok',
@@ -111,7 +111,7 @@ describe('parseLinks', () => {
       title: 'A console.log stays in src',
       kind: 'check',
       state: 'open',
-      pr: 'https://github.com/joegaudet/ember-lattice/pull/241',
+      pr: 'https://github.com/ember-workbench/ember-lattice/pull/241',
       evidence: [212, 219, 223, 230],
       recurrence: null,
       why: null,
@@ -284,7 +284,7 @@ describe('knownKeys', () => {
           JSON.stringify({
             ...latticeLinks(),
             tracker: { kind: 'jira', space: 'SHOP' },
-            issues: { 'MER-3': [], 'joegaudet/kiln#4': [], 'https://x.example/7': [] },
+            issues: { 'MER-3': [], 'ember-workbench/kiln#4': [], 'https://x.example/7': [] },
           }),
         ),
         tree: null,
@@ -301,7 +301,12 @@ describe('knownKeys', () => {
     const kiln = lattice({ ...latticeLinksV2(), tracker: { kind: 'kiln', space: 'KLN' } })
     const keys = knownKeys([kiln])
     expect(keys.has('KLN')).toBe(true)
-    const pr = { repo: 'joegaudet/kiln', head: 'kln-14-stick-edits', title: 'Edits', body: '' }
+    const pr = {
+      repo: 'ember-workbench/kiln',
+      head: 'kln-14-stick-edits',
+      title: 'Edits',
+      body: '',
+    }
     expect(prLinks(pr, kiln, keys)!.issue).toMatchObject({
       id: 'KLN-14',
       source: IssueSource.Branch,
@@ -313,7 +318,7 @@ describe('findIssue: the issue ID by the rules of Linear (FR-7)', () => {
   const keys = new Set(['LAT', 'MER'])
   const find = (fields: { head?: string; title?: string; body?: string }) =>
     findIssue(
-      { repo: 'joegaudet/ember-lattice', head: 'x', title: 'Change', body: '', ...fields },
+      { repo: 'ember-workbench/ember-lattice', head: 'x', title: 'Change', body: '', ...fields },
       keys,
     )
 
@@ -357,11 +362,11 @@ describe('findIssue: the issue ID by the rules of Linear (FR-7)', () => {
 
   it('reads a GitHub issue after a magic word, in the repo or in another repo', () => {
     expect(find({ body: 'Closes #12' })).toEqual({
-      id: 'joegaudet/ember-lattice#12',
+      id: 'ember-workbench/ember-lattice#12',
       source: IssueSource.Description,
       quote: 'Closes #12',
     })
-    expect(find({ body: 'Resolves joegaudet/kiln#3' })!.id).toBe('joegaudet/kiln#3')
+    expect(find({ body: 'Resolves ember-workbench/kiln#3' })!.id).toBe('ember-workbench/kiln#3')
     expect(find({ body: 'Step #12 of the guide' })).toBeNull()
   })
 })
@@ -437,7 +442,7 @@ describe('prLinks: the chips and the gap mark of a pull request', () => {
       'https://linear.app/workbench/issue/LAT-42/port-the-tests',
     )
     expect(prLinks(p226({ body: 'Fixes #12' }), plain, keys)!.issue!.url).toBe(
-      'https://github.com/joegaudet/ember-lattice/issues/12',
+      'https://github.com/ember-workbench/ember-lattice/issues/12',
     )
     expect(prLinks(p226({ body: 'Fixes LAT-99' }), plain, keys)!.issue!.url).toBeNull()
   })
@@ -608,7 +613,7 @@ describe('insightHint (FR-24)', () => {
       id: 'console-log-in-src',
       title: 'A console.log stays in src',
       others: 3,
-      url: 'https://github.com/joegaudet/ember-lattice/pull/241',
+      url: 'https://github.com/ember-workbench/ember-lattice/pull/241',
       text: 'Coder insights: this pull request is in a group that came back in 3 other pull requests',
     })
   })

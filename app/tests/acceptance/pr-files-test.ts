@@ -9,7 +9,7 @@ import { atWidth, callsOf, fakeHost, resetWidth, startKiln } from 'kiln/tests/he
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
-const PR = '/pr/joegaudet/ember-lattice'
+const PR = '/pr/ember-workbench/ember-lattice'
 const oid = (seed: string) => seed.padEnd(40, '0')
 
 /** The 7 files of #226 in the order of the tree: folders first. */
@@ -30,7 +30,7 @@ const entry = (filename: string, patch: string): DiffEntry => ({
   additions: 2,
   deletions: 2,
   patch,
-  blob_url: `https://github.com/joegaudet/ember-lattice/blob/${oid('h')}/${filename}`,
+  blob_url: `https://github.com/ember-workbench/ember-lattice/blob/${oid('h')}/${filename}`,
 })
 
 module('Acceptance | Files changed (FR-12)', function (hooks) {
@@ -123,7 +123,7 @@ module('Acceptance | Files changed (FR-12)', function (hooks) {
     await files
       .linkOf('Open on GitHub')
       .should.equal(
-        `https://github.com/joegaudet/ember-lattice/blob/${oid('c4bbbbb')}/packages/virtual/tests/fixtures/rows.json`,
+        `https://github.com/ember-workbench/ember-lattice/blob/${oid('c4bbbbb')}/packages/virtual/tests/fixtures/rows.json`,
       )
     await a11yAuditChecked()
   })
@@ -223,7 +223,7 @@ module('Acceptance | Files changed (FR-12)', function (hooks) {
     await files.range.should.equal('c3bbbbb Fix the scroll offset test')
     await files.tree.should.eql(['packages/virtual/tests/measure.test.ts +2 −2'])
     await value(() => callsOf(host)).should.include(
-      `GET /repos/joegaudet/ember-lattice/commits/${sha} joegaudet`,
+      `GET /repos/ember-workbench/ember-lattice/commits/${sha} joegaudet`,
     )
     await a11yAuditChecked()
 

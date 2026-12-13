@@ -145,7 +145,7 @@ module('Acceptance | the guide', function (hooks) {
         `Guide → ${SITE}guide/`,
         `Demo → ${SITE}demo/`,
         `Docs → ${SITE}docs/`,
-        'GitHub → https://github.com/joegaudet/kiln',
+        'GitHub → https://github.com/ember-workbench/kiln',
         `Open Kiln → ${SITE}app/`,
       ])
   })
@@ -164,7 +164,7 @@ module('Acceptance | the guide', function (hooks) {
       ])
     await page.linksOut().should.include(`Open Kiln → ${SITE}app/`)
     await page.linksOut().should.include(`Try the demo → ${SITE}demo/`)
-    await page.linksOut().should.include('GitHub → https://github.com/joegaudet/kiln')
+    await page.linksOut().should.include('GitHub → https://github.com/ember-workbench/kiln')
     await page.linksOut().should.include(`Knowledge base → ${SITE}docs/`)
   })
 
@@ -172,22 +172,26 @@ module('Acceptance | the guide', function (hooks) {
     await visit('/demo')
     const page = new GuidePageHarness(ember())
     await page.linksOut().should.include(`Open the demo → ${SITE}demo/`)
-    await page.linksOut().should.include(`Stack #5 → ${SITE}demo/#/stack/joegaudet/harnessed/5`)
+    await page
+      .linksOut()
+      .should.include(`Stack #5 → ${SITE}demo/#/stack/ember-workbench/harnessed/5`)
     await page
       .linksOut()
       .should.include(
-        `The plan Playwright driver → ${SITE}demo/#/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver`,
+        `The plan Playwright driver → ${SITE}demo/#/plan/ember-workbench/harnessed/prd/2026-12-01-playwright-driver`,
       )
     await page
       .linksOut()
-      .should.include(`the polish ladder of #144 → ${SITE}demo/#/pr/joegaudet/harnessed/144/polish`)
+      .should.include(
+        `the polish ladder of #144 → ${SITE}demo/#/pr/ember-workbench/harnessed/144/polish`,
+      )
     await page
       .linksOut()
-      .should.include(`Coder insights → ${SITE}demo/#/repo/joegaudet/harnessed/insights`)
+      .should.include(`Coder insights → ${SITE}demo/#/repo/ember-workbench/harnessed/insights`)
     await page
       .linksOut()
       .should.include(
-        `Open the story stick → ${SITE}demo/#/stick/joegaudet/harnessed/2026-12-01-playwright-driver`,
+        `Open the story stick → ${SITE}demo/#/stick/ember-workbench/harnessed/2026-12-01-playwright-driver`,
       )
     await page.linksOut().should.include(`The issue list → ${MOCKUPS}issues.html`)
     await page.linksOut().should.include(`The story stick → ${MOCKUPS}story-stick.html`)

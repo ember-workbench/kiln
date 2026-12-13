@@ -363,7 +363,10 @@ describe('Linear-backed teams and imports', () => {
         source: 'github',
         pages: [answer('github-issues.json')],
       })
-      expect((await res.json()).aliases).toEqual(['joegaudet/kiln#12', 'joegaudet/kiln#14'])
+      expect((await res.json()).aliases).toEqual([
+        'ember-workbench/kiln#12',
+        'ember-workbench/kiln#14',
+      ])
     })
 
     it('refuses a page that it cannot read, and a Linear-backed team', async () => {

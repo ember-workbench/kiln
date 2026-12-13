@@ -20,7 +20,7 @@ const engine = yjsEngine({ now: () => 0 })
 const owner: Author = { actor: { kind: ActorKind.Person, id: 'joe' }, at: 1000, origin: 'joe' }
 const later: Author = { ...owner, at: 5000 }
 
-const PLAN = 'joegaudet/kiln/prd/2026-12-06-kiln-tracker'
+const PLAN = 'ember-workbench/kiln/prd/2026-12-06-kiln-tracker'
 
 /**
  * Three work items of the tracker PRD: WI-8 and WI-12 block WI-14. The plan has changes to work
@@ -73,7 +73,7 @@ describe('importIds', () => {
     expect(isId(a.get('WI-14')!)).toBe(true)
     expect(a.get('WI-14')).toBe(b.get('WI-14'))
     expect(a.get('WI-8')).not.toBe(a.get('WI-14'))
-    const other = await importIds('joegaudet/kiln/prd/other', ['WI-14'])
+    const other = await importIds('ember-workbench/kiln/prd/other', ['WI-14'])
     expect(other.get('WI-14')).not.toBe(a.get('WI-14'))
   })
 })
@@ -198,7 +198,7 @@ describe('importPlan', () => {
   it('does not change the issues of another import', async () => {
     const doc = team()
     await importPlan(doc, plan(), owner)
-    await importPlan(doc, { ...plan(), id: 'joegaudet/kiln/prd/other' }, owner)
+    await importPlan(doc, { ...plan(), id: 'ember-workbench/kiln/prd/other' }, owner)
     expect(doc.issues().issues).toHaveLength(6)
     expect((await importPlan(doc, plan(), later)).same).toEqual(['WI-8', 'WI-12', 'WI-14'])
   })
@@ -235,7 +235,7 @@ describe('deleteImport', () => {
   it('deletes the issues of an import, but keeps each issue that moved', async () => {
     const doc = team()
     await importPlan(doc, plan(), owner)
-    await importPlan(doc, { ...plan(), id: 'joegaudet/kiln/prd/other' }, owner)
+    await importPlan(doc, { ...plan(), id: 'ember-workbench/kiln/prd/other' }, owner)
     const ids = await importIds(PLAN, ['WI-8', 'WI-12', 'WI-14'])
     doc.move(ids.get('WI-12')!, 'started', owner)
 

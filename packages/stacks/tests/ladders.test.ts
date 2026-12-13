@@ -74,7 +74,7 @@ describe('ladderOf', () => {
 describe('loadLadders', () => {
   const stack = () =>
     [142, 143, 144].map(number =>
-      pr({ number, repo: 'joegaudet/kiln', head: `wi-${number}`, headOid: oid(number) }),
+      pr({ number, repo: 'ember-workbench/kiln', head: `wi-${number}`, headOid: oid(number) }),
     )
 
   it('reads tree.json at the head of each pull request of a stack with one query (FR-13)', async () => {

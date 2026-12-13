@@ -7,7 +7,7 @@ import StoryStick from 'kiln/components/story-stick/index'
 import { StickView } from 'kiln/enums'
 import type StackListService from 'kiln/services/stack-list'
 
-const REPO = 'joegaudet/ember-lattice'
+const REPO = 'ember-workbench/ember-lattice'
 
 interface StickStageSignature {
   Args: {

@@ -15,7 +15,7 @@ import {
 const engine = yjsEngine({ now: () => 0 })
 const ana: Author = { actor: { kind: ActorKind.Person, id: 'ana' }, at: 1000, origin: 'ana' }
 const github: Author = {
-  actor: { kind: ActorKind.GitHub, id: 'joegaudet/kiln#40' },
+  actor: { kind: ActorKind.GitHub, id: 'ember-workbench/kiln#40' },
   at: 9000,
   origin: 'kiln:server',
 }
@@ -45,7 +45,7 @@ describe('moveByPullRequest', () => {
       'review',
       9000,
       ActorKind.GitHub,
-      'joegaudet/kiln#40',
+      'ember-workbench/kiln#40',
     ])
   })
 

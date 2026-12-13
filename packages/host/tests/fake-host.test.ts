@@ -72,9 +72,9 @@ describe('FakeHost', () => {
 
   it('throws Unsupported for a restack on a host with no restack capability', async () => {
     const host = new FakeHost({ capabilities: PWA })
-    await expect(host.operations.restack('joegaudet/ember-lattice', 12)).rejects.toBeInstanceOf(
-      Unsupported,
-    )
+    await expect(
+      host.operations.restack('ember-workbench/ember-lattice', 12),
+    ).rejects.toBeInstanceOf(Unsupported)
   })
 })
 

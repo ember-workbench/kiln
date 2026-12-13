@@ -21,7 +21,7 @@ Guide: https://ember-workbench.dev/kiln/guide/
    has an icon and a word, for example "Needs restack" or "Checks fail".
 4. Click the title of a pull request to open the pull request page. Its tabs are Conversation,
    Commits, Checks and Files changed. The URL has the tab, for example
-   `#/pr/joegaudet/kiln/12/files`. The stack rail opens the other pull requests of the stack.
+   `#/pr/ember-workbench/kiln/12/files`. The stack rail opens the other pull requests of the stack.
 
 Pages: https://ember-workbench.dev/kiln/guide/#/stack-list,
 https://ember-workbench.dev/kiln/guide/#/pr-page. To try Kiln with no account, open the demo:

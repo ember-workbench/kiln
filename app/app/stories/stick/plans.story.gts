@@ -22,8 +22,8 @@ export const story = {
   play: async ({ env, step }: PlayContext) => {
     await step('Each plan has its repo and its count of work items', () =>
       new StickPlansHarness(env).plans.should.eql([
-        'Lattice plan joegaudet/ember-lattice · 2 work items',
-        'The template is the configuration joegaudet/ember-lattice · 11 work items',
+        'Lattice plan ember-workbench/ember-lattice · 2 work items',
+        'The template is the configuration ember-workbench/ember-lattice · 11 work items',
       ]),
     )
   },

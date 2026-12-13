@@ -112,7 +112,7 @@ module('Acceptance | Linear-backed teams (Kiln Tracker WI-24)', function (hooks)
     const doc = harTeam(engine)
     // The server adds the old key of an import as an alias (WI-24).
     doc.addAlias('PROJ-7', harId(55))
-    doc.addAlias('joegaudet/kiln#12', harId(62))
+    doc.addAlias('ember-workbench/kiln#12', harId(62))
     const team = new MemoryTeamSource(doc.doc, 'joegaudet')
     const host = fakeHost()
       .serve('GET', '/flags', 200, flags(false, true))

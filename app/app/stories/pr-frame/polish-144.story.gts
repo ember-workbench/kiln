@@ -10,7 +10,7 @@ const model = {
 }
 
 /**
- * FR-16 and FR-27, board PullRequest: the Polish tab of #144 of joegaudet/harnessed. Three round
+ * FR-16 and FR-27, board PullRequest: the Polish tab of #144 of ember-workbench/harnessed. Three round
  * cards, newest first; round 3 shows its health, the count of its findings, each finding, "Open
  * the report", "Copy the team link" and the place of the report in the knowledge base. The Gates
  * tile comes from the marker review of the round. The rail has a mini ladder for each pull

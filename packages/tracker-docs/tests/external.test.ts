@@ -189,8 +189,8 @@ describe('the old keys of an import', () => {
   it('the server adds a key of Jira or Linear, and the form owner/repo#n of GitHub Issues', () => {
     const team = new TeamDoc(engine.create())
     team.addAlias('PROJ-7', ISSUE)
-    team.addAlias('joegaudet/kiln#12', ISSUE)
-    expect(team.aliases().get(ISSUE)).toEqual(['PROJ-7', 'joegaudet/kiln#12'])
+    team.addAlias('ember-workbench/kiln#12', ISSUE)
+    expect(team.aliases().get(ISSUE)).toEqual(['PROJ-7', 'ember-workbench/kiln#12'])
     expect(() => team.addAlias('not a key', ISSUE)).toThrow(DocRefused)
   })
 })

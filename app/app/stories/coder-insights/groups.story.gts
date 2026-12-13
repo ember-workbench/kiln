@@ -5,7 +5,7 @@ import { withInsights } from 'kiln/stories/seed'
 import { insightsHost, REPO } from './hosts.ts'
 
 /**
- * FR-23, board InsightsCoder: the Coder insights screen of joegaudet/harnessed. The draft #147 of
+ * FR-23, board InsightsCoder: the Coder insights screen of ember-workbench/harnessed. The draft #147 of
  * the list sets its group to Open. The Check card is open, with its findings and its replay.
  */
 export const story = {
@@ -15,7 +15,7 @@ export const story = {
     const screen = new CoderInsightsHarness(env)
     await step('The tabs and the tiles show the board words', async () => {
       await screen.tabs.should.eql(['Coder insights 4'])
-      await screen.overline.should.equal('joegaudet/harnessed · TEAM HAR')
+      await screen.overline.should.equal('ember-workbench/harnessed · TEAM HAR')
     })
     await step('The open draft #147 sets its group to Open', async () => {
       await screen.stateOf('A console.log stays in src').should.equal('Open')

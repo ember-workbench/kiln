@@ -9,7 +9,10 @@ describe('loadLinks', () => {
   it('reads the knowledge base of each repo with one query (NFR-6)', async () => {
     const host = new FakeHost().respond('KilnLinks', linksAnswer())
 
-    const links = await loadLinks(graphqlOf(host), ['joegaudet/ember-lattice', 'joegaudet/kiln'])
+    const links = await loadLinks(graphqlOf(host), [
+      'ember-workbench/ember-lattice',
+      'ember-workbench/kiln',
+    ])
 
     expect(host.calls.map(c => c.operation)).toEqual(['KilnLinks'])
     expect(host.calls[0]!.variables).toMatchObject({
@@ -19,7 +22,7 @@ describe('loadLinks', () => {
       o1: 'joegaudet',
       n1: 'kiln',
     })
-    const lattice = links.get('joegaudet/ember-lattice')!
+    const lattice = links.get('ember-workbench/ember-lattice')!
     expect(lattice.state).toBe('ok')
     if (lattice.state !== 'ok') return
     expect(lattice.docs.folder).toBe('docs')
@@ -28,14 +31,14 @@ describe('loadLinks', () => {
       'https://claude.ai/artifact/LatticePlan',
     )
     expect(lattice.docs.pagesUrl).toBe('https://ember-workbench.dev/ember-lattice/')
-    expect(links.get('joegaudet/kiln')).toEqual({ state: 'none' })
+    expect(links.get('ember-workbench/kiln')).toEqual({ state: 'none' })
   })
 
   it('reads the folder that the config gives with a second query, for those repos only', async () => {
     const host = new FakeHost().respond(
       'KilnLinks',
       linksAnswer({
-        'joegaudet/meridian': {
+        'ember-workbench/meridian': {
           '.skillsaw/config.json': JSON.stringify({ docs: { tree: 'kb' } }),
           'kb/links.json': JSON.stringify(latticeLinks()),
         },
@@ -43,8 +46,8 @@ describe('loadLinks', () => {
     )
 
     const links = await loadLinks(graphqlOf(host), [
-      'joegaudet/ember-lattice',
-      'joegaudet/meridian',
+      'ember-workbench/ember-lattice',
+      'ember-workbench/meridian',
     ])
 
     expect(host.calls.map(c => c.variables.l0)).toEqual([
@@ -53,9 +56,9 @@ describe('loadLinks', () => {
     ])
     expect(host.calls[1]!.variables.n0).toBe('meridian')
     expect(host.calls[1]!.variables.n1).toBeUndefined()
-    const meridian = links.get('joegaudet/meridian')!
+    const meridian = links.get('ember-workbench/meridian')!
     expect(meridian.state === 'ok' && meridian.docs.folder).toBe('kb')
-    expect(links.get('joegaudet/ember-lattice')!.state).toBe('ok')
+    expect(links.get('ember-workbench/ember-lattice')!.state).toBe('ok')
   })
 
   it('reports a links.json of another version, a file too large and a failed read', async () => {

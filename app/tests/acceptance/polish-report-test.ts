@@ -10,10 +10,10 @@ import { stack5Host } from 'kiln/stories/seed'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
-const PR = '/pr/joegaudet/harnessed/144'
+const PR = '/pr/ember-workbench/harnessed/144'
 const KB = 'https://joegaudet.com/harnessed/docs/quality'
 
-// #144 of Stack #5 of joegaudet/harnessed: the boards PullRequest and PolishReport of the design
+// #144 of Stack #5 of ember-workbench/harnessed: the boards PullRequest and PolishReport of the design
 // canvas. Each round has a report page in the quality folder of the knowledge base.
 module(
   'Acceptance | the Polish tab of #144 and the polish report of a round (FR-16)',
@@ -72,7 +72,7 @@ module(
       await frame.stackLink.should.equal('Stack #5 · Playwright driver')
       await frame.openStack()
 
-      await value(currentURL).should.equal('/stack/joegaudet/harnessed/5')
+      await value(currentURL).should.equal('/stack/ember-workbench/harnessed/5')
       await a11yAuditChecked()
     })
 

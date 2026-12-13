@@ -62,7 +62,7 @@ describe('the server as Railway deploys it', () => {
   it('builds kiln-server from main of the repo with the same Dockerfile, on the port of the domain', () => {
     const variables = variablesOf(kiln)
 
-    expect(kiln.repo).toBe('joegaudet/kiln')
+    expect(kiln.repo).toBe('ember-workbench/kiln')
     expect(kiln.branch).toBe('main')
     expect(variables.RAILWAY_DOCKERFILE_PATH).toBe(read('railway.json').build.dockerfilePath)
     expect(kiln.domain?.port).toBe(Number(variables.PORT))
