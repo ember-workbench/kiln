@@ -10,7 +10,7 @@ const WorkbenchFooter = <template>
 <li><a href="https://ember-workbench.dev/kiln/docs/index.html">Docs</a></li>
 <li><a href="https://ember-workbench.dev/kiln/stories/">Stories</a></li>
 <li><a href="https://ember-workbench.dev/kiln/demo/">Demo</a></li>
-<li><a href="https://github.com/joegaudet/kiln">GitHub</a></li>
+<li><a href="https://github.com/ember-workbench/kiln">GitHub</a></li>
 </ul>
 </div>
 <div class="wb-family">

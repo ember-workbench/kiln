@@ -129,7 +129,7 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
     )
     await dialog
       .linkOf('Edit on GitHub')
-      .should.equal('https://github.com/joegaudet/ember-lattice/pull/240')
+      .should.equal('https://github.com/ember-workbench/ember-lattice/pull/240')
     await a11yAuditChecked(dialogContent())
   })
 

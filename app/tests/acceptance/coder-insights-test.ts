@@ -232,7 +232,7 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
     ]
     await startKiln(this.owner, fakeHost(nodes))
     ;(this.owner.lookup('service:preferences') as PreferencesService).markInsightsSeen([
-      'https://github.com/joegaudet/ember-lattice/pull/250',
+      'https://github.com/ember-workbench/ember-lattice/pull/250',
     ])
     await visit('/')
 

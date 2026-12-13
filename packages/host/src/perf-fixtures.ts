@@ -40,7 +40,7 @@ export function perfFiles(files = 40, added = 50, removed = 25): DiffEntry[] {
       additions: added,
       deletions: removed,
       patch: patchOf(filename, added, removed),
-      blob_url: `https://github.com/joegaudet/ember-lattice/blob/${'c4bbbbb'.padEnd(40, '0')}/${filename}`,
+      blob_url: `https://github.com/ember-workbench/ember-lattice/blob/${'c4bbbbb'.padEnd(40, '0')}/${filename}`,
     }
   })
 }

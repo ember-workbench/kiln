@@ -4,7 +4,7 @@
 import { harnessedLinks, listNode, stack5Nodes } from './fixtures.ts'
 import type { ListNode } from '@kiln/github'
 
-const PULL = 'https://github.com/joegaudet/harnessed/pull'
+const PULL = 'https://github.com/ember-workbench/harnessed/pull'
 
 const finding = (
   pr: number,

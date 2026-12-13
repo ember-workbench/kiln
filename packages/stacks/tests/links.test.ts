@@ -111,7 +111,7 @@ describe('parseLinks', () => {
       title: 'A console.log stays in src',
       kind: 'check',
       state: 'open',
-      pr: 'https://github.com/joegaudet/ember-lattice/pull/241',
+      pr: 'https://github.com/ember-workbench/ember-lattice/pull/241',
       evidence: [212, 219, 223, 230],
       recurrence: null,
       why: null,
@@ -437,7 +437,7 @@ describe('prLinks: the chips and the gap mark of a pull request', () => {
       'https://linear.app/workbench/issue/LAT-42/port-the-tests',
     )
     expect(prLinks(p226({ body: 'Fixes #12' }), plain, keys)!.issue!.url).toBe(
-      'https://github.com/joegaudet/ember-lattice/issues/12',
+      'https://github.com/ember-workbench/ember-lattice/issues/12',
     )
     expect(prLinks(p226({ body: 'Fixes LAT-99' }), plain, keys)!.issue!.url).toBeNull()
   })
@@ -608,7 +608,7 @@ describe('insightHint (FR-24)', () => {
       id: 'console-log-in-src',
       title: 'A console.log stays in src',
       others: 3,
-      url: 'https://github.com/joegaudet/ember-lattice/pull/241',
+      url: 'https://github.com/ember-workbench/ember-lattice/pull/241',
       text: 'Coder insights: this pull request is in a group that came back in 3 other pull requests',
     })
   })

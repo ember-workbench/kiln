@@ -152,7 +152,7 @@ module('Acceptance | the Polish tab of the PR frame (FR-16, FR-24, NFR-8)', func
     await tab.hint.should.equal(
       'Coder insights: this pull request is in a group that came back in 3 other pull requests. A dialog does not return the focus',
     )
-    await tab.hintLink.should.equal('https://github.com/joegaudet/ember-lattice/pull/210')
+    await tab.hintLink.should.equal('https://github.com/ember-workbench/ember-lattice/pull/210')
     await a11yAuditChecked()
   })
 
