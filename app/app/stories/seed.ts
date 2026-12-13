@@ -117,7 +117,7 @@ export function polishHost(): FakeHost {
 }
 
 /**
- * Stack #5 of joegaudet/harnessed, the data set of the design canvas (board Main): #141 to #145
+ * Stack #5 of ember-workbench/harnessed, the data set of the design canvas (board Main): #141 to #145
  * with the knowledge base of the plan "Playwright driver", the polish ladders (FR-14, FR-15) and
  * the report page of each round of #144 (FR-16).
  */
@@ -126,17 +126,19 @@ export function stack5Host(capabilities: Capabilities = DESKTOP): FakeHost {
   // The heads of the list, and the heads of the PR answers that the PR frame reads (FR-16).
   const heads = [141, 142, 144, 145].flatMap(n => [`${n}`.padStart(40, '0'), prNode(n).headRefOid])
   const host = storyHost(stack5Nodes(), gh('joegaudet'), capabilities)
-    .respond('KilnLinks', linksAnswer({ 'joegaudet/harnessed': harnessedDocs() }))
+    .respond('KilnLinks', linksAnswer({ 'ember-workbench/harnessed': harnessedDocs() }))
     .respond('KilnLadders', laddersAnswer(Object.fromEntries(heads.map(h => [h, tree]))))
     .respond(
       'KilnPage',
       pageAnswer({
-        'joegaudet/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html': latticePlanPage(),
-        'joegaudet/harnessed:docs/prd/2026-12-01-playwright-driver/index.html': harnessedPlanPage(),
+        'ember-workbench/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html':
+          latticePlanPage(),
+        'ember-workbench/harnessed:docs/prd/2026-12-01-playwright-driver/index.html':
+          harnessedPlanPage(),
         // The report page of each polish round of #144, in the quality folder (FR-16).
         ...Object.fromEntries(
           HARNESSED_REPORT_ROUNDS.map(round => [
-            `joegaudet/harnessed:docs/${harnessedRounds144()[round - 1]!.url}/index.html`,
+            `ember-workbench/harnessed:docs/${harnessedRounds144()[round - 1]!.url}/index.html`,
             harnessedReportPage(round),
           ]),
         ),
@@ -147,7 +149,7 @@ export function stack5Host(capabilities: Capabilities = DESKTOP): FakeHost {
 }
 
 /**
- * Stack #5 of joegaudet/harnessed, the draft insight pull request #147, and links.json with the
+ * Stack #5 of ember-workbench/harnessed, the draft insight pull request #147, and links.json with the
  * Coder insights of the board InsightsCoder (FR-23). The insights screens use it: the boards
  * Main and PullRequest show no insights. The demo uses it too: the list shows #147 next to the stack.
  */
@@ -157,7 +159,7 @@ export function harnessedInsightsHost(capabilities: Capabilities = DESKTOP): Fak
     .respond(
       'KilnLinks',
       linksAnswer({
-        'joegaudet/harnessed': {
+        'ember-workbench/harnessed': {
           ...harnessedDocs(),
           'docs/links.json': JSON.stringify(harnessedLinksWithInsights()),
         },
@@ -197,7 +199,7 @@ export const HAR_LIVE: LiveRecord[] = Array.from({ length: 28 }, (_, n) => {
   }
 })
 
-/** A story setup: Stack #5 of joegaudet/harnessed, its PRD page and the history of HAR (board Main). */
+/** A story setup: Stack #5 of ember-workbench/harnessed, its PRD page and the history of HAR (board Main). */
 export function withStack5() {
   return async (context: StorySetupContext): Promise<void> => {
     lookup<TeamHistoryService>(context.owner, 'service:team-history').use(
@@ -205,7 +207,7 @@ export function withStack5() {
       HAR_HISTORY,
       HAR_LIVE,
     )
-    await withStack('joegaudet/harnessed', 5, stack5Host)(context)
+    await withStack('ember-workbench/harnessed', 5, stack5Host)(context)
   }
 }
 
@@ -215,7 +217,7 @@ export function withStack5() {
  */
 export function siteDemo() {
   return {
-    // The data set of the design canvas: Stack #5 of joegaudet/harnessed, its plan, its polish
+    // The data set of the design canvas: Stack #5 of ember-workbench/harnessed, its plan, its polish
     // rounds, the Coder insights and the history of the team HAR.
     host: harnessedInsightsHost(PWA),
     teams: { HAR: { history: HAR_HISTORY, live: HAR_LIVE } },
@@ -336,7 +338,10 @@ export function stickHost(links: object = latticeLinksV2()): FakeHost {
 
 /** The host with this links.json in the knowledge base of ember-lattice. */
 function withPlanLinks(host: FakeHost, links: object): FakeHost {
-  return host.respond('KilnLinks', linksAnswer({ 'joegaudet/ember-lattice': latticeDocs(links) }))
+  return host.respond(
+    'KilnLinks',
+    linksAnswer({ 'ember-workbench/ember-lattice': latticeDocs(links) }),
+  )
 }
 
 /**

@@ -11,7 +11,7 @@ import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 import type ClipboardService from 'kiln/services/clipboard'
 
-const PR = '/pr/joegaudet/ember-lattice'
+const PR = '/pr/ember-workbench/ember-lattice'
 
 /** The marker review of round 1 of #229, as skillsaw polish-once posts it (FR-16). */
 function withMarkerReview(host: FakeHost): FakeHost {
@@ -152,7 +152,7 @@ module('Acceptance | the Polish tab of the PR frame (FR-16, FR-24, NFR-8)', func
     await tab.hint.should.equal(
       'Coder insights: this pull request is in a group that came back in 3 other pull requests. A dialog does not return the focus',
     )
-    await tab.hintLink.should.equal('https://github.com/joegaudet/ember-lattice/pull/210')
+    await tab.hintLink.should.equal('https://github.com/ember-workbench/ember-lattice/pull/210')
     await a11yAuditChecked()
   })
 

@@ -141,7 +141,7 @@ export class CoderInsightsHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-coder-insights-title')).text())
   }
 
-  /** The line over the heading, for example "joegaudet/harnessed · TEAM HAR". */
+  /** The line over the heading, for example "ember-workbench/harnessed · TEAM HAR". */
   async overline(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-coder-insights-overline')).text())
   }

@@ -23,10 +23,10 @@ import { value } from 'kiln/tests/helpers/value'
 import { stack5Host, HAR_HISTORY } from 'kiln/stories/seed'
 import type TeamHistoryService from 'kiln/services/team-history'
 
-const STACK = '/stack/joegaudet/ember-lattice'
-const PAGE = 'joegaudet/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html'
-const STACK5 = '/stack/joegaudet/harnessed/5'
-const HAR_PLAN = '/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver'
+const STACK = '/stack/ember-workbench/ember-lattice'
+const PAGE = 'ember-workbench/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html'
+const STACK5 = '/stack/ember-workbench/harnessed/5'
+const HAR_PLAN = '/plan/ember-workbench/harnessed/prd/2026-12-01-playwright-driver'
 
 /** Gives the history of HAR to Kiln: the forecast needs it (Kiln Tracker FR-24). */
 const withHarHistory = (owner: Owner) =>
@@ -158,7 +158,7 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
 
     await page.title.should.equal('Stack #99')
     await page.planMessage.should.equal(
-      'Kiln has no Stack #99 of joegaudet/ember-lattice in your list.',
+      'Kiln has no Stack #99 of ember-workbench/ember-lattice in your list.',
     )
     await a11yAuditChecked()
   })
@@ -189,7 +189,7 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
     await visit(STACK5)
     const page = new StackPageHarness(ember())
 
-    await page.crumbs.should.equal('Stacks › joegaudet/harnessed › Stack #5')
+    await page.crumbs.should.equal('Stacks › ember-workbench/harnessed › Stack #5')
     await page.overline.should.equal('Stack #5 · 4 pull requests · base main')
     await page.title.should.equal('Playwright driver')
     await page.chips.should.eql(['PRD · Playwright driver', 'HAR-58'])

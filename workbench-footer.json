@@ -7,7 +7,7 @@
     ["Docs", "docs/index.html"],
     ["Stories", "stories/"],
     ["Demo", "demo/"],
-    ["GitHub", "https://github.com/joegaudet/kiln"]
+    ["GitHub", "https://github.com/ember-workbench/kiln"]
   ],
   "targets": [
     {

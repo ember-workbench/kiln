@@ -22,7 +22,7 @@ export interface ImportItem {
 }
 
 export interface PlanImport {
-  /** The import ID: the repo and the plan, for example joegaudet/kiln/prd/2026-12-06-kiln-tracker. */
+  /** The import ID: the repo and the plan, for example ember-workbench/kiln/prd/2026-12-06-kiln-tracker. */
   id: string
   /** The title of the plan. Each new issue gets it as its project. */
   title: string

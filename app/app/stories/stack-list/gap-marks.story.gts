@@ -5,7 +5,7 @@ import { View } from 'kiln/enums'
 
 /**
  * FR-7: the three gap marks. #240 has a branch with a key of no links file (No issue), #241 names
- * an issue of no work item (Not in a plan), and joegaudet/kiln has no links.json (No knowledge
+ * an issue of no work item (Not in a plan), and ember-workbench/kiln has no links.json (No knowledge
  * base).
  */
 export const story = {
@@ -18,7 +18,7 @@ export const story = {
       listNode({
         number: 7,
         title: 'Add the links',
-        repository: { nameWithOwner: 'joegaudet/kiln' },
+        repository: { nameWithOwner: 'ember-workbench/kiln' },
         body: 'Fixes LAT-42',
       }),
     ]),

@@ -59,7 +59,7 @@ describe('the branch name of an issue (FR-37)', () => {
     const head = branchName('KLN-14', 'Story stick edits') as string
 
     expect(
-      findIssue({ repo: 'joegaudet/kiln', head, title: '', body: '' }, new Set(['KLN']))?.id,
+      findIssue({ repo: 'ember-workbench/kiln', head, title: '', body: '' }, new Set(['KLN']))?.id,
     ).toBe('KLN-14')
   })
 })
@@ -76,7 +76,7 @@ describe('the links of a pull request, on the memory ledger (FR-15)', () => {
     )
     value(await ledger.renameTeam('team-kln', 'KIL'))
     const found = findIssue(
-      { repo: 'joegaudet/kiln', head: 'kln-2-story-stick', title: '', body: '' },
+      { repo: 'ember-workbench/kiln', head: 'kln-2-story-stick', title: '', body: '' },
       new Set(await ledger.prefixes()),
     )
 

@@ -87,9 +87,9 @@ describe('WebHost: the host of the PWA (FR-1, FR-3)', () => {
   })
 
   it('has no restack: the desktop app does it', async () => {
-    await expect(setup().host.operations.restack('joegaudet/kiln', 12)).rejects.toBeInstanceOf(
-      Unsupported,
-    )
+    await expect(
+      setup().host.operations.restack('ember-workbench/kiln', 12),
+    ).rejects.toBeInstanceOf(Unsupported)
   })
 })
 

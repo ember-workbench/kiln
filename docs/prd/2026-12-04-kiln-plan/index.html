@@ -746,19 +746,19 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
     <div><dt>Created</dt><dd data-meta="created"><time>2026-12-04</time></dd></div>
     <div><dt>Updated</dt><dd data-meta="updated"><time>2026-12-06</time></dd></div>
     <div><dt>One-pager</dt><dd data-meta="one-pager"><a href="../../one-pagers/2026-12-04-kiln/index.html">Kiln: your pull requests as stacks, on the desktop and the phone</a></dd></div>
-    <div><dt>Related</dt><dd data-meta="related">The PRD <a href="../2026-12-05-kiln-workbench-rebuild/index.html">Rebuild Kiln on the current Ember Workbench</a>, the steps before WI-4. The PRD "Kiln Links and Polish Reports" (<a href="https://claude.ai/artifact/LzPNqtW3k1ipHSWc6sZbdh"><code>skillsaw/docs/prd/2026-12-04-kiln-links-and-polish</code></a>), the skillsaw parts of Kiln. The PRD "The Knowledge Base as One Artifact" (<code>skillsaw/docs/prd/2026-12-04-kb-bundle</code>, Draft, on the branch <code>claude/admiring-tesla-fo1baq</code>). The repo <a href="https://github.com/joegaudet/kiln">joegaudet/kiln</a>. The ADRs of DEC-12 to DEC-15: <a href="../../adr/0001-electron-desktop-shell/index.html">ADR-0001</a> (the desktop shell) and <a href="../../adr/0002-host-interface/index.html">ADR-0002</a> (the Host interface). Also <a href="../../adr/0003-pwa-sign-in/index.html">ADR-0003</a> (the PWA sign-in) and <a href="../../adr/0004-auth-worker-on-vercel/index.html">ADR-0004</a> (the worker host). The ADR of DEC-25: <a href="../../adr/0005-desktop-device-flow/index.html">ADR-0005</a> (the desktop sign-in)., <a href="../../adr/0007-macos-package/index.html">ADR-0007 Package the macOS App with electron-builder</a>, <a href="../../adr/0009-benchdog-authz/index.html">ADR-0009 Kiln checks access with Benchdog Authz</a></dd></div>
+    <div><dt>Related</dt><dd data-meta="related">The PRD <a href="../2026-12-05-kiln-workbench-rebuild/index.html">Rebuild Kiln on the current Ember Workbench</a>, the steps before WI-4. The PRD "Kiln Links and Polish Reports" (<a href="https://claude.ai/artifact/LzPNqtW3k1ipHSWc6sZbdh"><code>skillsaw/docs/prd/2026-12-04-kiln-links-and-polish</code></a>), the skillsaw parts of Kiln. The PRD "The Knowledge Base as One Artifact" (<code>skillsaw/docs/prd/2026-12-04-kb-bundle</code>, Draft, on the branch <code>claude/admiring-tesla-fo1baq</code>). The repo <a href="https://github.com/ember-workbench/kiln">ember-workbench/kiln</a>. The ADRs of DEC-12 to DEC-15: <a href="../../adr/0001-electron-desktop-shell/index.html">ADR-0001</a> (the desktop shell) and <a href="../../adr/0002-host-interface/index.html">ADR-0002</a> (the Host interface). Also <a href="../../adr/0003-pwa-sign-in/index.html">ADR-0003</a> (the PWA sign-in) and <a href="../../adr/0004-auth-worker-on-vercel/index.html">ADR-0004</a> (the worker host). The ADR of DEC-25: <a href="../../adr/0005-desktop-device-flow/index.html">ADR-0005</a> (the desktop sign-in)., <a href="../../adr/0007-macos-package/index.html">ADR-0007 Package the macOS App with electron-builder</a>, <a href="../../adr/0009-benchdog-authz/index.html">ADR-0009 Kiln checks access with Benchdog Authz</a></dd></div>
   </dl>
 </header>
 
 <section id="summary">
   <h2>Summary</h2>
-  <p>The pull request lists of GitHub show each pull request of a stack alone, and the plan of a change is in other pages. Kiln is a new review app in its own repo, <code>joegaudet/kiln</code>. It lists your pull requests as stacks, opens each one in place, and does each action of the GitHub review page. The documents of the plan and the polish reports open in situ, at the head of the pull request. One Ember app ships as an Electron desktop app and as a PWA on GitHub Pages. A <code>Host</code> interface hides what a build cannot do. The PWA signs in with the Kiln GitHub App through a small auth worker. It is the app for the phone and the iPhone Duo. On the desktop, a Claude panel runs your own <code>claude</code> login, and an MCP endpoint connects a terminal session. Kiln is also an optional review app for skillsaw polish, and a team can deploy its own server on Vercel. The PRD has 29 functional and 9 non-functional requirements, 9 work items, 10 future-work items and 24 decisions. The most risk is in the tokens of the PWA and the secrets of the auth worker (<a href="#NFR-3">NFR-3</a>, <a href="#NFR-4">NFR-4</a>). The terms for the Claude panel are a risk too.</p>
+  <p>The pull request lists of GitHub show each pull request of a stack alone, and the plan of a change is in other pages. Kiln is a new review app in its own repo, <code>ember-workbench/kiln</code>. It lists your pull requests as stacks, opens each one in place, and does each action of the GitHub review page. The documents of the plan and the polish reports open in situ, at the head of the pull request. One Ember app ships as an Electron desktop app and as a PWA on GitHub Pages. A <code>Host</code> interface hides what a build cannot do. The PWA signs in with the Kiln GitHub App through a small auth worker. It is the app for the phone and the iPhone Duo. On the desktop, a Claude panel runs your own <code>claude</code> login, and an MCP endpoint connects a terminal session. Kiln is also an optional review app for skillsaw polish, and a team can deploy its own server on Vercel. The PRD has 29 functional and 9 non-functional requirements, 9 work items, 10 future-work items and 24 decisions. The most risk is in the tokens of the PWA and the secrets of the auth worker (<a href="#NFR-3">NFR-3</a>, <a href="#NFR-4">NFR-4</a>). The terms for the Claude panel are a risk too.</p>
 </section>
 
 <section id="glossary">
   <h2>Glossary</h2>
   <dl class="glossary">
-    <div><dt>Kiln</dt><dd>The review app of this PRD, and its repo <code>joegaudet/kiln</code>. It was the "stack view" of skillsaw before 2026-12-04.</dd></div>
+    <div><dt>Kiln</dt><dd>The review app of this PRD, and its repo <code>ember-workbench/kiln</code>. It was the "stack view" of skillsaw before 2026-12-04.</dd></div>
     <div><dt>Build</dt><dd>One of the two forms of the one Ember app: the desktop build in Electron, or the PWA build on GitHub Pages.</dd></div>
     <div><dt>Host</dt><dd>The interface of the app that does each call outside the page. <code>DesktopHost</code> calls the Electron main process, and <code>WebHost</code> calls GitHub from the browser.</dd></div>
     <div><dt>Capability</dt><dd>A thing that one host can do and the other cannot, such as a restack in a checkout. The capability table lists them.</dd></div>
@@ -795,7 +795,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <ul>
     <li>The plan of a change is in skillsaw pages: the work item in the PRD, the ADRs of its decisions, the one-pager. A reviewer opens each page in a different artifact or tab.</li>
     <li>A pull request that changes a skillsaw page shows the HTML source on GitHub. The PRD of the knowledge base bundle is one file of 3,083 lines in its pull request (<code>git diff --stat origin/main...origin/claude/admiring-tesla-fo1baq</code>).</li>
-    <li>Each polish round publishes its quality report as its own claude.ai artifact, and the repo does not keep the page (<a href="https://github.com/joegaudet/skillsaw/blob/dc5c8eb/skills/polish-once/SKILL.md#L155"><code>skillsaw/skills/polish-once/SKILL.md:155</code></a>).</li>
+    <li>Each polish round publishes its quality report as its own claude.ai artifact, and the repo does not keep the page (<a href="https://github.com/ember-workbench/skillsaw/blob/dc5c8eb/skills/polish-once/SKILL.md#L155"><code>skillsaw/skills/polish-once/SKILL.md:155</code></a>).</li>
   </ul>
   <p>The earlier plan put the app into the skillsaw CLI, as <code>skillsaw stacks</code> on <code>127.0.0.1</code>. That app ran only on a computer with Node.js, gh and the CLI, so a reviewer could not use it on a phone. The owner then asked for one product: <q>I think we should build it as it own review app, and repo on workbench</q>. The owner also asked for a PWA, and for the phone and the iPhone Duo. Then the owner asked for Claude in the app with no API cost, and for Kiln as a review app for skillsaw. Last, the owner asked for a server that a team can deploy itself.</p>
 </section>
@@ -843,7 +843,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
 
 <section id="stakeholders">
   <h2>Internal stakeholders</h2>
-  <p>Joe Gaudet, the owner: approves this PRD and the one-pager, and creates the repo <code>joegaudet/kiln</code>. Joe Gaudet owns the Kiln GitHub App and the hosted auth worker, and asks Anthropic about the terms of the Claude panel. Joe Gaudet also owns the knowledge base bundle PRD and the skillsaw PRD under Related. WI-2, WI-5 and WI-8 of this PRD need work items of the skillsaw PRD.</p>
+  <p>Joe Gaudet, the owner: approves this PRD and the one-pager, and creates the repo <code>ember-workbench/kiln</code>. Joe Gaudet owns the Kiln GitHub App and the hosted auth worker, and asks Anthropic about the terms of the Claude panel. Joe Gaudet also owns the knowledge base bundle PRD and the skillsaw PRD under Related. WI-2, WI-5 and WI-8 of this PRD need work items of the skillsaw PRD.</p>
 </section>
 
 <section id="users">
@@ -974,8 +974,8 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
 }</script>
   </figure>
   <ul>
-    <li>An author opens Kiln on the desktop. Stack #12 of <code>joegaudet/ember-lattice</code> says "needs restack" on #226. The author restacks it, then merges up to #226.</li>
-    <li>A reviewer opens Review requests. #142 of <code>joegaudet/harnessed</code> says Re-review. The reviewer reads "Since your last review", adds a suggestion on two lines, resolves a thread, and approves. The to-do line of the stack changes.</li>
+    <li>An author opens Kiln on the desktop. Stack #12 of <code>ember-workbench/ember-lattice</code> says "needs restack" on #226. The author restacks it, then merges up to #226.</li>
+    <li>A reviewer opens Review requests. #142 of <code>ember-workbench/harnessed</code> says Re-review. The reviewer reads "Since your last review", adds a suggestion on two lines, resolves a thread, and approves. The to-do line of the stack changes.</li>
     <li>#142 changes the PRD "Playwright driver". Documents shows the PRD with FR-2 marked Changed and FR-5 marked Added. The reviewer comments on FR-5, and the comment goes on its HTML lines.</li>
     <li>An author selects the account acme-joe. Stack #7 of <code>acme/billing-api</code> is green. The author clicks Collapse stack and confirms. <code>main</code> gets 2 squash commits, #510 first.</li>
     <li>On a train, a reviewer opens the PWA from the home screen of an iPhone Duo. On the cover screen, the reviewer reads #144 in one column. The reviewer unfolds the phone: the file list and the diff show side by side, on the same file.</li>
@@ -992,10 +992,10 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <p>Kiln is a new product in a new repo. No code of Kiln exists. These systems are near it, and they set its limits.</p>
   <ul>
     <li><b>The pull request pages of GitHub.</b> The lists show one row for each pull request, with no stack group. The review page has the diff, the threads, the Viewed marks and the merge box. The site github.com refuses to load in a frame, so Kiln draws each page from the GraphQL and REST APIs. <code>api.github.com</code> accepts a call with a token from a web page, so the PWA calls it from the browser.</li>
-    <li><b>GitHub stacks.</b> Generally available on 2026-10-06. GraphQL has <code>PullRequest.stack</code> and <code>PullRequest.stackEntry</code>, both nullable, and the async merge API is the only merge API for a stack (GitHub changelog, 2026-09-30). The <code>gh stack</code> extension rebases and pushes a stack from a checkout. Today, skillsaw reads it with <code>gh stack view --json</code> (<a href="https://github.com/joegaudet/skillsaw/blob/dc5c8eb/packages/cli/src/polish/stack.ts#L17"><code>skillsaw/packages/cli/src/polish/stack.ts:17</code></a>). The site docs.github.com is blocked in this session, so <a href="#FW-1">FW-1</a> checks each name.</li>
-    <li><b>The knowledge base bundle plan.</b> The PRD "The Knowledge Base as One Artifact" (Draft, branch <code>claude/admiring-tesla-fo1baq</code>) gives one viewer and the page links (its DEC-5). It also gives the two-frame swap with no blank frame (its DEC-6), the embed mode of <code>base.js</code> (its WI-2) and the share links (its WI-6). Kiln uses the page links and the swap. <code>tree build</code> writes the knowledge base today (<a href="https://github.com/joegaudet/skillsaw/blob/dc5c8eb/packages/cli/src/tree/tree.ts#L455"><code>skillsaw/packages/cli/src/tree/tree.ts:455</code></a>), and each knowledge base has an up link to Ember Workbench (<a href="https://github.com/joegaudet/skillsaw/blob/dc5c8eb/docs/tree.json#L35"><code>skillsaw/docs/tree.json:35</code></a>).</li>
-    <li><b>skillsaw polish and its review app.</b> <code>polish review --post</code> posts the review as the GitHub App <code>skillsaw-review</code> (<a href="https://github.com/joegaudet/skillsaw/blob/dc5c8eb/packages/cli/src/polish/app.ts#L29"><code>skillsaw/packages/cli/src/polish/app.ts:29</code></a>). The private key is on the computer, in <code>SKILLSAW_APP_KEY</code> or <code>~/.config/skillsaw/skillsaw-review.pem</code> (<a href="https://github.com/joegaudet/skillsaw/blob/dc5c8eb/packages/cli/src/polish/app.ts#L73"><code>skillsaw/packages/cli/src/polish/app.ts:73</code></a>). The CLI mints an installation token for one repo (<a href="https://github.com/joegaudet/skillsaw/blob/dc5c8eb/packages/cli/src/polish/app.ts#L156"><code>skillsaw/packages/cli/src/polish/app.ts:156</code></a>) and gives it to <code>gh</code> (<a href="https://github.com/joegaudet/skillsaw/blob/dc5c8eb/packages/cli/src/polish/post.ts#L135"><code>skillsaw/packages/cli/src/polish/post.ts:135</code></a>). With no app, the review posts as the user with the line "🪚 skillsaw review" (<a href="https://github.com/joegaudet/skillsaw/blob/dc5c8eb/packages/cli/src/polish/review.ts#L39"><code>skillsaw/packages/cli/src/polish/review.ts:39</code></a>). The setup is in <a href="https://github.com/joegaudet/skillsaw/blob/dc5c8eb/skills/polish-once/reference/stack-and-verify.md#L58"><code>skillsaw/skills/polish-once/reference/stack-and-verify.md:58</code></a>. The review body starts with a heading and has no data for a program (<a href="https://github.com/joegaudet/skillsaw/blob/dc5c8eb/packages/cli/src/polish/review.ts#L269"><code>skillsaw/packages/cli/src/polish/review.ts:269</code></a>).</li>
-    <li><b>The Ember Workbench libraries.</b> Joinery gives the components and tokens (<code>@ember-joinery/ember</code>). Lattice gives the treegrid of the list (<code>@ember-lattice/ember</code>; <code>packages/ember/src/grid/lattice-grid.gts:3576</code> of <code>joegaudet/ember-lattice</code>) and the virtual scroll of the diff (<code>@ember-lattice/virtual</code>). Switchyard gives the machines of the flows (<code>@switchyard-ts/core</code>, <code>@switchyard-ts/ember</code>). Harnessed gives the harnesses (<code>@harnessed-ts/core</code>) and the <code>should</code> matchers (<code>@harnessed-ts/should</code>). Jig gives the stories (<code>@jig-ts/ember</code>).</li>
+    <li><b>GitHub stacks.</b> Generally available on 2026-10-06. GraphQL has <code>PullRequest.stack</code> and <code>PullRequest.stackEntry</code>, both nullable, and the async merge API is the only merge API for a stack (GitHub changelog, 2026-09-30). The <code>gh stack</code> extension rebases and pushes a stack from a checkout. Today, skillsaw reads it with <code>gh stack view --json</code> (<a href="https://github.com/ember-workbench/skillsaw/blob/dc5c8eb/packages/cli/src/polish/stack.ts#L17"><code>skillsaw/packages/cli/src/polish/stack.ts:17</code></a>). The site docs.github.com is blocked in this session, so <a href="#FW-1">FW-1</a> checks each name.</li>
+    <li><b>The knowledge base bundle plan.</b> The PRD "The Knowledge Base as One Artifact" (Draft, branch <code>claude/admiring-tesla-fo1baq</code>) gives one viewer and the page links (its DEC-5). It also gives the two-frame swap with no blank frame (its DEC-6), the embed mode of <code>base.js</code> (its WI-2) and the share links (its WI-6). Kiln uses the page links and the swap. <code>tree build</code> writes the knowledge base today (<a href="https://github.com/ember-workbench/skillsaw/blob/dc5c8eb/packages/cli/src/tree/tree.ts#L455"><code>skillsaw/packages/cli/src/tree/tree.ts:455</code></a>), and each knowledge base has an up link to Ember Workbench (<a href="https://github.com/ember-workbench/skillsaw/blob/dc5c8eb/docs/tree.json#L35"><code>skillsaw/docs/tree.json:35</code></a>).</li>
+    <li><b>skillsaw polish and its review app.</b> <code>polish review --post</code> posts the review as the GitHub App <code>skillsaw-review</code> (<a href="https://github.com/ember-workbench/skillsaw/blob/dc5c8eb/packages/cli/src/polish/app.ts#L29"><code>skillsaw/packages/cli/src/polish/app.ts:29</code></a>). The private key is on the computer, in <code>SKILLSAW_APP_KEY</code> or <code>~/.config/skillsaw/skillsaw-review.pem</code> (<a href="https://github.com/ember-workbench/skillsaw/blob/dc5c8eb/packages/cli/src/polish/app.ts#L73"><code>skillsaw/packages/cli/src/polish/app.ts:73</code></a>). The CLI mints an installation token for one repo (<a href="https://github.com/ember-workbench/skillsaw/blob/dc5c8eb/packages/cli/src/polish/app.ts#L156"><code>skillsaw/packages/cli/src/polish/app.ts:156</code></a>) and gives it to <code>gh</code> (<a href="https://github.com/ember-workbench/skillsaw/blob/dc5c8eb/packages/cli/src/polish/post.ts#L135"><code>skillsaw/packages/cli/src/polish/post.ts:135</code></a>). With no app, the review posts as the user with the line "🪚 skillsaw review" (<a href="https://github.com/ember-workbench/skillsaw/blob/dc5c8eb/packages/cli/src/polish/review.ts#L39"><code>skillsaw/packages/cli/src/polish/review.ts:39</code></a>). The setup is in <a href="https://github.com/ember-workbench/skillsaw/blob/dc5c8eb/skills/polish-once/reference/stack-and-verify.md#L58"><code>skillsaw/skills/polish-once/reference/stack-and-verify.md:58</code></a>. The review body starts with a heading and has no data for a program (<a href="https://github.com/ember-workbench/skillsaw/blob/dc5c8eb/packages/cli/src/polish/review.ts#L269"><code>skillsaw/packages/cli/src/polish/review.ts:269</code></a>).</li>
+    <li><b>The Ember Workbench libraries.</b> Joinery gives the components and tokens (<code>@ember-joinery/ember</code>). Lattice gives the treegrid of the list (<code>@ember-lattice/ember</code>; <code>packages/ember/src/grid/lattice-grid.gts:3576</code> of <code>ember-workbench/ember-lattice</code>) and the virtual scroll of the diff (<code>@ember-lattice/virtual</code>). Switchyard gives the machines of the flows (<code>@switchyard-ts/core</code>, <code>@switchyard-ts/ember</code>). Harnessed gives the harnesses (<code>@harnessed-ts/core</code>) and the <code>should</code> matchers (<code>@harnessed-ts/should</code>). Jig gives the stories (<code>@jig-ts/ember</code>).</li>
     <li><b>Electron.</b> A main process with Node.js, and renderer processes with the web page. The security checklist of Electron asks for <code>contextIsolation</code>, no <code>nodeIntegration</code>, the <code>sandbox</code>, and an IPC that checks each message. The site electronjs.org is blocked in this session, so WI-1 reads the checklist before the work.</li>
     <li><b>PWAs on iOS.</b> Safari installs a web app with Share, then Add to Home Screen, from its manifest. iOS shows no install prompt, so Kiln shows the steps. A home screen app gets a service worker and its own storage. The limits of that storage on iOS are Unknown in this session (<a href="#FW-7">FW-7</a>).</li>
     <li><b>The GitHub App model.</b> A user token acts as the user, but only on the repos where the app is installed and inside the permissions of the app. An installation token acts as the app for one hour. The client secret and the private key must stay on a server. GitHub Pages serves static files only, so the code exchange needs a function host (<a href="#DEC-15">DEC-15</a>).</li>
@@ -1017,7 +1017,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
         KP --> GA
         KP --> AW[Auth worker]:::added
         AW --> GH[GitHub OAuth and the app API]
-        GP[GitHub Pages of joegaudet/kiln] --> KP
+        GP[GitHub Pages of ember-workbench/kiln] --> KP
         KD --> GC[gh CLI and its accounts]
         KD --> GS[git and gh stack in a checkout]
         KD --> CL[claude CLI with your login]
@@ -1072,7 +1072,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   "body": "Needs the client secret or the private key, so only the worker calls it."
  },
  "GP": {
-  "title": "GitHub Pages of joegaudet/kiln",
+  "title": "GitHub Pages of ember-workbench/kiln",
   "summary": "kiln.ember-workbench.dev.",
   "body": "Serves the files of the PWA. It cannot run a function."
  },
@@ -1118,7 +1118,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
 
 <section id="proposed">
   <h2>Proposed design</h2>
-  <p>Kiln is one Ember app in <code>joegaudet/kiln</code>, with two builds. The app calls the outside world only through its <code>Host</code>. <code>DesktopHost</code> sends each call to the Electron main process over IPC. <code>WebHost</code> calls <code>api.github.com</code> and the auth worker from the browser. Each host reports its capabilities, and the app hides a feature that the host cannot do and says where it works.</p>
+  <p>Kiln is one Ember app in <code>ember-workbench/kiln</code>, with two builds. The app calls the outside world only through its <code>Host</code>. <code>DesktopHost</code> sends each call to the Electron main process over IPC. <code>WebHost</code> calls <code>api.github.com</code> and the auth worker from the browser. Each host reports its capabilities, and the app hides a feature that the host cannot do and says where it works.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Feature</th><th>Desktop</th><th>PWA (desktop browser, phone, iPhone Duo)</th></tr></thead>
     <tbody>
@@ -2127,7 +2127,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <figure class="screen" id="ui-list" data-title="The stack list" data-new data-reqs="FR-5 FR-6 FR-7 FR-23" data-where="The first screen after the sign-in, in the desktop app. The author of each stack sees it in the Created list.">
     <span class="screen-title">The stack list</span>
     <div class="screen-states">
-      <div class="screen-state" data-state="proposed"><img src="screens/list-tree.png" alt="The Created list of the account joegaudet in the Tree view, in the desktop app. Stack #12 of joegaudet/ember-lattice shows 4 pull requests, top first, with the trunk main at the bottom. Each row shows the review, the checks, the restack need and the state. The stack row says Ready to merge: #224, and Collapse stack is off with 1/4 green. The plan line names the Lattice plan, WI-7 to WI-10 and the project Lattice M2. Each pull request has chips such as LAT-42, WI-8 and ADR-0003. Stack #3 of joegaudet/kiln is under it."></div>
+      <div class="screen-state" data-state="proposed"><img src="screens/list-tree.png" alt="The Created list of the account joegaudet in the Tree view, in the desktop app. Stack #12 of ember-workbench/ember-lattice shows 4 pull requests, top first, with the trunk main at the bottom. Each row shows the review, the checks, the restack need and the state. The stack row says Ready to merge: #224, and Collapse stack is off with 1/4 green. The plan line names the Lattice plan, WI-7 to WI-10 and the project Lattice M2. Each pull request has chips such as LAT-42, WI-8 and ADR-0003. Stack #3 of ember-workbench/kiln is under it."></div>
     </div>
     <ol class="pins">
       <li>The account switch, the view switch (Tree, Cards and Graph) and Refresh, with the time of the last read.</li>
@@ -2140,7 +2140,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <figure class="screen" id="ui-list-pwa" data-title="Review requests in the PWA, Cards view" data-new data-reqs="FR-1 FR-6 FR-8" data-where="The same list in the PWA, in a desktop browser, with the Cards view.">
     <span class="screen-title">Review requests in the PWA, Cards view</span>
     <div class="screen-states">
-      <div class="screen-state" data-state="proposed"><img src="screens/list-pwa.png" alt="The Kiln PWA in a browser at kiln.ember-workbench.dev, on Review requests in the Cards view. The count line says 3 to do, 1 waits for the author, 1 approved by you. Three cards: Stack #5 of joegaudet/harnessed with 2 to do: re-review #142, then review #144; #63 of joegaudet/jig, not in a stack, with 1 to do; and #77 of joegaudet/switchyard with Nothing to do. Each pull request has Open, Open on GitHub and Copy checkout."></div>
+      <div class="screen-state" data-state="proposed"><img src="screens/list-pwa.png" alt="The Kiln PWA in a browser at kiln.ember-workbench.dev, on Review requests in the Cards view. The count line says 3 to do, 1 waits for the author, 1 approved by you. Three cards: Stack #5 of ember-workbench/harnessed with 2 to do: re-review #142, then review #144; #63 of ember-workbench/jig, not in a stack, with 1 to do; and #77 of ember-workbench/switchyard with Nothing to do. Each pull request has Open, Open on GitHub and Copy checkout."></div>
     </div>
     <ol class="pins">
       <li>The PWA shows the same list as the desktop app. The top bar has one account, from the GitHub App sign-in.</li>
@@ -2151,7 +2151,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <figure class="screen" id="ui-list-phone" data-title="The stack list on a phone" data-new data-reqs="FR-6 FR-8 FR-24" data-where="The same list on a phone, 390 CSS px wide, and on the cover screen of the iPhone Duo.">
     <span class="screen-title">The stack list on a phone</span>
     <div class="screen-states">
-      <div class="screen-state" data-state="proposed"><img src="screens/list-phone.png" alt="Review requests in the Tree view, 390 pixels wide. The controls wrap into rows. Stack #5 of joegaudet/harnessed says The merge waits for you at #142, with Collapse stack 1/4 green, its plan and its to-do line. Each pull request takes three lines: the title, the number and branch with the chips, and the signals. #144 has the mark To review, and #142 has Re-review: 2 commits."></div>
+      <div class="screen-state" data-state="proposed"><img src="screens/list-phone.png" alt="Review requests in the Tree view, 390 pixels wide. The controls wrap into rows. Stack #5 of ember-workbench/harnessed says The merge waits for you at #142, with Collapse stack 1/4 green, its plan and its to-do line. Each pull request takes three lines: the title, the number and branch with the chips, and the signals. #144 has the mark To review, and #142 has Re-review: 2 commits."></div>
     </div>
     <ol class="pins">
       <li>The account, the view and Refresh wrap into rows.</li>
@@ -2162,7 +2162,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <figure class="screen" id="ui-review-requests" data-title="Review requests, with your part" data-new data-reqs="FR-8" data-where="The Review requests list. Each reviewer sees it.">
     <span class="screen-title">Review requests, with your part</span>
     <div class="screen-states">
-      <div class="screen-state" data-state="proposed"><img src="screens/review-requests.png" alt="The Review requests list in the desktop app, with the summary 3 to do, 1 waits for the author and 1 approved by you. Stack #5 of joegaudet/harnessed by dokafor says The merge waits for you at #142. Its to-do line says re-review #142, then review #144, 1 of 3 done. #144 has the mark To review, #142 has Re-review: 2 commits, and #141 has You approved. #145 and #141 are dim."></div>
+      <div class="screen-state" data-state="proposed"><img src="screens/review-requests.png" alt="The Review requests list in the desktop app, with the summary 3 to do, 1 waits for the author and 1 approved by you. Stack #5 of ember-workbench/harnessed by dokafor says The merge waits for you at #142. Its to-do line says re-review #142, then review #144, 1 of 3 done. #144 has the mark To review, #142 has Re-review: 2 commits, and #141 has You approved. #145 and #141 are dim."></div>
     </div>
     <ol class="pins">
       <li>The count of the list: what is to do, what waits for the author, and what you approved.</li>
@@ -2175,7 +2175,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <figure class="screen" id="ui-pr" data-title="The PR frame: Files changed" data-new data-reqs="FR-9 FR-12 FR-14 FR-16" data-where="The PR frame. A click on a pull request in the list opens it in place. Each user who can read the repo sees it.">
     <span class="screen-title">The PR frame: Files changed</span>
     <div class="screen-states">
-      <div class="screen-state" data-state="proposed"><img src="screens/pr-files.png" alt="Pull request #142 Add the driver interface of joegaudet/harnessed, stack #5, 2 of 4, on the Files changed tab in the desktop app. The stack rail is on the left and the plan of #142 is on the right, with the switch Plan and Claude. The range Since your last review (2 commits) is selected, and a note says that the restack onto #141 is left out. The file list shows Viewed: 3 of 7. The diff of packages/core/src/driver.ts has an outdated thread. The Review button says 2 pending."></div>
+      <div class="screen-state" data-state="proposed"><img src="screens/pr-files.png" alt="Pull request #142 Add the driver interface of ember-workbench/harnessed, stack #5, 2 of 4, on the Files changed tab in the desktop app. The stack rail is on the left and the plan of #142 is on the right, with the switch Plan and Claude. The range Since your last review (2 commits) is selected, and a note says that the restack onto #141 is left out. The file list shows Viewed: 3 of 7. The diff of packages/core/src/driver.ts has an outdated thread. The Review button says 2 pending."></div>
     </div>
     <ol class="pins">
       <li>The stack rail shows the stack of #142, top first, with your part on each pull request and the to-do line.</li>
@@ -2285,7 +2285,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <figure class="screen" id="ui-merge" data-title="Restack and merge" data-new data-reqs="FR-21 FR-22 FR-23" data-where="The Created list, on a stack that needs a restack. The author of the stack sees it.">
     <span class="screen-title">Restack and merge</span>
     <div class="screen-states">
-      <div class="screen-state" data-state="proposed"><img src="screens/merge-off.png" alt="Stack #12 of joegaudet/ember-lattice in the desktop app, with Restack, Merge #224, Collapse stack 1/4 green and Open stack. A box says Collapse stack is off: each pull request must be green. It lists #231 draft, checks run; #229 1 failing check, review required; #226 needs a restack; and #224 green. #226 shows Restack and Behind."></div>
+      <div class="screen-state" data-state="proposed"><img src="screens/merge-off.png" alt="Stack #12 of ember-workbench/ember-lattice in the desktop app, with Restack, Merge #224, Collapse stack 1/4 green and Open stack. A box says Collapse stack is off: each pull request must be green. It lists #231 draft, checks run; #229 1 failing check, review required; #226 needs a restack; and #224 green. #226 shows Restack and Behind."></div>
     </div>
     <ol class="pins">
       <li>Restack and Merge up to the merge line are actions of the stack.</li>
@@ -2296,7 +2296,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <figure class="screen" id="ui-restack-pwa" data-title="Restack in the PWA" data-new data-reqs="FR-1 FR-22" data-where="The Restack dialog of a stack, in the PWA.">
     <span class="screen-title">Restack in the PWA</span>
     <div class="screen-states">
-      <div class="screen-state" data-state="proposed"><img src="screens/restack-pwa.png" alt="The dialog Restack Stack #12 in the PWA. It says Restack works in the desktop app, because a browser cannot run git on your computer. It shows the commands gh stack rebase and gh stack push to run in your checkout of joegaudet/ember-lattice. Or select Update branch, which merges virtual/package into virtual/port-tests (#226) with a merge commit. Buttons: Cancel, Update branch of #226 and Copy the commands."></div>
+      <div class="screen-state" data-state="proposed"><img src="screens/restack-pwa.png" alt="The dialog Restack Stack #12 in the PWA. It says Restack works in the desktop app, because a browser cannot run git on your computer. It shows the commands gh stack rebase and gh stack push to run in your checkout of ember-workbench/ember-lattice. Or select Update branch, which merges virtual/package into virtual/port-tests (#226) with a merge commit. Buttons: Cancel, Update branch of #226 and Copy the commands."></div>
     </div>
     <ol class="pins">
       <li>The PWA cannot run git, so it says where Restack works.</li>
@@ -2339,7 +2339,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <figure class="screen" id="ui-duo-cover" data-title="The cover screen of the iPhone Duo" data-new data-reqs="FR-24" data-where="The PWA on the cover screen of the iPhone Duo, folded. Assumed viewport: 466 x 678 CSS px.">
     <span class="screen-title">The cover screen of the iPhone Duo</span>
     <div class="screen-states">
-      <div class="screen-state" data-state="proposed"><img src="screens/duo-cover.png" alt="A sketch of the cover screen of the iPhone Duo, 466 by 678 CSS pixels, with an Unfold button above it. The Kiln PWA shows Review requests in the Tree view in one column: Stack #5 of joegaudet/harnessed with The merge waits for you at #142, Collapse stack 1/4 green, its plan and its to-do line, then #145 and #144. A note under it says that a fold or an unfold changes only the width, and the page, its tab and its state stay, because the state is in the URL."></div>
+      <div class="screen-state" data-state="proposed"><img src="screens/duo-cover.png" alt="A sketch of the cover screen of the iPhone Duo, 466 by 678 CSS pixels, with an Unfold button above it. The Kiln PWA shows Review requests in the Tree view in one column: Stack #5 of ember-workbench/harnessed with The merge waits for you at #142, Collapse stack 1/4 green, its plan and its to-do line, then #145 and #144. A note under it says that a fold or an unfold changes only the width, and the page, its tab and its state stay, because the state is in the URL."></div>
     </div>
     <ol class="pins">
       <li>The cover screen gets the phone layout: one column.</li>
@@ -2420,7 +2420,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
     <ul class="ac">
       <li><b>Given</b> the PWA in a browser<br><b>When</b> the user opens the PR frame of #226<br><b>Then</b> the frame has no Claude panel and no Restack button<br><b>And</b> the place of the Claude panel says "The Claude panel works in the Kiln desktop app"<br></li>
       <li><b>Given</b> the desktop app<br><b>When</b> the user opens the PR frame of #226<br><b>Then</b> the frame has the Claude panel, and the stack rail has Restack<br></li>
-      <li><b>Given</b> one release step<br><b>When</b> its pull request merges into <code>joegaudet/kiln</code><br><b>Then</b> the release has a desktop build and a PWA build from the same commit<br></li>
+      <li><b>Given</b> one release step<br><b>When</b> its pull request merges into <code>ember-workbench/kiln</code><br><b>Then</b> the release has a desktop build and a PWA build from the same commit<br></li>
     </ul>
   </article>
 
@@ -2447,7 +2447,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
 
   <article class="req" id="FR-4">
     <h3><span class="req-id">FR-4</span>The PWA installs, and its shell works offline</h3>
-    <p>GitHub Pages of <code>joegaudet/kiln</code> serves the PWA at <code>kiln.ember-workbench.dev</code>, a custom domain, with a web app manifest and a service worker. Until the owner sets the domain, GitHub Pages serves the site of Kiln under <code>/kiln/</code> of the user site of the owner, which has the domain <code>joegaudet.com</code>. <code>https://ember-workbench.dev/kiln/</code> is the page of Kiln, with the live demo. The PWA is at <code>https://ember-workbench.dev/kiln/app/</code>, and each URL of the PWA in this plan starts there. The demo is at <code>/kiln/demo/</code>: the PWA build on the recorded answers of the stories, with no sign-in and no call to GitHub. The guide is at <code>/kiln/guide/</code>, the Jig stories at <code>/kiln/stories/</code>, and the knowledge base of the repo at <code>/kiln/docs/</code>. The build puts each path under <code>KILN_BASE</code>, and the check of the build refuses a path outside it. The service worker caches the app shell only. A small worker at <code>/kiln/sw.js</code> removes the service worker of the old address <code>/kiln/</code>. The data needs the network. Safari has no install prompt, so Kiln shows the steps on iOS.</p>
+    <p>GitHub Pages of <code>ember-workbench/kiln</code> serves the PWA at <code>kiln.ember-workbench.dev</code>, a custom domain, with a web app manifest and a service worker. Until the owner sets the domain, GitHub Pages serves the site of Kiln under <code>/kiln/</code> of the user site of the owner, which has the domain <code>joegaudet.com</code>. <code>https://ember-workbench.dev/kiln/</code> is the page of Kiln, with the live demo. The PWA is at <code>https://ember-workbench.dev/kiln/app/</code>, and each URL of the PWA in this plan starts there. The demo is at <code>/kiln/demo/</code>: the PWA build on the recorded answers of the stories, with no sign-in and no call to GitHub. The guide is at <code>/kiln/guide/</code>, the Jig stories at <code>/kiln/stories/</code>, and the knowledge base of the repo at <code>/kiln/docs/</code>. The build puts each path under <code>KILN_BASE</code>, and the check of the build refuses a path outside it. The service worker caches the app shell only. A small worker at <code>/kiln/sw.js</code> removes the service worker of the old address <code>/kiln/</code>. The data needs the network. Safari has no install prompt, so Kiln shows the steps on iOS.</p>
     <ul class="ac">
       <li><b>Given</b> Safari on an iPhone, on <code>kiln.ember-workbench.dev</code><br><b>When</b> the user opens Install from the account menu<br><b>Then</b> Kiln shows the steps "Tap Share, then Add to Home Screen"<br></li>
       <li><b>Given</b> the PWA on the home screen, and no network<br><b>When</b> the user opens it<br><b>Then</b> the shell shows with the text "No network. Kiln shows your stacks when the network comes back."<br><b>And</b> it shows no pull request data from a cache<br></li>
@@ -2459,7 +2459,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
     <h3><span class="req-id">FR-5</span>The list groups pull requests as stacks, and refreshes</h3>
     <p>A pull request with a GitHub stack goes into that stack at its position, top first. Other pull requests on the head branch of an open pull request make a branch chain. A fork shows as a tree. The rest are single. Each row shows the review decision, the checks, the restack need and the state, each with an icon and a word. Each group names its merge line. The list refreshes when the window gets the focus, each 60 seconds while it is visible, and with Refresh.</p>
     <ul class="ac">
-      <li><b>Given</b> stack #12 of <code>joegaudet/ember-lattice</code> with #224, #226, #229 and #231 at the positions 1 to 4<br><b>When</b> Kiln shows Created<br><b>Then</b> one group shows #231, #229, #226 and #224 in that order, with the label "Stack #12"<br><b>And</b> the merge line is on #224, the highest pull request that can merge with each one below it<br></li>
+      <li><b>Given</b> stack #12 of <code>ember-workbench/ember-lattice</code> with #224, #226, #229 and #231 at the positions 1 to 4<br><b>When</b> Kiln shows Created<br><b>Then</b> one group shows #231, #229, #226 and #224 in that order, with the label "Stack #12"<br><b>And</b> the merge line is on #224, the highest pull request that can merge with each one below it<br></li>
       <li><b>Given</b> a GitHub answer with no stack fields<br><b>When</b> Kiln groups the list<br><b>Then</b> it makes branch chains from the base and head branches<br><b>And</b> it shows the notice "GitHub sent no stack data. The groups come from the branches."<br></li>
       <li><b>Given</b> Kiln in a window or tab that is hidden for 5 minutes<br><b>When</b> the minutes pass<br><b>Then</b> Kiln sends no request to GitHub<br></li>
     </ul>
@@ -2497,7 +2497,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
     <h3><span class="req-id">FR-9</span>A pull request opens in place in the PR frame</h3>
     <p>A click on a pull request shows it in the PR frame in the same window. The frame has a header with the title, the number, the head and base, the state, the position in the stack and the four signals. It has six tabs with counts: Conversation, Commits, Checks, Files changed, Documents and Polish. It also has the stack rail and the plan panel. A click on another pull request of the rail swaps it in place. Back shows the last view again.</p>
     <ul class="ac">
-      <li><b>Given</b> the list with #226<br><b>When</b> the user selects #226<br><b>Then</b> the PR frame shows #226 with "2 of 4 in stack #12", and the URL is <code>#/pr/joegaudet/ember-lattice/226/conversation</code><br></li>
+      <li><b>Given</b> the list with #226<br><b>When</b> the user selects #226<br><b>Then</b> the PR frame shows #226 with "2 of 4 in stack #12", and the URL is <code>#/pr/ember-workbench/ember-lattice/226/conversation</code><br></li>
       <li><b>Given</b> #226 in the PR frame<br><b>When</b> the user selects #229 in the stack rail<br><b>Then</b> #229 replaces #226 with no blank frame<br><b>And</b> Back shows #226 again<br></li>
       <li><b>Given</b> a link to a pull request that the account cannot read<br><b>When</b> Kiln opens it<br><b>Then</b> the frame shows "The account jg-review cannot read this pull request"<br><b>And</b> it offers the other accounts on the desktop, or Install Kiln on this repo in the PWA<br></li>
     </ul>
@@ -2587,7 +2587,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
     <h3><span class="req-id">FR-18</span>The rendered diff of a page, and a comment on a part</h3>
     <p>A changed skillsaw page opens as a rendered diff. Each part is marked Added, Changed or Removed, and a removed part shows as a stub. A switch shows Base, Head or Side by side. Next change goes to the next marked part. "Comment on this part" makes a review comment on the HTML lines of the part when they are in the diff. Else it makes a file-level comment that quotes the part and its page link.</p>
     <ul class="ac">
-      <li><b>Given</b> #142 of <code>joegaudet/harnessed</code>, which changes FR-2 and adds FR-5 in the PRD "Playwright driver"<br><b>When</b> the user opens the PRD in Documents<br><b>Then</b> FR-2 has the mark Changed and FR-5 has the mark Added<br><b>And</b> FR-1, which did not change, has no mark<br></li>
+      <li><b>Given</b> #142 of <code>ember-workbench/harnessed</code>, which changes FR-2 and adds FR-5 in the PRD "Playwright driver"<br><b>When</b> the user opens the PRD in Documents<br><b>Then</b> FR-2 has the mark Changed and FR-5 has the mark Added<br><b>And</b> FR-1, which did not change, has no mark<br></li>
       <li><b>Given</b> the part FR-5, with its lines 212 to 226 in the diff<br><b>When</b> the user comments on it<br><b>Then</b> GitHub has a review comment on lines 212 to 226 of <code>docs/prd/2026-11-20-playwright-driver/index.html</code><br></li>
       <li><b>Given</b> the part <code>#goals</code>, which the pull request did not change<br><b>When</b> the user comments on it<br><b>Then</b> GitHub has a file-level comment that starts with "On #goals" and has the page link<br></li>
     </ul>
@@ -2636,8 +2636,8 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
     <p>Collapse stack lands each pull request of a stack on the trunk, bottom first. Each pull request becomes one squash commit. The action is in the three views of the list, in the stack rail and in the merge box, in both builds. It is on only when each pull request of the stack is green. Otherwise the button is off, shows the count of green pull requests, and lists what is not green for each pull request.</p>
     <p>The dialog lists each commit that lands, with its title, and the trunk, the method and the account. The button gives the count. The progress shows each pull request in order: Merging, then Merged. A failure stops the run. The progress names the pull request and the cause, and the pull requests above it stay open.</p>
     <ul class="ac">
-      <li><b>Given</b> stack #12 of <code>joegaudet/ember-lattice</code>, with each of its 4 pull requests green<br><b>When</b> the user clicks Collapse stack<br><b>Then</b> the dialog lists the 4 commits by title, bottom first, with the trunk <code>main</code>, the method squash and the account joegaudet<br><b>And</b> the button says "Collapse 4 pull requests"<br><b>And</b> after the confirm, <code>main</code> gets 4 squash commits in the order #224, #226, #229, #231<br></li>
-      <li><b>Given</b> stack #12 of <code>joegaudet/ember-lattice</code>, where only #224 is green<br><b>When</b> the user selects Collapse stack<br><b>Then</b> the button stays off and says "1/4 green"<br><b>And</b> the list gives the reasons for each pull request: #231 "draft, checks run", #229 "1 failing check, review required" and #226 "needs a restack"<br></li>
+      <li><b>Given</b> stack #12 of <code>ember-workbench/ember-lattice</code>, with each of its 4 pull requests green<br><b>When</b> the user clicks Collapse stack<br><b>Then</b> the dialog lists the 4 commits by title, bottom first, with the trunk <code>main</code>, the method squash and the account joegaudet<br><b>And</b> the button says "Collapse 4 pull requests"<br><b>And</b> after the confirm, <code>main</code> gets 4 squash commits in the order #224, #226, #229, #231<br></li>
+      <li><b>Given</b> stack #12 of <code>ember-workbench/ember-lattice</code>, where only #224 is green<br><b>When</b> the user selects Collapse stack<br><b>Then</b> the button stays off and says "1/4 green"<br><b>And</b> the list gives the reasons for each pull request: #231 "draft, checks run", #229 "1 failing check, review required" and #226 "needs a restack"<br></li>
       <li><b>Given</b> a collapse of stack #12 that runs, with #224 and #226 merged<br><b>When</b> the required check <code>test / unit (node 24)</code> fails on #229 after its retarget to <code>main</code><br><b>Then</b> the run stops at #229, and the progress names #229 and the check<br><b>And</b> #224 and #226 stay on <code>main</code>, and #229 and #231 stay open<br></li>
       <li><b>Given</b> a collapse that runs in the PWA on a phone<br><b>When</b> the phone locks and opens again after 2 minutes<br><b>Then</b> Kiln reads the stack again and shows the true state of each pull request<br></li>
     </ul>
@@ -2677,7 +2677,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
     <h3><span class="req-id">FR-27</span>The MCP endpoint, on the desktop</h3>
     <p>The desktop app serves an MCP endpoint over HTTP on <code>127.0.0.1</code>, with a token for each launch. Settings shows the command that adds it to a Claude Code session. A session reads what Kiln shows and acts with the Kiln tools: <code>kiln_selection</code>, <code>kiln_pull_request</code>, <code>kiln_diff</code>, <code>kiln_pending_review</code>, <code>kiln_add_draft_comment</code>, <code>kiln_draft_reply</code> and <code>kiln_set_summary</code>.</p>
     <ul class="ac">
-      <li><b>Given</b> the desktop app on Files changed of #142<br><b>When</b> a terminal session that ran <code>claude mcp add --transport http kiln http://127.0.0.1:PORT/mcp --header "Authorization: Bearer TOKEN"</code> calls <code>kiln_selection</code><br><b>Then</b> the answer names <code>joegaudet/harnessed</code>, #142, the tab <code>files</code> and the file <code>packages/core/src/driver.ts</code><br></li>
+      <li><b>Given</b> the desktop app on Files changed of #142<br><b>When</b> a terminal session that ran <code>claude mcp add --transport http kiln http://127.0.0.1:PORT/mcp --header "Authorization: Bearer TOKEN"</code> calls <code>kiln_selection</code><br><b>Then</b> the answer names <code>ember-workbench/harnessed</code>, #142, the tab <code>files</code> and the file <code>packages/core/src/driver.ts</code><br></li>
       <li><b>Given</b> a call to the endpoint with no token, or with an <code>Origin</code> header<br><b>When</b> it reaches the endpoint<br><b>Then</b> the endpoint answers 403 and does nothing<br></li>
       <li><b>Given</b> a session that calls <code>kiln_add_draft_comment</code><br><b>When</b> the comment is in the pending review<br><b>Then</b> Kiln shows it in Files changed within 2 seconds, with the mark "Draft by Claude"<br></li>
     </ul>
@@ -2687,7 +2687,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
     <h3><span class="req-id">FR-28</span>Kiln as the optional review app of skillsaw</h3>
     <p>The auth worker has the route <code>POST /skillsaw/installation-token</code>. It takes the user's own GitHub token. It checks that the Kiln GitHub App is installed on the repo, and that the user can write to it. Then it returns an installation token for that one repo. skillsaw <code>polish review --post</code> uses it with the Kiln option of <code>polish app</code> (the skillsaw PRD has the CLI part). Without the Kiln app, polish works as today.</p>
     <ul class="ac">
-      <li><b>Given</b> <code>joegaudet/harnessed</code> with the Kiln GitHub App installed, and a user with write access<br><b>When</b> the CLI sends the request with the user's gh token<br><b>Then</b> the worker answers 200 with a token for that one repo, with pull requests write, that expires in one hour<br><b>And</b> the polish review on #142 shows the author <code>kiln[bot]</code><br></li>
+      <li><b>Given</b> <code>ember-workbench/harnessed</code> with the Kiln GitHub App installed, and a user with write access<br><b>When</b> the CLI sends the request with the user's gh token<br><b>Then</b> the worker answers 200 with a token for that one repo, with pull requests write, that expires in one hour<br><b>And</b> the polish review on #142 shows the author <code>kiln[bot]</code><br></li>
       <li><b>Given</b> a repo with no installation of the Kiln GitHub App<br><b>When</b> the CLI sends the request<br><b>Then</b> the worker answers 404 with the install link of the app, and mints nothing<br></li>
       <li><b>Given</b> a user with read access only<br><b>When</b> the CLI sends the request<br><b>Then</b> the worker answers 403 "You cannot write to this repo", and mints nothing<br></li>
     </ul>
@@ -3130,9 +3130,9 @@ Origin: https://kiln.ember-workbench.dev
       <div class="exchange">
         <div><div class="overline">Request</div><pre class="request"><code>POST /skillsaw/installation-token
 Authorization: Bearer gho_…
-{"repo": "joegaudet/harnessed"}</code></pre></div>
+{"repo": "ember-workbench/harnessed"}</code></pre></div>
         <div><div class="overline">Response</div><pre class="response"><code>{"token": "ghs_…", "expiresAt": "2026-12-04T22:14:09Z",
- "repo": "joegaudet/harnessed", "permissions": {"pull_requests": "write"},
+ "repo": "ember-workbench/harnessed", "permissions": {"pull_requests": "write"},
  "app": "kiln"}</code></pre></div>
       </div>
     </details>
@@ -3162,7 +3162,7 @@ Authorization: Bearer 3b9e…
       <summary><span class="method">GET</span><code class="route">/{owner}/{repo}/{sha}/{path}</code><span class="purpose">A file of the knowledge base at one commit, on the document origin</span></summary>
       <div class="semantics"><p>The scheme <code>kiln-doc://kb</code> of the desktop main process. It reads the file with <code>GET /repos/{owner}/{repo}/contents/{path}?ref={sha}</code> and the media type <code>application/vnd.github.raw+json</code>, which a file over 1 MB needs (FW-1). It sends the file with the sandbox policy. No token and no write. The PWA has no such route: it uses <code>srcdoc</code> (<a href="#DEC-16">DEC-16</a>).</p></div>
       <div class="exchange">
-        <div><div class="overline">Request</div><pre class="request"><code>GET kiln-doc://kb/joegaudet/ember-lattice/c0ffee1/docs/prd/2026-12-01-lattice-plan/index.html</code></pre></div>
+        <div><div class="overline">Request</div><pre class="request"><code>GET kiln-doc://kb/ember-workbench/ember-lattice/c0ffee1/docs/prd/2026-12-01-lattice-plan/index.html</code></pre></div>
         <div><div class="overline">Response</div><pre class="response"><code>200 text/html
 Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
 &lt;!doctype html&gt;…</code></pre></div>
@@ -3201,7 +3201,7 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
       <summary><code class="signature">host.operations.restack(repo, stack): Promise&lt;Operation&gt;</code><span class="purpose">Restack a stack in its checkout, on the desktop</span></summary>
       <div class="semantics"><p>Only on <code>DesktopHost</code>; <code>WebHost</code> throws <code>Unsupported</code>, and the app never calls it there. The main process refuses a repo with no checkout, or a checkout with changes. <code>host.operations.merge</code> and <code>host.operations.collapse</code> run in both hosts, because GitHub does the work.</p></div>
       <div class="exchange">
-        <div><div class="overline">Request</div><pre class="request"><code>await host.operations.restack("joegaudet/ember-lattice", 12)</code></pre></div>
+        <div><div class="overline">Request</div><pre class="request"><code>await host.operations.restack("ember-workbench/ember-lattice", 12)</code></pre></div>
         <div><div class="overline">Response</div><pre class="response"><code>{"id": "op-2", "kind": "restack", "state": "running",
  "folder": "~/code/ember-lattice"}</code></pre></div>
       </div>
@@ -3420,7 +3420,7 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
   </div>
   <div class="frontend">
     <h3 id="frontend">Frontend</h3>
-    <p>The Ember app in <code>app/</code> of <code>joegaudet/kiln</code>. It uses Joinery components and tokens, Lattice for the treegrid and the virtual diff, and Switchyard machines for sign-in, review, merge and collapse. A click on a class shows why it is there.</p>
+    <p>The Ember app in <code>app/</code> of <code>ember-workbench/kiln</code>. It uses Joinery components and tokens, Lattice for the treegrid and the virtual diff, and Switchyard machines for sign-in, review, merge and collapse. A click on a class shows why it is there.</p>
     <figure class="uml" id="fig-frontend" data-layer="frontend" data-title="Classes of the Ember app">
       <script type="text/x-mermaid">
         classDiagram
@@ -3726,7 +3726,7 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
 
 <section id="rollout">
   <h2>Rollout and migration</h2>
-  <p>Nine release steps, one pull request for each in <code>joegaudet/kiln</code>. Each step ships on the desktop, in the PWA and on the phone at the same time. It ships a desktop release on GitHub Releases, the PWA on GitHub Pages, and the worker when it changes. Kiln is new, so there is no feature flag. The service worker shows "A new version of Kiln is ready" after each PWA release.</p>
+  <p>Nine release steps, one pull request for each in <code>ember-workbench/kiln</code>. Each step ships on the desktop, in the PWA and on the phone at the same time. It ships a desktop release on GitHub Releases, the PWA on GitHub Pages, and the worker when it changes. Kiln is new, so there is no feature flag. The service worker shows "A new version of Kiln is ready" after each PWA release.</p>
   <ol>
     <li>The Kiln shell and the stack list, read only (WI-1): the repo, the Ember app, the two builds, sign-in and the auth worker. It also ships the list in three views, the signals and the merge line. Rollback: delete the release and the Pages deploy. No user has data to lose.</li>
     <li>Links to the issues and the plan (WI-2). Needs the <code>links.json</code> work item of the skillsaw PRD. Rollback: revert, then release. The links files stay in the repos.</li>
@@ -3843,7 +3843,7 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
 
 <section id="work-items">
   <h2>Work items</h2>
-  <p>Proposed issues for the tracker. Each item is one pull request in <code>joegaudet/kiln</code> and one release step. One item or more covers each requirement. The chart below comes from the cards. Click an item for its scope.</p>
+  <p>Proposed issues for the tracker. Each item is one pull request in <code>ember-workbench/kiln</code> and one release step. One item or more covers each requirement. The chart below comes from the cards. Click an item for its scope.</p>
   <figure class="work-graph" id="fig-work-items" data-title="Work item dependencies"></figure>
   <article class="work" id="WI-1" data-depends="" data-reqs="FR-1 FR-2 FR-3 FR-4 FR-5 FR-6 FR-24 NFR-1 NFR-3 NFR-4 NFR-7 NFR-8" data-estimate="21" data-team="kiln" data-issue="">
     <h3><span class="work-id">WI-1</span>The Kiln shell and the stack list, read only</h3>
@@ -3905,7 +3905,7 @@ node scripts/fw1.mjs --client-id &lt;client ID&gt; --outside &lt;owner/name of a
       <tr><td>Webhook</td><td>Off</td><td>Webhooks are off in the first release.</td></tr>
       <tr><td>Repository permissions</td><td>Pull requests: read and write. Contents: read and write. Checks: read. Actions: read and write. Commit statuses: read. Metadata: read.</td><td>The section Security and permissions.</td></tr>
       <tr><td>Where the app can be installed</td><td>Only on this account</td><td>A dev app.</td></tr>
-      <tr><td>After you make it</td><td>Install it on <code>joegaudet/kiln</code> and on the repos with stacks. Make a client secret and a private key.</td><td>The secret and the key go only into the settings of the Vercel project (FW-8). Never into a chat.</td></tr>
+      <tr><td>After you make it</td><td>Install it on <code>ember-workbench/kiln</code> and on the repos with stacks. Make a client secret and a private key.</td><td>The secret and the key go only into the settings of the Vercel project (FW-8). Never into a chat.</td></tr>
       </tbody>
     </table></div>
     <p>The names of the settings come from the memory of the agent, because docs.github.com is blocked in this session. The client ID is not a secret. The client ID of the hosted app goes into <code>HOSTED_CLIENT_ID</code> of <code>desktop/src/config.ts</code> and into <code>KILN_CLIENT_ID</code> of the worker.</p>
@@ -3994,7 +3994,7 @@ node scripts/fw1.mjs --client-id &lt;client ID&gt; --outside &lt;owner/name of a
     <div class="table-wrap"><table class="options">
       <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
       <tbody>
-        <tr class="chosen"><td>Its own app, Kiln, in its own repo <code>joegaudet/kiln</code>, with its own knowledge base</td><td>A new repo, a release process and a GitHub App</td><td><q>I think we should build it as it own review app, and repo on workbench</q>. skillsaw keeps only the parts that its pages need. <a href="#proposed">Proposed design</a></td></tr>
+        <tr class="chosen"><td>Its own app, Kiln, in its own repo <code>ember-workbench/kiln</code>, with its own knowledge base</td><td>A new repo, a release process and a GitHub App</td><td><q>I think we should build it as it own review app, and repo on workbench</q>. skillsaw keeps only the parts that its pages need. <a href="#proposed">Proposed design</a></td></tr>
         <tr class="do-nothing"><td>Do nothing: keep the plan of <code>skillsaw stacks</code>, a local server in the CLI</td><td>A server and a sandbox origin in the CLI</td><td>The stack view stays a command of a skills tool. It cannot be a PWA, and it has no release of its own.</td></tr>
         <tr><td>Inside the knowledge base artifact on claude.ai</td><td>Only the tools of the connectors</td><td>No restack, no Claude panel, and a viewer outside the organization gets no connector. <a href="#FW-10">FW-10</a> keeps it as a stretch goal.</td></tr>
       </tbody>
@@ -4279,8 +4279,8 @@ node scripts/fw1.mjs --client-id &lt;client ID&gt; --outside &lt;owner/name of a
     <div class="table-wrap"><table class="options">
       <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
       <tbody>
-        <tr class="chosen"><td>The PR frame in the app, with a path in the hash, such as <code>#/pr/joegaudet/ember-lattice/226/files</code></td><td>A router and a small parser</td><td>Each place has a link that works in both builds, and a fold keeps the route. <a href="#FR-9">FR-9</a></td></tr>
-        <tr><td>A path router, such as <code>/app/pr/joegaudet/ember-lattice/226</code></td><td>A 404 page that redirects</td><td>GitHub Pages answers 404 first, and the redirect is a known trick with limits.</td></tr>
+        <tr class="chosen"><td>The PR frame in the app, with a path in the hash, such as <code>#/pr/ember-workbench/ember-lattice/226/files</code></td><td>A router and a small parser</td><td>Each place has a link that works in both builds, and a fold keeps the route. <a href="#FR-9">FR-9</a></td></tr>
+        <tr><td>A path router, such as <code>/app/pr/ember-workbench/ember-lattice/226</code></td><td>A 404 page that redirects</td><td>GitHub Pages answers 404 first, and the redirect is a known trick with limits.</td></tr>
         <tr><td>The plain-name form of the knowledge base, such as <code>#pr-joegaudet-ember-lattice-226--files</code></td><td>A lookup in the list</td><td>A hyphen in a repo name makes it unclear.</td></tr>
       </tbody>
     </table></div>
@@ -4387,7 +4387,7 @@ node scripts/fw1.mjs --client-id &lt;client ID&gt; --outside &lt;owner/name of a
       <tr><td>What is the name of the app?</td><td>"Kiln".</td><td>User</td></tr>
       <tr><td>Which shell runs the desktop app?</td><td>"Electron + Ember" (DEC-12).</td><td>User</td></tr>
       <tr><td>What happens to the repo and the pages?</td><td>"Create repo, move the PRD." The skillsaw parts (<code>links.json</code> and the polish reports) stay in skillsaw, in their own PRD.</td><td>User</td></tr>
-      <tr><td>Can the session create <code>joegaudet/kiln</code>?</td><td>No. GitHub answered 403, "Resource not accessible by integration". The owner creates the repo, and the pages stay in skillsaw until the move.</td><td>User</td></tr>
+      <tr><td>Can the session create <code>ember-workbench/kiln</code>?</td><td>No. GitHub answered 403, "Resource not accessible by integration". The owner creates the repo, and the pages stay in skillsaw until the move.</td><td>User</td></tr>
       <tr><td>Are the phone and the iPhone Duo in scope?</td><td>"In scope now" (DEC-3).</td><td>User</td></tr>
       <tr><td>Does Kiln ship as a PWA?</td><td>"It should also be able to be shipped as a PWA." (DEC-2)</td><td>User</td></tr>
       <tr><td>How does the PWA sign in?</td><td>"GitHub App + auth worker" (DEC-14).</td><td>User</td></tr>
@@ -4490,7 +4490,7 @@ node scripts/fw1.mjs --client-id &lt;client ID&gt; --outside &lt;owner/name of a
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Ran the part of FW-1 with no account, against the published GitHub schema and REST description. Recorded the result in FW-1 and FW-4. Changed the <code>rateLimit</code> example, the media type of the document route and the risk of a wrong name. Added the open question on <code>includeStack</code>.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Wrote ADR-0001 to ADR-0004 for DEC-12 to DEC-15, with the status Proposed. Removed the stale line on the repo from the Landscape section, and set the origin of the token example to the PWA.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Recorded the answers of the owner. The one-pager is approved, so this PRD is In review. The Claude panel and the MCP endpoint stay (DEC-4). The worker runs on Vercel functions on the free tier, at kiln-auth.ember-workbench.dev (DEC-15). FW-8 now checks the free tier only. The PWA moves to kiln.ember-workbench.dev.</td></tr>
-    <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Moved this PRD and the one-pager from skillsaw to <code>joegaudet/kiln</code>, and placed them in <code>tree.json</code>. The citations of skillsaw code are links to skillsaw at commit dc5c8eb. Removed the open question on the move.</td></tr>
+    <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Moved this PRD and the one-pager from skillsaw to <code>ember-workbench/kiln</code>, and placed them in <code>tree.json</code>. The citations of skillsaw code are links to skillsaw at commit dc5c8eb. Removed the open question on the move.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Rewrote the plan as Kiln, its own app and repo, in the greenfield form with a Landscape section. Added the Host interface, the desktop and PWA builds, sign-in, the auth worker, and the phone and the iPhone Duo. Added the Claude panel, the MCP endpoint, Kiln as the review app of skillsaw, and Deploy on Vercel. Removed the command <code>skillsaw stacks</code>: the skillsaw parts moved to the PRD "Kiln Links and Polish Reports". The IDs changed: FR-1 to FR-29, NFR-1 to NFR-9, WI-1 to WI-9, FW-1 to FW-10, DEC-1 to DEC-24.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Added Collapse stack as a main feature, from the answer of the owner: FR-22, DEC-13, DEC-14, FW-6, the collapse route and its state diagram. WI-7 grows to 13 points.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>First draft, from the one-pager and the answers of the owner on 2026-12-04. The scope: the app on 127.0.0.1 with the viewer of the knowledge base, and the pull request pages. Also the documents in situ, and the polish reports in the knowledge base.</td></tr></tbody>

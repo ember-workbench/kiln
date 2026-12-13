@@ -75,7 +75,7 @@ import GuideStatus from 'docs-app/components/guide-status'
       key of Kiln, and its old key stays an alias. So a search for
       <code>PROJ-7</code>
       or
-      <code>joegaudet/kiln#12</code>
+      <code>ember-workbench/kiln#12</code>
       opens the imported issue. A second import of the same issues changes them and makes no copy.
     </p>
     <ol>

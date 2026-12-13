@@ -28,7 +28,7 @@ import { LinkTo } from '@ember/routing'
     </ul>
     <p>
       The URL has the tab, for example
-      <code>#/pr/joegaudet/kiln/12/files</code>. Share it to open the same tab.
+      <code>#/pr/ember-workbench/kiln/12/files</code>. Share it to open the same tab.
     </p>
 
     <h2>The polish report of a round</h2>
@@ -39,8 +39,8 @@ import { LinkTo } from '@ember/routing'
       Polish tab, click
       <strong>Open the report</strong>
       to see that page in Kiln, for example
-      <code>#/pr/joegaudet/harnessed/144/polish/3</code>. Use the round switch to see the report of
-      another round. Click
+      <code>#/pr/ember-workbench/harnessed/144/polish/3</code>. Use the round switch to see the
+      report of another round. Click
       <strong>Copy the team link</strong>
       to copy the address of the report in the knowledge base.
     </p>

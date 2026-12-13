@@ -109,11 +109,14 @@ describe('graphql', () => {
 
 describe('rest', () => {
   it('sends the JSON media type and parses the answer', async () => {
-    const { fetch, calls } = fakeFetch(json({ full_name: 'joegaudet/kiln' }))
+    const { fetch, calls } = fakeFetch(json({ full_name: 'ember-workbench/kiln' }))
     const client = createGitHubClient({ fetch, token: () => 'ghu_one' })
-    const answer = await client.rest<{ full_name: string }>(Method.Get, '/repos/joegaudet/kiln')
-    expect(answer).toEqual({ status: 200, data: { full_name: 'joegaudet/kiln' } })
-    expect(calls[0]!.url).toBe('https://api.github.com/repos/joegaudet/kiln')
+    const answer = await client.rest<{ full_name: string }>(
+      Method.Get,
+      '/repos/ember-workbench/kiln',
+    )
+    expect(answer).toEqual({ status: 200, data: { full_name: 'ember-workbench/kiln' } })
+    expect(calls[0]!.url).toBe('https://api.github.com/repos/ember-workbench/kiln')
     expect(calls[0]!.headers['accept']).toBe('application/vnd.github+json')
     expect(calls[0]!.headers['authorization']).toBe('Bearer ghu_one')
   })

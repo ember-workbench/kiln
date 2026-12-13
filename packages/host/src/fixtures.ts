@@ -29,9 +29,9 @@ export function rollup(state: Rollup['state'], runs = 4, failing = 0): Rollup {
   }
 }
 
-/** An open, green pull request of joegaudet/ember-lattice, with the fields that a test changes. */
+/** An open, green pull request of ember-workbench/ember-lattice, with the fields that a test changes. */
 export function listNode(fields: Partial<ListNode> & { number: number }): ListNode {
-  const repo = fields.repository?.nameWithOwner ?? 'joegaudet/ember-lattice'
+  const repo = fields.repository?.nameWithOwner ?? 'ember-workbench/ember-lattice'
   return {
     id: `PR_kwDO${nextId++}`,
     title: `Change ${fields.number}`,
@@ -114,7 +114,7 @@ export function stack12Nodes(): ListNode[] {
 }
 
 /**
- * Stack #5 of joegaudet/harnessed, the data set of the design canvas: #141 to #145 of the plan
+ * Stack #5 of ember-workbench/harnessed, the data set of the design canvas: #141 to #145 of the plan
  * "Playwright driver" of the team HAR, top first. #141 is approved and green, #142 has a failing
  * check and waits for a new review after a change request, #144 waits for a review, and #145 is a
  * draft. There is no #143. The lines, the checks and the times are those of the board Main, at
@@ -122,7 +122,7 @@ export function stack12Nodes(): ListNode[] {
  */
 export function stack5Nodes(): ListNode[] {
   const stack = { number: 5, size: 4, baseRefName: 'main' }
-  const repository = { nameWithOwner: 'joegaudet/harnessed' }
+  const repository = { nameWithOwner: 'ember-workbench/harnessed' }
   const author = { login: 'dokafor' }
   const rows: Array<[number, string, string, Partial<ListNode>]> = [
     [
@@ -240,7 +240,7 @@ const ONE_PAGER = 'one-pager/2026-11-30-lattice'
 const ADR = 'adr/0003-port-tests-first'
 
 /**
- * links.json of joegaudet/ember-lattice, as skillsaw tree build writes it (version 1): LAT-41 and
+ * links.json of ember-workbench/ember-lattice, as skillsaw tree build writes it (version 1): LAT-41 and
  * LAT-42 are WI-7 and WI-8 of the Lattice plan, and DEC-2 of WI-8 has ADR-0003. The insights
  * are the 4 groups of FR-10 of the ladders and insights PRD: open, measured, listed, dismissed.
  */
@@ -295,14 +295,14 @@ export function latticeLinks() {
         title: 'A console.log stays in src',
         kind: 'check',
         state: 'open',
-        pr: 'https://github.com/joegaudet/ember-lattice/pull/241',
+        pr: 'https://github.com/ember-workbench/ember-lattice/pull/241',
         evidence: [212, 219, 223, 230],
       },
       'dialog-focus-return': {
         title: 'A dialog does not return the focus',
         kind: 'review-guide',
         state: 'measured',
-        pr: 'https://github.com/joegaudet/ember-lattice/pull/210',
+        pr: 'https://github.com/ember-workbench/ember-lattice/pull/210',
         evidence: [188, 195, 201, 226],
         recurrence: { before: [3, 10], after: [1, 10] },
       },
@@ -351,7 +351,7 @@ function itemV2(
 }
 
 /**
- * links.json of joegaudet/ember-lattice in version 2 (Kiln Tracker FR-7): the items of
+ * links.json of ember-workbench/ember-lattice in version 2 (Kiln Tracker FR-7): the items of
  * `latticeLinks()`, and the work items of the Lattice plan "The template is the configuration".
  * Their titles, medians, teams, requirements and blockers are the cards of
  * docs/prd/2026-12-04-template-configuration as skillsaw tree build writes them. The cards have
@@ -499,7 +499,7 @@ export function latticeTree() {
   }
 }
 
-/** The files of the knowledge base of joegaudet/ember-lattice, by path. */
+/** The files of the knowledge base of ember-workbench/ember-lattice, by path. */
 export function latticeDocs(links: object = latticeLinks()): Record<string, string> {
   return {
     '.skillsaw/config.json': JSON.stringify({
@@ -514,7 +514,7 @@ const HAR_PRD = 'prd/2026-12-01-playwright-driver'
 const HAR_ADR = 'adr/0011-drivers-implement-one-interface'
 
 /**
- * links.json of joegaudet/harnessed (version 2), the data set of the design canvas: HAR-60 to
+ * links.json of ember-workbench/harnessed (version 2), the data set of the design canvas: HAR-60 to
  * HAR-64 are WI-1 to WI-5 of the plan "Playwright driver" of the team HAR, with the estimates and
  * the states of the design spec. WI-2 and WI-3 have ADR-0011, and WI-1 and WI-2 have DEC-2.
  */
@@ -579,7 +579,7 @@ export function harnessedLinks() {
   }
 }
 
-/** The files of the knowledge base of joegaudet/harnessed, by path. */
+/** The files of the knowledge base of ember-workbench/harnessed, by path. */
 export function harnessedDocs(): Record<string, string> {
   return {
     '.skillsaw/config.json': JSON.stringify({
@@ -597,7 +597,7 @@ export function harnessedDocs(): Record<string, string> {
  */
 export function linksAnswer(repos: Record<string, Record<string, string>> = {}) {
   const files: Record<string, Record<string, string>> = {
-    'joegaudet/ember-lattice': latticeDocs(),
+    'ember-workbench/ember-lattice': latticeDocs(),
     ...repos,
   }
   return (variables: Record<string, unknown>): GraphQLAnswer<unknown> => {
@@ -674,7 +674,7 @@ export function latticePlanPage(): string {
 }
 
 /**
- * The PRD page of the plan "Playwright driver" of joegaudet/harnessed, the data set of the design
+ * The PRD page of the plan "Playwright driver" of ember-workbench/harnessed, the data set of the design
  * canvas: FR-1 to FR-9, NFR-1 to NFR-3, WI-1 to WI-5, and the decisions DEC-1 and DEC-2.
  */
 export function harnessedPlanPage(): string {
@@ -784,7 +784,7 @@ export function harnessedPlanPage(): string {
  */
 export function pageAnswer(
   pages: Record<string, string | { text: string; truncated: true }> = {
-    'joegaudet/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html': latticePlanPage(),
+    'ember-workbench/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html': latticePlanPage(),
   },
 ) {
   return (variables: Record<string, unknown>): GraphQLAnswer<unknown> => {
@@ -813,7 +813,7 @@ const NOTEBOOK_ITEMS = [
 ]
 
 /**
- * links.json of joegaudet/ember-lattice with a second plan, "Notebook export jobs": 5 work items,
+ * links.json of ember-workbench/ember-lattice with a second plan, "Notebook export jobs": 5 work items,
  * WI-1 to WI-5, with the issues NB-1 to NB-5 (FR-19 of the ladders and insights PRD).
  */
 export function notebookLinks() {
@@ -843,7 +843,7 @@ export function notebookLinks() {
 }
 
 /**
- * Stack #40 of joegaudet/ember-lattice: one pull request for each work item of the notebook plan,
+ * Stack #40 of ember-workbench/ember-lattice: one pull request for each work item of the notebook plan,
  * #401 to #405, top first. Each branch names its issue, NB-1 to NB-5.
  */
 export function notebookNodes(): ListNode[] {
@@ -861,7 +861,7 @@ export function notebookNodes(): ListNode[] {
 }
 
 /**
- * tree.json of joegaudet/ember-lattice with one polish round for each pull request of Stack #40,
+ * tree.json of ember-workbench/ember-lattice with one polish round for each pull request of Stack #40,
  * and the compare answers that say no commit came after the round (FR-14, FR-19).
  */
 export function notebookPolish(): { tree: string; rest: Array<[string, { data: unknown }]> } {
@@ -889,7 +889,7 @@ export function notebookPolish(): { tree: string; rest: Array<[string, { data: u
       ],
     }
     rest.push([
-      `GET /repos/joegaudet/ember-lattice/compare/${head}...${`${number}`.padStart(40, '0')}?per_page=1`,
+      `GET /repos/ember-workbench/ember-lattice/compare/${head}...${`${number}`.padStart(40, '0')}?per_page=1`,
       { data: { status: 'identical', ahead_by: 0, behind_by: 0 } },
     ])
   })

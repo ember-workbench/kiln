@@ -8,7 +8,7 @@ const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
  */
 @Harness({ host: testId('kiln-stick-plans') })
 export class StickPlansHarness extends ComponentHarness {
-  /** Each plan, for example "The template is the configuration joegaudet/ember-lattice · 11 work items". */
+  /** Each plan, for example "The template is the configuration ember-workbench/ember-lattice · 11 work items". */
   async plans(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-stick-plan')).texts()).map(flat)
   }

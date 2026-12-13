@@ -86,7 +86,10 @@ function fakeGitHub(options = {}) {
       case 'GET https://api.github.com/user/installations/7/repositories':
         return json({
           total_count: 2,
-          repositories: [{ full_name: 'joegaudet/kiln' }, { full_name: 'joegaudet/harnessed' }],
+          repositories: [
+            { full_name: 'ember-workbench/kiln' },
+            { full_name: 'ember-workbench/harnessed' },
+          ],
         })
       case 'GET https://api.github.com/repos/acme/private':
         return json({ message: 'Not Found' }, 404)
@@ -182,7 +185,7 @@ test('lists what a user token of the app can reach', async () => {
       account: 'joegaudet',
       repositorySelection: 'selected',
       permissions: PERMISSIONS,
-      repositories: ['joegaudet/kiln', 'joegaudet/harnessed'],
+      repositories: ['ember-workbench/kiln', 'ember-workbench/harnessed'],
     },
   ])
   const calls = github.requests.filter(r => r.url.startsWith('https://api.github.com'))
@@ -230,7 +233,9 @@ test('reads the links of the repos of the lists from the default branch (FR-7), 
 
   assert.deepEqual(report.links, {
     queries: [{ name: 'KilnLinks', cost: 1, remaining: 4988 }],
-    repos: [{ repo: 'joegaudet/ember-lattice', state: 'ok', folder: 'docs', issues: 2, items: 2 }],
+    repos: [
+      { repo: 'ember-workbench/ember-lattice', state: 'ok', folder: 'docs', issues: 2, items: 2 },
+    ],
   })
 })
 

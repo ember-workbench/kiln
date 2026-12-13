@@ -9,8 +9,8 @@ import { atWidth, fakeClipboard, resetWidth, startKiln } from 'kiln/tests/helper
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
-// The Coder insights screen of joegaudet/harnessed, the data set of the board InsightsCoder.
-const SCREEN = '/repo/joegaudet/harnessed/insights'
+// The Coder insights screen of ember-workbench/harnessed, the data set of the board InsightsCoder.
+const SCREEN = '/repo/ember-workbench/harnessed/insights'
 
 module(
   'Acceptance | the Coder insights screen of the board InsightsCoder (FR-23, WI-15)',
@@ -24,7 +24,7 @@ module(
       await visit(SCREEN)
       const screen = new CoderInsightsHarness(ember())
 
-      await screen.overline.should.equal('joegaudet/harnessed · TEAM HAR')
+      await screen.overline.should.equal('ember-workbench/harnessed · TEAM HAR')
       await screen.title.should.equal('Insights')
       await screen.tabs.should.eql(['Coder insights 4'])
       await screen.tiles.should.eql([

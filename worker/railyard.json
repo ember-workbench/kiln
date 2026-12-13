@@ -3,7 +3,7 @@
   "environmentId": "<the ID of the production environment>",
   "services": {
     "kiln-auth": {
-      "repo": "joegaudet/kiln",
+      "repo": "ember-workbench/kiln",
       "variables": {
         "RAILWAY_DOCKERFILE_PATH": "worker/Dockerfile",
         "PORT": "3000"

@@ -73,7 +73,7 @@ describe('loadSinceReview', () => {
       ['c4bbbbb', '+four'],
     ] as const)
       host.respond(
-        `GET /repos/joegaudet/ember-lattice/commits/${oid(seed)}`,
+        `GET /repos/ember-workbench/ember-lattice/commits/${oid(seed)}`,
         () => patch(`@@ -1 +1 @@\n${text}`) as never,
       )
 

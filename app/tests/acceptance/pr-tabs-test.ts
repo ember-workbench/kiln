@@ -24,7 +24,7 @@ import { callsOf, fakeHost, startKiln, withPrAnswers } from 'kiln/tests/helpers/
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
-const PR = '/pr/joegaudet/ember-lattice'
+const PR = '/pr/ember-workbench/ember-lattice'
 const oid = (seed: string) => seed.padEnd(40, '0')
 
 module('Acceptance | Conversation (FR-10)', function (hooks) {
@@ -186,9 +186,9 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
     )
     await failed
       .linkOf('Open on GitHub')
-      .should.equal('https://github.com/joegaudet/ember-lattice/actions/runs/7001/job/9001')
+      .should.equal('https://github.com/ember-workbench/ember-lattice/actions/runs/7001/job/9001')
     await value(() => callsOf(host)).should.include(
-      'GET /repos/joegaudet/ember-lattice/actions/jobs/9001/logs joegaudet',
+      'GET /repos/ember-workbench/ember-lattice/actions/jobs/9001/logs joegaudet',
     )
     await a11yAuditChecked()
 
@@ -198,7 +198,7 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
     await lint.isOpen.should.equal(true)
     await lint
       .linkOf('Open on GitHub')
-      .should.equal('https://github.com/joegaudet/ember-lattice/actions/runs/7001/job/7229')
+      .should.equal('https://github.com/ember-workbench/ember-lattice/actions/runs/7001/job/7229')
   })
 
   test('the PWA cannot read a log: the failed job links to it on GitHub', async function () {
@@ -218,7 +218,7 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
     )
     await failed
       .linkOf('Open on GitHub')
-      .should.equal('https://github.com/joegaudet/ember-lattice/actions/runs/7001/job/9001')
+      .should.equal('https://github.com/ember-workbench/ember-lattice/actions/runs/7001/job/9001')
     await value(() => callsOf(host).some(call => call.includes('/logs'))).should.be.false()
     // The fake has a log for the job: the PWA does not read it.
     await value(() => jobLog().length).should.be.above(0)

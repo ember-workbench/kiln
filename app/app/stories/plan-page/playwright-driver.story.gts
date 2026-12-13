@@ -8,7 +8,7 @@ const PLAN = 'prd/2026-12-01-playwright-driver'
 
 /**
  * The board Plan of the design canvas: the plan "Playwright driver" of Stack #5 of
- * joegaudet/harnessed, with the forecast of the history of HAR, the story stick with WI-3
+ * ember-workbench/harnessed, with the forecast of the history of HAR, the story stick with WI-3
  * selected, and the work items with their pull requests and ladders.
  */
 export const story = {
@@ -79,7 +79,7 @@ export const story = {
 export const template = <template>
   <div class='kiln-shell kiln-story'>
     <WithPlanStick @item='WI-3' as |stick|>
-      <PlanPage @repo='joegaudet/harnessed' @planKey={{PLAN}} @stick={{stick}} />
+      <PlanPage @repo='ember-workbench/harnessed' @planKey={{PLAN}} @stick={{stick}} />
     </WithPlanStick>
   </div>
 </template>

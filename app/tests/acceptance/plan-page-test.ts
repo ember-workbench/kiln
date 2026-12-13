@@ -35,9 +35,9 @@ import type TeamHistoryService from 'kiln/services/team-history'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
-const NOTEBOOK = '/plan/joegaudet/ember-lattice/prd/2026-11-03-notebook-export-jobs'
-const LATTICE = '/plan/joegaudet/ember-lattice/prd/2026-12-01-lattice-plan'
-const HAR_PLAN = '/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver'
+const NOTEBOOK = '/plan/ember-workbench/ember-lattice/prd/2026-11-03-notebook-export-jobs'
+const LATTICE = '/plan/ember-workbench/ember-lattice/prd/2026-12-01-lattice-plan'
+const HAR_PLAN = '/plan/ember-workbench/harnessed/prd/2026-12-01-playwright-driver'
 
 /** Gives the history and the Live issues of HAR to Kiln: the forecast needs them (Kiln Tracker FR-24, FR-25). */
 const withHarHistory = (owner: Owner) =>
@@ -48,7 +48,10 @@ function notebookHost(nodes = [...stack12Nodes(), ...notebookNodes()]): FakeHost
   const { tree, rest } = notebookPolish()
   const heads = nodes.map(node => node.headRefOid)
   const host = fakeHost(nodes)
-    .respond('KilnLinks', linksAnswer({ 'joegaudet/ember-lattice': latticeDocs(notebookLinks()) }))
+    .respond(
+      'KilnLinks',
+      linksAnswer({ 'ember-workbench/ember-lattice': latticeDocs(notebookLinks()) }),
+    )
     .respond('KilnLadders', laddersAnswer(Object.fromEntries(heads.map(head => [head, tree]))))
   for (const [operation, answer] of rest) host.respond(operation, answer)
   return host
@@ -122,7 +125,7 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
 
       await (await new PlanPageHarness(ember()).item('WI-3')).openPr()
 
-      await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/403/conversation')
+      await value(currentURL).should.equal('/pr/ember-workbench/ember-lattice/403/conversation')
       await a11yAuditChecked()
     })
 
@@ -154,7 +157,7 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
 
     test('a PRD page that GitHub cut shows no requirements and no decisions of the page, and says so (FR-19)', async function () {
       const cut = { text: latticePlanPage().slice(0, 400), truncated: true as const }
-      const page = 'joegaudet/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html'
+      const page = 'ember-workbench/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html'
       await startKiln(this.owner, fakeHost().respond('KilnPage', pageAnswer({ [page]: cut })))
       await visit(LATTICE)
       const plan = new PlanPageHarness(ember())
@@ -187,12 +190,12 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
 
     test('a plan that is not in the links of the repo says so (FR-19)', async function () {
       await startKiln(this.owner)
-      await visit('/plan/joegaudet/ember-lattice/prd/2026-01-01-gone')
+      await visit('/plan/ember-workbench/ember-lattice/prd/2026-01-01-gone')
       const page = new PlanPageHarness(ember())
 
       await page.title.should.equal('prd/2026-01-01-gone')
       await page.message.should.equal(
-        'The knowledge base of joegaudet/ember-lattice has no plan prd/2026-01-01-gone.',
+        'The knowledge base of ember-workbench/ember-lattice has no plan prd/2026-01-01-gone.',
       )
       await a11yAuditChecked()
     })

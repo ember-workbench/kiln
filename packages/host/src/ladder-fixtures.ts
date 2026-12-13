@@ -6,7 +6,7 @@ import type { GraphQLAnswer } from '@kiln/github'
 /**
  * tree.json of the skillsaw example knowledge base, as skillsaw tree build wrote it: the ladder of
  * the branch feat/design-skill, with 2 rungs. From site/examples/skillsaw/tree.json of
- * joegaudet/skillsaw at commit 50acd3db01621959f3e628e123f7937d259cb41d.
+ * ember-workbench/skillsaw at commit 50acd3db01621959f3e628e123f7937d259cb41d.
  */
 export function skillsawTree() {
   return {
@@ -176,7 +176,7 @@ function rung(
 }
 
 /**
- * tree.json of joegaudet/ember-lattice with the ladders of Stack #12 (FR-14 and FR-15 of the
+ * tree.json of ember-workbench/ember-lattice with the ladders of Stack #12 (FR-14 and FR-15 of the
  * ladders and insights PRD): #226 has 2 rungs, health 72 and then 81, each with its findings
  * (FR-16), and #229 has 1 older rung with no findings, health 74. #224 and #231 have no ladder.
  */
@@ -216,14 +216,14 @@ export function polishTree() {
 export function polishRest(): Array<[string, { data: unknown }]> {
   const head = (n: number) => `${n}`.padStart(40, '0')
   const path = (rung: string, n: number) =>
-    `GET /repos/joegaudet/ember-lattice/compare/${rung}...${head(n)}?per_page=1`
+    `GET /repos/ember-workbench/ember-lattice/compare/${rung}...${head(n)}?per_page=1`
   return [
     [path('b226002', 226), { data: { status: 'diverged', ahead_by: 0, behind_by: 1 } }],
     [path('b229001', 229), { data: { status: 'ahead', ahead_by: 1, behind_by: 0 } }],
   ]
 }
 
-/** A rung of Stack #5 of joegaudet/harnessed: the health before and after, and the open findings. */
+/** A rung of Stack #5 of ember-workbench/harnessed: the health before and after, and the open findings. */
 function harnessedRung(
   round: number,
   rounds: number,
@@ -357,7 +357,7 @@ export const harnessedRounds144 = () =>
   ].map(round => ({ ...round, url: `quality/${round.date}-feat-playwright-driver` }))
 
 /**
- * tree.json of joegaudet/harnessed with the ladders of Stack #5, the data set of the design
+ * tree.json of ember-workbench/harnessed with the ladders of Stack #5, the data set of the design
  * canvas (FR-14, FR-15), on the 0 to 100 scale of skillsaw: #141 has 2 rounds (71 → 86), #142 has 1
  * round (79 → 84) and 2 commits after it, and #144 has 3 rounds (36 → 100), each with its findings
  * and a report page in the quality folder (FR-16). The health of #144 is the health of its report
@@ -410,7 +410,7 @@ export function harnessedPolishTree() {
 export function harnessedPolishRest(): Array<[string, { data: unknown }]> {
   const head = (n: number) => `${n}`.padStart(40, '0')
   const path = (rung: string, n: number) =>
-    `GET /repos/joegaudet/harnessed/compare/${rung}...${head(n)}?per_page=1`
+    `GET /repos/ember-workbench/harnessed/compare/${rung}...${head(n)}?per_page=1`
   return [
     [path('7d20b1e', 141), { data: { status: 'identical', ahead_by: 0, behind_by: 0 } }],
     [path('c142a01', 142), { data: { status: 'ahead', ahead_by: 2, behind_by: 0 } }],

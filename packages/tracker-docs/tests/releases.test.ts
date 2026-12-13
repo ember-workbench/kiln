@@ -19,7 +19,7 @@ const engine = yjsEngine({ now: () => 0 })
 const HOUR = 3_600_000
 const ana: Author = { actor: { kind: ActorKind.Person, id: 'ana' }, at: 1000, origin: 'ana' }
 const github = (at: number): Author => ({
-  actor: { kind: ActorKind.GitHub, id: 'joegaudet/kiln#40' },
+  actor: { kind: ActorKind.GitHub, id: 'ember-workbench/kiln#40' },
   at,
 })
 const benchdog = (at: number): Author => ({

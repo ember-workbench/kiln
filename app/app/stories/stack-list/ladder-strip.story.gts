@@ -5,7 +5,7 @@ import ListStage from './list-stage.gts'
 import { View } from 'kiln/enums'
 
 /**
- * FR-14 and FR-15: the ladder strip of each card of Stack #5 of joegaudet/harnessed, as board Main
+ * FR-14 and FR-15: the ladder strip of each card of Stack #5 of ember-workbench/harnessed, as board Main
  * of the design canvas draws it. #144 is up to date after 3 rounds, #142 has 2 commits after its
  * round, and #145 has no round.
  */

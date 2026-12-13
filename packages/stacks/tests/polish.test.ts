@@ -226,7 +226,7 @@ const portsOf = (host: FakeHost) => ({
 })
 
 const path = (rung: string, n: number) =>
-  `/repos/joegaudet/ember-lattice/compare/${rung}...${oid(n)}?per_page=1`
+  `/repos/ember-workbench/ember-lattice/compare/${rung}...${oid(n)}?per_page=1`
 
 describe('loadPolish', () => {
   it('reads the ladders with one query and compares the head of each last round (FR-14, FR-15)', async () => {
@@ -295,7 +295,7 @@ describe('loadPolish', () => {
   })
 })
 
-describe('Stack #5 of joegaudet/harnessed, the data set of the design canvas', () => {
+describe('Stack #5 of ember-workbench/harnessed, the data set of the design canvas', () => {
   it('gives the ladder strip of each card of the board (FR-14, FR-15)', async () => {
     const tree = JSON.stringify(harnessedPolishTree())
     const host = new FakeHost().respond(
@@ -310,7 +310,13 @@ describe('Stack #5 of joegaudet/harnessed, the data set of the design canvas', (
       145: 'feat/playwright-fixtures',
     }
     const prs = [141, 142, 144, 145].map(n =>
-      pr({ id: `P${n}`, number: n, repo: 'joegaudet/harnessed', head: heads[n]!, headOid: oid(n) }),
+      pr({
+        id: `P${n}`,
+        number: n,
+        repo: 'ember-workbench/harnessed',
+        head: heads[n]!,
+        headOid: oid(n),
+      }),
     )
     const { graphql, rest } = portsOf(host)
 

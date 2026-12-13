@@ -1,4 +1,4 @@
-// Generated: the report pages of the polish rounds of #144 of joegaudet/harnessed, as skillsaw
+// Generated: the report pages of the polish rounds of #144 of ember-workbench/harnessed, as skillsaw
 // 0.6.0 wrote them: `npx @skillsaw/cli@0.6.0 quality report --base main --record <round record>
 // --out <dir>` at the head of each round. Do not edit: run the command again. Prettier and ESLint
 // skip this file.

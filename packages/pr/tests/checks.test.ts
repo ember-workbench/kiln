@@ -16,7 +16,7 @@ describe('checksOf (FR-11)', () => {
     ])
     expect(checks.groups[0]!.jobs[0]).toMatchObject({
       id: 9001,
-      url: 'https://github.com/joegaudet/ember-lattice/actions/runs/7001/job/9001',
+      url: 'https://github.com/ember-workbench/ember-lattice/actions/runs/7001/job/9001',
       annotations: [
         {
           path: 'packages/virtual/tests/measure.test.ts',

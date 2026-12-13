@@ -50,7 +50,7 @@ export default class CoderInsights extends Component<{ Args: { repo: string } }>
     return this.args.repo.split('/')
   }
 
-  /** For example "joegaudet/harnessed · TEAM HAR": the team is the space of the tracker. */
+  /** For example "ember-workbench/harnessed · TEAM HAR": the team is the space of the tracker. */
   get overline(): string {
     const links = this.stackList.repoLinks.get(this.args.repo)
     const space = links?.state === 'ok' ? links.docs.links?.tracker?.space : undefined

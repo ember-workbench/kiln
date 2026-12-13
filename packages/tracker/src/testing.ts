@@ -183,10 +183,10 @@ export function describeLedger(name: string, make: () => KeyLedger | Promise<Key
     it('finds an imported issue by its key in Linear, Jira or GitHub', async () => {
       const ledger = await kiln()
       value(await ledger.addAlias('ENG-12', 'a'))
-      value(await ledger.addAlias('joegaudet/kiln#40', 'b'))
+      value(await ledger.addAlias('ember-workbench/kiln#40', 'b'))
 
       expect(await ledger.resolve('eng-12')).toEqual({ issue: 'a', key: 'KLN-1', alias: true })
-      expect(await ledger.resolve('joegaudet/kiln#40')).toEqual({
+      expect(await ledger.resolve('ember-workbench/kiln#40')).toEqual({
         issue: 'b',
         key: 'KLN-2',
         alias: true,

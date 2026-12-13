@@ -3,14 +3,14 @@ import type { PullRequest } from '@kiln/stacks'
 
 let next = 1
 
-/** A green pull request of joegaudet/ember-lattice, with the fields that a test changes. */
+/** A green pull request of ember-workbench/ember-lattice, with the fields that a test changes. */
 export function pr(fields: Partial<PullRequest> & { number: number }): PullRequest {
   return {
     id: `PR_${next++}`,
-    repo: 'joegaudet/ember-lattice',
+    repo: 'ember-workbench/ember-lattice',
     title: `Change ${fields.number}`,
     body: '',
-    url: `https://github.com/joegaudet/ember-lattice/pull/${fields.number}`,
+    url: `https://github.com/ember-workbench/ember-lattice/pull/${fields.number}`,
     author: 'joegaudet',
     isDraft: false,
     base: 'main',

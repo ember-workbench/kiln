@@ -11,7 +11,9 @@ import WithPlanStick from 'kiln/stories/plan-page/plan-stick'
  */
 export const story = {
   name: 'Kiln/PlanPage/Lattice plan',
-  setup: withPlan('joegaudet/ember-lattice', 'prd/2026-12-01-lattice-plan', () => polishHost()),
+  setup: withPlan('ember-workbench/ember-lattice', 'prd/2026-12-01-lattice-plan', () =>
+    polishHost(),
+  ),
   play: async ({ env, step }: PlayContext) => {
     const page = new PlanPageHarness(env)
     await step('The title is the title of the PRD', async () => {
@@ -43,7 +45,7 @@ export const template = <template>
   <div class='kiln-shell kiln-story'>
     <WithPlanStick as |stick|>
       <PlanPage
-        @repo='joegaudet/ember-lattice'
+        @repo='ember-workbench/ember-lattice'
         @planKey='prd/2026-12-01-lattice-plan'
         @stick={{stick}}
       />

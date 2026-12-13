@@ -416,7 +416,7 @@ p.chosen{border-left:3px solid var(--accent);padding:var(--space-2) var(--space-
     <li>The host: "Vercel functions".</li>
     <li>The budget: "Free tier only". A team with more traffic deploys its own worker.</li>
     <li>The URL of the hosted worker: <code>kiln-auth.ember-workbench.dev</code>.</li>
-    <li>The URL of the PWA: <code>kiln.ember-workbench.dev</code>, on GitHub Pages of <code>joegaudet/kiln</code>.</li>
+    <li>The URL of the PWA: <code>kiln.ember-workbench.dev</code>, on GitHub Pages of <code>ember-workbench/kiln</code>.</li>
   </ul>
   <p>The site vercel.com was blocked in this session. FW-8 checks the cold start, the logs and the limits of the free tier. FW-9 checks the parameters of the Deploy button.</p>
   <figure class="uml" id="fig-worker-host" data-title="The hosted worker and a team's own worker" data-new>
@@ -432,7 +432,7 @@ p.chosen{border-left:3px solid var(--accent);padding:var(--space-2) var(--space-
     <script type="application/json" class="uml-details">{
  "PWA": {
   "title": "Kiln PWA",
-  "summary": "GitHub Pages of joegaudet/kiln.",
+  "summary": "GitHub Pages of ember-workbench/kiln.",
   "body": "Server: Hosted (Kiln) or Your own (URL). The hosted worker allows the origin https://kiln.ember-workbench.dev.",
   "reqs": [
    "FR-3",
@@ -567,7 +567,7 @@ p.chosen{border-left:3px solid var(--accent);padding:var(--space-2) var(--space-
       <tr><td>Where does the auth worker run?</td><td>"Vercel functions (Recommended)".</td><td>User</td></tr>
       <tr><td>What budget does the hosted worker have?</td><td>"Free tier only (Recommended)".</td><td>User</td></tr>
       <tr><td>What URL does the hosted worker have?</td><td>"kiln-auth.ember-workbench.dev".</td><td>User</td></tr>
-      <tr><td>Where is the PWA served?</td><td>"kiln.ember-workbench.dev", on GitHub Pages of joegaudet/kiln.</td><td>User</td></tr>
+      <tr><td>Where is the PWA served?</td><td>"kiln.ember-workbench.dev", on GitHub Pages of ember-workbench/kiln.</td><td>User</td></tr>
       <tr><td>Can a team deploy its own worker?</td><td>"If needed we should have a 'deploy on your own vercel feature'."</td><td>User</td></tr>
       <tr><td>What are the cold start and the limits of the free tier?</td><td>Unknown. vercel.com was blocked in this session. FW-8 measures them.</td><td>Assumption</td></tr>
       <tr><td>Does this ADR replace an older one?</td><td>No.</td><td>Code (docs/adr)</td></tr>

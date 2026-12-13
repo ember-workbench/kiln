@@ -132,7 +132,7 @@ describe('POST /hooks/github', () => {
       'review',
       T0,
       ActorKind.GitHub,
-      'joegaudet/kiln#40',
+      'ember-workbench/kiln#40',
     ])
     // Each open client gets the move on the bus, from the server.
     expect(published).toContainEqual(
@@ -163,7 +163,7 @@ describe('POST /hooks/github', () => {
       .where('actor_kind', '=', 'github')
       .execute()
     expect(rows).toEqual([
-      { issue: ID[0], to_state: 'done', actor_kind: 'github', actor_id: 'joegaudet/kiln#40' },
+      { issue: ID[0], to_state: 'done', actor_kind: 'github', actor_id: 'ember-workbench/kiln#40' },
     ])
   })
 
@@ -265,12 +265,12 @@ describe('POST /hooks/github', () => {
     await server.fetch(hook({ zen: 'Keep it logically awesome.' }, { event: 'ping' }))
     const DELIVERY = '72d3162e-cc78-11e3-81ab-4c9367dc0958'
     expect(lines.filter(line => line.startsWith('github hook'))).toEqual([
-      `github hook ${DELIVERY} pull_request opened joegaudet/kiln#40: moved KLN-1`,
-      `github hook ${DELIVERY} pull_request closed joegaudet/kiln#40: moved none`,
+      `github hook ${DELIVERY} pull_request opened ember-workbench/kiln#40: moved KLN-1`,
+      `github hook ${DELIVERY} pull_request closed ember-workbench/kiln#40: moved none`,
       `github hook ${DELIVERY} ping: moved none`,
     ])
     expect(lines.filter(line => line.startsWith('POST'))).toHaveLength(3)
-    expect(logs).toContain('github hook: opened joegaudet/kiln#40 moved KLN-1 to review')
+    expect(logs).toContain('github hook: opened ember-workbench/kiln#40 moved KLN-1 to review')
   })
 })
 

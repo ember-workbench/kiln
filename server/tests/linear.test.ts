@@ -132,8 +132,8 @@ describe('the readers of an import', () => {
   it('reads the issues of GitHub, with no pull request', () => {
     const issues = importedIssues('github', [answer('github-issues.json')])
     expect(issues.map(i => [i.key, i.category, i.assignee])).toEqual([
-      ['joegaudet/kiln#12', StateCategory.Backlog, 'joegaudet'],
-      ['joegaudet/kiln#14', StateCategory.Canceled, null],
+      ['ember-workbench/kiln#12', StateCategory.Backlog, 'joegaudet'],
+      ['ember-workbench/kiln#14', StateCategory.Canceled, null],
     ])
   })
 

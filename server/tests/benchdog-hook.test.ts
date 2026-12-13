@@ -1,6 +1,6 @@
 // POST /hooks/benchdog: the audit sink of Benchdog moves issues and files OPS issues (Kiln
 // Tracker FR-19, FR-20, WI-18). The entries have the shape of spec/schema/audit-entry.schema.json
-// of joegaudet/benchdog (PR #136, Tracker WI-17), and the sink signs the body as `webhookSink`
+// of ember-workbench/benchdog (PR #136, Tracker WI-17), and the sink signs the body as `webhookSink`
 // of @benchdog-ts/core does: `x-benchdog-signature: sha256=<HMAC-SHA256 of the body, in hex>`.
 import { createHmac } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -18,7 +18,10 @@ const SECRET = 'It is the secret of the webhook channel of Benchdog'
 const ROOM = 'team:KLN'
 const FLAG = 'tracker.story-stick'
 const ana: Author = { actor: { kind: ActorKind.Person, id: 'ana' }, at: T0 - 9e6, origin: 'ana' }
-const github: Author = { actor: { kind: ActorKind.GitHub, id: 'joegaudet/kiln#40' }, at: T0 - 1e6 }
+const github: Author = {
+  actor: { kind: ActorKind.GitHub, id: 'ember-workbench/kiln#40' },
+  at: T0 - 1e6,
+}
 const ESTIMATE = { min: 3, median: 5, max: 8 }
 const ID = [1, 2, 3].map(n => `00000000-0000-4000-8000-00000000000${n}`)
 

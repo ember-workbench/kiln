@@ -8,7 +8,7 @@ describe('fromPrNode (FR-9)', () => {
     const frame = fromPrNode(prNode(226), 'joegaudet')
 
     expect(frame.pr).toMatchObject({
-      repo: 'joegaudet/ember-lattice',
+      repo: 'ember-workbench/ember-lattice',
       number: 226,
       title: 'Port the virtualizer test file',
       base: 'virtual/package',

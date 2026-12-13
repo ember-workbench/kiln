@@ -19,7 +19,7 @@ import { callsOf, fakeHost, startKiln, withPrAnswers } from 'kiln/tests/helpers/
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
-const URL_226 = '/pr/joegaudet/ember-lattice/226/conversation'
+const URL_226 = '/pr/ember-workbench/ember-lattice/226/conversation'
 
 /** Reads the queries of the PR frame that the fake answered, with their account. */
 const prReads = (host: FakeHost) => () => callsOf(host).filter(call => call.startsWith('KilnPr'))
@@ -114,7 +114,7 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
 
     await frame.selectInRail(229)
 
-    await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/229/conversation')
+    await value(currentURL).should.equal('/pr/ember-workbench/ember-lattice/229/conversation')
     await frame.title.should.equal('Measure rows with ResizeObserver')
     await frame.railCurrent.should.equal('#229')
     await frame.back()
@@ -126,7 +126,7 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
   // does not show.
   test('#229 while #226 loads stops the read of #226, and the frame shows #229', async function () {
     const { host } = await startKiln(this.owner)
-    await visit('/pr/joegaudet/ember-lattice/224/conversation')
+    await visit('/pr/ember-workbench/ember-lattice/224/conversation')
     const frame = new PrFrameHarness(ember())
     await frame.title.should.equal('Add the virtual package')
     const release = host.hold('KilnPr', vars => vars['number'] === 226)
@@ -143,7 +143,7 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     release()
 
     await value(() => host.stopped).should.eql(['KilnPr'])
-    await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/229/conversation')
+    await value(currentURL).should.equal('/pr/ember-workbench/ember-lattice/229/conversation')
     await frame.title.should.equal('Measure rows with ResizeObserver')
     await frame.railCurrent.should.equal('#229')
     await a11yAuditChecked()
@@ -151,13 +151,13 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
 
   test('the rail keeps the tab: Commits of #226 goes to Commits of #224', async function () {
     await startKiln(this.owner)
-    await visit('/pr/joegaudet/ember-lattice/226/commits')
+    await visit('/pr/ember-workbench/ember-lattice/226/commits')
     const frame = new PrFrameHarness(ember())
     await frame.selectedTab.should.equal('Commits 4')
 
     await frame.selectInRail(224)
 
-    await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/224/commits')
+    await value(currentURL).should.equal('/pr/ember-workbench/ember-lattice/224/commits')
   })
 
   test('a tab is a link of the route, and Back with no last view goes to the list', async function () {
@@ -166,7 +166,7 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     const frame = new PrFrameHarness(ember())
 
     await frame.openTab('Checks')
-    await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/226/checks')
+    await value(currentURL).should.equal('/pr/ember-workbench/ember-lattice/226/checks')
     await frame.selectedTab.should.equal('Checks 4')
     await frame.back()
     await value(currentURL).should.equal(URL_226)

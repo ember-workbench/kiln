@@ -1,6 +1,6 @@
 // The metrics of Kiln for the guards of Benchdog (Kiln Tracker FR-18, WI-18): counters and
 // timings for each flag variation. The app sends them to POST /metrics of the Kiln server, and
-// the server sends them to POST /metrics of the admin API of Benchdog (joegaudet/benchdog PR
+// the server sends them to POST /metrics of the admin API of Benchdog (ember-workbench/benchdog PR
 // #136, spec/openapi.yaml). The app imports `@kiln/flags/metrics` only, for a small bundle.
 import { defineValue, list, num, one, readValue, text } from '@kiln/github'
 

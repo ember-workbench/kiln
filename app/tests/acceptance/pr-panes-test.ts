@@ -8,7 +8,7 @@ import { atWidth, resetWidth, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
-const PR = '/pr/joegaudet/ember-lattice'
+const PR = '/pr/ember-workbench/ember-lattice'
 const TESTS = 'packages/virtual/tests/virtualizer.test.ts'
 const RAIL_12 = [
   '4/4 #231 Add row pinning to the virtualizer',

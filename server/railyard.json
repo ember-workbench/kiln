@@ -15,7 +15,7 @@
       }
     },
     "kiln-server": {
-      "repo": "joegaudet/kiln",
+      "repo": "ember-workbench/kiln",
       "branch": "main",
       "variables": {
         "RAILWAY_DOCKERFILE_PATH": "server/Dockerfile",

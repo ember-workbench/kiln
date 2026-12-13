@@ -36,7 +36,7 @@ const LIST_CALLS = [
     ['7d20b1e', 141],
   ].map(
     ([round, n]) =>
-      `GET /repos/joegaudet/harnessed/compare/${round}...${`${n}`.padStart(40, '0')}?per_page=1 joegaudet`,
+      `GET /repos/ember-workbench/harnessed/compare/${round}...${`${n}`.padStart(40, '0')}?per_page=1 joegaudet`,
   ),
 ]
 
@@ -47,7 +47,7 @@ module('Acceptance | the demo of the site', function (hooks) {
   setupApplicationTest(hooks)
   hooks.afterEach(() => resetWidth())
 
-  // The demo shows the data set of the design canvas: Stack #5 of joegaudet/harnessed.
+  // The demo shows the data set of the design canvas: Stack #5 of ember-workbench/harnessed.
   test('the demo shows the recorded stack with no sign-in, and links to the app and the site', async function () {
     const demo = siteDemo()
     await hostOf(this.owner).startDemo(demo)
@@ -82,7 +82,7 @@ module('Acceptance | the demo of the site', function (hooks) {
 
   test('the demo gives the forecast of the plan from the history of the team HAR', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
-    await visit('/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver')
+    await visit('/plan/ember-workbench/harnessed/prd/2026-12-01-playwright-driver')
 
     await new PlanPageHarness(ember()).forecast.should.equal(
       'What is left lands in 1 to 3 weeks, most likely 1.5.',

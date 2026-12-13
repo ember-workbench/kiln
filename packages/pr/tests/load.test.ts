@@ -37,7 +37,11 @@ describe('loadPr (FR-9, NFR-6)', () => {
   it('reads one pull request with one query, and gives the points that remain', async () => {
     const host = new FakeHost().respond('KilnPr', prAnswer())
 
-    const { frame, rateLimit } = await loadPr(ports(host).graphql, 'joegaudet/ember-lattice', 226)
+    const { frame, rateLimit } = await loadPr(
+      ports(host).graphql,
+      'ember-workbench/ember-lattice',
+      226,
+    )
 
     expect(host.calls.map(call => [call.operation, call.variables])).toEqual([
       ['KilnPr', { owner: 'joegaudet', name: 'ember-lattice', number: 226 }],
@@ -56,7 +60,7 @@ describe('loadPr (FR-9, NFR-6)', () => {
         signals.push(signal)
         return ports(host).graphql(query, variables)
       },
-      'joegaudet/ember-lattice',
+      'ember-workbench/ember-lattice',
       226,
       { signal: stop.signal },
     )
@@ -102,7 +106,7 @@ describe('loadPr with parts that Kiln cannot read (rebuild WI-6)', () => {
       }),
     )
 
-    const { frame } = await loadPr(ports(host).graphql, 'joegaudet/ember-lattice', 226)
+    const { frame } = await loadPr(ports(host).graphql, 'ember-workbench/ember-lattice', 226)
     const whole = fromPrNode(prNode(226), 'joegaudet')
 
     expect(frame.timeline).toEqual(whole.timeline)
@@ -116,7 +120,7 @@ describe('loadPr with parts that Kiln cannot read (rebuild WI-6)', () => {
   it('reads a whole pull request with no notice', async () => {
     const host = new FakeHost().respond('KilnPr', prAnswer())
 
-    const { frame } = await loadPr(ports(host).graphql, 'joegaudet/ember-lattice', 226)
+    const { frame } = await loadPr(ports(host).graphql, 'ember-workbench/ember-lattice', 226)
 
     expect(frame.unreadable).toBe(0)
     expect(unreadableText(frame.unreadable)).toBeNull()
@@ -128,7 +132,7 @@ describe('loadPr with parts that Kiln cannot read (rebuild WI-6)', () => {
       rateLimit: null,
     }))
 
-    await expect(loadPr(ports(host).graphql, 'joegaudet/ember-lattice', 226)).rejects.toThrow(
+    await expect(loadPr(ports(host).graphql, 'ember-workbench/ember-lattice', 226)).rejects.toThrow(
       UnreadableAnswer,
     )
   })
@@ -138,11 +142,11 @@ describe('the REST reads', () => {
   it('reads the files of a pull request, a page of 100 at a time', async () => {
     const host = withRest(new FakeHost())
 
-    const files = await loadPullFiles(ports(host).rest, 'joegaudet/ember-lattice', 226)
+    const files = await loadPullFiles(ports(host).rest, 'ember-workbench/ember-lattice', 226)
 
     expect(files).toEqual(files226())
     expect(host.calls.map(call => call.operation)).toEqual([
-      'GET /repos/joegaudet/ember-lattice/pulls/226/files?per_page=100&page=1',
+      'GET /repos/ember-workbench/ember-lattice/pulls/226/files?per_page=100&page=1',
     ])
   })
 
@@ -167,7 +171,7 @@ describe('the REST reads', () => {
   it('reads the log of a job as text, and gives its last 200 lines', async () => {
     const host = withRest(new FakeHost())
 
-    const lines = await loadJobLog(ports(host).rest, 'joegaudet/ember-lattice', FAILED_JOB)
+    const lines = await loadJobLog(ports(host).rest, 'ember-workbench/ember-lattice', FAILED_JOB)
 
     expect(lines).toHaveLength(200)
     expect(lines.at(-1)).toBe('##[error]Process completed with exit code 1.')

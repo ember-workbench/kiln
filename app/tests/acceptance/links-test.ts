@@ -63,7 +63,7 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
 
     const dialog = new LinksDialogHarness(ember())
     await dialog.title.should.equal('#226 Port the virtualizer test file')
-    await dialog.hint.should.equal('joegaudet/ember-lattice · Stack #12, 2/4')
+    await dialog.hint.should.equal('ember-workbench/ember-lattice · Stack #12, 2/4')
     await dialog.rows.should.eql([
       ['Issue', 'LAT-42 from the description: "Fixes LAT-42"'],
       ['Work item', 'WI-8 Port the virtualizer tests in the PRD Lattice plan'],
@@ -129,7 +129,7 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
     )
     await dialog
       .linkOf('Edit on GitHub')
-      .should.equal('https://github.com/joegaudet/ember-lattice/pull/240')
+      .should.equal('https://github.com/ember-workbench/ember-lattice/pull/240')
     await a11yAuditChecked(dialogContent())
   })
 
@@ -150,7 +150,7 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
   test('a repo with no links.json gives each of its pull requests the mark No knowledge base', async function () {
     const kiln = listNode({
       number: 7,
-      repository: { nameWithOwner: 'joegaudet/kiln' },
+      repository: { nameWithOwner: 'ember-workbench/kiln' },
       body: 'Fixes LAT-42',
     })
     await startKiln(this.owner, fakeHost(nodes(kiln)))
@@ -162,7 +162,7 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
 
     const dialog = new LinksDialogHarness(ember())
     await dialog.gap.should.equal(
-      'joegaudet/kiln has no knowledge base, so Kiln has no links file to read.',
+      'ember-workbench/kiln has no knowledge base, so Kiln has no links file to read.',
     )
     await a11yAuditChecked(dialogContent())
   })

@@ -64,7 +64,7 @@ describe('the enums of the list (rebuild FR-7)', () => {
 
   it('gives the source of an issue ID and the gap as members, each with its text', () => {
     const issue = findIssue(
-      { repo: 'joegaudet/ember-lattice', head: 'kiln-12-tree', title: 'A title', body: '' },
+      { repo: 'ember-workbench/ember-lattice', head: 'kiln-12-tree', title: 'A title', body: '' },
       new Set(['KILN']),
     )
 
@@ -72,7 +72,7 @@ describe('the enums of the list (rebuild FR-7)', () => {
     expect(IssueSource.Branch.text).toBe('from the branch name')
 
     const links = prLinks(
-      { repo: 'joegaudet/ember-lattice', head: 'tree', title: 'A title', body: '' },
+      { repo: 'ember-workbench/ember-lattice', head: 'tree', title: 'A title', body: '' },
       { state: 'none' },
       new Set(),
     )
