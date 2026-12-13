@@ -27,7 +27,7 @@ const PAGE = `<!doctype html><html><head><link rel="stylesheet" href="site.css">
 <header class="hero-band"><div class="wood"></div>
 <h1>See it <span class="gradient-text">here</span>.</h1><figure class="hero-art"></figure>
 <a href="app/">Open Kiln</a><a href="guide/">Guide</a><a href="stories/">Stories</a><a href="docs/index.html">Docs</a>
-<a href="https://github.com/ember-workbench/kiln">GitHub</a><a href="#demo">Demo</a></header>
+<a href="https://github.com/joegaudet/kiln">GitHub</a><a href="#demo">Demo</a></header>
 <!-- workbench-footer: written by scripts/workbench-footer/footer.mjs; do not edit -->
 <!-- /workbench-footer --></body></html>`
 

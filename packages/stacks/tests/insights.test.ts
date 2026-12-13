@@ -27,7 +27,7 @@ describe('insightRows', () => {
       title: 'A dialog does not return the focus',
       kind: 'review-guide',
       state: 'measured',
-      pr: 'https://github.com/ember-workbench/ember-lattice/pull/210',
+      pr: 'https://github.com/joegaudet/ember-lattice/pull/210',
       prNumber: 210,
       evidence: [188, 195, 201, 226],
       recurrence: '3 of the 10 polished pull requests before, 1 of the 10 after (−67%)',
@@ -104,7 +104,7 @@ describe('insightRows', () => {
         title: 'A raw color in the CSS',
         kind: 'check',
         state: 'open',
-        pr: 'https://github.com/ember-workbench/ember-lattice/pull/250',
+        pr: 'https://github.com/joegaudet/ember-lattice/pull/250',
         prNumber: 250,
         evidence: [205, 214, 221],
         recurrence: null,
@@ -123,7 +123,7 @@ describe('insightRows', () => {
         title: 'A TODO stays in the tests',
         kind: '',
         state: 'open',
-        pr: 'https://github.com/ember-workbench/ember-lattice/pull/251',
+        pr: 'https://github.com/joegaudet/ember-lattice/pull/251',
         prNumber: 251,
         evidence: [],
         recurrence: null,
@@ -214,7 +214,7 @@ describe('newInsights and insightBadge', () => {
   it('counts the open insight pull requests that the user did not see (FR-25)', () => {
     const rows = insightRows(REPO, links(), [insightPr(250, 'raw-colors-in-css')])
     expect(newInsights(rows, new Set())).toEqual([
-      'https://github.com/ember-workbench/ember-lattice/pull/250',
+      'https://github.com/joegaudet/ember-lattice/pull/250',
     ])
     expect(insightBadge(1)).toBe('1 insight')
     expect(insightBadge(2)).toBe('2 insights')
@@ -224,7 +224,7 @@ describe('newInsights and insightBadge', () => {
     expect(newInsights(insightRows(REPO, links(), []), new Set())).toEqual([])
     const live = insightRows(REPO, links(), [], new Map([[241, 'OPEN']]))
     expect(newInsights(live, new Set())).toEqual([
-      'https://github.com/ember-workbench/ember-lattice/pull/241',
+      'https://github.com/joegaudet/ember-lattice/pull/241',
     ])
   })
 
@@ -233,8 +233,8 @@ describe('newInsights and insightBadge', () => {
       insightPr(250, 'raw-colors-in-css'),
       insightPr(251, 'todo-in-tests', 'A TODO stays in the tests'),
     ])
-    const seen = new Set(['https://github.com/ember-workbench/ember-lattice/pull/250'])
-    expect(newInsights(rows, seen)).toEqual(['https://github.com/ember-workbench/ember-lattice/pull/251'])
+    const seen = new Set(['https://github.com/joegaudet/ember-lattice/pull/250'])
+    expect(newInsights(rows, seen)).toEqual(['https://github.com/joegaudet/ember-lattice/pull/251'])
   })
 
   it('counts nothing after the user saw the screen (FR-25)', () => {

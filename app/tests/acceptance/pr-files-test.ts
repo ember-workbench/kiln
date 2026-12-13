@@ -30,7 +30,7 @@ const entry = (filename: string, patch: string): DiffEntry => ({
   additions: 2,
   deletions: 2,
   patch,
-  blob_url: `https://github.com/ember-workbench/ember-lattice/blob/${oid('h')}/${filename}`,
+  blob_url: `https://github.com/joegaudet/ember-lattice/blob/${oid('h')}/${filename}`,
 })
 
 module('Acceptance | Files changed (FR-12)', function (hooks) {
@@ -123,7 +123,7 @@ module('Acceptance | Files changed (FR-12)', function (hooks) {
     await files
       .linkOf('Open on GitHub')
       .should.equal(
-        `https://github.com/ember-workbench/ember-lattice/blob/${oid('c4bbbbb')}/packages/virtual/tests/fixtures/rows.json`,
+        `https://github.com/joegaudet/ember-lattice/blob/${oid('c4bbbbb')}/packages/virtual/tests/fixtures/rows.json`,
       )
     await a11yAuditChecked()
   })

@@ -38,14 +38,14 @@ describe('the window of the desktop app (NFR-1)', () => {
 describe('navigation and new windows (NFR-1)', () => {
   it('the page moves only inside the app', () => {
     expect(allowNavigation('kiln://app/index.html#/stacks?view=cards')).toBe(true)
-    expect(allowNavigation('https://github.com/ember-workbench/kiln')).toBe(false)
+    expect(allowNavigation('https://github.com/joegaudet/kiln')).toBe(false)
     expect(allowNavigation('kiln://other/index.html')).toBe(false)
     expect(allowNavigation('file:///etc/passwd')).toBe(false)
   })
 
   it('a link to github.com opens in the browser of the system, and no other link does', () => {
-    expect(externalUrl('https://github.com/ember-workbench/kiln/pull/12')).toBe(
-      'https://github.com/ember-workbench/kiln/pull/12',
+    expect(externalUrl('https://github.com/joegaudet/kiln/pull/12')).toBe(
+      'https://github.com/joegaudet/kiln/pull/12',
     )
     expect(externalUrl('http://github.com/joegaudet')).toBeNull()
     expect(externalUrl('https://github.com.evil.example/x')).toBeNull()

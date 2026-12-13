@@ -186,7 +186,7 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
     )
     await failed
       .linkOf('Open on GitHub')
-      .should.equal('https://github.com/ember-workbench/ember-lattice/actions/runs/7001/job/9001')
+      .should.equal('https://github.com/joegaudet/ember-lattice/actions/runs/7001/job/9001')
     await value(() => callsOf(host)).should.include(
       'GET /repos/joegaudet/ember-lattice/actions/jobs/9001/logs joegaudet',
     )
@@ -198,7 +198,7 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
     await lint.isOpen.should.equal(true)
     await lint
       .linkOf('Open on GitHub')
-      .should.equal('https://github.com/ember-workbench/ember-lattice/actions/runs/7001/job/7229')
+      .should.equal('https://github.com/joegaudet/ember-lattice/actions/runs/7001/job/7229')
   })
 
   test('the PWA cannot read a log: the failed job links to it on GitHub', async function () {
@@ -218,7 +218,7 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
     )
     await failed
       .linkOf('Open on GitHub')
-      .should.equal('https://github.com/ember-workbench/ember-lattice/actions/runs/7001/job/9001')
+      .should.equal('https://github.com/joegaudet/ember-lattice/actions/runs/7001/job/9001')
     await value(() => callsOf(host).some(call => call.includes('/logs'))).should.be.false()
     // The fake has a log for the job: the PWA does not read it.
     await value(() => jobLog().length).should.be.above(0)

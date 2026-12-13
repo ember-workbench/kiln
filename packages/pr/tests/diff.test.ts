@@ -81,7 +81,7 @@ describe('diffFiles', () => {
     expect(rows.lines).toEqual([])
     expect(rows.noPatch).toBe(true)
     expect(rows.url).toBe(
-      'https://github.com/ember-workbench/ember-lattice/blob/c4bbbbb000000000000000000000000000000000/packages/virtual/tests/fixtures/rows.json',
+      'https://github.com/joegaudet/ember-lattice/blob/c4bbbbb000000000000000000000000000000000/packages/virtual/tests/fixtures/rows.json',
     )
     const tests = files.find(file => file.path.endsWith('virtualizer.test.ts'))!
     expect(tests.lines.filter(line => line.kind === 'add')).toHaveLength(420)
