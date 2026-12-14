@@ -1,5 +1,33 @@
 import { LinkTo } from '@ember/routing'
 import GuideStatus from 'docs-app/components/guide-status'
+import { LatticeGrid } from '@ember-lattice/ember'
+
+const SETTINGS = [
+  {
+    names: ['KILN_DATABASE_URL'],
+    sets: 'The URL of the database. With a pooler, the pooled URL. You must set it.',
+  },
+  {
+    names: ['KILN_DATABASE_DIRECT_URL'],
+    sets: 'The URL of the migrations. Kiln finds it for Neon and Supabase.',
+  },
+  { names: ['KILN_DATABASE_TLS'], sets: 'verify (the default), no-verify or off.' },
+  {
+    names: ['KILN_DATABASE_CA', 'KILN_DATABASE_CA_FILE'],
+    sets: 'The CA certificate in PEM. Supabase needs it.',
+  },
+  {
+    names: ['KILN_DATABASE_POOL_MODE'],
+    sets: 'session or transaction, for a pooler that Kiln does not know.',
+  },
+  { names: ['KILN_DATABASE_POOL_MAX'], sets: 'The number of connections. The default is 10.' },
+  {
+    names: ['KILN_DATABASE_CONNECT_TIMEOUT_MS'],
+    sets: 'The time limit of a connection. The default is 10,000 ms.',
+  },
+]
+
+const variable = (row: (typeof SETTINGS)[number]) => row.names.join(' or ')
 
 /** The database of the Kiln server: Neon, Supabase or a Postgres server (WI-34, FR-30). */
 <template>
@@ -27,43 +55,15 @@ import GuideStatus from 'docs-app/components/guide-status'
 
     <h2>The settings</h2>
     <p>Kiln reads its database settings from these environment variables:</p>
-    <table>
-      <thead><tr><th>Variable</th><th>What it sets</th></tr></thead>
-      <tbody>
-        <tr>
-          <td><code>KILN_DATABASE_URL</code></td>
-          <td>The URL of the database. With a pooler, the pooled URL. You must set it.</td>
-        </tr>
-        <tr>
-          <td><code>KILN_DATABASE_DIRECT_URL</code></td>
-          <td>The URL of the migrations. Kiln finds it for Neon and Supabase.</td>
-        </tr>
-        <tr>
-          <td><code>KILN_DATABASE_TLS</code></td>
-          <td><code>verify</code> (the default), <code>no-verify</code> or <code>off</code>.</td>
-        </tr>
-        <tr>
-          <td><code>KILN_DATABASE_CA</code> or <code>KILN_DATABASE_CA_FILE</code></td>
-          <td>The CA certificate in PEM. Supabase needs it.</td>
-        </tr>
-        <tr>
-          <td><code>KILN_DATABASE_POOL_MODE</code></td>
-          <td>
-            <code>session</code>
-            or
-            <code>transaction</code>, for a pooler that Kiln does not know.
-          </td>
-        </tr>
-        <tr>
-          <td><code>KILN_DATABASE_POOL_MAX</code></td>
-          <td>The number of connections. The default is 10.</td>
-        </tr>
-        <tr>
-          <td><code>KILN_DATABASE_CONNECT_TIMEOUT_MS</code></td>
-          <td>The time limit of a connection. The default is 10,000 ms.</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class='guide-grid'>
+      <LatticeGrid @data={{SETTINGS}} @label='The database settings' @rowHeight='auto' as |g|>
+        <g.Column @id='variable' @label='Variable' @size={{300}} @flex={{1}} @value={{variable}}>
+          <:cell as |c|><span>{{#each c.data.names as |name i|}}{{if i ' or '}}<code
+                >{{name}}</code>{{/each}}</span></:cell>
+        </g.Column>
+        <g.Column @id='sets' @label='What it sets' @size={{260}} @flex={{1}} />
+      </LatticeGrid>
+    </div>
 
     <h2>Neon</h2>
     <p>

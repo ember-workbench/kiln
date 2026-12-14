@@ -34,6 +34,40 @@ describe('the policy of the PWA (NFR-4)', () => {
 
     expect(policy.get('connect-src')).toEqual(['https://api.github.com', 'https://auth.acme.dev'])
   })
+
+  it('connects to the tracker server too, when the build sets it (Kiln Railway plan R1)', () => {
+    const policy = directives(
+      contentSecurityPolicy(
+        'https://kiln-auth.ember-workbench.dev',
+        'https://kiln-api.ember-workbench.dev/',
+      ),
+    )
+
+    expect(policy.get('connect-src')).toEqual([
+      'https://api.github.com',
+      'https://kiln-auth.ember-workbench.dev',
+      'https://kiln-api.ember-workbench.dev',
+    ])
+  })
+
+  it('lists one origin once, and no tracker server when the build sets none', () => {
+    const auth = 'https://kiln.acme.dev'
+
+    expect(directives(contentSecurityPolicy(auth, `${auth}/tracker`)).get('connect-src')).toEqual([
+      'https://api.github.com',
+      auth,
+    ])
+    expect(directives(contentSecurityPolicy(auth, null)).get('connect-src')).toEqual([
+      'https://api.github.com',
+      auth,
+    ])
+  })
+
+  it('refuses a tracker server with no TLS', () => {
+    expect(() =>
+      contentSecurityPolicy('https://kiln-auth.ember-workbench.dev', 'http://kiln-api.example'),
+    ).toThrow(/https/)
+  })
 })
 
 describe('the shell of the PWA (FR-4, NFR-8)', () => {
@@ -95,6 +129,18 @@ describe('the shell of the PWA (FR-4, NFR-8)', () => {
     expect(head).toContain('<meta http-equiv="Content-Security-Policy" content="')
     expect(head).toContain('<link rel="manifest" href="/manifest.webmanifest">')
     expect(head).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">')
+  })
+
+  it('puts the tracker server into the policy of the head', () => {
+    const head = pwaHead(
+      'https://kiln-auth.ember-workbench.dev',
+      '/kiln/app/',
+      'https://kiln-api.ember-workbench.dev',
+    )
+
+    expect(head).toMatch(
+      /connect-src https:\/\/api\.github\.com https:\/\/kiln-auth\.ember-workbench\.dev https:\/\/kiln-api\.ember-workbench\.dev;/,
+    )
   })
 })
 
