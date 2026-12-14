@@ -18,11 +18,13 @@ import {
   TEAM_DOC,
   type Author,
 } from '@kiln/tracker-docs'
+import type { AuthzStore, Grant, StoreAuditInput } from '@benchdog-ts/authz'
 import { createApp } from '../src/app.ts'
+import { Role } from '../src/policy.ts'
 import { createSession, type KilnUser } from '../src/sessions.ts'
 import { loadDoc, Tracker } from '../src/tracker.ts'
 import { deliverWebhooks, WebhookEventValue } from '../src/webhooks.ts'
-import { ENV, migratedDatabase, serverDeps, T0 } from './support.ts'
+import { addMembers, ENV, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
 
 const engine = yjsEngine()
 const ROOM = 'team:KLN'
@@ -47,17 +49,28 @@ describe('the parity rows on the server (FR-29)', () => {
     ;({ db, pglite } = await migratedDatabase())
     docs = new PostgresDocPersistence(pglite)
     now = T0
-    tracker = new Tracker({ db, docs, bus: new MemoryServerBus(), now: () => now, log: () => {} })
+    tracker = new Tracker({
+      grants: testGrants(),
+      db,
+      docs,
+      bus: new MemoryServerBus(),
+      now: () => now,
+      log: () => {},
+    })
     const handle = engine.create()
     new TeamDoc(handle).createTeam({ name: 'Kiln' }, person('joe'))
     await docs.append(ROOM, TEAM_DOC, b64(handle.encodeUpdate()))
-    await db.insertInto('kiln_team_members').values({ team: 'KLN', login: 'joe' }).execute()
+    await addMembers(db, [{ team: 'KLN', login: 'joe' }])
   }, 30_000)
 
-  async function as(login: string, source: Record<string, string> = SOURCE) {
+  async function as(
+    login: string,
+    source: Record<string, string> = SOURCE,
+    grants: AuthzStore = testGrants(),
+  ) {
     const made = serverDeps(db, [], source)
     const { session } = await createSession(db, { login, node_id: `U_${login}` }, T0)
-    const app = createApp({ ...made.deps, tracker })
+    const app = createApp({ ...made.deps, grants, tracker })
     const call = (path: string, body?: unknown) =>
       app.fetch(
         new Request(`https://kiln-server.vercel.app${path}`, {
@@ -72,6 +85,30 @@ describe('the parity rows on the server (FR-29)', () => {
   const stored = async () => new TeamDoc(await loadDoc(docs, ROOM, TEAM_DOC))
 
   describe('members and roles', () => {
+    it('writes the role as the one grant of the member in the team, with the audit of the admin', async () => {
+      const joe = await as('joe')
+      await joe('/teams/KLN/members', { login: 'ana', role: 'admin' })
+      expect(await testGrants().grantsFor('ana')).toEqual([
+        { subject: 'ana', role: 'team-admin', effect: 'allow', tenant: 'KLN' },
+      ])
+      await joe('/teams/KLN/members', { login: 'ana', role: 'guest' })
+      expect(await testGrants().grantsFor('ana')).toEqual([
+        { subject: 'ana', role: 'team-guest', effect: 'allow', tenant: 'KLN' },
+      ])
+      const last = (await testGrants().auditLog()).at(-1)!
+      expect([last.action, last.actor.id, last.source]).toEqual([
+        'authz.grant.create',
+        'joe',
+        'api',
+      ])
+      // The admin of another team is not changed.
+      await testGrants().grant({ subject: 'ana', role: 'team-admin', tenant: 'ENG' })
+      expect((await joe('/teams/KLN/members/ana/remove', {})).status).toBe(204)
+      expect(await testGrants().grantsFor('ana')).toEqual([
+        { subject: 'ana', role: 'team-admin', effect: 'allow', tenant: 'ENG' },
+      ])
+    })
+
     it('lets an owner add a member with a role, and writes the role into the team document', async () => {
       const joe = await as('joe')
       expect((await joe('/teams/KLN/members', { login: 'ana', role: 'admin' })).status).toBe(200)
@@ -100,6 +137,39 @@ describe('the parity rows on the server (FR-29)', () => {
       ).toBe(403)
       expect((await (await as('zed'))('/teams/KLN/members')).status).toBe(403)
       expect((await joe('/teams/KLN/members', { login: 'eve', role: 'king' })).status).toBe(400)
+    })
+
+    /** The grant store of the test, where the write of a team role fails. */
+    const failing = (method: 'grant' | 'revoke'): AuthzStore =>
+      new Proxy(testGrants(), {
+        get(target, key, receiver) {
+          if (key === method)
+            return async (grant: Grant, audit?: StoreAuditInput) => {
+              if (grant.role === Role.Owner) return target[method](grant, audit)
+              throw new Error(`the ${method} failed`)
+            }
+          const value: unknown = Reflect.get(target, key, receiver)
+          return typeof value === 'function' ? value.bind(target) : value
+        },
+      })
+    const logins = async () =>
+      (await db.selectFrom('kiln_team_members').select('login').orderBy('login').execute()).map(
+        row => row.login,
+      )
+
+    it('writes no row when the write of the grant fails', async () => {
+      const joe = await as('joe', SOURCE, failing('grant'))
+      expect((await joe('/teams/KLN/members', { login: 'gus', role: 'guest' })).status).toBe(500)
+      expect(await logins()).toEqual(['joe'])
+    })
+
+    it('keeps the row when the removal of the grant fails', async () => {
+      await (
+        await as('joe')
+      )('/teams/KLN/members', { login: 'gus', role: 'guest' })
+      const joe = await as('joe', SOURCE, failing('revoke'))
+      expect((await joe('/teams/KLN/members/gus/remove', {})).status).toBe(500)
+      expect(await logins()).toEqual(['gus', 'joe'])
     })
 
     it('removes a member and the role', async () => {
@@ -221,6 +291,7 @@ describe('the parity rows on the server (FR-29)', () => {
       let release = () => {}
       const teams: string[] = []
       const slow = new Tracker({
+        grants: testGrants(),
         db,
         docs,
         bus: new MemoryServerBus(),

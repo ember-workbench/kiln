@@ -25,6 +25,8 @@ function filesIn(dir) {
 export function kilnPwa({
   server = process.env.KILN_SERVER ?? HOSTED_SERVER,
   base = basePath(process.env.KILN_BASE),
+  // The tracker server (config/environment.js reads the same key). The policy must allow it.
+  trackerServer = process.env.KILN_TRACKER_SERVER || null,
 } = {}) {
   let production = false
   return {
@@ -36,7 +38,10 @@ export function kilnPwa({
     },
     transformIndexHtml(html, context) {
       if (!production || !context.filename.endsWith('/app/index.html')) return html
-      return html.replace(/(<meta charset="utf-8"\s*\/?>)/i, `$1\n${pwaHead(server, base)}`)
+      return html.replace(
+        /(<meta charset="utf-8"\s*\/?>)/i,
+        `$1\n${pwaHead(server, base, trackerServer)}`,
+      )
     },
     async generateBundle(_options, bundle) {
       if (!production) return
