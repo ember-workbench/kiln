@@ -12,7 +12,7 @@ import type { KilnDatabase } from '@kiln/db'
 import { ActorKind, OpsKind, Priority, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracker-docs'
 import { createApp } from '../src/app.ts'
 import { loadDoc, Tracker } from '../src/tracker.ts'
-import { ENV, migratedDatabase, serverDeps, T0 } from './support.ts'
+import { ENV, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
 
 const SECRET = 'It is the secret of the webhook channel of Benchdog'
 const ROOM = 'team:KLN'
@@ -52,7 +52,14 @@ describe('POST /hooks/benchdog', () => {
     const database = await migratedDatabase()
     db = database.db
     docs = new PostgresDocPersistence(database.pglite)
-    tracker = new Tracker({ db, docs, bus: new MemoryServerBus(), now: () => T0, log: () => {} })
+    tracker = new Tracker({
+      grants: testGrants(),
+      db,
+      docs,
+      bus: new MemoryServerBus(),
+      now: () => T0,
+      log: () => {},
+    })
     // The team KLN: KLN-1 and KLN-2 merged behind the flag, KLN-3 in review behind it.
     const handle = await loadDoc(docs, ROOM, TEAM_DOC)
     const doc = new TeamDoc(handle)

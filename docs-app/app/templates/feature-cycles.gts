@@ -1,6 +1,15 @@
 import { LinkTo } from '@ember/routing'
 import GuideStatus from 'docs-app/components/guide-status'
 import { MOCKUPS } from 'docs-app/pages'
+import { LatticeGrid } from '@ember-lattice/ember'
+
+const STAGES = [
+  { stage: 'Build', from: 'The first start of an issue', to: 'The last merge' },
+  { stage: 'Wait', from: 'The last merge', to: 'The first rollout step in production' },
+  { stage: 'Rollout', from: 'The first step', to: 'The last time the flag reached 100%' },
+  { stage: 'Bake', from: '100%', to: 'Live: 24 hours or more' },
+  { stage: 'Cleanup', from: 'Live', to: 'The flag is deleted' },
+]
 
 /** The cycle of a feature and its prediction (FR-32 to FR-36). */
 <template>
@@ -44,16 +53,13 @@ import { MOCKUPS } from 'docs-app/pages'
     </p>
 
     <h2>The stages</h2>
-    <table>
-      <thead><tr><th>Stage</th><th>From</th><th>To</th></tr></thead>
-      <tbody>
-        <tr><td>Build</td><td>The first start of an issue</td><td>The last merge</td></tr>
-        <tr><td>Wait</td><td>The last merge</td><td>The first rollout step in production</td></tr>
-        <tr><td>Rollout</td><td>The first step</td><td>The last time the flag reached 100%</td></tr>
-        <tr><td>Bake</td><td>100%</td><td>Live: 24 hours or more</td></tr>
-        <tr><td>Cleanup</td><td>Live</td><td>The flag is deleted</td></tr>
-      </tbody>
-    </table>
+    <div class='guide-grid'>
+      <LatticeGrid @data={{STAGES}} @label='The stages of a feature cycle' @rowHeight='auto' as |g|>
+        <g.Column @id='stage' @label='Stage' @size={{110}} />
+        <g.Column @id='from' @label='From' @size={{200}} @flex={{1}} />
+        <g.Column @id='to' @label='To' @size={{200}} @flex={{1}} />
+      </LatticeGrid>
+    </div>
     <p>
       Each stage is in calendar days. A halt sends the feature back to the rollout, so the bake
       counts from the last time the flag reached 100%.

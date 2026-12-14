@@ -202,7 +202,33 @@ The Electron binary downloads when it starts for the first time.
   the room of the first team with Dovetail (`team-room.ts`, loaded on the first open).
 - `packages/test-support`: the Harnessed harnesses of the Kiln components. It is built (tsup and
   tsc), because the harnesses use the TC39 decorators and the app compiles legacy ones.
-- `worker`: the auth worker, as Vercel functions.
+- `worker`: the auth worker, as Vercel functions and as one Node server for Railway. The two
+  serve the same routes from `handle` of `src/routes.ts`. Vercel serves
+  `kiln-auth.ember-workbench.dev` until the cutover.
+  - `src/node.ts` is the Node server, and `src/main.ts` starts it on `PORT`.
+    `pnpm --filter @kiln/worker bundle` writes `dist/main.mjs` with esbuild.
+  - `worker/Dockerfile` builds the image from the root of the repo. `worker/railway.json` sets
+    the Dockerfile and the health check `GET /health`. `worker/railyard.json` is the Railyard
+    spec of the service `kiln-auth`. It has no secret.
+  - `tests/node.test.ts` sends each call to the Node server and to the Vercel functions, and
+    the answers must be equal. `tests/railway.test.ts` bundles `main.ts` and starts it in Node.
+  - The cutover to Railway, in this order:
+    1. Set the IDs in `worker/railyard.json`. Then run `railyard deploy worker/railyard.json`.
+       It makes the service and builds `worker/Dockerfile` (the variable
+       `RAILWAY_DOCKERFILE_PATH`).
+    2. In the settings of the service, set the config file to `/worker/railway.json`. The path
+       does not follow the root directory. From now on, each deploy needs `GET /health`.
+    3. Copy the five keys of `KEYS` in `src/config.ts` from the Vercel project of the worker (team
+       `josephgaudet-3780`) to the Railway service: `KILN_APP_ID`, `KILN_CLIENT_ID`,
+       `KILN_CLIENT_SECRET`, `KILN_PRIVATE_KEY` and `KILN_ALLOWED_ORIGINS`. Copy them in the
+       dashboards. Do not write a value in a file, a log or a message. Then deploy again.
+    4. Make sure that `GET /health` of the Railway domain gives the slug of the app. The health
+       check calls GitHub, so a deploy with a bad key or no GitHub fails.
+    5. Add the custom domain `kiln-auth.ember-workbench.dev` to the service, and change its
+       DNS record to the target that Railway gives. The URL stays the same, so `KILN_SERVER`
+       and the server of the PWA do not change.
+    6. Run `node scripts/fw8.mjs --server https://kiln-auth.ember-workbench.dev`. Then remove the
+       Vercel project.
 - `server`: the Kiln server of the tracker (Kiln Tracker WI-4), as Vercel functions with Hono on
   the Postgres of `packages/db`.
   - `POST /session` checks the GitHub token of the app with `GET /user` and gives a session for
@@ -258,7 +284,8 @@ The Electron binary downloads when it starts for the first time.
     With no Benchdog, it drops them. The `metrics` service of the app sends the client errors and
     the route timings of each flag variation each minute.
   - Operate (Tracker FR-3, WI-6): `GET /operate` and `POST /operate/flags/{key}/{step|halt|restart}`
-    are for the owners of `KILN_OWNERS` only (401 with no session, 403 for another user). The
+    are for the owners only (`kiln.operate.read` and `kiln.operate.write`: 401 with no session,
+    403 for another user). The
     server reads the flag sources of `configuredSources(readFlagEnv(env))` of `@kiln/flags`.
     Benchdog is the admin API at `KILN_BENCHDOG_URL` (`src/benchdog.ts`): step and start again
     are a PUT of the flag with `If-Match`, and halt is the kill. The answer is the Millwork value
@@ -287,7 +314,52 @@ The Electron binary downloads when it starts for the first time.
     The comment limit counts the bytes of UTF-8. `agents.ts` of
     `@kiln/tracker-docs` has `readyIssues`, `findIssueByKey`, `agentIssue` and `takeIssue`.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
-    group `owners` is `KILN_OWNERS`. With no Benchdog, the payload is empty.
+    group `owners` is the logins with an `owner` grant. With no Benchdog, the payload is empty.
+  - Access (plan `docs/plans/benchdog-iam.md`, ADR 0009): Benchdog Authz (`@benchdog-ts/authz`)
+    decides each guard of Kiln and each permission of the Benchdog dashboard.
+    - `src/policy.ts` is the one policy. The role `owner` has no tenant: each `kiln.*`
+      permission and each dashboard permission. `team-admin`, `team-member` and `team-guest` have
+      the team key as the tenant. A `team-guest` only reads (FR-29): `kiln.cycle.read` and
+      `kiln.member.read`. `kiln-server` is the role of the service token: `flag.read`,
+      `flag.write`, `flag.kill` and `audit.read`, and no `authz.*` permission. A principal with no
+      grant gets `NO_MATCH`.
+    - Each guard calls `need(c, access, Permission.X, '<message>', team)` of `src/access.ts`. Keep
+      the status codes and the messages of a guard when you change it. A new guard gets a new
+      permission `kiln.<resource>.<action>` in `Permission`, and a row in `tests/policy.test.ts`.
+    - The grants (`pgAuthzStore` of `@benchdog-ts/authz-drizzle`, with Drizzle on the `pg` pool of
+      Kysely) are the one source of truth for the roles. The member routes write the grant of the
+      role and still call `tracker.setRole`. They write the grant before the row of
+      `kiln_team_members`, and remove the grant before the row. `kiln_team_members` is the list of
+      members. No code reads its `role` column.
+    - The rooms and the tracker read the grants and fail closed. A person joins the room of a team
+      only with an effective `team-admin`, `team-member` or `team-guest` role in the tenant (an
+      owner with no team role does not join). A person writes an issue text only with an
+      effective `owner`, `team-admin` or `team-member` role. A deny grant removes its role.
+    - Kiln ignores each store grant to `kiln:server`, and the admin API refuses a new one with a 400.
+    - `KILN_OWNERS` is a bootstrap: before the first check, the server grants `owner` to each login
+      in it (source `cli`). It never removes a grant. `KILN_OWNERS` only adds owner grants at
+      start: to remove an owner, remove the login from `KILN_OWNERS` and revoke the grant on the
+      Access page.
+    - The principal of a Kiln route is the session of the bearer header, or the service token
+      `KILN_BENCHDOG_TOKEN` (compared in constant time, principal `kiln:server`). Only the
+      `/benchdog/*` routes read the session cookie.
+  - The Benchdog in the server (`src/benchdog-mount.ts`): the admin API of `@benchdog-ts/hono` at
+    `/benchdog/api/*` on `KyselyStore` and `KyselyMetricStore`, and the files of
+    `@benchdog-ts/dashboard` at `/benchdog/`. `authzAdmin()` serves the Access pages.
+    - The Benchdog migrations have their own migrator (`kiln_benchdog_migration`): the tables of
+      `@benchdog-ts/kysely`, `AUTHZ_TABLES_SQL`, and the copy of `kiln_team_members` into grants.
+    - CSRF: an unsafe request under `/benchdog/` that signs in by the cookie must have the origin
+      of `KILN_PUBLIC_URL`. On `/benchdog/*`, only that origin may call, with no CORS.
+    - The sign-in (`src/benchdog-sign-in.ts`): `GET /benchdog/login` and `GET /benchdog/callback`
+      do the web flow of the Kiln GitHub App (`KILN_CLIENT_ID`, `KILN_CLIENT_SECRET`). The
+      callback checks `state`, makes a Kiln session, and sets the cookie `__Host-kiln_benchdog`
+      (HttpOnly, Secure, SameSite=Lax, `Path=/`, no `Domain`). The state cookie is
+      `__Host-kiln_benchdog_state`. The prefix `__Host-` stops a sibling host on
+      `*.ember-workbench.dev` from setting them. `POST /benchdog/logout` ends the session.
+    - When `KILN_BENCHDOG_URL` is `<KILN_PUBLIC_URL>/benchdog/api`, the calls of Kiln go to
+      `app.fetch` and never leave the process. `withAuditSinks` sends each audit entry to
+      `benchdogHook` in the process: no webhook secret.
+    - The Docker image copies the dashboard files and sets `KILN_BENCHDOG_DASHBOARD_DIR`.
   - `GET /cron/flags` is the Vercel cron job of `vercel.json` (every 5 minutes, the Pro plan). It
     needs `Bearer <CRON_SECRET>`. It polls Waffle, LaunchDarkly, Statsig and GrowthBook, and
     keeps each `SnapshotHistory` in `kiln_flag_snapshots`, with the row locked from the read to
