@@ -6,9 +6,12 @@ import { PostgresDocPersistence } from '@dovetail-ts/server/postgres'
 import { sql } from 'kysely'
 import { NO_MIGRATIONS } from 'kysely/migration'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { MIGRATIONS, migrator, type KilnDatabase } from '@kiln/db'
-import { migrateServer } from '../src/migrate.ts'
-import { emptyDatabase } from './support.ts'
+import { verifyAuthzAuditChain } from '@benchdog-ts/authz'
+import { MIGRATIONS, migrateToLatest, migrator, type KilnDatabase } from '@kiln/db'
+import { BENCHDOG_MIGRATIONS, migrateServer } from '../src/migrate.ts'
+import { emptyDatabase, grantStoreOn } from './support.ts'
+
+const ALL = [...Object.keys(MIGRATIONS), ...Object.keys(BENCHDOG_MIGRATIONS)]
 
 async function tables(db: KilnDatabase) {
   const { rows } = await sql<{ name: string }>`
@@ -25,9 +28,17 @@ describe('the migrations of the server', () => {
   }, 30_000)
 
   it('run each migration on an empty database, then none on the second start', async () => {
-    expect(await migrateServer(db, pglite)).toEqual(Object.keys(MIGRATIONS))
+    expect(await migrateServer(db, pglite)).toEqual(ALL)
     expect(await migrateServer(db, pglite)).toEqual([])
     expect(await tables(db)).toEqual([
+      'benchdog_audit_entries',
+      'benchdog_authz_audit_entries',
+      'benchdog_authz_grants',
+      'benchdog_authz_roles',
+      'benchdog_flags',
+      'benchdog_guards',
+      'benchdog_metrics',
+      'benchdog_segments',
       'dovetail_bus',
       'dovetail_doc_updates',
       'dovetail_docs',
@@ -39,6 +50,8 @@ describe('the migrations of the server', () => {
       'key_teams',
       'key_workspaces',
       'kiln_agent_tokens',
+      'kiln_benchdog_migration',
+      'kiln_benchdog_migration_lock',
       'kiln_flag_snapshots',
       'kiln_linear_links',
       'kiln_migration',
@@ -67,7 +80,41 @@ describe('the migrations of the server', () => {
     expect(await tables(db)).not.toContain('kiln_linear_links')
     expect(await tables(db)).not.toContain('kiln_agent_tokens')
     expect((await tables(db)).filter(name => name.startsWith('tracker_'))).toEqual([])
+    // The Benchdog tables have a migrator of their own: they stay.
     expect(await migrateServer(db, pglite)).toEqual(Object.keys(MIGRATIONS))
+  })
+
+  it('copy each member of a team into a grant of Benchdog Authz, once', async () => {
+    await migrateToLatest(db)
+    await db
+      .insertInto('kiln_team_members')
+      .values([
+        { team: 'KLN', login: 'ana', role: 'admin' },
+        { team: 'KLN', login: 'bo', role: 'member' },
+        { team: 'ENG', login: 'bo', role: 'guest' },
+      ])
+      .execute()
+    await migrateServer(db, pglite)
+    const store = grantStoreOn(pglite)
+    const sorted = (await store.list()).sort((a, b) =>
+      `${a.subject}${a.tenant}`.localeCompare(`${b.subject}${b.tenant}`),
+    )
+    expect(sorted).toEqual([
+      { subject: 'ana', role: 'team-admin', effect: 'allow', tenant: 'KLN' },
+      { subject: 'bo', role: 'team-guest', effect: 'allow', tenant: 'ENG' },
+      { subject: 'bo', role: 'team-member', effect: 'allow', tenant: 'KLN' },
+    ])
+    const audit = await store.auditLog()
+    expect(audit.map(entry => [entry.action, entry.actor.id, entry.source])).toEqual([
+      ['authz.grant.create', 'kiln:migration', 'code'],
+      ['authz.grant.create', 'kiln:migration', 'code'],
+      ['authz.grant.create', 'kiln:migration', 'code'],
+    ])
+    expect((await verifyAuthzAuditChain(audit)).valid).toBe(true)
+    // A second start copies nothing again: the migration ran.
+    await store.revoke({ subject: 'bo', role: 'team-guest', tenant: 'ENG' })
+    await migrateServer(db, pglite)
+    expect((await store.list()).length).toBe(2)
   })
 
   it('give the Dovetail stores their tables', async () => {

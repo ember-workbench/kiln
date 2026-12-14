@@ -14,7 +14,7 @@ import {
 } from '../src/config.ts'
 import { createRooms } from '../src/rooms.ts'
 import { cronRequest, standaloneServer, type Standalone } from '../src/standalone.ts'
-import { migratedDatabase, serverDeps, T0 } from './support.ts'
+import { migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
 
 describe('the server of your own', () => {
   let running: Standalone | undefined
@@ -27,6 +27,7 @@ describe('the server of your own', () => {
     const { db, pglite } = await migratedDatabase()
     const { deps } = serverDeps(db, [])
     const rooms = await createRooms({
+      grants: testGrants(),
       db,
       stores: pglite,
       listener: pglite,

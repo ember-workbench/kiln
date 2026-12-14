@@ -25,8 +25,29 @@ import GuideStatus from 'docs-app/components/guide-status'
         follow an issue.</li>
     </ul>
     <p>
-      An owner of the server (<code>KILN_OWNERS</code>) or an admin of the team adds a member. Send
-      these requests with a session of the Kiln server:
+      Each role is a grant of Benchdog Authz, in the database of the server. The tenant of the grant
+      is the team key: a role in one team gives nothing in another team.
+    </p>
+    <ul>
+      <li><code>team-admin</code>: reads and changes the members and the webhooks of the team, and
+        edits the issues of a Linear team.</li>
+      <li><code>team-member</code>: reads the members and the cycles of the team, and edits the
+        issues of a Linear team.</li>
+      <li><code>team-guest</code>: reads the members and the cycles of the team only.</li>
+      <li>
+        <code>owner</code>: each access in each team, Operate, the export, the agent tokens and the
+        Benchdog dashboard. The server gives this role to each login of
+        <code>KILN_OWNERS</code>
+        at the start.
+      </li>
+    </ul>
+    <p>
+      An owner can also change the grants in the Access page of the Benchdog dashboard, at
+      <code>/benchdog/</code>.
+    </p>
+    <p>
+      An owner of the server or an admin of the team adds a member. Send these requests with a
+      session of the Kiln server:
     </p>
     <ul>
       <li>
@@ -39,9 +60,9 @@ import GuideStatus from 'docs-app/components/guide-status'
       <li><code>POST /teams/&lt;KEY&gt;/members/&lt;login&gt;/remove</code> removes a member.</li>
     </ul>
     <p>
-      The server writes the role into the team document too. So the app and the server refuse the
-      same changes. A removed member cannot join the room again. A connection that is open stays
-      until it closes.
+      The server writes the grant of the role, and the role into the team document too. So the app
+      and the server refuse the same changes. A removed member cannot join the room again. A
+      connection that is open stays until it closes.
     </p>
     <p>
       An owner of the server is not an admin of a team in the app. To change the types, fields,
