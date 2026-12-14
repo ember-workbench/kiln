@@ -28,6 +28,8 @@ import {
   type LinearEdit,
 } from './linear.ts'
 import { WORKSPACE, type Tracker } from './tracker.ts'
+import type { Need } from './access.ts'
+import { Permission } from './policy.ts'
 
 export type LinearTracker = Pick<
   Tracker,
@@ -36,7 +38,7 @@ export type LinearTracker = Pick<
 
 interface Guards {
   loginOf: (header: string | undefined) => Promise<string | null>
-  ownerOf: (header: string | undefined) => Promise<string>
+  need: Need
 }
 
 const LinkValue = defineValue<{ linearTeam: string; token: string }>('linear-link-request', {
@@ -120,7 +122,7 @@ export function linearRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     deps.db.selectFrom('kiln_linear_links').selectAll().where(column, '=', value).executeTakeFirst()
 
   app.post('/teams/:team/linear', async c => {
-    const by = await guards.ownerOf(c.req.header('authorization'))
+    const by = await guards.need(c, Permission.LinearLink, 'Owners only', c.req.param('team'))
     const team = teamOf(c.req.param('team'))
     const key = sealKey()
     // A team of Kiln has keys of the ledger: two sources for one team lose edits (DEC-5).
@@ -159,13 +161,8 @@ export function linearRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     const login = await guards.loginOf(c.req.header('authorization'))
     if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
     const team = teamOf(c.req.param('team'))
-    const member = await deps.db
-      .selectFrom('kiln_team_members')
-      .select('team')
-      .where('team', '=', team)
-      .where('login', '=', login)
-      .executeTakeFirst()
-    if (!member) throw new HTTPException(403, { message: 'You are not in this team' })
+    // A guest only reads (FR-29): it edits no issue of Linear.
+    await guards.need(c, Permission.LinearEdit, 'Owners, admins and members of the team only', team)
     const link = await linkOf('team', team)
     if (!link) throw new HTTPException(409, { message: 'Linear does not back this team' })
     const id = c.req.param('id')
@@ -236,7 +233,7 @@ export function linearRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
   })
 
   app.post('/teams/:team/import', async c => {
-    const by = await guards.ownerOf(c.req.header('authorization'))
+    const by = await guards.need(c, Permission.TeamImport, 'Owners only', c.req.param('team'))
     const team = teamOf(c.req.param('team'))
     const body = await bodyOf<{ source: string; pages: unknown[] }>(
       c.req.raw,

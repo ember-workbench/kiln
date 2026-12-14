@@ -71,7 +71,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Operate and the flag sources',
     'Operate and the flag sources',
-    'In progress. Operate and the flag sources are built, behind the flag tracker.operate. The guard metrics and the issues of Benchdog are not built.',
+    'In progress. Operate and the flag sources are built, behind the flag tracker.operate. The guard metrics and the issues of Benchdog are not built. The Benchdog in the Kiln server is built, and it is not deployed.',
   ],
   [
     'Feature cycles and predictions',
@@ -145,7 +145,7 @@ module('Acceptance | the guide', function (hooks) {
         `Guide → ${SITE}guide/`,
         `Demo → ${SITE}demo/`,
         `Docs → ${SITE}docs/`,
-        'GitHub → https://github.com/joegaudet/kiln',
+        'GitHub → https://github.com/ember-workbench/kiln',
         `Open Kiln → ${SITE}app/`,
       ])
   })
@@ -164,7 +164,7 @@ module('Acceptance | the guide', function (hooks) {
       ])
     await page.linksOut().should.include(`Open Kiln → ${SITE}app/`)
     await page.linksOut().should.include(`Try the demo → ${SITE}demo/`)
-    await page.linksOut().should.include('GitHub → https://github.com/joegaudet/kiln')
+    await page.linksOut().should.include('GitHub → https://github.com/ember-workbench/kiln')
     await page.linksOut().should.include(`Knowledge base → ${SITE}docs/`)
   })
 

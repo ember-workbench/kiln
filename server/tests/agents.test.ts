@@ -24,7 +24,7 @@ import { AGENT_COMMENTS, AGENT_THREADS } from '../src/agents.ts'
 import { createRooms, roomHooks } from '../src/rooms.ts'
 import { createSession, type KilnUser } from '../src/sessions.ts'
 import { loadDoc, Tracker } from '../src/tracker.ts'
-import { ENV, migratedDatabase, serverDeps, T0 } from './support.ts'
+import { addMembers, ENV, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
 
 const engine = yjsEngine()
 const ROOM = 'team:KLN'
@@ -42,7 +42,14 @@ describe('agents take ready work (FR-28)', () => {
   beforeEach(async () => {
     ;({ db, pglite } = await migratedDatabase())
     docs = new PostgresDocPersistence(pglite)
-    tracker = new Tracker({ db, docs, bus: new MemoryServerBus(), now: () => T0, log: () => {} })
+    tracker = new Tracker({
+      grants: testGrants(),
+      db,
+      docs,
+      bus: new MemoryServerBus(),
+      now: () => T0,
+      log: () => {},
+    })
   }, 30_000)
 
   /** The team KLN with keys: KLN-1 ready, KLN-2 blocked by KLN-3, KLN-4 ready. */
@@ -303,7 +310,7 @@ describe('agents take ready work (FR-28)', () => {
   describe('an agent in the room of its team', () => {
     it('authenticates an agent token, and lets it join its own team only', async () => {
       const token = await agentToken()
-      const hooks = roomHooks(db, () => T0)
+      const hooks = roomHooks(db, () => T0, testGrants())
       const user = await hooks.authenticate(token)
       expect(user).toEqual({ id: 'agent:claude', nodeId: '', agentTeam: 'KLN' })
       expect(await hooks.authorize(user, ROOM, 'write')).toBe(true)
@@ -312,11 +319,12 @@ describe('agents take ready work (FR-28)', () => {
 
     it('refuses an update of the agent that sets the state Done, and no peer gets it', async () => {
       const [ready] = await seed()
-      await db.insertInto('kiln_team_members').values({ team: 'KLN', login: 'joe' }).execute()
+      await addMembers(db, [{ team: 'KLN', login: 'joe' }])
       const token = await agentToken()
       const { session } = await createSession(db, { login: 'joe', node_id: 'U_joe' }, T0)
       const logs: string[] = []
       const { server: rooms, tracker: roomTracker } = await createRooms({
+        grants: testGrants(),
         db,
         stores: pglite,
         listener: pglite,
