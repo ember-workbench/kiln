@@ -58,6 +58,21 @@ export const serverManifest = defineManifest({
    * (FR-29). With no key, the server makes no webhook.
    */
   KILN_WEBHOOK_KEY: secret(string, undefined, optional),
+  /**
+   * The public URL of this server, such as `https://kiln-api.ember-workbench.dev`. The dashboard
+   * of Benchdog at /benchdog/ calls the server from this origin. The CSRF rule of /benchdog/api
+   * and the callback of the sign-in use it. With no URL, the server refuses each write by cookie.
+   */
+  KILN_PUBLIC_URL: server(url, undefined, optional),
+  /** The client ID of the Kiln GitHub App, for the sign-in of the dashboard (web flow). */
+  KILN_CLIENT_ID: server(string, undefined, optional),
+  /** The client secret of the Kiln GitHub App. With no secret, the dashboard has no sign-in. */
+  KILN_CLIENT_SECRET: secret(string, undefined, optional),
+  /**
+   * The folder of the dashboard files. The Docker image sets it, because the bundle has no
+   * node_modules. With no value, the folder of `@benchdog-ts/dashboard`.
+   */
+  KILN_BENCHDOG_DASHBOARD_DIR: server(string, undefined, optional),
   /** The GraphQL API of Linear. */
   KILN_LINEAR_API_URL: server(url, 'https://api.linear.app/graphql'),
 })
@@ -92,6 +107,11 @@ const commaList = (value: string) =>
 
 export function allowedOrigins(env: ServerEnv): string[] {
   return commaList(env.KILN_ALLOWED_ORIGINS)
+}
+
+/** The origin of KILN_PUBLIC_URL, or null. */
+export function publicOrigin(env: ServerEnv): string | null {
+  return env.KILN_PUBLIC_URL ? new URL(env.KILN_PUBLIC_URL).origin : null
 }
 
 export function owners(env: ServerEnv): string[] {

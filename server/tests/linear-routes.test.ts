@@ -11,7 +11,7 @@ import { ActorKind, Backing, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracke
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
 import { loadDoc, Tracker, WORKSPACE } from '../src/tracker.ts'
-import { ENV, json, migratedDatabase, serverDeps, T0 } from './support.ts'
+import { addMembers, ENV, json, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
 
 const answer = (name: string) =>
   JSON.parse(readFileSync(new URL(`./answers/${name}`, import.meta.url), 'utf8')) as Record<
@@ -43,6 +43,7 @@ describe('Linear-backed teams and imports', () => {
     docs = new PostgresDocPersistence(database.pglite)
     logs = []
     tracker = new Tracker({
+      grants: testGrants(),
       db,
       docs,
       bus: new MemoryServerBus(),
@@ -166,7 +167,7 @@ describe('Linear-backed teams and imports', () => {
   describe('POST /teams/:team/linear/issues/:id', () => {
     it('sends the estimate to Linear first, then writes it into the team document', async () => {
       await link()
-      await db.insertInto('kiln_team_members').values({ team: 'ENG', login: 'ana' }).execute()
+      await addMembers(db, [{ team: 'ENG', login: 'ana' }])
       const { call, sent } = await server([answer('linear/issue-update.json')], 'ana')
       const res = await call('POST', `/teams/ENG/linear/issues/${ENG_1}`, {
         field: 'estimate',
@@ -185,6 +186,21 @@ describe('Linear-backed teams and imports', () => {
         value: 'x',
       })
       expect(res.status).toBe(403)
+    })
+
+    it('refuses a guest of the team, and sends nothing to Linear (FR-29)', async () => {
+      await link()
+      await addMembers(db, [{ team: 'ENG', login: 'gus', role: 'guest' }])
+      const { call, sent } = await server([], 'gus')
+      const res = await call('POST', `/teams/ENG/linear/issues/${ENG_1}`, {
+        field: 'title',
+        value: 'x',
+      })
+      expect([res.status, await res.json()]).toEqual([
+        403,
+        { error: 'Owners, admins and members of the team only' },
+      ])
+      expect(sent).toEqual([])
     })
 
     it('refuses an issue of another team, and sends nothing to Linear', async () => {

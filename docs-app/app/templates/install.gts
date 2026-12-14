@@ -24,7 +24,9 @@ import { Alert } from '@ember-joinery/ember'
     <ol>
       <li>
         Open
-        <a href='https://github.com/joegaudet/kiln/releases'>github.com/joegaudet/kiln/releases</a>.
+        <a
+          href='https://github.com/ember-workbench/kiln/releases'
+        >github.com/ember-workbench/kiln/releases</a>.
       </li>
       <li>Download the file for your computer from the newest release.</li>
       <li>Open the file, and install Kiln.</li>

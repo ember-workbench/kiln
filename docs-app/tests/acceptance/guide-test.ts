@@ -2,6 +2,7 @@ import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
+import { GridHarness } from '@ember-lattice/test-support'
 import { GuideBarHarness, GuideNavHarness, GuidePageHarness } from '@kiln/test-support'
 import { a11yAudit } from 'docs-app/tests/helpers/a11y-audit'
 
@@ -70,7 +71,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Operate and the flag sources',
     'Operate and the flag sources',
-    'In progress. Operate and the flag sources are built, behind the flag tracker.operate. The guard metrics and the issues of Benchdog are not built.',
+    'In progress. Operate and the flag sources are built, behind the flag tracker.operate. The guard metrics and the issues of Benchdog are not built. The Benchdog in the Kiln server is built, and it is not deployed.',
   ],
   [
     'Feature cycles and predictions',
@@ -144,7 +145,7 @@ module('Acceptance | the guide', function (hooks) {
         `Guide → ${SITE}guide/`,
         `Demo → ${SITE}demo/`,
         `Docs → ${SITE}docs/`,
-        'GitHub → https://github.com/joegaudet/kiln',
+        'GitHub → https://github.com/ember-workbench/kiln',
         `Open Kiln → ${SITE}app/`,
       ])
   })
@@ -163,7 +164,7 @@ module('Acceptance | the guide', function (hooks) {
       ])
     await page.linksOut().should.include(`Open Kiln → ${SITE}app/`)
     await page.linksOut().should.include(`Try the demo → ${SITE}demo/`)
-    await page.linksOut().should.include('GitHub → https://github.com/joegaudet/kiln')
+    await page.linksOut().should.include('GitHub → https://github.com/ember-workbench/kiln')
     await page.linksOut().should.include(`Knowledge base → ${SITE}docs/`)
   })
 
@@ -245,4 +246,26 @@ module('Acceptance | the guide', function (hooks) {
       .linksOut()
       .should.include(`ember-workbench.dev/kiln/app/ → ${SITE}app/`)
   })
+
+  /** The reference tables of the guide are Lattice grids: the route, the grid label, the rows. */
+  const TABLES: [route: string, label: string, rows: number, column: string, cell: string][] = [
+    [
+      '/tracker',
+      'The parts of the engine',
+      7,
+      'Part',
+      'The schedule: bars by blockers and by lanes',
+    ],
+    ['/feature-cycles', 'The stages of a feature cycle', 5, 'Stage', 'Build'],
+    ['/database', 'The database settings', 7, 'Variable', 'KILN_DATABASE_URL'],
+  ]
+
+  for (const [route, label, rows, column, cell] of TABLES) {
+    test(`the page ${route} shows its table in a Lattice grid`, async function () {
+      await visit(route)
+      const grid = GridHarness.named(ember(), label)
+      await grid.rowCount().should.equal(rows)
+      await grid.cell(0, column).text().should.equal(cell)
+    })
+  }
 })
