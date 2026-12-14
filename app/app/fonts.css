@@ -1,0 +1,24 @@
+/*
+ * The fonts of the boards, Inter and JetBrains Mono (OFL 1.1, the licences are in
+ * public/licenses/), from the Fontsource packages: latin only, one variable file each. The build
+ * copies the files into assets/, so the PWA policy ('self') and the shell list take them.
+ * This file is not in styles/: Embroider copies styles/app.css as it is, with no resolve of the
+ * package URLs, and app.ts imports this file through Vite.
+ */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+    format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2')
+    format('woff2-variations');
+}

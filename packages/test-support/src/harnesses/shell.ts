@@ -7,6 +7,26 @@ export interface PaneColors {
   primary: string
 }
 
+/** The computed colours of the parts that take the livery (TP-6). An absent part reads as ''. */
+export interface LiveryColors {
+  /** The background of the mark in the head of the sidebar. */
+  mark: string
+  /** The background and the text of the current link of the sidebar nav. */
+  navCurrent: string
+  navCurrentText: string
+  /** The background of the first count of the sidebar nav. */
+  navCount: string
+  /** The paper of the sidebar and its line at the end. */
+  sidebar: string
+  sidebarLine: string
+  /** The background of the first primary button. */
+  primary: string
+  /** The text of the first link of the centre that is not a button. */
+  link: string
+  /** The background of the selected row of a list or a table. */
+  selectedRow: string
+}
+
 /** Where a pane of the shell is, in CSS px. An absent pane reads as all zeros. */
 export interface PaneBox {
   x: number
@@ -189,6 +209,35 @@ export class ShellHarness extends ComponentHarness {
       sidebar: fill(shell.querySelector('[data-test-kiln-sidebar]')),
       main: fill(shell.querySelector('[data-test-kiln-main]')),
       primary: fill(shell.querySelector('.jn-button-variant-default')),
+    }
+  }
+
+  /**
+   * The colours of the parts that take the livery: the brand colours of each screen (TP-6). The
+   * harnessed Query API has no read of a computed style, so this reads the page: in-page driver
+   * only.
+   */
+  async liveryColors(): Promise<LiveryColors> {
+    const shell = globalThis.document?.querySelector('[data-test-kiln-shell]')
+    if (!shell) throw new Error('The page has no Kiln shell')
+    const read = (selector: string, property: string) => {
+      const element = shell.querySelector(selector)
+      return element ? globalThis.getComputedStyle(element).getPropertyValue(property) : ''
+    }
+    const current = '.kiln-nav-link[aria-current="page"]'
+    return {
+      mark: read('.kiln-mark', 'background-color'),
+      navCurrent: read(current, 'background-color'),
+      navCurrentText: read(current, 'color'),
+      navCount: read('.kiln-nav-count', 'background-color'),
+      sidebar: read('[data-test-kiln-sidebar]', 'background-color'),
+      sidebarLine: read('[data-test-kiln-sidebar]', 'border-inline-end-color'),
+      primary: read('.jn-button-variant-default', 'background-color'),
+      link: read('[data-test-kiln-main] a:not(.jn-button)', 'color'),
+      selectedRow: read(
+        '.lt-list-item[aria-selected="true"], .lt-row:has([data-selected="true"])',
+        'background-color',
+      ),
     }
   }
 

@@ -1576,6 +1576,62 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await value(() => pressed).should.equal(1)
     await a11yAuditChecked()
   })
+  test('ShellHarness reads the colours of the parts that take the livery', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-shell style='color: #111; background: #fff'>
+          <nav
+            aria-label='Kiln'
+            data-test-kiln-sidebar
+            style='background: rgb(242, 244, 248); border-inline-end: 1px solid rgb(1, 2, 3)'
+          >
+            <span class='kiln-mark' style='background: rgb(47, 91, 211); color: #fff'>A</span>
+            <a
+              href='#'
+              class='kiln-nav-link'
+              aria-current='page'
+              style='background: rgb(230, 236, 250); color: rgb(20, 40, 120)'
+            >Stacks
+              <span
+                class='kiln-nav-count'
+                style='background: rgb(4, 5, 6); color: #fff'
+              >3</span></a>
+          </nav>
+          <main data-test-kiln-main>
+            <a href='#' style='color: rgb(7, 8, 9)'>A link</a>
+            <button
+              type='button'
+              class='jn-button-variant-default'
+              style='background: rgb(10, 11, 12); color: #fff'
+            >Go</button>
+            <div role='listbox' aria-label='Rows'>
+              <div
+                role='option'
+                class='lt-list-item'
+                aria-selected='true'
+                style='background: rgb(13, 14, 15); color: #fff'
+              >Row</div>
+            </div>
+          </main>
+        </div>
+      </template>,
+    )
+    const shell = new ShellHarness(ember())
+
+    await value(() => shell.liveryColors()).should.eql({
+      mark: 'rgb(47, 91, 211)',
+      navCurrent: 'rgb(230, 236, 250)',
+      navCurrentText: 'rgb(20, 40, 120)',
+      navCount: 'rgb(4, 5, 6)',
+      sidebar: 'rgb(242, 244, 248)',
+      sidebarLine: 'rgb(1, 2, 3)',
+      primary: 'rgb(10, 11, 12)',
+      link: 'rgb(7, 8, 9)',
+      selectedRow: 'rgb(13, 14, 15)',
+    })
+    await a11yAuditChecked()
+  })
+
   test('CoderInsightsHarness reads the head, the tabs, the tiles, the run bar, each group and the steps (FR-23)', async function () {
     await render(
       <template>

@@ -20,43 +20,65 @@ body {
 }
 
 /*
- * The Ember Workbench look of Kiln (FR-20): a warm canvas, and the amber of the Kiln gem for links,
- * primary actions and focus. Kiln sets the Joinery tokens, in the pattern of the Benchdog dashboard.
- * The light values skip .dark, so the dark theme of Joinery keeps its own.
+ * The livery (D3 of the three-pane plan, ADR-0009): two values, the accent and the paper. Each
+ * brand colour of each screen comes from them, with color-mix in oklab, as the livery() of the
+ * boards does. The livery service sets --livery-accent and --livery-paper on <html>; with no
+ * livery, Kiln has its own look. The state colours (pass, fail, waiting) do not use them.
+ * Kiln sets the Joinery tokens, in the pattern of the Benchdog dashboard. The light values skip
+ * .dark, so the dark theme of Joinery keeps its own grounds.
  */
 :root {
-  --kiln-canvas: #f6f4f1;
-  --kiln-amber: #b45309;
-  --kiln-amber-hover: #92400e;
-  /* The tan tints of the boards for bars that are not the newest: a mix of amber is too pink. */
-  --kiln-tan: #d6a46c;
-  --kiln-tan-light: #e8c9a4;
-  --kiln-tan-faint: #efe1cf;
+  --livery-accent: #b45309;
+  --livery-paper: #f5f4f1;
 }
 
 :root:not(.dark) {
-  --background: var(--kiln-canvas);
+  --kiln-accent: var(--livery-accent);
+  --kiln-ink: color-mix(in oklab, var(--kiln-accent) 72%, #000);
+  --kiln-surface: #ffffff;
+  --kiln-paper: var(--livery-paper);
+  --kiln-paper2: color-mix(in oklab, var(--kiln-paper) 55%, #fff);
+  --kiln-hover: color-mix(in oklab, var(--kiln-paper) 94%, #1c1917);
+  --kiln-line: color-mix(in oklab, var(--kiln-paper) 92%, #1c1917);
+  --kiln-line2: color-mix(in oklab, var(--kiln-paper) 86%, #1c1917);
+  /* The hairline of the tracker boards (Issues, Stick, Operate). */
+  --kiln-hair: color-mix(in oklab, var(--kiln-paper) 97%, #1c1917);
+  --background: var(--kiln-paper);
   --foreground: #1c1917;
   /* Darker than the zinc grey: 4.5:1 on the warm canvas. */
   --muted-foreground: #57534e;
   /* Darker than the Joinery red: 4.5:1 on the warm canvas. */
   --destructive: #b91c1c;
-  --primary: var(--kiln-amber);
   --primary-foreground: #fff;
-  --ring: var(--kiln-amber);
-  --wb-accent: var(--kiln-amber);
 }
 
+/*
+ * The dark theme: the same rules against the dark ground. The accent is lighter (a mix with white),
+ * so its text has 4.5:1 on the dark grounds of Joinery; the paper and the lines are the Joinery
+ * greys.
+ */
 .dark {
-  --kiln-amber: #f59e0b;
-  --kiln-amber-hover: #fbbf24;
-  --kiln-tan: color-mix(in srgb, var(--kiln-amber) 55%, var(--card));
-  --kiln-tan-light: color-mix(in srgb, var(--kiln-amber) 35%, var(--card));
-  --kiln-tan-faint: color-mix(in srgb, var(--kiln-amber) 15%, var(--card));
-  --primary: var(--kiln-amber);
+  --kiln-accent: color-mix(in oklab, var(--livery-accent) 45%, #fff);
+  --kiln-ink: color-mix(in oklab, var(--livery-accent) 30%, #fff);
+  --kiln-surface: var(--background);
+  --kiln-paper: var(--muted);
+  --kiln-paper2: var(--card);
+  --kiln-hover: color-mix(in oklab, var(--kiln-paper) 85%, #fff);
+  --kiln-line: var(--border);
+  --kiln-line2: var(--input);
+  --kiln-hair: var(--border);
   --primary-foreground: #1c1917;
-  --ring: var(--kiln-amber);
-  --wb-accent: var(--kiln-amber);
+}
+
+:root {
+  /* The tints of the accent: on white in the light theme, on the dark ground in the dark one. */
+  --kiln-soft: color-mix(in oklab, var(--kiln-accent) 13%, var(--kiln-surface));
+  --kiln-soft2: color-mix(in oklab, var(--kiln-accent) 7%, var(--kiln-surface));
+  --kiln-faint: color-mix(in oklab, var(--kiln-accent) 22%, var(--kiln-surface));
+  --kiln-mid: color-mix(in oklab, var(--kiln-accent) 45%, var(--kiln-surface));
+  --primary: var(--kiln-accent);
+  --ring: var(--kiln-accent);
+  --wb-accent: var(--kiln-accent);
 }
 
 /* No specificity: the page of the tests sets its own --font-sans for the phone layout (FR-24). */
@@ -67,11 +89,11 @@ body {
 
 /* Joinery's rules are in a cascade layer, so this rule must skip links that are buttons. */
 :where(a:not(.jn-button)) {
-  color: var(--kiln-amber);
+  color: var(--kiln-accent);
 }
 
 :where(a:not(.jn-button)):hover {
-  color: var(--kiln-amber-hover);
+  color: var(--kiln-ink);
 }
 
 /*
@@ -111,7 +133,7 @@ body {
 .kiln-nav-link:hover,
 .kiln-side-tree-pr:hover,
 .kiln-side-tree-repo-head:hover {
-  background: color-mix(in oklab, var(--kiln-paper) 94%, var(--foreground));
+  background: var(--kiln-hover);
 }
 
 .kiln-mark {
@@ -121,7 +143,7 @@ body {
   inline-size: 28px;
   block-size: 28px;
   border-radius: 7px;
-  background: var(--kiln-amber);
+  background: var(--kiln-accent);
   color: var(--primary-foreground);
   font-size: 14px;
   font-weight: 700;
@@ -215,13 +237,13 @@ body {
 }
 
 .kiln-nav-link:is([aria-current='page'], [aria-current='true']) {
-  background: color-mix(in oklab, var(--kiln-amber) 13%, #ffffff);
-  color: color-mix(in oklab, var(--kiln-amber) 72%, #000000);
+  background: var(--kiln-soft);
+  color: var(--kiln-ink);
   font-weight: 600;
 }
 
 .dark .kiln-nav-link:is([aria-current='page'], [aria-current='true']) {
-  background: color-mix(in oklab, var(--kiln-amber) 20%, var(--kiln-paper));
+  background: color-mix(in oklab, var(--kiln-accent) 20%, var(--kiln-paper));
   color: var(--foreground);
 }
 
@@ -249,7 +271,7 @@ body {
   block-size: 20px;
   padding: 0 6px;
   border-radius: 10px;
-  background: var(--kiln-amber);
+  background: var(--kiln-accent);
   color: var(--primary-foreground);
   font-size: 12px;
   font-weight: 600;
@@ -439,8 +461,8 @@ body {
   inline-size: 30px;
   block-size: 30px;
   border-radius: 15px;
-  background: color-mix(in oklab, var(--kiln-amber) 13%, #ffffff);
-  color: color-mix(in oklab, var(--kiln-amber) 72%, #000000);
+  background: var(--kiln-soft);
+  color: var(--kiln-ink);
   font-size: 12px;
   font-weight: 700;
 }
@@ -506,29 +528,7 @@ body {
 }
 
 .kiln-shell {
-  --kiln-paper: #f5f4f1;
-  --kiln-paper2: #f8f7f5;
-  --kiln-surface: #ffffff;
-  --kiln-line: #e6e3de;
-  --kiln-line2: #dcd8d2;
-  /* The tints of the accent and the hairline of the tracker boards (Issues, Stick, Operate). */
-  --kiln-hair: #f1efeb;
-  --kiln-soft: color-mix(in oklab, var(--primary) 13%, var(--kiln-surface));
-  --kiln-soft2: color-mix(in oklab, var(--primary) 7%, var(--kiln-surface));
-  --kiln-mid: color-mix(in oklab, var(--primary) 45%, var(--kiln-surface));
-  --kiln-faint: color-mix(in oklab, var(--primary) 22%, var(--kiln-surface));
-  --kiln-ink: color-mix(in oklab, var(--primary) 72%, #000);
   container: kiln-shell / inline-size;
-}
-
-.dark .kiln-shell {
-  --kiln-paper: var(--muted);
-  --kiln-paper2: var(--card);
-  --kiln-surface: var(--background);
-  --kiln-line: var(--border);
-  --kiln-line2: var(--input);
-  --kiln-hair: var(--border);
-  --kiln-ink: var(--kiln-amber-hover);
 }
 
 .kiln-sidebar {
@@ -1462,11 +1462,11 @@ span.kiln-signal {
   display: block;
   inline-size: 36px;
   border-radius: 5px 5px 0 0;
-  background: var(--kiln-tan-light);
+  background: var(--kiln-faint);
 }
 
 .kiln-rung[data-last='true'] .kiln-rung-bar {
-  background: var(--kiln-amber);
+  background: var(--kiln-accent);
 }
 
 .kiln-rung-due .kiln-rung-health {
@@ -1476,7 +1476,7 @@ span.kiln-signal {
 .kiln-rung-due .kiln-rung-bar {
   block-size: 39px;
   inline-size: 34px;
-  border: 1.5px dashed var(--kiln-amber);
+  border: 1.5px dashed var(--kiln-accent);
   border-block-end: 0;
   background: none;
 }
@@ -1514,8 +1514,8 @@ span.kiln-signal {
 }
 
 .kiln-ladder-run {
-  border-color: var(--kiln-amber);
-  color: var(--kiln-amber-hover);
+  border-color: var(--kiln-accent);
+  color: var(--kiln-ink);
 }
 
 /* No round yet: a dashed box with the command (FR-14). */
@@ -1657,7 +1657,7 @@ span.kiln-signal {
   padding: 0 10px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--kiln-amber-hover);
+  color: var(--kiln-ink);
   text-decoration: none;
 }
 
@@ -1925,7 +1925,7 @@ span.kiln-signal {
 }
 
 .kiln-inspector-card .kiln-links-dl a {
-  color: var(--kiln-amber-hover);
+  color: var(--kiln-ink);
   text-decoration: none;
 }
 
@@ -2936,7 +2936,7 @@ span.kiln-signal {
   flex-direction: column;
   gap: 10px;
   padding: 10px 14px;
-  border-inline: 4px solid var(--kiln-tan-light);
+  border-inline: 4px solid var(--kiln-faint);
 }
 
 .kiln-round {
@@ -2954,9 +2954,9 @@ span.kiln-signal {
 }
 
 .kiln-round[aria-selected='true'] {
-  border-color: var(--kiln-amber);
-  box-shadow: inset 0 0 0 1px var(--kiln-amber);
-  background: color-mix(in oklab, var(--kiln-amber) 10%, var(--card));
+  border-color: var(--kiln-accent);
+  box-shadow: inset 0 0 0 1px var(--kiln-accent);
+  background: color-mix(in oklab, var(--kiln-accent) 10%, var(--card));
 }
 
 .kiln-round-top,
@@ -3002,11 +3002,11 @@ span.kiln-signal {
 .kiln-round-bar > span {
   display: block;
   height: 100%;
-  background: var(--kiln-tan);
+  background: var(--kiln-mid);
 }
 
 .kiln-round[aria-selected='true'] .kiln-round-bar > span {
-  background: var(--kiln-amber);
+  background: var(--kiln-accent);
 }
 
 .kiln-round-open {
@@ -3180,8 +3180,8 @@ span.kiln-signal {
 }
 
 .kiln-polish-report-note {
-  border-color: color-mix(in oklab, var(--kiln-amber) 30%, var(--border));
-  background: color-mix(in oklab, var(--kiln-amber) 6%, var(--card));
+  border-color: color-mix(in oklab, var(--kiln-accent) 30%, var(--border));
+  background: color-mix(in oklab, var(--kiln-accent) 6%, var(--card));
 }
 
 /* The frame cannot size itself (no script), so it has a tall default height, and the report
@@ -3270,12 +3270,12 @@ span.kiln-signal {
 }
 
 .kiln-stack-prd-chip.jn-badge {
-  background: color-mix(in srgb, var(--kiln-amber) 12%, var(--card));
-  color: var(--kiln-amber-hover);
+  background: color-mix(in srgb, var(--kiln-accent) 12%, var(--card));
+  color: var(--kiln-ink);
 }
 
 .dark .kiln-stack-prd-chip.jn-badge {
-  color: var(--kiln-amber);
+  color: var(--kiln-accent);
 }
 
 .kiln-stack-issue {
@@ -3330,11 +3330,11 @@ span.kiln-signal {
 .kiln-stack-tile-accent {
   font-size: 14px;
   font-weight: 600;
-  color: var(--kiln-amber-hover);
+  color: var(--kiln-ink);
 }
 
 .dark .kiln-stack-tile-accent {
-  color: var(--kiln-amber);
+  color: var(--kiln-accent);
 }
 
 /* The boards draw a good value in green (the mean health, a fall of the recurrence) and a count in muted text. */
@@ -3565,11 +3565,11 @@ span.kiln-signal {
 .kiln-stack-decision-id {
   flex: none;
   font: 600 12px var(--font-mono);
-  color: var(--kiln-amber-hover);
+  color: var(--kiln-ink);
 }
 
 .dark .kiln-stack-decision-id {
-  color: var(--kiln-amber);
+  color: var(--kiln-accent);
 }
 
 /* The title of a work item card of the Plan page. */
@@ -3705,8 +3705,8 @@ span.kiln-signal {
 }
 
 .kiln-plan-page-toc a:hover {
-  background: color-mix(in oklab, var(--kiln-amber) 10%, var(--card));
-  color: var(--kiln-amber-hover);
+  background: color-mix(in oklab, var(--kiln-accent) 10%, var(--card));
+  color: var(--kiln-ink);
 }
 
 .kiln-plan-page-h2 {
@@ -3723,7 +3723,7 @@ span.kiln-signal {
 
 .kiln-plan-page-item-top code,
 .kiln-plan-page-decision-id {
-  color: var(--kiln-amber);
+  color: var(--kiln-accent);
   font-weight: 600;
 }
 
@@ -3758,7 +3758,7 @@ span.kiln-signal {
 }
 
 .kiln-plan-page-ladder-line:hover {
-  background: color-mix(in oklab, var(--kiln-amber) 8%, var(--card));
+  background: color-mix(in oklab, var(--kiln-accent) 8%, var(--card));
 }
 
 .kiln-plan-page-ladder-line .kiln-chevron {
@@ -3781,11 +3781,11 @@ span.kiln-signal {
   display: block;
   inline-size: 6px;
   border-radius: 2px 2px 0 0;
-  background: var(--kiln-tan-light);
+  background: var(--kiln-faint);
 }
 
 .kiln-plan-page-minibars span[data-last='true'] {
-  background: var(--kiln-amber);
+  background: var(--kiln-accent);
 }
 
 .kiln-plan-page-ladder-none {
@@ -3847,7 +3847,7 @@ span.kiln-signal {
 }
 
 .kiln-plan-page-ladder-name code {
-  color: var(--kiln-amber);
+  color: var(--kiln-accent);
   font-weight: 600;
 }
 
@@ -3879,8 +3879,8 @@ span.kiln-signal {
 }
 
 .kiln-forecast-lead {
-  border-color: color-mix(in oklab, var(--kiln-amber) 30%, var(--border));
-  background: color-mix(in oklab, var(--kiln-amber) 6%, var(--card));
+  border-color: color-mix(in oklab, var(--kiln-accent) 30%, var(--border));
+  background: color-mix(in oklab, var(--kiln-accent) 6%, var(--card));
 }
 
 .kiln-forecast-lead p {
@@ -3915,11 +3915,11 @@ span.kiln-signal {
 
 .kiln-runs-bin {
   flex: 1;
-  background: var(--kiln-tan);
+  background: var(--kiln-mid);
 }
 
 .kiln-runs-bin[data-outside='true'] {
-  background: var(--kiln-tan-faint);
+  background: var(--kiln-soft);
 }
 
 .kiln-runs-mark {
@@ -3932,8 +3932,8 @@ span.kiln-signal {
 }
 
 .kiln-runs-mark[data-median='true'] {
-  border-inline-start: 2px solid var(--kiln-amber-hover);
-  color: var(--kiln-amber-hover);
+  border-inline-start: 2px solid var(--kiln-ink);
+  color: var(--kiln-ink);
 }
 
 .kiln-runs-axis {
@@ -4063,15 +4063,15 @@ span.kiln-signal {
   display: inline-block;
   padding: 2px 10px;
   border-radius: 999px;
-  background: var(--kiln-tint, #fdf3e7);
-  color: var(--kiln-amber-hover);
+  background: var(--kiln-soft);
+  color: var(--kiln-ink);
   font-size: 12px;
   font-weight: 600;
 }
 
 .dark :is(.kiln-insights-arg, .kiln-insights-kind-chip) {
   background: var(--muted);
-  color: var(--kiln-amber);
+  color: var(--kiln-accent);
 }
 
 .kiln-insights-run-text {
@@ -4122,7 +4122,7 @@ span.kiln-signal {
 }
 
 .kiln-insight-card[data-state='open'] {
-  border: 2px solid var(--kiln-amber);
+  border: 2px solid var(--kiln-accent);
 }
 
 .kiln-insight-tags {
@@ -4163,7 +4163,7 @@ span.kiln-signal {
   padding: 0 4px;
   border: 0;
   background: none;
-  color: var(--kiln-amber-hover);
+  color: var(--kiln-ink);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -4171,7 +4171,7 @@ span.kiln-signal {
 }
 
 .dark .kiln-insight-toggle {
-  color: var(--kiln-amber);
+  color: var(--kiln-accent);
 }
 
 .kiln-insight-body {
@@ -4220,11 +4220,11 @@ span.kiln-signal {
 .kiln-insight-finding-round {
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 12px;
-  color: var(--kiln-amber-hover);
+  color: var(--kiln-ink);
 }
 
 .dark :is(.kiln-insight-evidence-chip, .kiln-insight-finding-round) {
-  color: var(--kiln-amber);
+  color: var(--kiln-accent);
 }
 
 .kiln-insight-facts,
@@ -4243,11 +4243,11 @@ span.kiln-signal {
 
 .kiln-insight-pr {
   font-weight: 600;
-  color: var(--kiln-amber-hover);
+  color: var(--kiln-ink);
 }
 
 .dark .kiln-insight-pr {
-  color: var(--kiln-amber);
+  color: var(--kiln-accent);
 }
 
 /* The state chips: the word carries the meaning, the colour helps. */
@@ -4323,15 +4323,15 @@ span.kiln-signal {
   display: block;
   width: 28px;
   border-radius: 4px 4px 0 0;
-  background: var(--kiln-amber);
+  background: var(--kiln-accent);
 }
 
 .kiln-insight-bar-light {
-  background: #f3d9b8;
+  background: var(--kiln-faint);
 }
 
 .kiln-insight-bar-empty {
-  border: 1px dashed var(--kiln-amber);
+  border: 1px dashed var(--kiln-accent);
   background: none;
 }
 
@@ -4432,13 +4432,9 @@ span.kiln-signal {
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  background: var(--kiln-amber);
-  color: #ffffff;
+  background: var(--kiln-accent);
+  color: var(--primary-foreground);
   font-weight: 700;
-}
-
-.dark .kiln-insights-steps li::before {
-  color: #1c1917;
 }
 
 .kiln-insights-how-foot {
@@ -4829,7 +4825,7 @@ span.kiln-signal {
   display: block;
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--kiln-amber-hover);
+  color: var(--kiln-ink);
 }
 
 .dark .kiln-operate-link {
@@ -6278,9 +6274,9 @@ span.kiln-signal {
 
 /* The pull request to review next: its place on the rail is amber (board Main). */
 .kiln-pos[data-current='true'] {
-  border-color: var(--kiln-amber);
-  background: #fdf2e3;
-  color: #92400e;
+  border-color: var(--kiln-accent);
+  background: var(--kiln-soft);
+  color: var(--kiln-ink);
 }
 
 .kiln-stack-prd-kind {
@@ -6453,7 +6449,7 @@ span.kiln-signal {
 
 /* A link in a line of text needs its underline (WCAG 1.4.1, axe link-in-text-block). */
 .kiln-inspector-text a {
-  color: var(--kiln-amber-hover);
+  color: var(--kiln-ink);
   text-decoration: underline;
 }
 

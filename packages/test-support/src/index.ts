@@ -3,7 +3,13 @@ export { SidebarHarness } from './harnesses/sidebar'
 export { GhSignInHarness } from './harnesses/gh-sign-in'
 export { AccountMenuContentHarness, SignInHarness } from './harnesses/sign-in'
 export { OfflineHarness, UpdatePromptHarness } from './harnesses/pwa'
-export { SearchHarness, ShellHarness, type PaneBoxes, type PaneColors } from './harnesses/shell'
+export {
+  SearchHarness,
+  ShellHarness,
+  type LiveryColors,
+  type PaneBoxes,
+  type PaneColors,
+} from './harnesses/shell'
 export {
   LinksDialogHarness,
   PrItemHarness,

@@ -10,6 +10,8 @@ import '@ember-joinery/ember/joinery.css'
 // The Lattice styles on the Joinery tokens: the Tree view is a Lattice treegrid.
 import '@ember-lattice/theme/lattice.css'
 import './styles/app.css'
+// Inter and JetBrains Mono, the fonts of the boards, as local files (no font CDN: the policy is 'self').
+import './fonts.css'
 
 export default class App extends Application {
   modulePrefix = config.modulePrefix
