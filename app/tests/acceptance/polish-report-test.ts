@@ -4,7 +4,12 @@ import { currentURL, visit } from '@ember/test-helpers'
 import { setupToaster } from '@ember-joinery/test-support'
 import { ember } from '@harnessed-ts/ember'
 import { harnessedReportPage, pageAnswer, PWA } from '@kiln/host'
-import { FilesHarness, PolishReportHarness, PrFrameHarness } from '@kiln/test-support'
+import {
+  FilesHarness,
+  PolishReportHarness,
+  PrFrameHarness,
+  PrInspectorHarness,
+} from '@kiln/test-support'
 import { callsOf, fakeClipboard, startKiln } from 'kiln/tests/helpers/kiln'
 import { stack5Host } from 'kiln/stories/seed'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
@@ -52,60 +57,38 @@ module(
       await a11yAuditChecked()
     })
 
-    test('the stack rail of #144 shows a mini ladder for each pull request of Stack #5', async function () {
+    // Board Main: the breadcrumb of the toolbar names the repo, the stack and the pull request.
+    test('the crumb Stack #5 of the toolbar opens the stack page', async function () {
       await startKiln(this.owner, stack5Host())
       await visit('/')
       await visit(`${PR}/polish`)
       const frame = new PrFrameHarness(ember())
 
-      await frame.railLadder(145).should.eql(['Not polished', 0])
-      await frame.railLadder(144).should.eql(['100 · 3 rounds', 3])
-      await frame.railLadder(142).should.eql(['84 · stale', 1])
-      await frame.railLadder(141).should.eql(['86 · 2 rounds', 2])
-      await a11yAuditChecked()
-    })
-
-    test('the link over the frame names the stack and its plan, and opens the stack page', async function () {
-      await startKiln(this.owner, stack5Host())
-      await visit('/')
-      await visit(`${PR}/polish`)
-      const frame = new PrFrameHarness(ember())
-
-      await frame.stackLink.should.equal('Stack #5 · Playwright driver')
-      await frame.openStack()
+      await frame.crumbs.should.eql(['harnessed', 'Stack #5', '#144 Add the Playwright driver'])
+      await frame.openCrumb('Stack #5')
 
       await value(currentURL).should.equal('/stack/joegaudet/harnessed/5')
       await a11yAuditChecked()
     })
 
-    test('the plan panel of #144 shows the acceptance criteria of WI-3 from the PRD page', async function () {
-      await startKiln(this.owner, stack5Host())
-      await visit(`${PR}/polish`)
-
-      await new PrFrameHarness(ember()).criteria.should.eql([
-        'FR-3 Given a suite When it runs Then it runs in Chromium, Firefox and WebKit with the same tests',
-        'FR-4 Given a test that fails When the suite ends Then the output folder has its trace and a screenshot',
-        'FR-6 Given a suite with an option that is not correct When the suite starts Then the run stops and names the option',
-        'NFR-2 Given two tests When they run Then each test has its own browser context',
-      ])
-      await a11yAuditChecked()
-    })
-
-    // Board PullRequest: the line of the stack over the frame, then the head of #144.
-    test('the head of #144 has the line of the stack, the state, the branches, the checks and the tabs (board PullRequest)', async function () {
+    test('the head of #144 has the eyebrow, the branches, the signals and the tabs (board Main)', async function () {
       await startKiln(this.owner, stack5Host())
       await visit('/')
       await visit(`${PR}/polish`)
       const frame = new PrFrameHarness(ember())
 
-      await frame.stackLink.should.equal('Stack #5 · Playwright driver')
-      await frame.updated.should.equal('Updated 0 s ago')
-      await frame.overline.should.equal('joegaudet/harnessed · stack #5 · 3 of 4')
-      await frame.state.should.equal('To review')
+      await frame.position.should.equal('3 of 4')
+      await frame.overline.should.equal('Pull request · joegaudet/harnessed')
       await frame.branches.should.equal(
         'dokafor wants to merge 7 commits into feat/driver-interface from feat/playwright-driver',
       )
-      await frame.checksLine.should.equal('12 checks passed')
+      await frame.signals.should.eql([
+        'Review required',
+        'Checks pass',
+        'Up to date',
+        'Ready',
+        'Polish 100, 3 rounds',
+      ])
       await frame.tabs.should.eql([
         'Conversation 6',
         'Commits 7',
@@ -114,46 +97,33 @@ module(
         'Documents 5',
         'Polish 3',
       ])
-      await frame.railTodo.should.equal('main 2 to do: re-review #142, then review #144.')
+      await new PrInspectorHarness(ember()).openTab('Review')
+      await new PrInspectorHarness(ember()).mergeLine.should.equal(
+        'Ready to merge: #141. 2 to do: re-review #142, then review #144.',
+      )
       await a11yAuditChecked()
     })
 
-    // In the PWA: the desktop app opens only the links to github.com, so it shows no link to the PRD.
-    test('the plan of #144 has its work item, what it covers, the tests of its criteria and its decisions (board PullRequest)', async function () {
+    test('the Plan tab of the inspector has the links of #144 (board Main)', async function () {
       await startKiln(this.owner, stack5Host(PWA))
-      // The list gives the pull request of the blocker WI-2.
       await visit('/')
       await visit(`${PR}/polish`)
-      const frame = new PrFrameHarness(ember())
+      const inspector = new PrInspectorHarness(ember())
 
-      await frame.planTabs.should.eql(['Plan', 'Claude'])
-      await frame.planTitle.should.equal('Plan of #144')
-      await frame.workItem.should.equal('WI-3 The Playwright driver')
-      await frame.workItemAbout.should.equal(
-        'PRD Playwright driver · 5 points · after WI-2 (#142) · issue HAR-62',
-      )
-      await frame.covers.should.eql([
-        'FR-3 A suite runs in Chromium, Firefox and WebKit with no change to its tests.',
-        'FR-4 A failed test keeps its Playwright trace and a screenshot.',
-        'FR-6 The driver reads the browser, the viewport and the time limit from the suite.',
-        'NFR-2 No two tests share a browser context.',
+      await inspector.tabs.should.eql(['Plan', 'Review', 'Details'])
+      await inspector.plan.should.eql([
+        ['Issue', 'HAR-62 from the description: "Fixes HAR-62"'],
+        ['Work item', 'WI-3 The Playwright driver in the PRD Playwright driver'],
+        ['Covers', 'FR-3, FR-4, FR-6, NFR-2'],
+        ['ADRs', 'ADR-0011 Drivers implement one interface'],
+        ['Epic', 'https://linear.app/workbench/issue/HAR-58'],
       ])
-      await frame.criteriaTests.should.eql([
-        'driver.test.ts',
-        'trace.test.ts',
-        'No test yet',
-        'No test yet',
-      ])
-      await frame.decisions.should.eql(['ADR-0011 Drivers implement one interface.'])
-      await frame
-        .linkOf('Open WI-3 in the PRD')
+      await inspector
+        .linkOf('WI-3 The Playwright driver')
         .should.equal(
           'https://joegaudet.com/harnessed/docs/prd/2026-12-01-playwright-driver/index.html#WI-3',
         )
       await a11yAuditChecked()
-
-      await frame.openPlanTab('Claude')
-      await frame.claudeNote.should.equal('The Claude panel works in the Kiln desktop app.')
     })
 
     test('Documents of #144 lists the pages of its links and its polish reports, and opens a report', async function () {
@@ -184,17 +154,6 @@ module(
         'docs/quality/2026-12-04-feat-playwright-driver/index.html',
       )
       await a11yAuditChecked()
-    })
-
-    // The demo is the PWA: the link of the stack goes back, so the frame has no Back button.
-    test('in the PWA, the frame of #144 has the link of the stack and no Back button', async function () {
-      await startKiln(this.owner, stack5Host(PWA))
-      await visit('/')
-      await visit(`${PR}/polish`)
-      const frame = new PrFrameHarness(ember())
-
-      await frame.stackLink.should.equal('Stack #5 · Playwright driver')
-      await frame.hasBack.should.be.false()
     })
 
     test('Refresh over the frame reads the list and #144 again', async function () {
@@ -253,7 +212,9 @@ module(
       await visit(`${PR}/polish/3`)
       const report = new PolishReportHarness(ember())
 
+      // The same crumbs as the PR frame (board Main), then the Polish tab and the report.
       await report.crumbs.should.eql([
+        'harnessed',
         'Stack #5',
         '#144 Add the Playwright driver',
         'Polish',

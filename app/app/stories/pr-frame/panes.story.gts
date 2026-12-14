@@ -10,8 +10,8 @@ const model = {
 }
 
 /**
- * FR-25: #226 at 626 CSS px, the inner screen of the iPhone Duo. The stack rail is next to the
- * pull request, and link chips take the place of the plan panel.
+ * FR-25: #226 at 626 CSS px, the inner screen of the iPhone Duo. The inspector has no room, so
+ * link chips take its place.
  */
 export const story = {
   name: 'Kiln/PrFrame/#226 Two panes',
@@ -19,14 +19,10 @@ export const story = {
   parameters: { viewport: 'tablet' },
   play: async ({ env, step }: PlayContext) => {
     const frame = new PrFrameHarness(env)
-    await step('The rail is next to the pull request', async () => {
-      await frame.layout.should.equal('panes')
-      await frame.rail.should.have.length(4)
-    })
-    await step('The chips take the place of the plan panel', async () => {
-      await frame.chips.should.eql(['LAT-42', 'WI-8', 'ADR-0003'])
-      await frame.plan.should.eql([])
-    })
+    await step('The frame has the layout of two panes', () => frame.layout.should.equal('panes'))
+    await step('The chips take the place of the inspector', () =>
+      frame.chips.should.eql(['LAT-42', 'WI-8', 'ADR-0003']),
+    )
   },
 }
 

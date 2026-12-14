@@ -615,6 +615,26 @@ body {
   color: var(--muted-foreground);
 }
 
+/* Board Main draws the inspector button with no fill, pressed or not. */
+.kiln-toolbar-icon[aria-pressed] {
+  background: transparent;
+}
+
+.kiln-toolbar-icon[aria-pressed]:hover {
+  background: var(--kiln-paper);
+}
+
+/* The outline buttons of the toolbar (board Main): white, 36 px high, a radius of 8 px. */
+.kiln-toolbar-actions .jn-button-variant-outline {
+  min-height: 36px;
+  padding: 0 12px;
+  border-color: var(--kiln-line2);
+  border-radius: 8px;
+  background: var(--kiln-surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* The inspector of the page is the last pane of the grid: its slot adds no box of its own. */
 .kiln-inspector-slot {
   display: contents;
@@ -1362,146 +1382,11 @@ span.kiln-signal {
   font-size: 0.8125rem;
 }
 
-/* The PR frame (FR-9): the stack rail, the page of the pull request and the plan panel. */
-.kiln-pr-frame {
-  max-width: 96rem;
-  margin: 0 auto;
-}
-
-.kiln-pr-frame[aria-busy='true'] .kiln-pr-layout {
-  opacity: 0.6;
-}
-
-.kiln-pr-top {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-block-end: 0.75rem;
-}
-
-/* The link to the stack page (board PullRequest): amber and bold, with its arrow. */
-.kiln-pr-stack-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--kiln-amber-hover);
-  text-decoration: none;
-}
-
-.kiln-pr-stack-link:hover {
-  text-decoration: underline;
-}
-
-.kiln-pr-layout {
-  display: grid;
-  grid-template-columns: 16rem minmax(0, 1fr) 18rem;
-  grid-template-areas: 'rail main plan';
-  gap: 1.5rem;
-  align-items: start;
-}
-
-.kiln-rail {
-  grid-area: rail;
-}
-
-/* Next to the page, the rail is a card, as on board PullRequest. */
-.kiln-pr-layout > .kiln-rail {
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-}
-
-.kiln-pr-main {
-  grid-area: main;
-  min-width: 0;
-}
-
-.kiln-plan-panel {
-  grid-area: plan;
-}
-
-/* Two panes (FR-25): the rail next to the page, and chips in place of the plan panel. */
-.kiln-pr-frame[data-layout='panes'] .kiln-pr-layout {
-  grid-template-columns: 12rem minmax(0, 1fr);
-  grid-template-areas: 'rail main';
-  gap: 1rem;
-}
-
-/* The phone (FR-24), and Files changed in two panes: no rail next to the page. */
-.kiln-pr-layout[data-rail='false'],
-.kiln-pr-frame[data-layout='panes'] .kiln-pr-layout[data-rail='false'] {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'main';
-}
-
-/* The stack menu: the rail in a menu, under the Back button (FR-24, FR-25). */
-.kiln-stack-menu {
-  margin-block-end: 0.75rem;
-}
-
-.kiln-stack-menu .kiln-rail {
-  margin-block-start: 0.5rem;
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius, 0.5rem);
-}
-
-.kiln-stack-menu-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-height: 2rem;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius, 0.5rem);
-  background: var(--background);
-  color: var(--foreground);
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.kiln-stack-menu-toggle::after {
-  content: '▾';
-  font-size: 0.75rem;
-}
-
-.kiln-stack-menu-toggle[aria-expanded='true']::after {
-  content: '▴';
-}
-
 .kiln-pr-head .kiln-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
   margin-block-start: 0.5rem;
-}
-
-.kiln-rail-title,
-.kiln-plan-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-  margin: 0 0 0.5rem;
-}
-
-.kiln-rail-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.25rem;
-}
-
-.kiln-rail-pr {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.375rem 0.5rem;
-  border-radius: var(--radius, 0.5rem);
-  color: inherit;
-  text-decoration: none;
 }
 
 /*
@@ -1658,198 +1543,421 @@ span.kiln-signal {
   color: var(--foreground);
 }
 
-/* The mini ladder of a rail item, under its link (FR-14, board PullRequest): a bar for each
-   round, the last one amber, then the health and the rounds. */
-.kiln-rail-ladder {
+/*
+ * The PR frame (FR-9) in the three panes (board Main): the article of the pull request is 760 px
+ * at most, in the middle of the centre, with the padding of the board.
+ */
+.kiln-pr-frame[aria-busy='true'] .kiln-pr-article {
+  opacity: 0.6;
+}
+
+.kiln-page > .kiln-pr-article {
+  box-sizing: content-box;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 32px 64px;
   display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  padding-inline-start: 0.5rem;
-  font-size: 12px;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* The crumbs of the PR frame (board Main): muted links, a slash between them, the page in bold. */
+.kiln-pr-crumbs {
+  min-width: 0;
+  font-size: 13.5px;
+}
+
+.kiln-pr-crumbs ol {
+  flex-wrap: nowrap;
+  gap: 8px;
   color: var(--muted-foreground);
 }
 
-.kiln-rail-bars {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  block-size: 14px;
-}
-
-.kiln-rail-bar {
-  display: block;
-  inline-size: 5px;
-  border-radius: 2px 2px 0 0;
-  background: var(--kiln-tan-light);
-}
-
-.kiln-rail-bar[data-last='true'] {
-  background: var(--kiln-amber);
-}
-
-.kiln-rail-pr:hover {
-  background: var(--accent);
-}
-
-.kiln-rail-pr[aria-current='page'] {
-  font-weight: 600;
-}
-
-/* The current pull request and its mini ladder sit in one amber block (board PullRequest). */
-.kiln-rail-item:has([aria-current='page']) {
-  border: 1.5px solid var(--kiln-amber);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--kiln-amber) 8%, var(--card));
-}
-
-.kiln-rail-pr:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.kiln-rail-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* Next to the page, each title is one line, as on the board. The menu of a phone keeps the full title. */
-.kiln-pr-layout > .kiln-rail,
-.kiln-pr-layout > .kiln-rail :is(.kiln-rail-item, .kiln-rail-pr) {
-  min-width: 0;
-}
-
-.kiln-pr-layout > .kiln-rail .kiln-rail-text {
+/* In a narrow centre the title of the pull request ends with an ellipsis: the toolbar stays one line. */
+.kiln-pr-frame .kiln-toolbar-title {
+  flex: 1 1 0;
+  flex-wrap: nowrap;
   overflow: hidden;
+}
+
+.kiln-pr-crumbs,
+.kiln-pr-crumbs ol {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.kiln-pr-crumbs li {
+  flex: none;
   white-space: nowrap;
+}
+
+.kiln-pr-crumbs li:last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.kiln-pr-layout > .kiln-rail .kiln-rail-ladder {
-  padding-inline-start: 3rem;
-  padding-block-end: 0.375rem;
+.kiln-pr-frame .kiln-pill {
+  flex: none;
+}
+
+.kiln-pr-crumbs a {
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+.kiln-pr-crumbs a:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+.kiln-pr-crumbs [aria-current='page'] {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* Board Main: 20 px between the tab row and its panel; the inspector has its own padding. */
+.kiln-pr-tabset {
+  gap: 20px;
+}
+
+.kiln-inspector-tabset {
+  gap: 0;
+}
+
+.kiln-timeline-line code {
+  font: 12.5px var(--font-mono);
+}
+
+/* A phone (FR-24): the sides of 16 px, and the crumbs wrap, because the toolbar does not stick. */
+@container kiln-frame (width < 600px) {
+  .kiln-page > .kiln-pr-article {
+    padding: 24px 16px 48px;
+  }
+
+  .kiln-pr-frame .kiln-toolbar-title,
+  .kiln-pr-crumbs ol {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .kiln-pr-crumbs,
+  .kiln-pr-crumbs li:last-child {
+    overflow: visible;
+    white-space: normal;
+  }
+}
+
+/* The place in the stack, next to the crumbs: "3 of 4". */
+.kiln-pill {
+  padding: 2px 8px;
+  border: 1px solid var(--kiln-line2);
+  border-radius: 999px;
+  font: 11.5px var(--font-mono);
+  color: var(--foreground);
+}
+
+/* "Open on GitHub ↗": a link in the accent, as the board draws it. */
+.kiln-toolbar-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--kiln-amber-hover);
+  text-decoration: none;
+}
+
+.kiln-toolbar-link::after {
+  content: ' ↗' / '';
+  white-space: pre;
+}
+
+.kiln-toolbar-link:hover {
+  text-decoration: underline;
+}
+
+.dark .kiln-toolbar-link {
+  color: var(--primary);
 }
 
 .kiln-pr-head {
-  display: grid;
-  gap: 0.375rem;
-  margin-block-end: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.kiln-pr-crumb,
-.kiln-pr-sub {
+.kiln-eyebrow {
   margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
 }
 
 .kiln-pr-heading {
-  font-size: 1.375rem;
   margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
+.kiln-pr-heading .kiln-pr-number {
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
 .kiln-pr-sub {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--foreground);
+}
+
+.kiln-pr-sub code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--kiln-paper);
+  font: 13px var(--font-mono);
+}
+
+/* The signals as pills (board Main): green when the signal is good, red when it fails. */
+.kiln-pr-pills {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
   display: flex;
   flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kiln-pr-pills .kiln-signal {
+  display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 6px;
+  height: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--kiln-line2);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--foreground);
 }
 
-.kiln-pr-head .kiln-signals {
-  grid-column: auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
+.kiln-pr-pills .kiln-signal :is(svg, .jn-icon) {
+  inline-size: 13px;
+  block-size: 13px;
 }
 
-.kiln-pr-tabs {
-  flex-wrap: wrap;
-  margin-block-end: 1rem;
+.kiln-pr-pills .kiln-signal:is([data-value='approved'], [data-value='pass'], [data-value='open']) {
+  border-color: #bfe0c8;
+  background: #f0f8f2;
+  font-weight: 600;
+  color: #15803d;
 }
 
-.kiln-pr-tabs .kiln-count {
-  margin-inline-start: 0.375rem;
+.kiln-pr-pills
+  .kiln-signal:is([data-value='changes'], [data-value='fail'], [data-value='conflict']) {
+  border-color: #f3c7c7;
+  background: #fdf1f1;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.dark
+  .kiln-pr-pills
+  .kiln-signal:is([data-value='approved'], [data-value='pass'], [data-value='open']) {
+  border-color: color-mix(in oklab, #4ade80 40%, transparent);
+  background: color-mix(in oklab, #4ade80 12%, transparent);
+  color: #86efac;
+}
+
+.dark
+  .kiln-pr-pills
+  .kiln-signal:is([data-value='changes'], [data-value='fail'], [data-value='conflict']) {
+  border-color: color-mix(in oklab, #f87171 40%, transparent);
+  background: color-mix(in oklab, #f87171 12%, transparent);
+  color: #fca5a5;
 }
 
 /*
- * The board PullRequest shows each tab as a button with its count, and the selected tab in amber.
- * Joinery Tabs has the variants default (a segmented bar) and line, so Kiln draws the buttons on
- * the line variant.
+ * The tabs of the pull request and of the inspector (board Main): a line under the row, and a
+ * line of 2 px in the accent under the selected tab. The row wraps, so its height is auto.
  */
-.kiln-pr-tabs {
+:is(.kiln-pr-tabs, .kiln-inspector-tabs).jn-tabs-list {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: flex-start;
-  gap: 6px;
-}
-
-.kiln-pr-tabs .jn-tabs-trigger {
-  flex: none;
-  gap: 6px;
+  gap: 4px;
+  width: 100%;
   height: auto;
-  min-block-size: 38px;
-  padding: 0 12px;
-  font-size: 13px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
-  font-weight: 600;
+  padding: 0;
+  border-block-end: 1px solid var(--kiln-line);
+  border-radius: 0;
+  background: transparent;
 }
 
-.kiln-pr-tabs .jn-tabs-trigger::after {
+.kiln-pr-tabs.jn-tabs-list {
+  margin-block-start: 8px;
+}
+
+:is(.kiln-pr-tabs, .kiln-inspector-tabs) .jn-tabs-trigger {
+  flex: none;
+  gap: 8px;
+  height: auto;
+  min-block-size: 40px;
+  margin-block-end: -1px;
+  padding: 0 12px;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+:is(.kiln-pr-tabs, .kiln-inspector-tabs) .jn-tabs-trigger::after {
   display: none;
 }
 
-.kiln-pr-tabs .jn-tabs-trigger[aria-selected='true'] {
-  border-color: var(--kiln-amber);
-  background: color-mix(in srgb, var(--kiln-amber) 8%, var(--card));
-  color: var(--kiln-amber-hover);
+:is(.kiln-pr-tabs, .kiln-inspector-tabs) .jn-tabs-trigger:hover {
+  color: var(--foreground);
+}
+
+:is(.kiln-pr-tabs, .kiln-inspector-tabs) .jn-tabs-trigger[aria-selected='true'] {
+  border-block-end-color: var(--primary);
+  background: transparent;
+  box-shadow: none;
+  font-weight: 600;
+  color: var(--foreground);
 }
 
 .kiln-pr-tabs .kiln-count {
   min-inline-size: 0;
+  height: auto;
   margin: 0;
-  padding: 0;
-  background: none;
-  color: var(--muted-foreground);
+  padding: 1px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--kiln-paper);
   font-size: 12px;
+  font-weight: 400;
+  color: var(--foreground);
+}
+
+/* The inspector of the PR frame: the tabs in a band of 52 px, then the cards on the paper. */
+.kiln-inspector-tabs.jn-tabs-list {
+  box-sizing: border-box;
+  align-items: flex-end;
+  min-height: 52px;
+  padding: 0 12px;
+}
+
+.kiln-inspector-tabs .jn-tabs-trigger {
+  min-block-size: 44px;
+}
+
+.kiln-inspector-body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 12px;
+}
+
+.kiln-inspector-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
+  background: var(--kiln-surface);
+}
+
+.kiln-inspector-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.kiln-inspector-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.kiln-inspector-action {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* The rows of the plan and of the details: a column of 92 px for the terms. */
+:is(.kiln-inspector-card .kiln-links-dl, .kiln-inspector-dl) {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px 12px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+:is(.kiln-inspector-card .kiln-links-dl, .kiln-inspector-dl) dt {
+  color: var(--muted-foreground);
+}
+
+:is(.kiln-inspector-card .kiln-links-dl, .kiln-inspector-dl) dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.kiln-inspector-dl code {
+  font: 12.5px var(--font-mono);
+}
+
+.kiln-inspector-card .kiln-links-dl a {
+  color: var(--kiln-amber-hover);
+  text-decoration: none;
+}
+
+.kiln-inspector-card .kiln-links-dl a:hover {
+  text-decoration: underline;
+}
+
+.dark .kiln-inspector-card .kiln-links-dl a {
+  color: var(--primary);
+}
+
+.kiln-inspector-card .kiln-links-dl small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted-foreground);
 }
 
 .kiln-pr-panel {
   min-width: 0;
 }
 
-.kiln-plan-panel {
-  min-inline-size: 0;
-}
-
-.kiln-plan-panel .kiln-links-dl {
-  margin: 0;
-}
-
 .kiln-plan-skeleton {
   height: 4rem;
-}
-
-/* The acceptance criteria of the plan panel (board PullRequest): a card label, then one line for
-   each criterion with the ID of its requirement. */
-.kiln-plan-subtitle {
-  margin: 0.75rem 0 0.375rem;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-.kiln-plan-criteria {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.375rem;
-  font-size: 13px;
-}
-
-.kiln-plan-criteria b {
-  font: 600 12px var(--font-mono);
-  color: var(--kiln-amber-hover);
 }
 
 .kiln-pr-loading {
@@ -1877,34 +1985,36 @@ span.kiln-signal {
   margin: 0 0 0.75rem;
 }
 
+/* The cards of the tabs (board Main): a radius of 10 px, the head on the light paper. */
 .kiln-box {
-  border: 1px solid var(--border);
-  border-radius: var(--radius, 0.5rem);
-  margin-block-end: 1.25rem;
+  overflow: hidden;
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
 }
 
 .kiln-box-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--border);
-  /* Half of --muted: the muted text on the full --muted has a contrast of 4.39 only. */
-  background: color-mix(in oklab, var(--muted) 50%, var(--background));
-  border-radius: var(--radius, 0.5rem) var(--radius, 0.5rem) 0 0;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--kiln-line);
+  background: var(--kiln-paper2);
+  font-size: 13.5px;
 }
 
 .kiln-box-title {
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
   margin: 0;
 }
 
 .kiln-box > .kiln-prose,
 .kiln-box > p {
-  padding: 0.75rem;
+  padding: 14px;
   margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
 }
 
 /* The HTML of GitHub, after the filter. A long line of code scrolls in its block. */
@@ -1939,6 +2049,15 @@ span.kiln-signal {
 
 .kiln-conversation-main {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.kiln-conversation-main .kiln-section-title {
+  margin: 8px 0 0;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .kiln-timeline,
@@ -1951,10 +2070,12 @@ span.kiln-signal {
 }
 
 .kiln-timeline {
-  border-inline-start: 2px solid var(--border);
-  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--kiln-line);
+  padding-inline-start: 16px;
   display: grid;
-  gap: 0.75rem;
+  gap: 14px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .kiln-timeline-line {
@@ -1976,30 +2097,9 @@ span.kiln-signal {
   border-radius: var(--radius, 0.5rem);
 }
 
-/* The labels and the assignees: one line under the description. */
-.kiln-pr-facts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem 0.75rem;
-  margin: 0 0 1.25rem;
-  font-size: 0.875rem;
-}
-
-.kiln-pr-facts dt {
-  color: var(--muted-foreground);
-}
-
-.kiln-pr-facts dd {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  margin: 0 0.75rem 0 0;
-}
-
 .kiln-commit-list {
-  border: 1px solid var(--border);
-  border-radius: var(--radius, 0.5rem);
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
 }
 
 .kiln-commit,
@@ -2007,8 +2107,9 @@ span.kiln-signal {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  gap: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
 }
 
 .kiln-commit + .kiln-commit {
@@ -2043,9 +2144,10 @@ span.kiln-signal {
   margin: 1rem 0 0.5rem;
 }
 
+/* The lists of Commits and Checks: a card with a radius of 10 px and rows of 12 by 14 px (board Main). */
 .kiln-check-jobs {
-  border: 1px solid var(--border);
-  border-radius: var(--radius, 0.5rem);
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
 }
 
 .kiln-check-jobs > li + li {
@@ -5875,138 +5977,6 @@ span.kiln-signal {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-/* The PR frame of board PullRequest: the link of the stack, then the time and Refresh at the end. */
-.kiln-pr-top-end {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-inline-start: auto;
-}
-
-/* The line over the title: the repo and the place in the stack, in mono, as the board shows it. */
-.kiln-pr-crumb {
-  font: 500 12px/1.4 var(--font-mono);
-}
-
-.kiln-pr-sub .kiln-stack-state {
-  margin-inline-end: 8px;
-}
-
-.kiln-pr-checks-line {
-  font-size: 14px;
-  font-weight: 600;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  margin: 0;
-}
-
-/* The line under the stack rail: the base, and the reviews to do of the stack in amber. */
-.kiln-rail-todo {
-  display: grid;
-  gap: 4px;
-  margin: 12px 0 0;
-  padding-block-start: 12px;
-  border-block-start: 1px dashed var(--border);
-  font-size: 13px;
-}
-
-.kiln-rail-todo span {
-  color: var(--kiln-amber-hover);
-  font-weight: 600;
-}
-
-/* The right column: the tabs Plan and Claude over the card of the plan. */
-.kiln-plan-tabs {
-  inline-size: 100%;
-  margin-block-end: 12px;
-}
-
-.kiln-plan-card {
-  display: grid;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-}
-
-.kiln-plan-card .kiln-plan-title {
-  font-size: 16px;
-  font-weight: 700;
-  margin: 0;
-}
-
-.kiln-plan-section {
-  display: grid;
-  gap: 6px;
-}
-
-.kiln-plan-section .kiln-plan-subtitle {
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.kiln-plan-section p {
-  margin: 0;
-}
-
-.kiln-plan-section code {
-  color: var(--kiln-amber-hover);
-  font: 600 12px var(--font-mono);
-}
-
-.kiln-plan-list,
-.kiln-plan-card .kiln-plan-criteria {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-}
-
-.kiln-plan-card .kiln-plan-criteria li {
-  display: grid;
-  grid-template-columns: 14px minmax(0, 1fr);
-  gap: 8px;
-}
-
-.kiln-plan-mark {
-  margin-block-start: 3px;
-  color: var(--kiln-amber-hover);
-}
-
-.kiln-plan-criteria li[data-tested='true'] .kiln-plan-mark {
-  color: #15803d;
-}
-
-.kiln-plan-test {
-  display: block;
-  color: var(--muted-foreground);
-}
-
-.kiln-plan-criteria li[data-tested='false'] .kiln-plan-test {
-  color: var(--kiln-amber-hover);
-  font-weight: 600;
-}
-
-.kiln-plan-open {
-  justify-self: stretch;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--foreground);
-  font-weight: 600;
-  text-align: center;
-  text-decoration: none;
 }
 
 /* The Documents tab: one row for each page, with its group and its path. */

@@ -21,6 +21,7 @@ import {
   EstimatesHarness,
   PlanningHarness,
   PrFrameHarness,
+  PrInspectorHarness,
   SearchHarness,
   ShellHarness,
   SidebarHarness,
@@ -745,69 +746,78 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('PrFrameHarness reads the signals of the header and the polish of the rail apart (FR-14)', async function () {
+  test('PrFrameHarness reads the signal pills of the header and the crumbs of the toolbar (board Main)', async function () {
     await render(
       <template>
-        <div data-test-kiln-pr-frame style='color: #111; background: #fff'>
-          <span data-test-kiln-pr-frame-signals>
-            <span data-test-kiln-signal>Ready</span>
-            <span data-test-kiln-signal data-test-kiln-polish data-value='ok'><span
+        <section data-test-kiln-pr-frame style='color: #111; background: #fff'>
+          <nav aria-label='Breadcrumb'>
+            <ol>
+              <li data-test-kiln-pr-crumb><a href='#/'>harnessed</a></li>
+              <li data-test-kiln-pr-crumb><a href='#/stack/o/r/5'>Stack #5</a></li>
+              <li data-test-kiln-pr-crumb><span aria-current='page'>#144 Add</span></li>
+            </ol>
+            <span data-test-kiln-pr-frame-position>3 of 4</span>
+          </nav>
+          <ul data-test-kiln-pr-frame-signals>
+            <li data-test-kiln-signal>Ready</li>
+            <li data-test-kiln-signal data-test-kiln-polish data-value='ok'><span
                 data-test-kiln-polish-word
-              >Polish 81</span>, 2 rounds</span>
-          </span>
-          <ol>
-            <li data-test-kiln-rail-item>
-              <a href='#226' data-test-kiln-rail-pr>2/4 #226 Port</a>
-              <span data-test-kiln-rail-ladder><span aria-hidden='true'><span
-                    data-test-kiln-rail-bar
-                  ></span><span data-test-kiln-rail-bar></span></span>
-                81 · 2 rounds</span>
-            </li>
-          </ol>
-        </div>
+              >Polish 81</span>, 2 rounds</li>
+          </ul>
+        </section>
       </template>,
     )
 
     const frame = new PrFrameHarness(ember())
+    await frame.crumbs.should.eql(['harnessed', 'Stack #5', '#144 Add'])
+    await frame.position.should.equal('3 of 4')
     await frame.signals.should.eql(['Ready', 'Polish 81, 2 rounds'])
     await frame.polish.word.should.equal('Polish 81')
-    await frame.railLadder(226).should.eql(['81 · 2 rounds', 2])
     await a11yAuditChecked()
   })
 
-  test('PrFrameHarness reads the stack link and the acceptance criteria of the plan panel (board PullRequest)', async function () {
+  test('PrInspectorHarness reads the tabs, the plan rows, the merge line and the details', async function () {
     await render(
       <template>
-        <section data-test-kiln-pr-frame style='color: #111; background: #fff'>
-          <a href='#/stack/o/r/5' data-test-kiln-pr-frame-stack>Stack #5 · Playwright driver</a>
-          <aside data-test-kiln-plan-panel>
-            <ul aria-label='Acceptance criteria'>
-              <li data-test-kiln-plan-criterion><b>FR-3</b> Given a suite When it runs</li>
-              <li data-test-kiln-plan-criterion><b>FR-4</b> Given a failed test</li>
-            </ul>
-          </aside>
-        </section>
+        <aside
+          aria-label='Inspector'
+          data-test-kiln-pr-inspector
+          style='color: #111; background: #fff'
+        >
+          <div role='tablist' aria-label='Inspector'>
+            <button
+              type='button'
+              role='tab'
+              aria-selected='true'
+              data-test-kiln-pr-inspector-tab
+            >Plan</button>
+            <button
+              type='button'
+              role='tab'
+              aria-selected='false'
+              data-test-kiln-pr-inspector-tab
+            >Review</button>
+          </div>
+          <dl>
+            <dt data-test-kiln-links-term>Covers</dt>
+            <dd data-test-kiln-links-value>FR-3, NFR-1</dd>
+            <dt data-test-kiln-pr-detail-term>Labels</dt>
+            <dd data-test-kiln-pr-detail-value><span data-test-kiln-pr-label>virtual</span></dd>
+          </dl>
+          <p data-test-kiln-pr-inspector-merge><b>Ready to merge: #224.</b>
+            1 to do: review #229.</p>
+        </aside>
       </template>,
     )
 
-    const frame = new PrFrameHarness(ember())
-    await frame.stackLink.should.equal('Stack #5 · Playwright driver')
-    await frame.criteria.should.eql(['FR-3 Given a suite When it runs', 'FR-4 Given a failed test'])
-    await a11yAuditChecked()
-  })
-
-  test('PrFrameHarness reads no stack link and no criteria when the frame has none', async function () {
-    await render(
-      <template>
-        <section data-test-kiln-pr-frame style='color: #111; background: #fff'>
-          <h1>#226</h1>
-        </section>
-      </template>,
-    )
-
-    const frame = new PrFrameHarness(ember())
-    await frame.stackLink.should.equal('')
-    await frame.criteria.should.eql([])
+    const inspector = new PrInspectorHarness(ember())
+    await inspector.tabs.should.eql(['Plan', 'Review'])
+    await inspector.selectedTab.should.equal('Plan')
+    await inspector.plan.should.eql([['Covers', 'FR-3, NFR-1']])
+    await inspector.details.should.eql([['Labels', 'virtual']])
+    await inspector.labels.should.eql(['virtual'])
+    await inspector.mergeLine.should.equal('Ready to merge: #224. 1 to do: review #229.')
+    await inspector.gap.should.equal('')
     await a11yAuditChecked()
   })
 
@@ -859,7 +869,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('PrFrameHarness reads the head of board PullRequest, the rail line, the plan card and the documents', async function () {
+  test('PrFrameHarness reads the eyebrow of the head and the documents', async function () {
     let opened = ''
     const open = (event: Event) => {
       event.preventDefault()
@@ -868,22 +878,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await render(
       <template>
         <section data-test-kiln-pr-frame style='color: #111; background: #fff'>
-          <span data-test-kiln-pr-frame-updated>Updated 20 s ago</span>
-          <p data-test-kiln-pr-frame-overline>a/b · stack #5 · 3 of 4</p>
-          <span data-test-kiln-pr-frame-state-chip>To review</span>
-          <span data-test-kiln-pr-frame-checks>12 checks passed</span>
-          <p data-test-kiln-rail-todo><code>main</code> <span>2 to do.</span></p>
-          <button type='button' data-test-kiln-plan-tab>Plan</button>
-          <button type='button' data-test-kiln-plan-tab>Claude</button>
-          <h2 data-test-kiln-plan-title>Plan of #144</h2>
-          <p data-test-kiln-plan-work-item><code>WI-3</code> <b>The driver</b></p>
-          <p data-test-kiln-plan-work-about>PRD Driver · 5 points</p>
-          <ul>
-            <li data-test-kiln-plan-cover><code>FR-3</code> Three browsers.</li>
-            <li><span data-test-kiln-plan-criterion-test>driver.test.ts</span></li>
-            <li data-test-kiln-plan-decision><code>ADR-1</code> One interface.</li>
-          </ul>
-          <p data-test-kiln-claude-note>The Claude panel works in the Kiln desktop app.</p>
+          <p data-test-kiln-pr-frame-overline>Pull request · a/b</p>
           <ul>
             <li data-test-kiln-document><span>Polish reports</span>
               <a href='#/pr/a/b/1/polish/1' data-test-kiln-document-link {{on 'click' open}}>Round 1</a>
@@ -894,21 +889,8 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
     const frame = new PrFrameHarness(ember())
 
-    await frame.updated.should.equal('Updated 20 s ago')
-    await frame.overline.should.equal('a/b · stack #5 · 3 of 4')
-    await frame.state.should.equal('To review')
-    await frame.checksLine.should.equal('12 checks passed')
-    await frame.railTodo.should.equal('main 2 to do.')
-    await frame.planTabs.should.eql(['Plan', 'Claude'])
-    await frame.planTitle.should.equal('Plan of #144')
-    await frame.workItem.should.equal('WI-3 The driver')
-    await frame.workItemAbout.should.equal('PRD Driver · 5 points')
-    await frame.covers.should.eql(['FR-3 Three browsers.'])
-    await frame.criteriaTests.should.eql(['driver.test.ts'])
-    await frame.decisions.should.eql(['ADR-1 One interface.'])
-    await frame.claudeNote.should.equal('The Claude panel works in the Kiln desktop app.')
+    await frame.overline.should.equal('Pull request · a/b')
     await frame.documents.should.eql(['Polish reports Round 1 docs/quality/x/index.html'])
-    await frame.hasBack.should.be.false()
     await frame.openDocument('Round 1')
     await value(() => opened).should.equal('Round 1')
     await a11yAuditChecked()

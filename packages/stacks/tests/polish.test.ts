@@ -179,17 +179,6 @@ describe('the ladder strip of the design canvas (FR-14, FR-15)', () => {
     expect(PolishSignal.None.statusText).toBe('')
   })
 
-  it('gives the short line of the stack rail: the health and the rounds, stale, or Not polished', () => {
-    const three = rounds([36, 52, { Important: 3 }], [52, 89, { Nit: 1 }], [89, 100, {}])
-    const one = rounds([79, 84, { Important: 1 }])
-
-    expect(polishOf(three, 'identical').railText).toBe('100 · 3 rounds')
-    expect(polishOf(one, 'identical').railText).toBe('84 · 1 round')
-    expect(polishOf(one, 'ahead', 2).railText).toBe('84 · stale')
-    expect(polishOf(one, 'diverged').railText).toBe('84 · restacked')
-    expect(PolishSignal.None.railText).toBe('Not polished')
-  })
-
   it('gives the texts of the board Plan: the card line, the health of a requirement and the open chip', () => {
     const two = rounds([71, 80, { Important: 1 }], [80, 86, {}])
     const one = rounds([79, 84, { Important: 1 }])

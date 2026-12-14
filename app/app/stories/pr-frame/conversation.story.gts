@@ -1,5 +1,5 @@
 import type { PlayContext } from '@jig-ts/harnessed'
-import { PrFrameHarness } from '@kiln/test-support'
+import { PrFrameHarness, PrInspectorHarness } from '@kiln/test-support'
 import PrFrameView from 'kiln/components/pr-frame/index'
 import { withPr } from 'kiln/stories/seed'
 import { Tab } from 'kiln/enums'
@@ -10,19 +10,24 @@ const model = {
 }
 
 /**
- * FR-9: #226 in the PR frame. The header says "stack #12 · 2 of 4", with its state and its checks.
- * The rail has the four pull requests of the stack, and the plan panel has the links of FR-7.
+ * FR-9, board Main: #226 in the PR frame. The toolbar has the crumbs and the place "2 of 4". The
+ * header has the signals as pills, and the inspector has the tabs Plan, Review and Details.
  */
 export const story = {
   name: 'Kiln/PrFrame/#226 Conversation',
   setup: withPr(model.ref),
   play: async ({ env, step }: PlayContext) => {
     const frame = new PrFrameHarness(env)
-    await step('The header has the place in the stack', () =>
-      frame.position.should.equal('stack #12 · 2 of 4'),
-    )
-    await step('The rail marks #226 as the current page', () =>
-      frame.railCurrent.should.equal('#226'),
+    await step('The toolbar has the crumbs and the place in the stack', async () => {
+      await frame.crumbs.should.eql([
+        'ember-lattice',
+        'Stack #12',
+        '#226 Port the virtualizer test file',
+      ])
+      await frame.position.should.equal('2 of 4')
+    })
+    await step('The inspector has the tabs of board Main', () =>
+      new PrInspectorHarness(env).tabs.should.eql(['Plan', 'Review', 'Details']),
     )
   },
 }

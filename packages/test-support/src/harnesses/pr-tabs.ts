@@ -22,8 +22,8 @@ export class TimelineItemHarness extends ComponentHarness {
 }
 
 /**
- * The Conversation tab of the PR frame (FR-10): the description, the timeline, the labels and
- * the assignees.
+ * The Conversation tab of the PR frame (FR-10): the description and the timeline. The labels and
+ * the assignees are in the Details tab of the inspector (board Main).
  */
 @Harness({ host: testId('kiln-conversation') })
 export class ConversationHarness extends ComponentHarness {
@@ -65,14 +65,6 @@ export class ConversationHarness extends ComponentHarness {
   /** The texts of the bodies of the reviews and the comments. */
   async bodies(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-timeline-body')).texts()).map(flat)
-  }
-
-  async labels(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-pr-label')).texts()).map(flat)
-  }
-
-  async assignees(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-pr-assignee')).texts()).map(flat)
   }
 }
 

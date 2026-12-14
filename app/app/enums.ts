@@ -35,8 +35,8 @@ export class Layout extends Enum {
 
 /**
  * The layout of the PR frame. `Phone`: one column (FR-24). `Panes`: two panes, from 600 to 1,023
- * CSS px, as on the inner screen of the iPhone Duo (FR-25). `Desktop`: the rail, the page and the
- * plan panel. FW-7 checks the limits on the device.
+ * CSS px, as on the inner screen of the iPhone Duo (FR-25). `Desktop`: the page and the inspector
+ * (board Main). FW-7 checks the limits on the device.
  */
 export class FrameLayout extends Enum {
   static Phone = FrameLayout.of('phone')

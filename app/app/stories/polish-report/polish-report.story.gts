@@ -38,8 +38,9 @@ export const story = {
   },
   play: async ({ env, step }: PlayContext) => {
     const report = new PolishReportHarness(env)
-    await step('The crumbs lead back to the stack and the Polish tab', () =>
+    await step('The crumbs lead back to the repo, the stack and the Polish tab', () =>
       report.crumbs.should.eql([
+        'harnessed',
         'Stack #5',
         '#144 Add the Playwright driver',
         'Polish',

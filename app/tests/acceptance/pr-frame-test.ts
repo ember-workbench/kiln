@@ -14,7 +14,13 @@ import {
   stack12Nodes,
 } from '@kiln/host'
 import { GitHubError, GitHubErrorKind, type FileNode } from '@kiln/github'
-import { PrFrameHarness, StackListHarness } from '@kiln/test-support'
+import {
+  PrFrameHarness,
+  PrInspectorHarness,
+  ShellHarness,
+  SidebarHarness,
+  StackListHarness,
+} from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln, withPrAnswers } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
@@ -46,15 +52,30 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     const frame = new PrFrameHarness(ember())
     await frame.title.should.equal('Port the virtualizer test file')
     await frame.number.should.equal('#226')
-    await frame.position.should.equal('stack #12 · 2 of 4')
+    // Board Main: the toolbar has the breadcrumb, the place in the stack, Refresh, Open on GitHub
+    // and the inspector button. The sidebar tree takes the place of the stack rail and of Back.
+    await frame.crumbs.should.eql([
+      'ember-lattice',
+      'Stack #12',
+      '#226 Port the virtualizer test file',
+    ])
+    await frame.position.should.equal('2 of 4')
+    await frame
+      .linkOf('Open on GitHub')
+      .should.equal('https://github.com/joegaudet/ember-lattice/pull/226')
+    await new ShellHarness(ember()).inspectorPressed.should.equal('true')
+    await frame.overline.should.equal('Pull request · joegaudet/ember-lattice')
     await frame.branches.should.equal(
       'joegaudet wants to merge 4 commits into virtual/package from virtual/port-tests',
     )
-    // The state chip and the checks of board PullRequest. #226 is two commits behind #224, so
-    // the head keeps the restack signal, and the polish signal of FR-14.
-    await frame.state.should.equal('Approved')
-    await frame.checksLine.should.equal('4 checks passed')
-    await frame.signals.should.eql(['Needs restack', 'No rounds'])
+    // The four signals of board Main as pills, and the polish signal of FR-14 after them.
+    await frame.signals.should.eql([
+      'Approved',
+      'Checks pass',
+      'Needs restack',
+      'Ready',
+      'No rounds',
+    ])
     await frame.tabs.should.eql([
       'Conversation 2',
       'Commits 4',
@@ -64,32 +85,68 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
       'Polish 0',
     ])
     await frame.selectedTab.should.equal('Conversation 2')
-    await frame.rail.should.eql([
-      '4/4 #231 Add row pinning to the virtualizer',
-      '3/4 #229 Measure rows with ResizeObserver',
-      '2/4 #226 Port the virtualizer test file',
-      '1/4 #224 Add the virtual package',
-    ])
-    await frame.railCurrent.should.equal('#226')
-    // The plan card of board PullRequest: the work item, what it covers and its decisions.
-    await frame.planTitle.should.equal('Plan of #226')
-    await frame.workItem.should.equal('WI-8 Port the virtualizer tests')
-    await frame.workItemAbout.should.equal('PRD Lattice plan · after WI-7 (#224) · issue LAT-42')
-    await frame.covers.should.eql([
-      'FR-3 The tests of the old virtualizer pass on the new one.',
-      'NFR-1 A scroll of 10,000 rows keeps 60 frames a second.',
-    ])
-    await frame.decisions.should.eql([
-      'ADR-0003 Port the tests first.',
-      'DEC-2 Port the tests first.',
+    await new SidebarHarness(ember()).currentPr.should.equal(
+      '2/4 #226 Port the virtualizer test file ↻',
+    )
+    // The inspector of board Main: the Plan tab has the links of the pull request (FR-7).
+    const inspector = new PrInspectorHarness(ember())
+    await inspector.tabs.should.eql(['Plan', 'Review', 'Details'])
+    await inspector.selectedTab.should.equal('Plan')
+    await inspector.plan.should.eql([
+      ['Issue', 'LAT-42 from the description: "Fixes LAT-42"'],
+      ['Work item', 'WI-8 Port the virtualizer tests in the PRD Lattice plan'],
+      ['Covers', 'FR-3, NFR-1'],
+      ['Decisions', 'DEC-2'],
+      ['ADRs', 'ADR-0003 Port the tests first'],
+      ['Project', 'https://linear.app/workbench/project/lattice'],
     ])
     await a11yAuditChecked()
-    // One query for the frame (NFR-6), then the PRD page of its plan for the acceptance criteria
-    // of the plan panel, once in the session. The list had read the links of the repo.
-    await value(() => callsOf(host).slice(-2)).should.eql([
-      'KilnPr joegaudet',
-      'KilnPage joegaudet',
+    // One query for the frame (NFR-6). The list had read the links of the repo.
+    await value(prReads(host)).should.eql(['KilnPr joegaudet'])
+  })
+
+  test('the Review and Details tabs of the inspector (board Main)', async function () {
+    await startKiln(this.owner)
+    await visit(URL_226)
+    const inspector = new PrInspectorHarness(ember())
+
+    await inspector.openTab('Review')
+
+    await inspector.selectedTab.should.equal('Review')
+    await inspector.mergeLine.should.equal('Ready to merge: #224. 1 to do: review #229.')
+    await inspector.reviewers.should.equal('Approved.')
+    await inspector
+      .linkOf('Request a review')
+      .should.equal('https://github.com/joegaudet/ember-lattice/pull/226')
+    await a11yAuditChecked()
+
+    await inspector.openTab('Details')
+
+    await inspector.details.should.eql([
+      ['Author', 'joegaudet'],
+      ['Head', 'virtual/port-tests'],
+      ['Base', 'virtual/package'],
+      ['Opened', '1 d ago'],
+      ['Labels', 'virtual'],
+      ['Assignees', 'joegaudet'],
     ])
+    await inspector.labels.should.eql(['virtual'])
+    await inspector.assignees.should.eql(['joegaudet'])
+    await a11yAuditChecked()
+  })
+
+  test('the inspector button hides the inspector of the PR frame, and shows it again', async function () {
+    await startKiln(this.owner)
+    await visit(URL_226)
+    const shell = new ShellHarness(ember())
+
+    await shell.toggleInspector()
+
+    await shell.inspectorShown.should.be.false()
+    await shell.inspectorPressed.should.equal('false')
+    await shell.toggleInspector()
+    await shell.inspectorShown.should.be.true()
+    await shell.inspectorLabel.should.equal('Inspector')
   })
 
   test('the frame tells how many parts of the pull request Kiln cannot read (rebuild WI-6)', async function () {
@@ -109,19 +166,20 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('#229 in the rail replaces #226, and Back shows #226 again', async function () {
+  test('#229 in the sidebar tree replaces #226, and the Stack #12 crumb opens the stack page', async function () {
     await startKiln(this.owner)
     await visit(URL_226)
     const frame = new PrFrameHarness(ember())
+    const sidebar = new SidebarHarness(ember())
 
-    await frame.selectInRail(229)
+    await sidebar.openPr(229)
 
     await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/229/conversation')
     await frame.title.should.equal('Measure rows with ResizeObserver')
-    await frame.railCurrent.should.equal('#229')
-    await frame.back()
-    await value(currentURL).should.equal(URL_226)
-    await frame.title.should.equal('Port the virtualizer test file')
+    await frame.position.should.equal('3 of 4')
+    await sidebar.currentPr.should.equal('3/4 #229 Measure rows with ResizeObserver ✕')
+    await frame.openCrumb('Stack #12')
+    await value(currentURL).should.equal('/stack/joegaudet/ember-lattice/12')
   })
 
   // Rebuild FR-9: a new open stops the read of the last pull request, and its late answer
@@ -133,36 +191,26 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await frame.title.should.equal('Add the virtual package')
     const release = host.hold('KilnPr', vars => vars['number'] === 226)
 
-    const toward226 = frame.selectInRail(226)
+    const sidebar = new SidebarHarness(ember())
+    const toward226 = sidebar.openPr(226)
     // The fake has the read of #226, and holds it.
     await value(() =>
       host.calls.some(c => c.operation === 'KilnPr' && c.variables['number'] === 226),
     ).should.be.true()
     // The frame keeps #224 while it reads #226.
     await frame.title.should.equal('Add the virtual package')
-    await frame.selectInRail(229)
+    await sidebar.openPr(229)
     await toward226
     release()
 
     await value(() => host.stopped).should.eql(['KilnPr'])
     await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/229/conversation')
     await frame.title.should.equal('Measure rows with ResizeObserver')
-    await frame.railCurrent.should.equal('#229')
+    await sidebar.currentPr.should.equal('3/4 #229 Measure rows with ResizeObserver ✕')
     await a11yAuditChecked()
   })
 
-  test('the rail keeps the tab: Commits of #226 goes to Commits of #224', async function () {
-    await startKiln(this.owner)
-    await visit('/pr/joegaudet/ember-lattice/226/commits')
-    const frame = new PrFrameHarness(ember())
-    await frame.selectedTab.should.equal('Commits 4')
-
-    await frame.selectInRail(224)
-
-    await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/224/commits')
-  })
-
-  test('a tab is a link of the route, and Back with no last view goes to the list', async function () {
+  test('a tab is a link of the route, and the repo crumb opens the list', async function () {
     await startKiln(this.owner)
     await visit(URL_226)
     const frame = new PrFrameHarness(ember())
@@ -170,9 +218,7 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await frame.openTab('Checks')
     await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/226/checks')
     await frame.selectedTab.should.equal('Checks 4')
-    await frame.back()
-    await value(currentURL).should.equal(URL_226)
-    await frame.back()
+    await frame.openCrumb('ember-lattice')
     await value(currentURL).should.equal('/')
   })
 

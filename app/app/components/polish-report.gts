@@ -27,7 +27,7 @@ export default class PolishReport extends Component<{ Args: { model: PolishRepor
     return `${this.args.model.ref.owner}/${this.args.model.ref.repo}`
   }
 
-  /** The stack of the pull request in the list, for the first crumb, or null. */
+  /** The stack of the pull request in the list, for the crumb after the repo, or null. */
   get stack(): { label: string; models: [string, string, string] } | null {
     const group = this.stackList.memberOf(this.repo, this.args.model.ref.number)?.group
     const models = group ? stackModels(group) : null
@@ -73,24 +73,28 @@ export default class PolishReport extends Component<{ Args: { model: PolishRepor
 
   <template>
     <div class='kiln-page' data-test-kiln-polish-report>
-      <ShellToolbar><Breadcrumb class='kiln-stack-crumbs' as |b|>
+      <ShellToolbar><Breadcrumb class='kiln-pr-crumbs' as |b|>
           <b.List>
+            <b.Item data-test-kiln-polish-report-crumb>
+              <LinkTo @route='index' {{b.link}}>{{@model.ref.repo}}</LinkTo>
+            </b.Item>
+            <b.Separator>/</b.Separator>
             {{#if this.stack}}
               <b.Item data-test-kiln-polish-report-crumb>
                 <LinkTo @route='stack' @models={{this.stack.models}} {{b.link}}>
                   {{this.stack.label}}
                 </LinkTo>
               </b.Item>
-              <b.Separator />
+              <b.Separator>/</b.Separator>
             {{/if}}
             <b.Item data-test-kiln-polish-report-crumb>
               <LinkTo @route='pr' @models={{this.conversation}} {{b.link}}>{{this.prLabel}}</LinkTo>
             </b.Item>
-            <b.Separator />
+            <b.Separator>/</b.Separator>
             <b.Item data-test-kiln-polish-report-crumb>
               <LinkTo @route='pr' @models={{this.polish}} {{b.link}}>Polish</LinkTo>
             </b.Item>
-            <b.Separator />
+            <b.Separator>/</b.Separator>
             <b.Item data-test-kiln-polish-report-crumb>
               <b.Page>The report of round {{@model.round}}</b.Page>
             </b.Item>

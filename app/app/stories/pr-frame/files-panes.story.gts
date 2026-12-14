@@ -10,8 +10,8 @@ const model = {
 }
 
 /**
- * FR-25: Files changed of #226 at 626 CSS px. The file list is next to the diff, and the stack
- * rail is in the stack menu.
+ * FR-25: Files changed of #226 at 626 CSS px. The file list is next to the diff. The sidebar tree
+ * of the shell takes the place of the stack rail.
  */
 export const story = {
   name: 'Kiln/PrFrame/#226 Files changed, two panes',
@@ -24,9 +24,7 @@ export const story = {
       await files.treeIsMenu.should.equal(false)
       await files.tree.should.have.length(7)
     })
-    await step('The stack menu says the place of #226', () =>
-      frame.stackMenu.should.equal('Stack #12, 2 of 4'),
-    )
+    await step('The frame has the layout of two panes', () => frame.layout.should.equal('panes'))
   },
 }
 

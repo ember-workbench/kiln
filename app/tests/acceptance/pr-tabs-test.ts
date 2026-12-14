@@ -52,8 +52,6 @@ module('Acceptance | Conversation (FR-10)', function (hooks) {
       'Note for the reviewers: the measure tests need jsdom.',
       'Looks good. Please keep measure() pure.',
     ])
-    await conversation.labels.should.eql(['virtual'])
-    await conversation.assignees.should.eql(['joegaudet'])
     await a11yAuditChecked()
   })
 

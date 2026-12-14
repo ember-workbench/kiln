@@ -151,16 +151,6 @@ export class PolishSignal {
     return this.current ? `Up to date at ${this.head}` : `Last round at ${this.head}`
   }
 
-  /**
-   * The line under a pull request of the stack rail (board PullRequest): "87 · 3 rounds",
-   * "84 · stale", "84 · restacked", or "Not polished".
-   */
-  get railText(): string {
-    if (this.value === 'none') return 'Not polished'
-    const after = this.mark?.toLowerCase() ?? this.roundsText
-    return this.health === null ? after : `${this.#word(this.health)} · ${after}`
-  }
-
   /** The last health as text, or "?" when the last rung has none. */
   get #last(): string {
     return this.health === null ? '?' : this.#word(this.health)

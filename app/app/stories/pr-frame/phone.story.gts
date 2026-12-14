@@ -10,8 +10,8 @@ const model = {
 }
 
 /**
- * FR-24: Files changed of #226 at 390 CSS px. The stack menu opens the rail, and the file list is
- * a menu over the unified diff.
+ * FR-24: Files changed of #226 at 390 CSS px. The file list is a menu over the unified diff, and
+ * link chips take the place of the inspector.
  */
 export const story = {
   name: 'Kiln/PrFrame/#226 Files changed, phone',
@@ -19,10 +19,9 @@ export const story = {
   parameters: { viewport: 'phone' },
   play: async ({ env, step }: PlayContext) => {
     const frame = new PrFrameHarness(env)
-    await step('The stack menu opens the rail', async () => {
-      await frame.openStackMenu()
-      await frame.rail.should.have.length(4)
-    })
+    await step('The chips take the place of the inspector', () =>
+      frame.chips.should.eql(['LAT-42', 'WI-8', 'ADR-0003']),
+    )
     await step('The file list is a menu', () => new FilesHarness(env).treeIsMenu.should.equal(true))
   },
 }

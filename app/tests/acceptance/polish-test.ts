@@ -106,7 +106,7 @@ module('Acceptance | the polish ladder strip and signal (FR-14, FR-15, NFR-8)', 
     await a11yAuditChecked()
   })
 
-  test('the header of the PR frame shows the polish signal, and the rail a mini ladder (FR-14)', async function () {
+  test('the header of the PR frame shows the polish signal after the four signals of board Main (FR-14)', async function () {
     await usePolish(this.owner)
     await visit('/?view=cards')
 
@@ -115,14 +115,13 @@ module('Acceptance | the polish ladder strip and signal (FR-14, FR-15, NFR-8)', 
     const frame = new PrFrameHarness(ember())
     await frame.polish.word.should.equal('Polish 74, due')
     await frame.polish.name.should.equal('Polish 74, due, 1 round')
-    // The review and the state are the chip of the head, and the checks its own line (board
-    // PullRequest). #229 is up to date, so the head has no restack signal.
-    await frame.state.should.equal('To review')
-    await frame.checksLine.should.equal('1 failing')
-    await frame.signals.should.eql(['Polish 74, due, 1 round'])
-    await frame.railLadder(226).should.eql(['81 · restacked', 2])
-    await frame.railLadder(229).should.eql(['74 · stale', 1])
-    await frame.railLadder(231).should.eql(['Not polished', 0])
+    await frame.signals.should.eql([
+      'Review required',
+      'Checks fail',
+      'Up to date',
+      'Ready',
+      'Polish 74, due, 1 round',
+    ])
     await a11yAuditChecked()
   })
 })

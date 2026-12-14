@@ -13,7 +13,7 @@ export {
   TreeHarness,
   type ViewName,
 } from './harnesses/stack-list'
-export { PrFrameHarness } from './harnesses/pr-frame'
+export { PrFrameHarness, PrInspectorHarness } from './harnesses/pr-frame'
 export { PolishHarness } from './harnesses/polish'
 export { PolishTabHarness } from './harnesses/polish-tab'
 export { PolishReportHarness } from './harnesses/polish-report'
