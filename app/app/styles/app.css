@@ -1062,27 +1062,155 @@ span.kiln-signal {
   font-weight: 600;
 }
 
-/* A lane row of the Graph stays 56 px: the title takes one line, and the lane starts at the rows. */
-.kiln-graph .kiln-lane {
-  margin: 0;
-  padding-inline-start: 12px;
-  gap: 0;
-}
-
+/*
+ * A row of a Graph lane (board Graph A, TP-12): the lane, the position, then the title with its
+ * signals over the branch and the link words. The row grows with its text, and draws its part of
+ * the lane: a line of 2 px from its node down into the next row, and a node of 14 px.
+ */
 .kiln-graph .kiln-lane .kiln-pr {
-  padding-block: 0;
+  position: relative;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0 12px;
+  padding: 10px 12px 10px 48px;
 }
 
-.kiln-graph .kiln-lane .kiln-pr-heading-text {
+.kiln-graph .kiln-lane .kiln-pr-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kiln-graph .kiln-lane .kiln-pr-card {
+  flex-direction: column;
+  align-items: stretch;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
-.kiln-graph .kiln-lane .kiln-signals {
+.kiln-graph .kiln-lane .kiln-pr-head-row {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+.kiln-graph .kiln-lane .kiln-pr-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+
+.kiln-lane-branch {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+}
+
+.kiln-lane-mark {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 12px;
+  width: 24px;
+}
+
+.kiln-lane-mark::before {
+  content: '';
+  position: absolute;
+  inset-block: 24px -24px;
+  inset-inline-start: 11px;
+  width: 2px;
+  background: var(--kiln-line2);
+}
+
+/* The line of the last row ends at the trunk of the base. */
+.kiln-lane .kiln-pr:last-child .kiln-lane-mark::before {
+  inset-block-end: -8px;
+}
+
+.kiln-lane-mark::after,
+.kiln-lane-dot {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--muted-foreground);
+  border-radius: 7px;
+  background: var(--kiln-surface);
+}
+
+.kiln-lane-mark::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 17px;
+  inset-inline-start: 5px;
+}
+
+.kiln-lane-dot {
+  display: inline-block;
   flex: none;
-  flex-wrap: nowrap;
+}
+
+:is(.kiln-lane-mark, .kiln-lane-dot)[data-node='ready'] {
+  --kiln-node: var(--kiln-ok);
+}
+
+:is(.kiln-lane-mark, .kiln-lane-dot)[data-node='fail'] {
+  --kiln-node: var(--destructive);
+}
+
+:is(.kiln-lane-mark, .kiln-lane-dot)[data-node='restack'] {
+  --kiln-node: var(--kiln-warn);
+}
+
+.kiln-lane-mark[data-node]::after,
+.kiln-lane-dot[data-node] {
+  border-color: var(--kiln-node, var(--muted-foreground));
+}
+
+.kiln-lane-mark:is([data-node='ready'], [data-node='fail'])::after,
+.kiln-lane-dot:is([data-node='ready'], [data-node='fail']) {
+  background: var(--kiln-node);
+}
+
+.kiln-lane-mark[data-node='restack']::after,
+.kiln-lane-dot[data-node='restack'] {
+  background: var(--kiln-soft);
+}
+
+/* The trunk of the base under the lane: a bar of 24 by 8 px, and the name of the branch. */
+.kiln-graph .kiln-lane-trunk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 12px;
+  color: var(--muted-foreground);
+}
+
+.kiln-trunk {
+  flex: none;
+  width: 24px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--foreground);
+  opacity: 0.8;
+}
+
+/* The key of the Graph: the name of each kind of node (board Graph A). */
+.kiln-graph-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+
+.kiln-graph-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* The link to the Coder insights of a repo: a small link in the header of the repo. */
@@ -1175,87 +1303,8 @@ span.kiln-signal {
   gap: 0.25rem 0.75rem;
 }
 
-/* Graph: one row of a lane is 56 px, as ROW in graph.gts. */
-.kiln-graph {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.kiln-lane {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.kiln-lane .kiln-prs {
-  flex: 1;
-  min-width: 0;
-}
-
-.kiln-lane .kiln-pr {
-  height: 56px;
-  box-sizing: border-box;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  border-top: 0;
-  padding: 0;
-}
-
-/* A lane row of 56 px has no room for the card box: the row is plain, on the line of the lane. */
-.kiln-lane .kiln-pr::before {
-  display: none;
-}
-
-/* A lane row has two lines: the title with its four signals, then the link chips (TP-11). */
-.kiln-lane .kiln-pr-card {
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  min-width: 0;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.kiln-lane .kiln-pr-head-row {
-  flex-wrap: nowrap;
-  min-width: 0;
-}
-
-.kiln-lane :is(.kiln-pr-meta, .kiln-links) {
-  flex-wrap: nowrap;
-  white-space: nowrap;
-}
-
-.kiln-edge {
-  stroke: var(--border);
-  stroke-width: 2;
-  fill: none;
-}
-
-.kiln-trunk {
-  fill: var(--muted-foreground);
-}
-
-.kiln-node {
-  fill: var(--background);
-  stroke: var(--muted-foreground);
-  stroke-width: 2;
-}
-
-.kiln-node-green {
-  fill: var(--kiln-ok);
-  stroke: var(--kiln-ok);
-}
-
 .kiln-pr-single {
   grid-template-columns: 1fr;
-}
-
-.kiln-lane .kiln-pr-single {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 /* The notice of NFR-6: the text keeps the colour of the page, and a mark in the warning hue. */
@@ -1448,47 +1497,7 @@ span.kiln-signal {
   white-space: normal;
 }
 
-/*
- * The Graph on a phone: the rows grow with their text, so the lane is drawn with CSS beside each
- * row, and the drawing of the wide layout does not show.
- */
-.kiln-list[data-layout='phone'] .kiln-lane-svg {
-  display: none;
-}
-
-.kiln-list[data-layout='phone'] .kiln-lane .kiln-pr {
-  position: relative;
-  height: auto;
-  padding: 0.5rem 0 0.5rem 1.75rem;
-}
-
-.kiln-list[data-layout='phone'] .kiln-lane .kiln-pr::before {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 11px;
-  width: 2px;
-  background: var(--border);
-}
-
-.kiln-list[data-layout='phone'] .kiln-lane .kiln-pr::after {
-  content: '';
-  position: absolute;
-  inset-block-start: 0.875rem;
-  inset-inline-start: 5px;
-  width: 10px;
-  height: 10px;
-  box-sizing: content-box;
-  border: 2px solid var(--muted-foreground);
-  border-radius: 50%;
-  background: var(--background);
-}
-
-.kiln-list[data-layout='phone'] .kiln-lane .kiln-pr[data-green='true']::after {
-  border-color: var(--kiln-ok);
-  background: var(--kiln-ok);
-}
-
+/* The Graph on a phone: the signals take the second line, under the title (FR-24). */
 .kiln-list[data-layout='phone'] .kiln-lane .kiln-signals {
   grid-column: 1 / -1;
 }

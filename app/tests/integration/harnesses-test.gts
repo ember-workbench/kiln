@@ -1820,6 +1820,41 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('StackListHarness reads the nodes, the trunk, the second line and the key of the Graph view (TP-12)', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <section data-test-kiln-stack-lane>
+            <ol>
+              <li data-test-kiln-pr>
+                <span aria-hidden='true' data-test-kiln-lane-node data-node='fail'></span>
+                <span data-test-kiln-pr-number>#229</span>
+                <div data-test-kiln-pr-meta><code>virtual/measure</code>
+                  <span>· LAT-42</span></div>
+              </li>
+              <li data-test-kiln-pr>
+                <span aria-hidden='true' data-test-kiln-lane-node data-node='ready'></span>
+                <span data-test-kiln-pr-number>#224</span>
+              </li>
+            </ol>
+            <p data-test-kiln-lane-trunk><code>main</code></p>
+          </section>
+          <ul>
+            <li data-test-kiln-graph-key-item>Ready to merge</li>
+            <li data-test-kiln-graph-key-item>Checks fail</li>
+          </ul>
+        </div>
+      </template>,
+    )
+
+    const list = new StackListHarness(ember())
+    await list.lanes.nodes.should.eql(['fail', 'ready'])
+    await list.lanes.trunk.should.equal('main')
+    await list.lanes.meta(229).should.equal('virtual/measure · LAT-42')
+    await list.graphKey.should.eql(['Ready to merge', 'Checks fail'])
+    await a11yAuditChecked()
+  })
+
   test('StackListHarness reads the header of each repo of the Cards and the Graph views (TP-11)', async function () {
     await render(
       <template>
