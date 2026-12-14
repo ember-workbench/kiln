@@ -731,6 +731,21 @@ body {
   outline-offset: -2px;
 }
 
+/*
+ * From 600 to 1023 CSS px the sidebar stays 272 px, so the page keeps its room (open owner
+ * decision 3), and its separator does not show. From 1024 px it is 314 px, and the user resizes
+ * it (owner decision 19, TP-13).
+ */
+@container kiln-frame (600px <= width < 1024px) {
+  .kiln-sidebar {
+    inline-size: 272px;
+  }
+
+  .kiln-bar-separator[data-bar='sidebar'] {
+    display: none;
+  }
+}
+
 /* Under 600 CSS px (FR-24) the three panes stack, one above the other, and the sides are 16 px. */
 @container kiln-frame (width < 600px) {
   .kiln-bar-separator {

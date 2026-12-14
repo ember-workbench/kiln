@@ -123,6 +123,22 @@ module('Acceptance | the shell', function (hooks) {
     await a11yAuditChecked()
   })
 
+  // Open owner decision 3: from 600 to 1023 px the sidebar stays 272 px, so the page keeps its
+  // room. The separator of the sidebar shows from 1024 px, where the sidebar is 314 px.
+  test('from 600 to 1023 px the sidebar is 272 px and has no separator (TP-13, decision 3)', async function () {
+    await startKiln(this.owner)
+    await visit('/')
+    await atWidth(800)
+    const shell = new ShellHarness(ember())
+
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(272)
+    await shell.separator('sidebar').should.equal(null)
+    await atWidth(1024)
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(314)
+    await shell.separator('sidebar').should.not.equal(null)
+    await a11yAuditChecked()
+  })
+
   test('under 600 px the panes stack, one above the other, and nothing scrolls to the side (FR-24)', async function () {
     await startKiln(this.owner)
     await visit('/')

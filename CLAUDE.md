@@ -214,7 +214,8 @@ The Electron binary downloads when it starts for the first time.
   `FakeHost.withTeam` gives a `MemoryTeamSource`, which a test can take offline.
   - `ShellBars` (three-pane plan TP-13) is the statechart of the side bars, with a region for
     the sidebar and one for the inspector: Shown, Resizing and Stowed. The sidebar is 314 px
-    (240 to 480), and the inspector keeps the width of its page (280 to 560). The app compiles
+    (240 to 480) from 1024 px, and 272 px with no separator from 600 to 1023 px (open owner
+    decision 3). The inspector keeps the width of its page (280 to 560). The app compiles
     the package with the legacy decorators, so `region` is a call after the class, not `accessor`.
 - `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on
   IndexedDB, the server check, and the page side of the service worker. Its `./build` entry has
