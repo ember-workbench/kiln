@@ -5,13 +5,11 @@ import { array, fn, hash } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { service } from '@ember/service'
-import { Avatar, Badge, Button, Card, Input, Label, NativeSelect } from '@ember-joinery/ember'
+import { Avatar, Badge, Button, Input, Label, NativeSelect } from '@ember-joinery/ember'
 import { ago } from '@kiln/pr'
 import { checkEstimate, EstimateProblem, StateCategory, type EstimateInput } from '@kiln/tracker'
 import {
   attachments,
-  cycleLoad,
-  cycles,
   issueRows,
   planEffect,
   subscribed,
@@ -27,7 +25,7 @@ import type FlagsService from 'kiln/services/flags'
 import type TrackerService from 'kiln/services/tracker'
 import IssueFields from './fields.gts'
 import { effectText, hint, moveText, presenceText, stageDays } from './text.ts'
-import { followers, panelCycle } from '../planning/text.ts'
+import { followers } from '../planning/text.ts'
 
 type Field = 'min' | 'median' | 'max'
 
@@ -82,13 +80,9 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
   @tracked linkTitle = ''
   @tracked linkUrl = ''
 
-  /** The cycle as the Issues board has it: "Cycle 4 · medians 18 of 24 points". */
+  /** The cycle as the Issues board has it: "Cycle 4". The load of a cycle is on the Planning page. */
   get cycle(): string {
-    const name = this.row.cycle
-    if (!name) return 'No cycle'
-    if (!this.planningOn) return name
-    const known = cycles(this.team).some(cycle => cycle.name === name)
-    return panelCycle(name, cycleLoad(this.team, name), known)
+    return this.row.cycle || 'No cycle'
   }
 
   get inTriage(): boolean {
@@ -346,14 +340,13 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
   }
 
   <template>
-    <Card
+    <div
       class='kiln-issue-panel'
       aria-label='The issue {{this.row.display}}'
       data-test-kiln-issue-panel
     >
-      <div class='kiln-issue-panel-head'>
-        <span class='kiln-issue-key' data-test-kiln-issue-key>{{this.row.display}}</span>
-        <h2 class='kiln-issue-panel-title'>{{this.row.title}}</h2>
+      <div class='kiln-inspector-head kiln-issue-panel-head'>
+        <span class='kiln-issue-head-key' data-test-kiln-issue-key>{{this.row.display}}</span>
         {{#if this.waits}}
           <Badge
             @variant='outline'
@@ -363,230 +356,234 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
           >Waits to sync</Badge>
         {{/if}}
         {{#if this.presence}}
-          <p class='kiln-issue-presence kiln-muted'>
-            {{#each (this.tracker.peersOn this.row.id) as |login|}}
-              <Avatar @size='sm' aria-hidden='true' as |a|><a.Fallback>{{initialOf
-                    login
-                  }}</a.Fallback></Avatar>
-            {{/each}}
-            <span data-test-kiln-issue-presence>{{this.presence}}</span>
-          </p>
+          <span class='kiln-issue-presence' data-test-kiln-issue-presence>{{this.presence}}</span>
+          {{#each (this.tracker.peersOn this.row.id) as |login|}}
+            <Avatar @size='sm' class='kiln-issue-avatar' aria-hidden='true' as |a|><a.Fallback
+              >{{initialOf login}}</a.Fallback></Avatar>
+          {{/each}}
         {{/if}}
       </div>
 
-      <dl class='kiln-issue-fields'>
-        <dt data-test-kiln-issue-field-name>State</dt>
-        <dd data-test-kiln-issue-field-value><Badge
-            @variant='outline'
-            class='kiln-tone'
-            data-tone={{this.tone}}
-          >{{this.row.stateName}}</Badge></dd>
+      <div class='kiln-inspector-body kiln-issue-body'>
+        <h2 class='kiln-issue-panel-title'>{{this.row.title}}</h2>
 
-        <dt>Estimate</dt>
-        <dd class='kiln-issue-estimate'>
-          {{#if this.hasEstimate}}
-            <div class='kiln-issue-points-fields'>
-              {{#each this.fields as |f|}}
-                <div class='kiln-issue-point-field'>
-                  <Label for={{f.id}}>{{f.label}}</Label>
-                  <NativeSelect
-                    id={{f.id}}
-                    @value={{f.value}}
-                    @onValueChange={{fn this.setPoints f.field}}
-                    as |s|
-                  >
-                    <s.Option @value=''>–</s.Option>
-                    {{#each this.scale as |points|}}
-                      <s.Option @value={{points}}>{{points}}</s.Option>
-                    {{/each}}
-                  </NativeSelect>
-                </div>
-              {{/each}}
-            </div>
-          {{else}}
-            <Button @variant='outline' @size='sm' {{on 'click' this.startEstimate}}>Set an estimate</Button>
-          {{/if}}
-          {{#if this.problem}}
-            <p
-              class='kiln-issue-problem'
-              role='alert'
-              data-test-kiln-issue-error
-            >{{this.problem}}</p>
-          {{/if}}
-          {{#if this.forecastOn}}
-            <p class='kiln-issue-hint' data-test-kiln-issue-hint>{{this.hint}}</p>
-          {{/if}}
-        </dd>
+        <dl class='kiln-issue-dl'>
+          <dt data-test-kiln-issue-field-name data-pad='pill'>State</dt>
+          <dd data-test-kiln-issue-field-value><Badge
+              @variant='outline'
+              class='kiln-tone kiln-issue-state'
+              data-tone={{this.tone}}
+            >{{this.row.stateName}}</Badge></dd>
 
-        <dt>Stages</dt>
-        <dd class='kiln-issue-stages'>
-          {{#each this.stages as |stage|}}
-            <span
-              class='kiln-issue-stage'
-              data-state={{stage.state.value}}
-              data-test-kiln-issue-stage
-            >
-              {{stage.label}}
-              {{#if stage.days}}<span class='kiln-issue-stage-days'>{{stage.days}}</span>{{/if}}
-            </span>
-          {{/each}}
-        </dd>
-
-        <dt data-test-kiln-issue-field-name>Assignee</dt>
-        <dd data-test-kiln-issue-field-value>{{if
-            this.row.assignee
-            this.row.assignee
-            'No assignee'
-          }}</dd>
-
-        <dt data-test-kiln-issue-field-name>Blocked by</dt>
-        <dd data-test-kiln-issue-field-value class='kiln-issue-related'>
-          {{#each this.blockedBy as |other|}}
-            <RelatedIssue @row={{other}} @onOpen={{this.tracker.select}} />
-          {{else}}
-            <span class='kiln-muted'>Nothing</span>
-          {{/each}}
-        </dd>
-
-        <dt data-test-kiln-issue-field-name>Blocks</dt>
-        <dd data-test-kiln-issue-field-value class='kiln-issue-related'>
-          {{#each this.blocks as |other|}}
-            <RelatedIssue @row={{other}} @onOpen={{this.tracker.select}} />
-          {{else}}
-            <span class='kiln-muted'>Nothing</span>
-          {{/each}}
-        </dd>
-
-        <dt data-test-kiln-issue-field-name>Plan</dt>
-        <dd data-test-kiln-issue-field-value>
-          {{#if this.row.project}}
-            {{#if this.stickOn}}
-              <LinkTo
-                @route='issue-stick'
-                @query={{hash project=this.row.project cycle=null}}
-                data-test-kiln-issue-plan-link
-              >{{this.row.project}}</LinkTo>
-            {{else}}
-              <Badge @variant='secondary'>{{this.row.project}}</Badge>
-            {{/if}}
-          {{else}}
-            <span class='kiln-muted'>Not in a plan</span>
-          {{/if}}
-        </dd>
-
-        <dt data-test-kiln-issue-field-name>Flag</dt>
-        <dd data-test-kiln-issue-field-value>
-          {{#if this.row.flag}}
-            <Badge @variant='secondary' class='kiln-operate-key'>{{this.row.flag}}</Badge>
-          {{else}}
-            <span class='kiln-muted'>No flag</span>
-          {{/if}}
-        </dd>
-
-        <dt data-test-kiln-issue-field-name>Cycle</dt>
-        <dd data-test-kiln-issue-field-value>{{this.cycle}}</dd>
-      </dl>
-
-      {{#if this.parityOn}}
-        {{! One form for each issue: a new issue gets a new draft. }}
-        {{#each (array this.row) key='id' as |row|}}
-          <IssueFields @row={{row}} />
-        {{/each}}
-      {{/if}}
-
-      {{#if this.planningOn}}
-        {{#if this.inTriage}}
-          <section aria-label='Triage' class='kiln-issue-triage'>
-            <h3 class='kiln-label'>Triage</h3>
-            <div class='kiln-issue-triage-actions'>
-              <Button @size='sm' {{on 'click' this.accept}}>Accept</Button>
-              <Button @variant='outline' @size='sm' {{on 'click' this.decline}}>Decline</Button>
-            </div>
-            <div class='kiln-issue-triage-actions'>
-              <Label for='kiln-issue-duplicate'>Duplicate of</Label>
-              <NativeSelect
-                id='kiln-issue-duplicate'
-                @value={{this.duplicateOf}}
-                @onValueChange={{this.pickDuplicate}}
-                as |s|
-              >
-                <s.Option @value=''>–</s.Option>
-                {{#each this.duplicateChoices as |other|}}
-                  <s.Option @value={{other.id}}>{{other.display}} {{other.title}}</s.Option>
+          <dt data-pad='fields'>Estimate</dt>
+          <dd class='kiln-issue-estimate'>
+            {{#if this.hasEstimate}}
+              <div class='kiln-issue-points-fields'>
+                {{#each this.fields as |f|}}
+                  <div class='kiln-issue-point-field'>
+                    <Label for={{f.id}}>{{f.label}}</Label>
+                    <NativeSelect
+                      id={{f.id}}
+                      @value={{f.value}}
+                      @onValueChange={{fn this.setPoints f.field}}
+                      as |s|
+                    >
+                      <s.Option @value=''>–</s.Option>
+                      {{#each this.scale as |points|}}
+                        <s.Option @value={{points}}>{{points}}</s.Option>
+                      {{/each}}
+                    </NativeSelect>
+                  </div>
                 {{/each}}
-              </NativeSelect>
-              <Button @variant='outline' @size='sm' {{on 'click' this.markDuplicate}}>Mark as
-                duplicate</Button>
-            </div>
+              </div>
+            {{else}}
+              <Button @variant='outline' @size='sm' {{on 'click' this.startEstimate}}>Set an
+                estimate</Button>
+            {{/if}}
+            {{#if this.problem}}
+              <p
+                class='kiln-issue-problem'
+                role='alert'
+                data-test-kiln-issue-error
+              >{{this.problem}}</p>
+            {{/if}}
+            {{#if this.forecastOn}}
+              <p class='kiln-issue-hint' data-test-kiln-issue-hint>{{this.hint}}</p>
+            {{/if}}
+          </dd>
+
+          <dt data-pad='pill'>Stages</dt>
+          <dd class='kiln-issue-stages'>
+            {{#each this.stages as |stage|}}
+              <span
+                class='kiln-issue-stage'
+                data-state={{stage.state.value}}
+                data-test-kiln-issue-stage
+              >
+                {{stage.label}}
+                {{#if stage.days}}<span class='kiln-issue-stage-days'>{{stage.days}}</span>{{/if}}
+              </span>
+            {{/each}}
+          </dd>
+
+          <dt data-test-kiln-issue-field-name>Assignee</dt>
+          <dd data-test-kiln-issue-field-value>{{if
+              this.row.assignee
+              this.row.assignee
+              'No assignee'
+            }}</dd>
+
+          <dt data-test-kiln-issue-field-name>Blocked by</dt>
+          <dd data-test-kiln-issue-field-value class='kiln-issue-related'>
+            {{#each this.blockedBy as |other|}}
+              <RelatedIssue @row={{other}} @onOpen={{this.tracker.select}} />
+            {{else}}
+              <span class='kiln-muted'>Nothing</span>
+            {{/each}}
+          </dd>
+
+          <dt data-test-kiln-issue-field-name>Blocks</dt>
+          <dd data-test-kiln-issue-field-value class='kiln-issue-related'>
+            {{#each this.blocks as |other|}}
+              <RelatedIssue @row={{other}} @onOpen={{this.tracker.select}} />
+            {{else}}
+              <span class='kiln-muted'>Nothing</span>
+            {{/each}}
+          </dd>
+
+          <dt data-test-kiln-issue-field-name>Plan</dt>
+          <dd data-test-kiln-issue-field-value>
+            {{#if this.row.project}}
+              {{#if this.stickOn}}
+                <LinkTo
+                  @route='issue-stick'
+                  @query={{hash project=this.row.project cycle=null}}
+                  data-test-kiln-issue-plan-link
+                >{{this.row.project}}</LinkTo>
+              {{else}}
+                <Badge @variant='secondary'>{{this.row.project}}</Badge>
+              {{/if}}
+            {{else}}
+              <span class='kiln-muted'>Not in a plan</span>
+            {{/if}}
+          </dd>
+
+          <dt data-test-kiln-issue-field-name>Flag</dt>
+          <dd data-test-kiln-issue-field-value>
+            {{#if this.row.flag}}
+              <code class='kiln-issue-flag'>{{this.row.flag}}</code>
+            {{else}}
+              <span class='kiln-muted'>No flag</span>
+            {{/if}}
+          </dd>
+
+          <dt data-test-kiln-issue-field-name>Cycle</dt>
+          <dd data-test-kiln-issue-field-value>{{this.cycle}}</dd>
+        </dl>
+
+        {{#if this.parityOn}}
+          {{! One form for each issue: a new issue gets a new draft. }}
+          {{#each (array this.row) key='id' as |row|}}
+            <IssueFields @row={{row}} />
+          {{/each}}
+        {{/if}}
+
+        {{#if this.planningOn}}
+          {{#if this.inTriage}}
+            <section aria-label='Triage' class='kiln-issue-triage'>
+              <h3 class='kiln-inspector-title'>Triage</h3>
+              <div class='kiln-issue-triage-actions'>
+                <Button @size='sm' {{on 'click' this.accept}}>Accept</Button>
+                <Button @variant='outline' @size='sm' {{on 'click' this.decline}}>Decline</Button>
+              </div>
+              <div class='kiln-issue-triage-actions'>
+                <Label for='kiln-issue-duplicate'>Duplicate of</Label>
+                <NativeSelect
+                  id='kiln-issue-duplicate'
+                  @value={{this.duplicateOf}}
+                  @onValueChange={{this.pickDuplicate}}
+                  as |s|
+                >
+                  <s.Option @value=''>–</s.Option>
+                  {{#each this.duplicateChoices as |other|}}
+                    <s.Option @value={{other.id}}>{{other.display}} {{other.title}}</s.Option>
+                  {{/each}}
+                </NativeSelect>
+                <Button @variant='outline' @size='sm' {{on 'click' this.markDuplicate}}>Mark as
+                  duplicate</Button>
+              </div>
+            </section>
+          {{/if}}
+        {{/if}}
+
+        {{#if this.effect}}
+          <section class='kiln-inspector-card kiln-issue-effect' data-test-kiln-issue-effect>
+            <h3 class='kiln-inspector-title'>Effect on the plan</h3>
+            <p class='kiln-inspector-text'>{{this.effect}}</p>
           </section>
         {{/if}}
 
-        <section aria-label='Subscribers' class='kiln-issue-follow'>
-          <h3 class='kiln-label'>Subscribers</h3>
-          <p data-test-kiln-issue-subscribers>{{this.followers}}</p>
-          {{#if this.canSubscribe}}
-            <Button @variant='outline' @size='sm' {{on 'click' this.toggleSubscription}}>{{if
-                this.subscribed
-                'Unsubscribe'
-                'Subscribe'
-              }}</Button>
-          {{/if}}
-        </section>
-
-        <section aria-label='Attachments' class='kiln-issue-attachments'>
-          <h3 class='kiln-label'>Attachments</h3>
-          <ul>
-            {{#each this.attachments as |link|}}
-              <li><a
-                  href={{link.url}}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  data-test-kiln-issue-attachment
-                >{{link.title}}</a></li>
-            {{else}}
-              <li class='kiln-muted'>No links</li>
+        <section aria-label='Activity' class='kiln-issue-activity'>
+          <h3 class='kiln-inspector-title'>Activity</h3>
+          <ol>
+            {{#each this.activity as |entry|}}
+              <li data-test-kiln-issue-activity><span class='kiln-issue-when'>{{entry.when}}</span>
+                <span>{{entry.text}}</span></li>
             {{/each}}
-          </ul>
-          <form class='kiln-planning-form' {{on 'submit' this.attach}}>
-            <div class='kiln-planning-field'>
-              <Label for='kiln-link-title'>Link title</Label>
-              <Input
-                id='kiln-link-title'
-                @value={{this.linkTitle}}
-                @onValueChange={{this.setLinkTitle}}
-              />
-            </div>
-            <div class='kiln-planning-field'>
-              <Label for='kiln-link-url'>Link URL</Label>
-              <Input
-                id='kiln-link-url'
-                type='url'
-                @value={{this.linkUrl}}
-                @onValueChange={{this.setLinkUrl}}
-              />
-            </div>
-            <Button @variant='outline' @size='sm' type='submit'>Attach the link</Button>
-          </form>
+          </ol>
         </section>
-      {{/if}}
 
-      {{#if this.effect}}
-        <div class='kiln-issue-effect' data-test-kiln-issue-effect>
-          <span class='kiln-label'>Effect on the plan</span>
-          <span>{{this.effect}}</span>
-        </div>
-      {{/if}}
+        {{#if this.planningOn}}
+          <section aria-label='Subscribers' class='kiln-issue-follow'>
+            <h3 class='kiln-inspector-title'>Subscribers</h3>
+            <p data-test-kiln-issue-subscribers>{{this.followers}}</p>
+            {{#if this.canSubscribe}}
+              <Button @variant='outline' @size='sm' {{on 'click' this.toggleSubscription}}>{{if
+                  this.subscribed
+                  'Unsubscribe'
+                  'Subscribe'
+                }}</Button>
+            {{/if}}
+          </section>
 
-      <section aria-label='Activity' class='kiln-issue-activity'>
-        <h3 class='kiln-label'>Activity</h3>
-        <ol>
-          {{#each this.activity as |entry|}}
-            <li data-test-kiln-issue-activity><span class='kiln-issue-when'>{{entry.when}}</span>
-              <span>{{entry.text}}</span></li>
-          {{/each}}
-        </ol>
-      </section>
-    </Card>
+          <section aria-label='Attachments' class='kiln-issue-attachments'>
+            <h3 class='kiln-inspector-title'>Attachments</h3>
+            <ul>
+              {{#each this.attachments as |link|}}
+                <li><a
+                    href={{link.url}}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    data-test-kiln-issue-attachment
+                  >{{link.title}}</a></li>
+              {{else}}
+                <li class='kiln-muted'>No links</li>
+              {{/each}}
+            </ul>
+            <form class='kiln-planning-form' {{on 'submit' this.attach}}>
+              <div class='kiln-planning-field'>
+                <Label for='kiln-link-title'>Link title</Label>
+                <Input
+                  id='kiln-link-title'
+                  @value={{this.linkTitle}}
+                  @onValueChange={{this.setLinkTitle}}
+                />
+              </div>
+              <div class='kiln-planning-field'>
+                <Label for='kiln-link-url'>Link URL</Label>
+                <Input
+                  id='kiln-link-url'
+                  type='url'
+                  @value={{this.linkUrl}}
+                  @onValueChange={{this.setLinkUrl}}
+                />
+              </div>
+              <Button @variant='outline' @size='sm' type='submit'>Attach the link</Button>
+            </form>
+          </section>
+        {{/if}}
+      </div>
+    </div>
   </template>
 }
 

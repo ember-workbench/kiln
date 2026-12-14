@@ -72,7 +72,7 @@ module('Acceptance | import a plan into the team (Kiln Tracker WI-14)', function
   test('the owner imports the plan: each work item is an issue, and a second import makes no copy', async function () {
     const { host, team } = importHost()
     const page = await start(this.owner, host)
-    await page.button.should.equal('Import into KLN')
+    await page.button.should.equal('Import into the team')
 
     await page.import()
     await page.report.should.eql([

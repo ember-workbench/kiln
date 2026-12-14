@@ -7,7 +7,7 @@ import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import { FakeClock, MemoryTeamSource, type FakeHost } from '@kiln/host'
 import { ActorKind } from '@kiln/tracker-docs'
 import { HAR_NOW, harId, harTeam } from '@kiln/tracker-docs/testing'
-import { IssuePanelHarness, IssuesHarness, ShellHarness } from '@kiln/test-support'
+import { IssuePanelHarness, IssuesHarness, NewIssueHarness, ShellHarness } from '@kiln/test-support'
 import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
@@ -61,7 +61,6 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
 
     await value(currentURL).should.equal('/issues')
     const page = new IssuesHarness(ember())
-    await page.eyebrow.should.equal('TEAM HAR · 9 ISSUES · 1 IN TRIAGE')
     await page.title.should.equal('HAR · Harnessed')
     await page.sync.should.equal('Synced')
     await page.offline.should.equal('')
@@ -127,7 +126,48 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await panel.effect.should.equal(
       'Effect on the plan This range moves the plan end by 0 to 2 points. It has 1 point of slack.',
     )
-    await page.eyebrow.should.equal('TEAM HAR · 9 ISSUES · 1 IN TRIAGE')
+    await page.title.should.equal('HAR · Harnessed')
+    await a11yAuditChecked()
+  })
+
+  test('with no issue open, the panel opens the first issue of the list', async function () {
+    const { panel } = await openIssues(this.owner)
+
+    await panel.key.should.equal('HAR-67')
+    await panel.title.should.equal('The rollout of fixtures.v2 halted: client errors 2.6%')
+    await a11yAuditChecked()
+  })
+
+  test('with no issue open, the panel opens the issue that another person has open', async function () {
+    const { host, team } = issuesHost()
+    team.handle.awareness.applyRemoteState('peer-1', { user: 'agent-a', issue: harId(62) })
+    await startKiln(this.owner, host, new FakeClock(HAR_NOW))
+    await visit('/issues')
+
+    await new IssuePanelHarness(ember()).key.should.equal('HAR-62')
+    await new IssuePanelHarness(ember()).presence.should.equal('You and agent-a edit now')
+    await a11yAuditChecked()
+  })
+
+  test('New issue makes an issue in Triage with no estimate, and opens its panel', async function () {
+    const { page, panel } = await openIssues(this.owner)
+
+    await page.newIssue('Cache the browsers')
+
+    await panel.title.should.equal('Cache the browsers')
+    await panel.key.should.equal('HAR-new')
+    await panel.fields.should.contain('State: Triage')
+    await page.groups.should.contain('Triage 2, with no estimate')
+    await a11yAuditChecked()
+  })
+
+  test('New issue asks for a title, and the dialog says so', async function () {
+    const { page, panel } = await openIssues(this.owner)
+
+    await page.newIssue('   ')
+
+    await new NewIssueHarness(ember()).error.should.equal('Give the issue a title.')
+    await panel.key.should.equal('HAR-67')
     await a11yAuditChecked()
   })
 
@@ -194,20 +234,24 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('the panel, the row and the card show who else has the issue open (FR-31)', async function () {
+  test('the panel, the row and the card show who else has the issue open (FR-31), and the assignee gets no second avatar', async function () {
     const { page, panel, team } = await openIssues(this.owner, 'HAR-62')
     team.handle.awareness.applyRemoteState('peer-1', { user: 'agent-a', issue: harId(62) })
     await settled()
 
-    await panel.presence.should.equal(
-      'You and agent-a edit this issue now. Each field merges on its own, so you can both edit it.',
-    )
+    await panel.presence.should.equal('You and agent-a edit now')
     await page.rows.should.contain(
-      '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a A Open now: agent-a',
+      '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a Open now: agent-a',
     )
     await page.chooseView('Board')
     await page.rows.should.contain(
-      '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a A Open now: agent-a',
+      '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a Open now: agent-a',
+    )
+    // A person who is not the assignee has an avatar of their own.
+    team.handle.awareness.applyRemoteState('peer-2', { user: 'dokafor', issue: harId(62) })
+    await settled()
+    await page.rows.should.contain(
+      '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a Open now: agent-a D Open now: dokafor',
     )
     await a11yAuditChecked()
   })

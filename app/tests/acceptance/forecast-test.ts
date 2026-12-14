@@ -89,7 +89,7 @@ module(
       ])
       await issues.open('HAR-62')
       await new IssuePanelHarness(ember()).hint.should.equal(
-        '5-point issues of HAR took 2 to 8 days to merge, most likely 4 (13 Live issues). 3 of the 13 went over their maximum.',
+        '5-point issues of HAR took 2 to 8 days to merge, most likely 4 (13 Live issues). 10 of the 13 landed inside their range.',
       )
       await a11yAuditChecked()
     })
@@ -103,7 +103,7 @@ module(
       await panel.startEstimate()
       await panel.setEstimate('Median', 5)
       await panel.hint.should.equal(
-        '5-point issues of HAR took 2 to 8 days to merge, most likely 4 (13 Live issues). 3 of the 13 went over their maximum.',
+        '5-point issues of HAR took 2 to 8 days to merge, most likely 4 (13 Live issues). 10 of the 13 landed inside their range.',
       )
       await a11yAuditChecked()
     })

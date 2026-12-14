@@ -1,5 +1,5 @@
 import type { PlayContext } from '@jig-ts/harnessed'
-import { IssueStickHarness, StoryStickHarness } from '@kiln/test-support'
+import { IssueStickHarness, StickInspectorHarness } from '@kiln/test-support'
 import { withIssues } from 'kiln/stories/seed'
 import IssueStickStage from 'kiln/stories/issue-stick/issue-stick-stage'
 
@@ -17,9 +17,7 @@ export const story = {
     )
     await step('A new blocker shows in the reasons', async () => {
       await page.addBlocker('HAR-63')
-      await new StoryStickHarness(env).reasons.should.contain(
-        'Blocked by: HAR-62 and HAR-63. Blocks: none.',
-      )
+      await new StickInspectorHarness(env).blockedBy.should.equal('HAR-62, HAR-63')
     })
   },
 }

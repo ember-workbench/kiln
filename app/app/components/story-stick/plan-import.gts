@@ -117,10 +117,11 @@ export default class PlanImport extends Component<PlanImportSignature> {
       <div class='kiln-plan-import' data-test-kiln-plan-import>
         <div class='kiln-plan-import-actions'>
           <Button
+            @variant='outline'
             disabled={{if this.message true this.busy}}
             data-test-kiln-plan-import-button
             {{on 'click' this.import}}
-          >Import into {{this.teamKey}}</Button>
+          >Import into the team</Button>
           {{#if this.imported}}
             <Button
               @variant='outline'

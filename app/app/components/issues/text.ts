@@ -27,10 +27,6 @@ export const PRIORITY: ReadonlyMap<Priority, { mark: string; name: string }> = n
   [Priority.Low, { mark: '·', name: 'Low' }],
 ])
 
-export function eyebrow(key: string, listed: number, triage: number): string {
-  return `TEAM ${key} · ${plural(listed, 'ISSUE', 'ISSUES')} · ${triage} IN TRIAGE`
-}
-
 /** The median and the range of a row, or "No estimate". */
 export function points(estimate: EstimateInput): { median: string; range: string } {
   const { min, median, max } = estimate
@@ -69,16 +65,17 @@ export function hint(
 ): string {
   if (median == null) return 'Set an estimate to put this issue in the forecast.'
   if (!size) return `No Live issue of ${team} has a median of ${median} points yet.`
-  // The words of the Issues board: "None of the 7 went over their maximum."
-  const over =
-    size.over === 0
-      ? `None of the ${size.count} went over their maximum.`
-      : size.over === 1
-        ? `1 of the ${size.count} went over its maximum.`
-        : `${size.over} of the ${size.count} went over their maximum.`
+  // The words of the Issues board: "10 of the 13 landed inside their range."
+  const inside = size.count - size.over
+  const range =
+    inside === size.count
+      ? size.count === 1
+        ? 'The Live issue landed inside its range.'
+        : `All ${size.count} landed inside their range.`
+      : `${inside} of the ${size.count} landed inside their range.`
   return (
     `${median}-point issues of ${team} took ${size.p10} to ${size.p90} days to merge, most ` +
-    `likely ${size.p50} (${plural(size.count, 'Live issue', 'Live issues')}). ${over}`
+    `likely ${size.p50} (${plural(size.count, 'Live issue', 'Live issues')}). ${range}`
   )
 }
 
@@ -149,7 +146,7 @@ export function listWords(words: readonly string[]): string {
 }
 
 export function presenceText(logins: readonly string[]): string {
-  return `${listWords(['You', ...logins])} edit this issue now. Each field merges on its own, so you can both edit it.`
+  return `${listWords(['You', ...logins])} edit now`
 }
 
 /* The views of the issues (Tracker WI-20, FR-21) ------------------------------------------- */

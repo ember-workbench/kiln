@@ -1,5 +1,5 @@
 import type { PlayContext } from '@jig-ts/harnessed'
-import { PlanPageHarness, StoryStickHarness } from '@kiln/test-support'
+import { PlanPageHarness, StickInspectorHarness } from '@kiln/test-support'
 import PlanPage from 'kiln/components/plan-page/index'
 import { withStack5 } from 'kiln/stories/seed'
 import WithPlanStick from 'kiln/stories/plan-page/plan-stick'
@@ -29,7 +29,7 @@ export const story = {
       ])
     })
     await step('The selected bar links to its issue', async () => {
-      await new StoryStickHarness(env).issueLink.should.equal('Open HAR-62')
+      await new StickInspectorHarness(env).issueLink.should.equal('Open HAR-62')
     })
     await step('Each work item card gives its pull request on one line', async () => {
       const wi3 = await page.item('WI-3')

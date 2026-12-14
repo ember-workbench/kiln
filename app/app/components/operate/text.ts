@@ -28,6 +28,23 @@ export function sourceWord(flag: OperateFlag): string {
   return kind.level === FlagSourceLevel.ReadOnly ? `${kind.word} · read only` : kind.word
 }
 
+/** The name of the source of a flag: "Benchdog" or "Waffle". */
+export function sourceName(flag: OperateFlag): string {
+  return kindOf(flag.source)?.word ?? flag.source
+}
+
+/** The note of a read-only flag, in the inspector. */
+export function readOnlyNote(flag: OperateFlag): string {
+  return kindOf(flag.source) === FlagSourceKind.Waffle
+    ? 'Waffle keeps no history. Kiln polls it every 5 minutes. Change this flag in the Django admin.'
+    : `Kiln reads this flag from ${sourceName(flag)} and cannot change it.`
+}
+
+/** What the link of a read-only flag opens: "Django admin" for Waffle. */
+export function providerLabel(flag: OperateFlag): string {
+  return kindOf(flag.source) === FlagSourceKind.Waffle ? 'Django admin' : sourceName(flag)
+}
+
 const groupsText = (groups: readonly string[]) =>
   groups.length === 1 ? `The group ${groups[0]}` : `The groups ${groups.join(' and ')}`
 
@@ -68,7 +85,41 @@ export function eyebrow(answer: OperateAnswer): string {
       parts.push(name, plural(flags.length, 'FLAG'), plural(rolling, 'ROLLOUT'))
     } else parts.push(name, `${plural(flags.length, 'FLAG')}, READ ONLY`)
   }
+  parts.push(`YOU SEE ${answer.environment.toUpperCase()}`)
   return parts.join(' · ')
+}
+
+/** The state of an issue that the tracker keeps: the part of an Issue that this file reads. */
+export interface FlagIssue {
+  key: string | null
+  title: string
+  flag?: string | null
+  state: string
+  estimate: { median?: number | null }
+}
+
+/**
+ * The issue of a flag, as "HAR-62 The Playwright driver", or an empty text. Many issues can have
+ * one flag. The open issue with the largest median is the one of the flag, and the newest wins a
+ * tie. With no open issue, the newest issue of the flag.
+ */
+// shortcut: the issue of a flag is a rule of display. Give a field "main issue" to the flag when
+// a team needs another choice.
+export function issueOfFlag(
+  issues: readonly FlagIssue[],
+  finished: ReadonlySet<string>,
+  key: string,
+): string {
+  const number = (issue: FlagIssue) => Number(/-(\d+)$/.exec(issue.key ?? '')?.[1] ?? 0)
+  const of = issues.filter(issue => issue.flag === key)
+  const open = of.filter(issue => !finished.has(issue.state))
+  const pool = open.length > 0 ? open : of
+  const [issue] = [...pool].sort(
+    (a, b) =>
+      (open.length > 0 ? (b.estimate.median ?? 0) - (a.estimate.median ?? 0) : 0) ||
+      number(b) - number(a),
+  )
+  return issue ? `${issue.key ?? ''} ${issue.title}`.trim() : ''
 }
 
 /** The text of an entry of the audit log, such as "driver.playwright 5% → 25%". */
@@ -96,15 +147,15 @@ export interface Rollout {
   label: string
 }
 
-const STEP_LABELS = [...ROLLOUT_STEPS.map(step => `${step}%`), 'Live after 24 h']
+const STEP_LABELS = ROLLOUT_STEPS.map(step => `${step}%`)
 const ALL_STEPS = `${STEP_LABELS.slice(0, -1).join(', ')}, then ${STEP_LABELS.at(-1)}`
 
 /** The index of the last step at or under a share, or -1 under the first step. */
 const stepIndex = (share: number) => ROLLOUT_STEPS.findLastIndex(step => step <= share * 100)
 
 /**
- * The Benchdog rollout that runs now, or that halted: its steps of 5%, 25%, 50% and 100%, then
- * Live after 24 hours. A halt shows at the step of the kill in the audit log.
+ * The Benchdog rollout that runs now, or that halted: its steps of 5%, 25%, 50% and 100%. A halt
+ * shows at the step of the kill in the audit log.
  */
 export function rolloutOf(answer: OperateAnswer): Rollout | null {
   const flag = answer.flags.find(

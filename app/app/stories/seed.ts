@@ -217,6 +217,8 @@ export function withStack5() {
 export function siteDemo() {
   // The team HAR of the design data set, for the issues of the demo (Kiln Tracker WI-13).
   const team = new MemoryTeamSource(harTeam(yjsEngine({ now: () => HAR_NOW })).doc, 'joegaudet')
+  // The Issues board: agent-a has HAR-62 open, so the panel says "You and agent-a edit now".
+  team.handle.awareness.applyRemoteState('agent-a', { user: 'agent-a', issue: harId(62) })
   // The data set of the design canvas: Stack #5 of joegaudet/harnessed, its plan, its polish
   // rounds, the Coder insights and the history of the team HAR. The Kiln server gives the
   // feature cycles and the Operate board, so the demo shows each screen of the joined design.
@@ -231,9 +233,46 @@ export function siteDemo() {
       }),
     )
     .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
+    .respond(
+      'KilnLinks',
+      linksAnswer({
+        // The template plan of the Story stick board, and the plans of harnessed.
+        'joegaudet/ember-lattice': latticeDocs(latticeLinksV2()),
+        'joegaudet/harnessed': {
+          ...harnessedDocs(),
+          'docs/links.json': JSON.stringify(harnessedLinksWithInsights()),
+        },
+      }),
+    )
     .withTeam(team)
     .serve('GET', '/cycles', 200, cyclesAnswer({ scenario: 'running' }))
-    .serve('GET', '/operate', 200, operateAnswer({ scenario: 'running' }))
+  // The Operate board has one Waffle flag. The answers are fixed: Step goes to 50% and Halt halts
+  // at 25% one time. A demo store that goes on from the new state is a work item of TP-9.
+  const operate = (options: Parameters<typeof operateAnswer>[0]) =>
+    operateAnswer({ waffle: 'one', ...options })
+  host
+    .serve('GET', '/operate', 200, operate({}))
+    .serve('GET', '/operate?env=production', 200, operate({}))
+    .serve('GET', '/operate?env=beta', 200, operate({ environment: 'beta' }))
+    .serve('GET', '/operate?env=development', 200, operate({ environment: 'development' }))
+    .serve(
+      'POST',
+      '/operate/flags/driver.playwright/step?env=production',
+      200,
+      operate({ exposure: 0.5 }),
+    )
+    .serve(
+      'POST',
+      '/operate/flags/driver.playwright/halt?env=production',
+      200,
+      operate({ scenario: 'halted' }),
+    )
+    .serve(
+      'POST',
+      '/operate/flags/driver.playwright/restart?env=production',
+      200,
+      operate({ exposure: 0.05 }),
+    )
   return {
     host,
     teams: { HAR: { history: HAR_HISTORY, live: HAR_LIVE } },
@@ -251,6 +290,7 @@ export function siteDemo() {
         Flag.Palette,
         Flag.Planning,
         Flag.IssueStick,
+        Flag.Import,
       ].map(flag => [flag.value, true]),
     ),
   }

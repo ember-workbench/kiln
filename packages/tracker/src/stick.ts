@@ -297,6 +297,12 @@ export function bandOf(stick: Stick, range: SpanRange | null): StickBand {
   }
 }
 
+/** The card "The plan ends" of the panel of a bar: the range of the span and its median. */
+export function planEndsText(range: SpanRange | null): string {
+  if (range === null) return 'The range comes next.'
+  return `Between ${formatPoints(range.p10)} and ${formatPoints(range.p90)} points, median ${formatPoints(range.p50)}, in ${DEFAULT_RUNS.toLocaleString('en')} runs of the ranges.`
+}
+
 /**
  * The stats line of the stick (FR-6): the range of the span, the span of the medians, the work
  * in points, and the items with no estimate or with no place.
@@ -420,11 +426,17 @@ export function outlookOf(request: OutlookRequest): Outlook {
 
 /** The panel of a selected bar (NFR-5: Enter opens its reasons). */
 export interface StickReasons {
+  id: string
+  /** The title of the item, with no ID. */
+  name: string
   title: string
   /** The lane or the team, and the state. */
   place: string
+  lane: string
+  state: string
   lines: string[]
-  links: string
+  blockedBy: string[]
+  blocks: string[]
 }
 
 /**
@@ -442,16 +454,22 @@ export function reasonsOf(
     stick.items.some(candidate => candidate.id === other),
   )
   const blocks = stick.items.filter(other => other.blockers.includes(id)).map(other => other.id)
-  const links = `Blocked by: ${listOf(blockedBy) || 'none'}. Blocks: ${listOf(blocks) || 'none'}.`
   const title = `${item.id} ${item.title}`
   const bar = stick.bars.find(candidate => candidate.id === id)
   if (bar === undefined) {
     if (!stick.unplaced.includes(id)) return null
+    const lane = item.team ?? NO_TEAM
+    const state = stateWord(stateOf(item.state))
     return {
+      id: item.id,
+      name: item.title,
       title,
-      place: `${item.team ?? NO_TEAM} · ${stateWord(stateOf(item.state))}`,
+      place: `${lane} · ${state}`,
+      lane,
+      state,
       lines: ['This item is in a loop of blockers, so the stick does not place it.'],
-      links,
+      blockedBy,
+      blocks,
     }
   }
 
@@ -462,14 +480,14 @@ export function reasonsOf(
     : bar.defaulted
       ? `No estimate. The stick uses the team default: minimum ${min}, median ${median}, maximum ${max} points.`
       : bar.ranged
-        ? `Minimum ${min}, median ${median}, maximum ${max} points. ${ends}, and with the range between ${formatPoints(bar.start + min)} and ${formatPoints(bar.start + max)}.`
+        ? `${ends}, and with the range between ${formatPoints(bar.start + min)} and ${formatPoints(bar.start + max)}.`
         : `Median ${median} points, with no range. ${ends}.`
 
   const holder = bar.wait.on && stick.bars.find(candidate => candidate.id === bar.wait.on!.id)
   const start = formatPoints(bar.start)
   const why =
     bar.wait.kind === WaitKind.After && bar.wait.on
-      ? `It starts at ${start} points, after ${bar.wait.on.id} (${holder?.title ?? bar.wait.on.id}), which ends at ${formatPoints(holder?.end ?? bar.start)}.`
+      ? `It starts at ${start} points, after ${bar.wait.on.id} (${holder?.title ?? bar.wait.on.id}).`
       : bar.wait.kind === WaitKind.Lane && bar.wait.on
         ? `It starts at ${start} points, because the lane ${bar.wait.on.lane} does ${bar.wait.on.id} until ${formatPoints(holder?.end ?? bar.start)}.`
         : bar.blockers.length === 0
@@ -485,11 +503,18 @@ export function reasonsOf(
       ? `Slack ${formatPoints(bar.slack ?? 0)} points with the medians. ${shareWords}`
       : `${bar.critical ? 'It is in the chain that sets the span. Another lane can shorten this chain.' : 'It is not in the chain that sets the span.'} ${shareWords}`
 
+  const lane = bar.lane ?? bar.team
+  const state = stateWord(bar.state)
   return {
+    id: item.id,
+    name: item.title,
     title,
-    place: `${bar.lane ?? bar.team} · ${stateWord(bar.state)}`,
+    place: `${lane} · ${state}`,
+    lane,
+    state,
     lines: [estimate, why, chain],
-    links,
+    blockedBy,
+    blocks,
   }
 }
 

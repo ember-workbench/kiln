@@ -10,6 +10,7 @@ import {
   IssuePanelHarness,
   IssuesHarness,
   IssueStickHarness,
+  StickInspectorHarness,
   StoryStickHarness,
 } from '@kiln/test-support'
 import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
@@ -124,9 +125,7 @@ module('Acceptance | the story stick over issues (Kiln Tracker WI-16)', function
     await timeline().groups.should.eql(['dokafor', 'agent-a', 'joegaudet'])
 
     await page.addBlocker('HAR-63')
-    await new StoryStickHarness(ember()).reasons.should.contain(
-      'Blocked by: HAR-62 and HAR-63. Blocks: none.',
-    )
+    await new StickInspectorHarness(ember()).blockedBy.should.equal('HAR-62, HAR-63')
     await page.edits.should.eql({ median: '2', lane: 'joegaudet', blockers: [] })
     await page.setMedian(5)
     await page.edits.should.eql({ median: '5', lane: 'joegaudet', blockers: [] })

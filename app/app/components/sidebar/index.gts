@@ -10,12 +10,14 @@ import type RouterService from '@ember/routing/router-service'
 import SidebarAccount from 'kiln/components/sidebar/account'
 import SidebarSearch from 'kiln/components/sidebar/search'
 import SidebarTree from 'kiln/components/sidebar/tree'
+import { plansOf, workItemsOf, type LinkedPlan, type RepoLinks } from '@kiln/stacks'
 import { Flag } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
 import { OperateState, type default as OperateService } from 'kiln/services/operate'
 import type PreferencesService from 'kiln/services/preferences'
 import type ShellService from 'kiln/services/shell'
+import type StickRangeService from 'kiln/services/stick-range'
 import type StackListService from 'kiln/services/stack-list'
 import type TrackerService from 'kiln/services/tracker'
 
@@ -23,12 +25,17 @@ interface NavLink {
   name: string
   glyph: string
   route: string
+  /** The models of the route, for a page with a dynamic segment. */
+  models?: string[]
   query: Record<string, string>
   /** `page` on the page of the link, `true` on a page under it (board Main marks Stacks), else `false`. */
   current: 'page' | 'true' | 'false'
   /** The count of the badge (main links) or the words at the end (tracker links). */
   meta: string
 }
+
+/** The models of a link to a page with no dynamic segment. */
+const NO_MODELS: string[] = []
 
 const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 const COUNT = new Intl.NumberFormat('en')
@@ -52,6 +59,7 @@ export default class KilnSidebar extends Component {
   @service declare preferences: PreferencesService
   @service declare router: RouterService
   @service declare shell: ShellService
+  @service('stick-range') declare stickRange: StickRangeService
   @service('stack-list') declare stackList: StackListService
   @service declare tracker: TrackerService
 
@@ -139,10 +147,54 @@ export default class KilnSidebar extends Component {
     return this.openIssues?.reduce((sum, issue) => sum + (issue.estimate.median ?? 0), 0) ?? null
   }
 
+  /**
+   * The plan that the link Story stick opens (board Stick shows one plan): the newest plan with
+   * estimates in the knowledge bases of the repos. The folder of a plan starts with its date. Null
+   * with no such plan.
+   */
+  get firstPlan(): { models: string[]; points: number | null } | null {
+    let found: {
+      repo: string
+      plan: LinkedPlan
+      links: Extract<RepoLinks, { state: 'ok' }>
+    } | null = null
+    for (const [repo, links] of this.stackList.repoLinks) {
+      if (links.state !== 'ok') continue
+      for (const plan of plansOf(links.docs.links)) {
+        if (plan.estimated && (!found || plan.folder > found.plan.folder))
+          found = { repo, plan, links }
+      }
+    }
+    if (!found) return null
+    const [owner = '', name = ''] = found.repo.split('/')
+    // The same request as the chart, so the worker runs it one time for the sidebar and the page.
+    const items = workItemsOf(found.links.docs.links, found.plan.key)
+    const range = this.stickRange.of({ items, mode: 'blockers', remaining: false })
+    return {
+      models: [owner, name, found.plan.folder],
+      points: range ? Math.round(range.p50) : null,
+    }
+  }
+
   get trackerNav(): NavLink[] {
     const links: NavLink[] = []
-    const link = (name: string, glyph: string, route: string, on: boolean, meta: string) =>
-      links.push({ name, glyph, route, query: {}, current: on ? 'page' : 'false', meta })
+    const link = (
+      name: string,
+      glyph: string,
+      route: string,
+      on: boolean,
+      meta: string,
+      models?: string[],
+    ) =>
+      links.push({
+        name,
+        glyph,
+        route,
+        models: models ?? NO_MODELS,
+        query: {},
+        current: on ? 'page' : 'false',
+        meta,
+      })
     if (this.flags.on(Flag.Issues))
       link(
         'Issues',
@@ -152,18 +204,23 @@ export default class KilnSidebar extends Component {
         this.tracker.listedCount === null ? '' : `${this.tracker.listedCount}`,
       )
     if (this.flags.on(Flag.StoryStick) || this.flags.on(Flag.IssueStick)) {
-      const points = this.openPoints
-      const route = this.flags.on(Flag.IssueStick) ? 'issue-stick' : 'stick'
+      // The board counts the median of the plan end of the plan that the link opens (38 pt). With
+      // no plan, the link opens the issues stick or the plans, and counts the open issues.
+      const plan = this.flags.on(Flag.StoryStick) ? this.firstPlan : null
+      const points = plan ? plan.points : this.openPoints
+      const route = plan ? 'stick-plan' : this.flags.on(Flag.IssueStick) ? 'issue-stick' : 'stick'
       link(
         'Story stick',
         '▬',
         route,
         STICK_ROUTES.has(this.route),
         points === null ? '' : `${points} pt`,
+        plan?.models,
       )
     }
     if (this.flags.on(Flag.Operate)) {
-      const flags = this.operate.answer?.flags.length
+      // The board counts the Benchdog flags: the flags that Kiln can step and halt.
+      const flags = this.operate.answer?.flags.filter(flag => flag.source === 'benchdog').length
       link('Operate', '⚑', 'operate', this.route === 'operate', flags ? `${flags} flags` : '')
     }
     return links
@@ -242,6 +299,7 @@ export default class KilnSidebar extends Component {
               <li>
                 <LinkTo
                   @route={{item.route}}
+                  @models={{item.models}}
                   class='kiln-nav-link'
                   aria-current={{item.current}}
                   data-test-kiln-nav-link

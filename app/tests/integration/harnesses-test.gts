@@ -2,6 +2,7 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'ember-qunit'
 import { render } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
+import { Button, DropdownMenu } from '@ember-joinery/ember'
 import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
 import {
@@ -14,6 +15,7 @@ import {
   FilesHarness,
   PlanPageHarness,
   IssuePanelHarness,
+  FlagInspectorHarness,
   IssuesHarness,
   IssueStickHarness,
   CyclesHarness,
@@ -30,6 +32,7 @@ import {
   StackPageHarness,
   StickPlansHarness,
   PlanImportHarness,
+  StickInspectorHarness,
   StoryStickHarness,
   TeamSettingsHarness,
   TreeHarness,
@@ -614,38 +617,47 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('StoryStickHarness reads the estimates and the issue link of the selected bar, and clears it', async function () {
-    let cleared = 0
-    const clear = () => cleared++
+  test('StickInspectorHarness reads the head, the estimates, the lines, the blockers and the plan end of the selected bar', async function () {
     await render(
       <template>
-        <div data-test-kiln-stick style='color: #111; background: #fff'>
-          <span data-test-kiln-stick-estimate>Minimum 3</span>
-          <span data-test-kiln-stick-estimate>Median 5</span>
+        <div data-test-kiln-stick-why style='color: #111; background: #fff'>
+          <span data-test-kiln-stick-place>WI-7 · Data and UI</span>
+          <h2 data-test-kiln-stick-name>Grid API for the chrome</h2>
+          <span data-test-kiln-stick-state>To do</span>
+          <span data-test-kiln-stick-estimate><b>3</b> minimum</span>
+          <span data-test-kiln-stick-estimate><b>5</b> median</span>
+          <p data-test-kiln-stick-line>It starts at 8 points, after WI-4 (Engine options).</p>
+          <span data-test-kiln-stick-blocked-by>WI-4</span>
+          <span data-test-kiln-stick-blocks>WI-9, WI-10</span>
+          <p data-test-kiln-stick-plan-ends>Between 30 and 53 points, median 38.</p>
           <a href='https://linear.app/workbench/issue/HAR-62' data-test-kiln-stick-issue>Open HAR-62</a>
-          <button type='button' {{on 'click' clear}}>Clear the selection</button>
         </div>
       </template>,
     )
 
-    const stick = new StoryStickHarness(ember())
-    await stick.estimates.should.eql(['Minimum 3', 'Median 5'])
-    await stick.issueLink.should.equal('Open HAR-62')
-    await stick.clearSelection()
-    await value(() => cleared).should.equal(1)
+    const panel = new StickInspectorHarness(ember())
+    await panel.place.should.equal('WI-7 · Data and UI')
+    await panel.name.should.equal('Grid API for the chrome')
+    await panel.state.should.equal('To do')
+    await panel.estimates.should.eql(['3 minimum', '5 median'])
+    await panel.lines.should.eql(['It starts at 8 points, after WI-4 (Engine options).'])
+    await panel.blockedBy.should.equal('WI-4')
+    await panel.blocks.should.equal('WI-9, WI-10')
+    await panel.planEnds.should.equal('Between 30 and 53 points, median 38.')
+    await panel.issueLink.should.equal('Open HAR-62')
     await a11yAuditChecked()
   })
 
-  test('StoryStickHarness reads an empty issue link when the panel has none', async function () {
+  test('StickInspectorHarness reads an empty issue link when the panel has none', async function () {
     await render(
       <template>
-        <div data-test-kiln-stick style='color: #111; background: #fff'>
+        <div data-test-kiln-stick-why style='color: #111; background: #fff'>
           <p>Select a bar</p>
         </div>
       </template>,
     )
 
-    await new StoryStickHarness(ember()).issueLink.should.equal('')
+    await new StickInspectorHarness(ember()).issueLink.should.equal('')
     await a11yAuditChecked()
   })
 
@@ -1051,16 +1063,51 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('OperateHarness reads the state of each step, the links and an empty eyebrow', async function () {
+  test('FlagInspectorHarness reads the head, the steps, the controls, the note and the link', async function () {
     await render(
       <template>
-        <section data-test-kiln-operate style='color: #111; background: #fff'>
+        <div data-test-kiln-operate-inspector style='color: #111; background: #fff'>
+          <span data-test-kiln-operate-inspector-head>Benchdog · production</span>
+          <h2 data-test-kiln-operate-flag-name>driver.playwright</h2>
+          <span data-test-kiln-operate-flag-state>Rolling out</span>
+          <span data-test-kiln-operate-who>25% of actors</span>
+          <span data-test-kiln-operate-issue>HAR-62 The Playwright driver</span>
           <ol aria-label='The rollout'>
             <li data-test-kiln-operate-step data-state='done'>5%</li>
             <li data-test-kiln-operate-step data-state='halted'>Halted at 25%</li>
           </ol>
+          <p data-test-kiln-operate-guards>The guards halt the rollout.</p>
+          <button type='button' data-test-kiln-operate-restart>Start again at 5%</button>
+          <p data-test-kiln-operate-note>Waffle keeps no history.</p>
           <a href='https://example.com/admin/waffle/flag/' data-test-kiln-operate-provider-link>Open
             in Django admin</a>
+        </div>
+      </template>,
+    )
+    const inspector = new FlagInspectorHarness(ember())
+
+    await inspector.head.should.equal('Benchdog · production')
+    await inspector.flag.should.equal('driver.playwright')
+    await inspector.state.should.equal('Rolling out')
+    await inspector.who.should.equal('25% of actors')
+    await inspector.issue.should.equal('HAR-62 The Playwright driver')
+    await inspector.steps.should.eql(['5% (done)', 'Halted at 25% (halted)'])
+    await inspector.guards.should.equal('The guards halt the rollout.')
+    await inspector.controls.should.eql(['Start again at 5%'])
+    await inspector.note.should.equal('Waffle keeps no history.')
+    await inspector.providerLink.should.equal(
+      'Open in Django admin https://example.com/admin/waffle/flag/',
+    )
+    await inspector.notProduction.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('OperateHarness reads the flags, the selected flag, the counts and an empty eyebrow', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-operate style='color: #111; background: #fff'>
+          <span data-test-kiln-operate-flag-key data-selected='true'>driver.playwright</span>
+          <span data-test-kiln-operate-flag-key data-selected='false'>runner.split</span>
           <span data-test-kiln-operate-filed-count>1 open</span>
           <ul aria-label='Filed'>
             <li data-test-kiln-operate-filed><span>OPS-4</span>
@@ -1071,10 +1118,9 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
     const page = new OperateHarness(ember())
 
-    await page.steps.should.eql(['5% (done)', 'Halted at 25% (halted)'])
-    await page.providerLinks.should.eql(['https://example.com/admin/waffle/flag/'])
+    await page.flags.should.eql(['driver.playwright', 'runner.split'])
+    await page.selectedFlag.should.equal('driver.playwright')
     await page.eyebrow.should.equal('')
-    await page.controls.should.eql([])
     await page.filedCount.should.equal('1 open')
     await page.filed.should.eql(['OPS-4 Remove the flag'])
     await a11yAuditChecked()
@@ -1084,7 +1130,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await render(
       <template>
         <section data-test-kiln-issues style='color: #111; background: #fff'>
-          <p data-test-kiln-issues-eyebrow>TEAM HAR · 1 ISSUE · 0 IN TRIAGE</p>
+          <span data-test-kiln-issues-title>HAR · Harnessed</span>
           <h2 data-test-kiln-issues-group>Todo <span>1 · median 2 points</span></h2>
           <div data-test-kiln-issue-row>
             <span>!</span>
@@ -1096,7 +1142,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
 
     const page = new IssuesHarness(ember())
-    await page.eyebrow.should.equal('TEAM HAR · 1 ISSUE · 0 IN TRIAGE')
+    await page.title.should.equal('HAR · Harnessed')
     await page.groups.should.eql(['Todo 1 · median 2 points'])
     await page.rows.should.eql(['! Medium HAR-64 The guide'])
     await page.offline.should.equal('')
@@ -1156,7 +1202,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('IssuesHarness finds the button of the palette, clicks it and presses Mod+K (WI-21)', async function () {
+  test('IssuesHarness finds the palette in the menu More, opens it and presses Mod+K (WI-21)', async function () {
     const keys: string[] = []
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'k') keys.push(`${event.metaKey || event.ctrlKey}+k`)
@@ -1166,20 +1212,29 @@ module('Integration | the Kiln harnesses', function (hooks) {
       <template>
         {{! template-lint-disable no-invalid-interactive }}
         <section data-test-kiln-issues style='color: #111; background: #fff' {{on 'keydown' onKey}}>
-          <button type='button' {{on 'click' onClick}}>Search or run a command ⌘K</button>
+          <DropdownMenu @name='issues-more' as |m|>
+            <Button aria-label='More' {{m.trigger}}>More</Button>
+            <m.Content data-test-kiln-issues-menu>
+              <m.Item @onSelect={{onClick}}>Search or run a command
+                <m.Shortcut>⌘K</m.Shortcut></m.Item>
+              <m.Item @onSelect={{onClick}}>Insights</m.Item>
+            </m.Content>
+          </DropdownMenu>
         </section>
       </template>,
     )
 
     const page = new IssuesHarness(ember())
     await page.hasPaletteButton.should.equal(true)
+    await page.hasInsightsLink.should.equal(true)
+    await page.hasPlanningLink.should.equal(false)
     await page.openPalette()
     await page.pressPaletteKey()
     await value(() => keys).should.eql(['click', 'true+k'])
     await a11yAuditChecked()
   })
 
-  test('IssuesHarness says when the page has no button of the palette (WI-21)', async function () {
+  test('IssuesHarness says when the page has no menu More (WI-21)', async function () {
     await render(
       <template>
         <section data-test-kiln-issues></section>
@@ -1300,18 +1355,16 @@ module('Integration | the Kiln harnesses', function (hooks) {
 
   test('IssuesHarness finds and opens the Insights link, or says it has none (WI-23)', async function () {
     const clicks: string[] = []
-    const click = (event: Event) => {
-      event.preventDefault()
-      clicks.push('insights')
-    }
+    const click = () => clicks.push('insights')
     await render(
       <template>
         <section data-test-kiln-issues style='color: #111; background: #fff'>
-          <a
-            href='#/insights/estimates'
-            data-test-kiln-issues-insights
-            {{on 'click' click}}
-          >Insights</a>
+          <DropdownMenu @name='issues-more' as |m|>
+            <Button aria-label='More' {{m.trigger}}>More</Button>
+            <m.Content data-test-kiln-issues-menu>
+              <m.Item @onSelect={{click}}>Insights</m.Item>
+            </m.Content>
+          </DropdownMenu>
         </section>
       </template>,
     )

@@ -49,11 +49,6 @@ export function cycleLine(cycle: Cycle, load: Load): string {
   return `${cycle.start} to ${cycle.end} · ${issues(load.issues)} · ${medianWords(load)}`
 }
 
-/** The cycle of an issue in the panel, as the Issues board has it: "Cycle 4 · medians 18 of 24 points". */
-export function panelCycle(name: string, load: Load, known: boolean): string {
-  return known ? `${name} · ${medianWords(load)}` : name
-}
-
 export const milestoneLine = (milestone: Milestone): string =>
   `${milestone.name} · ${milestone.target ? `by ${milestone.target}` : 'no date'}`
 

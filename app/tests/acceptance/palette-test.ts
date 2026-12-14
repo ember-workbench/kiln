@@ -90,7 +90,12 @@ module('Acceptance | Palette and search (Kiln Tracker WI-21)', function (hooks) 
     await palette.type('est')
 
     await new SearchHarness(ember()).should.be.absent()
-    await palette.labels.should.eql(['OPS-4 The fixtures flag is stale'])
+    // The panel has opened the first issue, so its commands show with the hit of the search.
+    await palette.labels.should.eql([
+      'Set the estimates of HAR-67',
+      'Set the state of HAR-67',
+      'OPS-4 The fixtures flag is stale',
+    ])
     await a11yAuditChecked()
   })
 

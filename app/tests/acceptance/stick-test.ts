@@ -12,7 +12,12 @@ import {
   linksAnswer,
   type FakeHost,
 } from '@kiln/host'
-import { ShellHarness, StickPlansHarness, StoryStickHarness } from '@kiln/test-support'
+import {
+  ShellHarness,
+  StickInspectorHarness,
+  StickPlansHarness,
+  StoryStickHarness,
+} from '@kiln/test-support'
 import { Flag } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
 import { callsOf, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
@@ -57,7 +62,8 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     const { host } = await startStick(this.owner)
     await visit('/stick')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Inbox', 'Review requests', 'Story stick'])
+    // The link opens the newest plan with estimates, and counts the median of its plan end.
+    await shell.nav.should.eql(['Stacks', 'Inbox', 'Review requests', 'Story stick 38 pt'])
 
     await value(currentURL).should.equal('/stick')
     await shell.navCurrent.should.equal('Story stick')
@@ -79,6 +85,31 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
 
     await value(currentURL).should.equal(TEMPLATE)
     await new StoryStickHarness(ember()).plan.should.equal('The template is the configuration')
+  })
+
+  // Board Stick shows one plan: the link of the sidebar opens it, and the breadcrumb goes back to the list.
+  test('the link of the sidebar opens the newest plan with estimates, and the breadcrumb opens the list of the plans', async function () {
+    await startStick(this.owner)
+    await visit('/')
+    const shell = new ShellHarness(ember())
+
+    await shell.openNav('Story stick')
+
+    await value(currentURL).should.equal(TEMPLATE)
+    await shell.navCurrent.should.equal('Story stick')
+    const page = new StoryStickHarness(ember())
+    await page.plan.should.equal('The template is the configuration')
+    await page.stats.should.eql([
+      'Span 30 to 53 points, median 38',
+      'The medians alone 34 points',
+      'Work 55 points · done 18 · left 37',
+    ])
+    await a11yAuditChecked()
+
+    await page.openPlans()
+
+    await value(currentURL).should.equal('/stick')
+    await new StickPlansHarness(ember()).plans.should.have.length(2)
   })
 
   test('#/stick reads the list first when the page opens there', async function () {
@@ -170,8 +201,6 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
       'To do',
       'Critical path',
       'Range: minimum to maximum',
-      'The plan ends: minimum to maximum, with the median',
-      'No estimate: the team default',
     ])
     await page.loop.should.equal('')
     await a11yAuditChecked()
@@ -180,37 +209,44 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
   test('a selected bar gives its reasons in the panel, and the URL keeps it', async function () {
     await startStick(this.owner)
     await visit(TEMPLATE)
-    const page = new StoryStickHarness(ember())
-    await page.reasons.should.eql([
-      'Select a bar',
-      'Click a bar, or move to it with the arrow keys and press Enter. The panel gives its three estimates, why it starts there, and how often it sets the span.',
-    ])
+    const panel = new StickInspectorHarness(ember())
+    await panel.place.should.equal('Work item')
+    await panel.name.should.equal('Select a bar')
 
     await stick().select('WI-7')
 
     await stick().selectedBarId.should.equal('WI-7')
-    await page.reasons.should.eql([
-      'WI-7 Grid API for the chrome, the state host and the server row model',
-      'Data and UI · To do',
-      'Minimum 3, median 5, maximum 8 points. With the median it ends at 13, and with the range between 11 and 16.',
-      'It starts at 8 points, after WI-4 (Engine options and features as grid args), which ends at 8.',
+    await panel.place.should.equal('WI-7 · Data and UI')
+    await panel.name.should.equal(
+      'Grid API for the chrome, the state host and the server row model',
+    )
+    await panel.state.should.equal('To do')
+    await panel.estimates.should.eql(['3 minimum', '5 median', '8 maximum'])
+    await panel.lines.should.eql([
+      'With the median it ends at 13, and with the range between 11 and 16.',
+      'It starts at 8 points, after WI-4 (Engine options and features as grid args).',
       'Slack 5 points with the medians. It sets the span in 7% of the runs.',
-      'Blocked by: WI-4. Blocks: WI-9 and WI-10.',
     ])
+    await panel.blockedBy.should.equal('WI-4')
+    await panel.blocks.should.equal('WI-9, WI-10')
+    await panel.planEnds.should.equal(
+      'Between 30 and 53 points, median 38, in 2,000 runs of the ranges.',
+    )
     await value(currentURL).should.equal(`${TEMPLATE}?item=WI-7`)
     await a11yAuditChecked()
 
     await visit(`${TEMPLATE}?item=WI-1`)
 
     await stick().selectedBarId.should.equal('WI-1')
-    await page.reasons.should.eql([
-      'WI-1 Column registry and g.Column',
-      'Render · Done',
+    await panel.place.should.equal('WI-1 · Render')
+    await panel.state.should.equal('Done')
+    await panel.lines.should.eql([
       'Done at 5 points.',
       'It starts at 0: it has no blocker.',
       'Slack 0 points with the medians. It sets the span in 100% of the runs.',
-      'Blocked by: none. Blocks: WI-2, WI-3 and WI-4.',
     ])
+    await panel.blockedBy.should.equal('None')
+    await panel.blocks.should.equal('WI-2, WI-3, WI-4')
   })
 
   test('in the lane mode, the main team gets 1 to 3 lanes, and each lane does one bar at a time', async function () {

@@ -125,6 +125,7 @@ export {
   END_BINS,
   TEAM_DEFAULT_ESTIMATE,
   bandOf,
+  planEndsText,
   blockerChoices,
   endBins,
   formatPoints,

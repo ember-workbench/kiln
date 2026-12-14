@@ -170,7 +170,7 @@ module(
       await panel.fields.should.contain('Cycle: No cycle')
       await page.chooseTab('Inbox')
       await page.openIssue('HAR-60')
-      await panel.fields.should.contain('Cycle: Cycle 4 · medians 18 of 24 points')
+      await panel.fields.should.contain('Cycle: Cycle 4')
       await a11yAuditChecked()
     })
 

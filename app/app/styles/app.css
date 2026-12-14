@@ -511,6 +511,13 @@ body {
   --kiln-surface: #ffffff;
   --kiln-line: #e6e3de;
   --kiln-line2: #dcd8d2;
+  /* The tints of the accent and the hairline of the tracker boards (Issues, Stick, Operate). */
+  --kiln-hair: #f1efeb;
+  --kiln-soft: color-mix(in oklab, var(--primary) 13%, var(--kiln-surface));
+  --kiln-soft2: color-mix(in oklab, var(--primary) 7%, var(--kiln-surface));
+  --kiln-mid: color-mix(in oklab, var(--primary) 45%, var(--kiln-surface));
+  --kiln-faint: color-mix(in oklab, var(--primary) 22%, var(--kiln-surface));
+  --kiln-ink: color-mix(in oklab, var(--primary) 72%, #000);
   container: kiln-shell / inline-size;
 }
 
@@ -520,6 +527,8 @@ body {
   --kiln-surface: var(--background);
   --kiln-line: var(--border);
   --kiln-line2: var(--input);
+  --kiln-hair: var(--border);
+  --kiln-ink: var(--kiln-amber-hover);
 }
 
 .kiln-sidebar {
@@ -2598,17 +2607,24 @@ span.kiln-signal {
   gap: 0.625rem;
 }
 
-.kiln-stick-plan,
 .kiln-stick-lead,
 .kiln-stick-plans > p {
   margin: 0;
 }
 
-.kiln-stick-plan {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem;
+.kiln-stick-page .kiln-stick-lead {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+/* The first part of the breadcrumb is a link back to the plans: it reads as plain text. */
+.kiln-stick-page .kiln-toolbar-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.kiln-stick-page .kiln-toolbar-title a:hover {
+  text-decoration: underline;
 }
 
 .kiln-stick-plan-list {
@@ -2629,16 +2645,20 @@ span.kiln-signal {
 }
 
 .kiln-stick-tools {
-  gap: 0.5rem 1.5rem;
+  gap: 10px 20px;
 }
 
 .kiln-stick-choice {
-  gap: 0.5rem;
+  gap: 8px;
+  font-size: 13px;
 }
 
 .kiln-stick-stats {
-  gap: 0.25rem 1.25rem;
+  gap: 8px 28px;
   margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2649,6 +2669,13 @@ span.kiln-signal {
   border: 1px solid var(--border);
   border-radius: var(--radius, 0.5rem);
   overflow: hidden;
+}
+
+/* Board Stick: the chart is as high as its rows, and the frame has the radius of 10 px. */
+.kiln-stick-page .kiln-stick-frame {
+  block-size: var(--kiln-stick-height);
+  border-color: var(--kiln-line);
+  border-radius: 10px;
 }
 
 .kiln-stick-row {
@@ -2669,12 +2696,28 @@ span.kiln-signal {
 
 .kiln-stick .lt-timeline-bar[data-tone='review'],
 .kiln-key[data-tone='review'] {
-  --lt-timeline-bar-bg: color-mix(in oklch, var(--primary) 35%, var(--background));
+  --lt-timeline-bar-bg: var(--kiln-mid);
 }
 
 .kiln-stick .lt-timeline-bar[data-tone='started'],
 .kiln-key[data-tone='started'] {
-  --lt-timeline-bar-bg: color-mix(in oklch, var(--primary) 18%, var(--background));
+  --lt-timeline-bar-bg: var(--kiln-faint);
+}
+
+/* The selected bar: its tone stays, with the accent ring of the board, and its row is tinted. */
+.kiln-stick .lt-timeline-cell[aria-selected='true'] .lt-timeline-bar {
+  background: var(--lt-timeline-bar-bg);
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.kiln-stick .lt-timeline-row:has(.lt-timeline-cell[aria-selected='true']),
+.kiln-stick .lt-timeline-row:has(.lt-timeline-cell[aria-selected='true']) .lt-timeline-title {
+  background: var(--kiln-soft2);
+}
+
+.kiln-stick .lt-timeline-mark-label {
+  white-space: nowrap;
 }
 
 /* An item with no estimate: the team default, with a dashed edge. */
@@ -2689,11 +2732,11 @@ span.kiln-signal {
 }
 
 .kiln-stick-legend {
-  gap: 0.25rem 1rem;
+  gap: 8px 18px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.875rem;
+  font-size: 12.5px;
 }
 
 .kiln-stick-legend li {
@@ -2706,11 +2749,11 @@ span.kiln-signal {
 .kiln-key {
   --lt-timeline-bar-bg: var(--background);
   display: inline-block;
-  inline-size: 1rem;
-  block-size: 0.75rem;
+  inline-size: 18px;
+  block-size: 10px;
   box-sizing: border-box;
-  border: 1px solid var(--border);
-  border-radius: 2px;
+  border: 1px solid color-mix(in oklab, var(--muted-foreground) 55%, var(--kiln-surface));
+  border-radius: 3px;
   background: var(--lt-timeline-bar-bg);
 }
 
@@ -2719,35 +2762,108 @@ span.kiln-signal {
 }
 
 .kiln-key[data-key='range'] {
-  block-size: 5px;
+  block-size: 1px;
   border: 0;
-  border-inline: 1px solid var(--muted-foreground);
   border-radius: 0;
-  background: linear-gradient(var(--muted-foreground), var(--muted-foreground)) center / 100% 1px
-    no-repeat;
+  background: var(--muted-foreground);
 }
 
-.kiln-key[data-key='band'] {
-  border-color: var(--primary);
-  background: color-mix(in oklch, var(--primary) 12%, transparent);
-}
-
-.kiln-stick-why {
+/* The chart, its stats and its legend, one under the other: on the Plan page and in the issue stick. */
+.kiln-stick-body {
   display: grid;
-  gap: 0.5rem;
-  max-inline-size: 48rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius, 0.5rem);
+  gap: 0.75rem;
 }
 
-.kiln-stick-why h2 {
+/* Board Stick: the controls under the toolbar, then the body of the chart with 24 px around it. */
+.kiln-stick-page > .kiln-stick {
+  display: block;
+  padding: 0;
   margin: 0;
-  font-size: 1rem;
 }
 
-.kiln-stick-why p {
+.kiln-stick-page .kiln-stick-tools {
+  padding: 12px 24px;
+  border-block-end: 1px solid var(--kiln-hair);
+}
+
+.kiln-stick-page .kiln-stick-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 24px 32px;
+}
+
+.kiln-stick-wrap {
+  display: contents;
+}
+
+.kiln-stick-repo {
+  font: 12px var(--font-mono, monospace);
+}
+
+/* The import of the plan sits in the toolbar: its report shows under the toolbar. */
+.kiln-toolbar-actions .kiln-plan-import {
+  display: contents;
+}
+
+.kiln-toolbar-actions .kiln-plan-import > .kiln-plan-import-actions ~ * {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 24px;
+  z-index: 20;
+  box-shadow: 0 4px 16px rgb(28 25 23 / 12%);
+}
+
+.kiln-toolbar-actions .kiln-plan-import .jn-button {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* The panel of the selected bar (board Stick): the inspector of the story stick. On the Plan page
+   it is a block under the chart. */
+.kiln-stick-aside {
+  max-inline-size: 28rem;
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
+  background: var(--kiln-paper2);
+}
+
+.kiln-stick-why-key {
+  font: 600 12.5px var(--font-mono, monospace);
+  color: var(--muted-foreground);
+}
+
+.kiln-stick-why-body h2 {
   margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.kiln-stick-state {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-color: var(--kiln-line2);
+  background: var(--kiln-surface);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.kiln-stick-line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.kiln-stick-links {
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--kiln-line);
+  gap: 8px 12px;
+  grid-template-columns: 84px minmax(0, 1fr);
 }
 
 /* The Polish tab of the PR frame (FR-16, FR-24 of the ladders and insights PRD, board
@@ -3852,33 +3968,29 @@ span.kiln-signal {
   border-block-start: 1px solid var(--border);
 }
 
-.kiln-stick-why-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-
 .kiln-stick-estimates {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   margin: 0;
-  padding: 0;
   list-style: none;
+  text-align: center;
 }
 
 .kiln-stick-estimate {
   display: grid;
-  min-inline-size: 7rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  gap: 0;
+  font-size: 12px;
 }
 
-.kiln-stick-estimate[data-median='true'] {
-  border-color: color-mix(in oklab, var(--kiln-amber) 40%, var(--border));
-  background: color-mix(in oklab, var(--kiln-amber) 8%, var(--card));
+.kiln-stick-estimate b {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiln-stick-estimate[data-median='true'] b {
+  color: var(--primary);
 }
 
 @media (width < 600px) {
@@ -4607,30 +4719,21 @@ span.kiln-signal {
 }
 
 /*
- * Operate (Kiln Tracker FR-3, WI-6): the layout of the Operate design board on the Joinery
- * tokens. The words of each badge carry the meaning; the tone only helps.
+ * Operate (Kiln Tracker FR-3, WI-6), board Operate: the intro, the summary line and the table of
+ * the flags in the centre, the selected flag in the inspector. The words of each badge carry the
+ * meaning; the tone only helps.
  */
 .kiln-operate {
-  display: grid;
-  gap: 1.25rem;
-  padding: 1.5rem 1rem 3rem;
-  max-inline-size: 86rem;
-  margin-inline: auto;
-  min-inline-size: 0;
-}
-
-.kiln-operate-head {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  min-inline-size: 0;
 }
 
-.kiln-operate-intro {
-  display: grid;
-  gap: 0.5rem;
-  min-inline-size: 0;
+.kiln-page > .kiln-operate,
+.kiln-page > .kiln-issues {
+  margin: 0;
 }
 
 .kiln-operate-eyebrow,
@@ -4640,22 +4743,22 @@ span.kiln-signal {
 
 .kiln-operate-eyebrow {
   margin: 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
   color: var(--muted-foreground);
-}
-
-.kiln-operate-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
 }
 
 .kiln-operate-lead,
 .kiln-operate-small,
 .kiln-operate-ways p {
   margin: 0;
+}
+
+.kiln-operate-lead {
+  max-inline-size: 68ch;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--foreground);
 }
 
 .kiln-operate-small {
@@ -4669,56 +4772,67 @@ span.kiln-signal {
   color: var(--muted-foreground);
 }
 
-.kiln-operate-env {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
+/* The pill "Owners only" of the toolbar. */
+.kiln-operate-owners {
+  gap: 4px;
+  padding: 2px 8px;
+  border-color: var(--kiln-line2);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--foreground);
 }
 
-.kiln-operate-columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 35rem), 1fr));
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.kiln-operate-column {
-  display: grid;
-  gap: 1.25rem;
-  min-inline-size: 0;
-}
-
-.kiln-operate-h2 {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
-/* The flags: the Lattice grid needs a height. */
+/* The flags: one clean line for each flag, in a table with a border of 10 px. */
 .kiln-operate-grid {
-  height: min(60vh, 34rem);
-  margin-block-end: 0.75rem;
+  min-inline-size: 640px;
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
+  overflow: hidden;
 }
 
-.kiln-operate-flag {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
+.kiln-operate-page .kiln-operate-grid [role='columnheader'] {
+  background: var(--kiln-paper2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.kiln-operate-page .kiln-operate-grid .lt-row {
+  background: var(--kiln-surface);
+  cursor: pointer;
+}
+
+.kiln-operate-page .kiln-operate-grid .lt-header-row {
+  block-size: 38px;
+  cursor: default;
+}
+
+/* The cells take the ground of their row, so the tint of the selected row shows. */
+.kiln-operate-page .kiln-operate-grid .lt-cell {
+  background: transparent;
+}
+
+.kiln-operate-page .kiln-operate-grid .lt-row:has([data-selected='true']) {
+  background: var(--kiln-soft2);
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 
 .kiln-operate-key {
+  font-size: 13px;
   font-weight: 600;
-}
-
-.kiln-operate-note,
-.kiln-operate-link {
-  display: block;
-  font-size: 0.75rem;
 }
 
 .kiln-operate-link {
+  display: block;
+  font-size: 13.5px;
   font-weight: 600;
+  color: var(--kiln-amber-hover);
+}
+
+.dark .kiln-operate-link {
   color: var(--primary);
 }
 
@@ -4743,38 +4857,89 @@ span.kiln-signal {
   color: var(--muted-foreground);
 }
 
-.kiln-operate-health {
-  display: grid;
-  gap: 0.875rem;
-}
-
-.kiln-operate-chain {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.kiln-operate-step {
-  padding: 0.375rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 0.8125rem;
+/* The pills of the states, as board Operate draws them. */
+.kiln-operate-page .kiln-tone,
+.kiln-operate-inspector .kiln-tone {
+  padding: 2px 9px;
+  border-color: var(--kiln-line2);
+  background: var(--kiln-surface);
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--muted-foreground);
+  white-space: nowrap;
 }
 
-.kiln-operate-step[data-state='done'] {
-  background: color-mix(in oklch, var(--primary) 18%, var(--background));
+.kiln-operate-page .kiln-tone[data-tone='amber'],
+.kiln-operate-inspector .kiln-tone[data-tone='amber'] {
+  border-color: var(--kiln-mid);
+  background: var(--kiln-soft);
+  color: var(--kiln-ink);
+}
+
+.kiln-operate-page .kiln-tone[data-tone='ok'],
+.kiln-operate-inspector .kiln-tone[data-tone='ok'] {
+  border-color: color-mix(in oklab, var(--kiln-ok) 30%, var(--kiln-surface));
+  background: color-mix(in oklab, var(--kiln-ok) 6%, var(--kiln-surface));
+}
+
+.kiln-operate-page .kiln-tone[data-tone='warn'],
+.kiln-operate-inspector .kiln-tone[data-tone='warn'] {
+  border-style: dashed;
+  border-color: var(--kiln-warn);
+}
+
+.kiln-operate-page .kiln-tone[data-tone='info'],
+.kiln-operate-inspector .kiln-tone[data-tone='info'] {
   color: var(--foreground);
 }
 
+/* The inspector: the key of the source in the head, the flag, its state, the card of the rollout. */
+.kiln-inspector-key {
+  font: 600 12.5px var(--font-mono, monospace);
+  color: var(--muted-foreground);
+}
+
+.kiln-inspector-body .kiln-operate-flag-name {
+  margin: 0;
+  font: 600 17px var(--font-mono, monospace);
+}
+
+.kiln-operate-state {
+  align-self: flex-start;
+}
+
+.kiln-operate-chain {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiln-operate-step {
+  padding: 6px 0;
+  border: 1px solid var(--kiln-line2);
+  border-radius: 6px;
+  color: var(--foreground);
+}
+
+.kiln-operate-step[data-state='done'] {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--muted-foreground) 28%, var(--kiln-surface));
+}
+
+.kiln-operate-step[data-state='done']::before {
+  content: '✓ ' / '';
+}
+
 .kiln-operate-step[data-state='now'] {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-foreground);
+  border-color: transparent;
+  background: var(--kiln-mid);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--foreground);
 }
 
 .kiln-operate-step[data-state='halted'] {
@@ -4792,7 +4957,33 @@ span.kiln-signal {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.625rem;
+  gap: 8px;
+}
+
+.kiln-operate-action {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.kiln-operate-halt {
+  border-color: var(--destructive);
+  background: var(--kiln-surface);
+  color: var(--destructive);
+}
+
+/* The sections under the table: the issues that Benchdog filed, the audit log, the flag sources. */
+.kiln-operate-more {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 8px;
+  font-size: 13.5px;
+}
+
+.kiln-operate-more > p {
+  margin: 0;
 }
 
 .kiln-operate-audit,
@@ -4814,7 +5005,7 @@ span.kiln-signal {
   border-block-end: 1px solid var(--border);
 }
 
-.kiln-operate-action {
+.kiln-operate-action-name {
   font-family: var(--font-mono, ui-monospace, monospace);
 }
 
@@ -4874,19 +5065,19 @@ span.kiln-signal {
 }
 
 /*
- * The issues (Kiln Tracker WI-13), as the Issues design board lays them out: the head, the team
- * at a glance, then the list or the board next to the issue panel. Joinery and Lattice draw each
- * part; these rules only place them.
+ * The issues (Kiln Tracker WI-13), board Issues: the tiles of the team, the groups with their
+ * rows or the board in the centre, and the issue panel in the inspector. Joinery and Lattice draw
+ * each part; these rules only place them.
  */
 .kiln-issues {
-  display: grid;
-  gap: 1.25rem;
-  padding: 1.5rem 1rem 3rem;
-  max-inline-size: 86rem;
-  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
   min-inline-size: 0;
 }
 
+/* The head and the two columns of the pages of Planning and of the settings of the team. */
 .kiln-issues-head {
   display: flex;
   flex-wrap: wrap;
@@ -4899,56 +5090,6 @@ span.kiln-signal {
   display: grid;
   gap: 0.5rem;
   min-inline-size: 0;
-}
-
-.kiln-issues-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.625rem;
-}
-
-/* The button of the palette, as the Issues board has it (Tracker WI-21). */
-.kiln-palette-button {
-  min-inline-size: 16.25rem;
-  justify-content: flex-start;
-  color: var(--muted-foreground);
-}
-
-/* The muted text of a Joinery Kbd on the muted ground is under 4.5:1 at 12px. */
-.kiln-palette-kbd {
-  color: var(--foreground);
-}
-
-.kiln-palette-words {
-  flex: 1;
-  text-align: start;
-}
-
-.kiln-tone[data-tone='review'] {
-  color: var(--primary);
-}
-
-.kiln-issues-glance {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: 0.75rem;
-}
-
-.kiln-issues-stat {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.kiln-issues-big {
-  font-size: 1.5rem;
-  font-weight: 800;
-}
-
-.kiln-issues-target {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--kiln-warn);
 }
 
 .kiln-issues-columns {
@@ -4964,24 +5105,106 @@ span.kiln-signal {
   }
 }
 
-.kiln-issues-main {
+/* The state of the sync: a dot and the word, in the tone of the state. */
+.kiln-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--kiln-ok);
+}
+
+.kiln-sync[data-tone='warn'] {
+  color: var(--kiln-warn);
+}
+
+.kiln-sync[data-tone='fail'] {
+  color: var(--destructive);
+}
+
+.kiln-sync i {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 4px;
+  background: currentColor;
+}
+
+.kiln-new-issue {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kiln-new-issue-form {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
+}
+
+.kiln-tone[data-tone='review'] {
+  color: var(--primary);
+}
+
+.kiln-issues-glance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+
+.kiln-issues-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
+}
+
+.kiln-issues-tile p {
+  margin: 0;
+}
+
+.kiln-issues-big {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiln-issues-note {
+  font-size: 13px;
+}
+
+.kiln-issues-target {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--kiln-warn);
+}
+
+.kiln-issues-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   min-inline-size: 0;
 }
 
 .kiln-issues-h2 {
   display: flex;
   align-items: baseline;
-  gap: 0.5rem;
-  margin: 0;
-  font-size: 0.875rem;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 14px;
   font-weight: 700;
 }
 
 .kiln-issues-h2 .kiln-muted {
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.kiln-issues-list {
+  border-block-start: 1px solid var(--kiln-line);
 }
 
 .kiln-issues-board {
@@ -4992,12 +5215,35 @@ span.kiln-signal {
   --lt-board-lane-inline-size: 13rem;
 }
 
+/* A row of the list: 44 px, the priority, the key, the title, the points and the assignee. */
 .kiln-issue-row {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  min-block-size: 2.875rem;
-  padding-inline: 1rem;
+  gap: 10px;
+  min-block-size: 44px;
+  padding-inline: 12px;
+}
+
+/* The list of Lattice keeps its own ground and its line under each item: the rows take the page. */
+.kiln-issues .lt-list-root {
+  background: transparent;
+}
+
+.kiln-issues .lt-list-item {
+  border-block-end: 1px solid var(--kiln-hair);
+  background: transparent;
+}
+
+.kiln-issues .lt-list-item[aria-selected='true'] {
+  background: var(--kiln-soft2);
+  box-shadow: inset 3px 0 0 var(--primary);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* The selected row of a Lattice list has its own ground: each part of the row takes its colour. */
+.kiln-issues .lt-list-item[aria-selected='true'] .kiln-issue-row * {
+  color: inherit;
 }
 
 .kiln-issue-card .kiln-issue-row {
@@ -5017,10 +5263,8 @@ span.kiln-signal {
 
 .kiln-issue-prio {
   flex: none;
-  inline-size: 1.625rem;
-  font-family: var(--font-mono, monospace);
-  font-weight: 700;
-  font-size: 0.75rem;
+  inline-size: 24px;
+  font: 700 12px var(--font-mono, monospace);
 }
 
 .kiln-issue-prio[data-priority='urgent'] {
@@ -5033,10 +5277,12 @@ span.kiln-signal {
 
 .kiln-issue-key {
   flex: none;
-  font-family: var(--font-mono, monospace);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font: 12px var(--font-mono, monospace);
   color: var(--muted-foreground);
+}
+
+.kiln-issue-row .kiln-issue-key {
+  inline-size: 56px;
 }
 
 .kiln-issue-title {
@@ -5056,17 +5302,45 @@ span.kiln-signal {
 
 .kiln-issue-points {
   flex: none;
-  font-family: var(--font-mono, monospace);
+  padding: 1px 8px;
+  border-color: var(--kiln-line2);
+  background: var(--kiln-surface);
+  font: 400 11.5px var(--font-mono, monospace);
+  color: var(--foreground);
+}
+
+.kiln-issue-points strong {
+  font-weight: 400;
 }
 
 .kiln-issue-points[data-empty='true'] {
   border-style: dashed;
+  border-color: var(--kiln-warn);
+  color: var(--kiln-warn);
+}
+
+.kiln-issue-avatar {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  background: var(--kiln-soft);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--kiln-ink);
+}
+
+.kiln-issue-avatar[data-agent='true'] {
+  background: #e0ecfb;
+  color: #1d4ed8;
+}
+
+.dark .kiln-issue-avatar[data-agent='true'] {
+  background: color-mix(in oklab, #3b82f6 25%, var(--kiln-surface));
+  color: #93c5fd;
 }
 
 .kiln-issue-nobody {
   display: inline-flex;
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
   align-items: center;
   justify-content: center;
   border: 1px dashed var(--muted-foreground);
@@ -5074,72 +5348,107 @@ span.kiln-signal {
   color: var(--muted-foreground);
 }
 
-.kiln-issue-panel {
-  position: sticky;
-  inset-block-start: 1rem;
-  display: grid;
-  gap: 1rem;
-  padding: 1.25rem;
+/* The issue panel is the inspector: the head, then the title and the fields. */
+.kiln-issue-panel-head {
+  gap: 8px;
 }
 
-.kiln-issue-panel-head {
-  display: grid;
-  gap: 0.375rem;
+.kiln-issue-head-key {
+  flex: 1;
+  font: 600 12.5px var(--font-mono, monospace);
+  color: var(--muted-foreground);
+}
+
+.kiln-issue-presence {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.kiln-issue-body {
+  gap: 16px;
+  padding: 16px;
 }
 
 .kiln-issue-panel-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 20px;
   font-weight: 700;
+  line-height: 1.25;
 }
 
-.kiln-issue-presence {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  font-size: 0.75rem;
-}
-
-.kiln-issue-fields {
+.kiln-issue-dl {
   display: grid;
-  grid-template-columns: 5.75rem minmax(0, 1fr);
-  gap: 0.75rem;
-  align-items: baseline;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
   margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
 }
 
-.kiln-issue-fields dt {
+.kiln-issue-dl dt {
   color: var(--muted-foreground);
 }
 
-.kiln-issue-fields dd {
+.kiln-issue-dl dt[data-pad='pill'] {
+  padding-block-start: 3px;
+}
+
+.kiln-issue-dl dt[data-pad='fields'] {
+  padding-block-start: 22px;
+}
+
+.kiln-issue-dl dd {
   margin: 0;
 }
 
 .kiln-issue-estimate,
 .kiln-issue-related {
-  display: grid;
-  gap: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kiln-issue-related {
+  gap: 4px;
+}
+
+.kiln-issue-state {
+  padding: 2px 10px;
+  border-color: var(--kiln-line2);
+  background: var(--kiln-surface);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--foreground);
 }
 
 .kiln-issue-points-fields {
-  display: flex;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .kiln-issue-point-field {
   display: grid;
-  gap: 0.25rem;
-  inline-size: 5rem;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.kiln-issue-point-field select {
+  min-block-size: 34px;
+  font-size: 13.5px;
+  color: var(--foreground);
 }
 
 .kiln-issue-hint {
   margin: 0;
-  padding: 0.625rem 0.75rem;
-  border-radius: var(--radius, 0.5rem);
-  background: var(--muted);
-  font-size: 0.8125rem;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--kiln-soft);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--kiln-ink);
 }
 
 .kiln-issue-problem {
@@ -5151,87 +5460,96 @@ span.kiln-signal {
 .kiln-issue-stages {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: 6px;
 }
 
 .kiln-issue-stage {
   display: inline-flex;
   gap: 0.25rem;
-  padding: 0.1875rem 0.625rem;
-  border: 1px solid var(--border);
+  padding: 2px 9px;
+  border: 1px solid var(--kiln-line2);
   border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 12.5px;
   color: var(--muted-foreground);
 }
 
 .kiln-issue-stage[data-state='done'] {
+  border-color: color-mix(in oklab, var(--kiln-ok) 30%, var(--kiln-surface));
+  background: color-mix(in oklab, var(--kiln-ok) 6%, var(--kiln-surface));
   color: var(--kiln-ok);
 }
 
+.kiln-issue-stage[data-state='done']::before {
+  content: '✓' / '';
+}
+
 .kiln-issue-stage[data-state='now'] {
-  border-color: var(--primary);
-  color: var(--primary);
+  border: 2px solid var(--foreground);
+  font-weight: 600;
+  color: var(--foreground);
 }
 
 .kiln-issue-stage-days {
-  font-weight: 500;
+  font-weight: inherit;
 }
 
 .kiln-issue-related-link {
-  justify-content: flex-start;
+  display: block;
   block-size: auto;
   padding: 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--foreground);
   white-space: normal;
   text-align: start;
 }
 
+.kiln-issue-flag {
+  padding: 1px 6px;
+  border: 1px solid var(--kiln-line);
+  border-radius: 4px;
+  background: var(--kiln-surface);
+  font: 12.5px var(--font-mono, monospace);
+}
+
 .kiln-issue-effect {
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.75rem 0.875rem;
-  border: 1px solid var(--primary);
-  border-radius: var(--radius, 0.5rem);
-  font-size: 0.8125rem;
+  gap: 4px;
+  border-color: var(--foreground);
+}
+
+.kiln-issue-effect p {
+  font-size: 13.5px;
+  line-height: 1.45;
 }
 
 .kiln-issue-activity {
   display: grid;
-  gap: 0.5rem;
-  border-block-start: 1px solid var(--border);
-  padding-block-start: 0.875rem;
-}
-
-.kiln-issue-activity h3 {
-  margin: 0;
-  text-transform: uppercase;
+  gap: 6px;
+  border-block-start: 1px solid var(--kiln-line);
+  padding-block-start: 12px;
 }
 
 .kiln-issue-activity ol {
   display: grid;
-  gap: 0.5rem;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 6px 10px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+  font-size: 13px;
 }
 
 .kiln-issue-activity li {
-  display: flex;
-  gap: 0.625rem;
+  display: contents;
 }
 
 .kiln-issue-when {
-  flex: none;
-  inline-size: 4.5rem;
-  font-family: var(--font-mono, monospace);
-  font-size: 0.75rem;
+  font: 11.5px var(--font-mono, monospace);
   color: var(--muted-foreground);
 }
 
-/* The selected row of a Lattice list has its own ground: each part of the row takes its colour. */
-.kiln-issues .lt-list-item[aria-selected='true'] .kiln-issue-row * {
-  color: inherit;
+.kiln-issue-empty {
+  padding: 16px;
 }
 
 /* The issues that Benchdog filed (Tracker WI-18), as the list of the Operate board. */
@@ -5788,8 +6106,19 @@ span.kiln-signal {
 .kiln-issue-follow,
 .kiln-issue-attachments {
   display: grid;
-  gap: 0.5rem;
-  margin-block-start: 1rem;
+  gap: 6px;
+  font-size: 13.5px;
+}
+
+.kiln-issue-follow p,
+.kiln-issue-attachments ul {
+  margin: 0;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.kiln-issue-attachments .kiln-planning-form {
+  margin-block: 0;
 }
 
 .kiln-issue-triage-actions {

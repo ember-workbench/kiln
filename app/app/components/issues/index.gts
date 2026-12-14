@@ -1,11 +1,13 @@
+import ShellInspector from 'kiln/components/shell/inspector'
 import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
 import type Owner from '@ember/owner'
 import { cached } from '@glimmer/tracking'
 import type { TOC } from '@ember/component/template-only'
-import { fn, hash } from '@ember/helper'
+import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { service } from '@ember/service'
+import { waitForPromise } from '@ember/test-waiters'
 import { htmlSafe, type SafeString } from '@ember/template'
 import {
   Alert,
@@ -13,17 +15,16 @@ import {
   Badge,
   Breadcrumb,
   Button,
-  Card,
+  DropdownMenu,
   Empty,
   Icon,
-  Kbd,
   ToggleGroup,
 } from '@ember-joinery/ember'
-import { LinkTo } from '@ember/routing'
+import type RouterService from '@ember/routing/router-service'
 import { modifier } from 'ember-modifier'
 import { CommandPalette, keyLabels, PaletteMachine } from '@scribe-ts/palette'
 import { LatticeBoard, LatticeList } from '@ember-lattice/ember'
-import { Search, WifiOff } from 'lucide'
+import { Ellipsis, WifiOff } from 'lucide'
 import { PlaceMode, RANGE_TARGET, StateCategory } from '@kiln/tracker'
 import {
   customFields,
@@ -57,6 +58,7 @@ import type HostService from 'kiln/services/host'
 import type StickRangeService from 'kiln/services/stick-range'
 import type TrackerService from 'kiln/services/tracker'
 import IssuePanel from './panel.gts'
+import NewIssue from './new-issue.gts'
 import IssueTable from './issue-table.gts'
 import ViewTools from './view-tools.gts'
 import {
@@ -69,7 +71,6 @@ import {
 } from './palette.ts'
 import { ViewState } from './view-state.ts'
 import {
-  eyebrow,
   groupNote,
   inFlightNote,
   listWords,
@@ -104,12 +105,15 @@ const BOARD_LANES: readonly StateCategory[] = [
   StateCategory.Live,
 ]
 
-const ROW_HEIGHT = 48
+const ROW_HEIGHT = 45
 const isMacKeys = () => keyLabels('Mod+K')[0] === '⌘'
 const eq = (a: unknown, b: unknown) => a === b
 const idOf = (row: IssueRow) => row.id
 const keyOf = (row: IssueRow) => `${row.display} ${row.title}`
 const initial = (login: string) => login.charAt(0).toUpperCase()
+// shortcut: an issue keeps its assignee as a login, so an agent shows by the prefix agent-. Use the
+// kind of the actor when the document keeps it for an assignee.
+const isAgent = (login: string) => login.startsWith('agent-')
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')
@@ -142,7 +146,13 @@ const IssueLine: TOC<{ Args: { row: IssueRow; peers: string[] } }> = <template>
       </Badge>
     {{/let}}
     {{#if @row.assignee}}
-      <Avatar @size='sm' class='kiln-issue-avatar' aria-hidden='true' as |a|>
+      <Avatar
+        @size='sm'
+        class='kiln-issue-avatar'
+        data-agent={{if (isAgent @row.assignee) 'true' 'false'}}
+        aria-hidden='true'
+        as |a|
+      >
         <a.Fallback>{{initial @row.assignee}}</a.Fallback>
       </Avatar>
       <span class='kiln-sr-only'>Assignee: {{@row.assignee}}</span>
@@ -152,9 +162,12 @@ const IssueLine: TOC<{ Args: { row: IssueRow; peers: string[] } }> = <template>
     {{/if}}
     {{! FR-31: each other person who has the issue open now. }}
     {{#each @peers as |login|}}
-      <Avatar @size='sm' class='kiln-issue-avatar kiln-issue-peer' aria-hidden='true' as |a|>
-        <a.Fallback>{{initial login}}</a.Fallback>
-      </Avatar>
+      {{! The assignee has an avatar already: the board shows one. }}
+      {{#unless (eq login @row.assignee)}}
+        <Avatar @size='sm' class='kiln-issue-avatar kiln-issue-peer' aria-hidden='true' as |a|>
+          <a.Fallback>{{initial login}}</a.Fallback>
+        </Avatar>
+      {{/unless}}
       <span class='kiln-sr-only'>Open now: {{login}}</span>
     {{/each}}
   </div>
@@ -175,6 +188,7 @@ export default class IssuesPage extends Component {
   @service declare flags: FlagsService
   @service declare shell: ShellService
   @service declare host: HostService
+  @service declare router: RouterService
   @service('stick-range') declare stickRange: StickRangeService
 
   /** The view now: the surface, the filters, the groups, the swimlanes and the columns. */
@@ -303,10 +317,6 @@ export default class IssuesPage extends Component {
     return this.tracker.team ? inFlight(this.tracker.team) : null
   }
 
-  get eyebrow(): string {
-    return eyebrow(this.teamKey, this.rows.length, this.flight?.triage ?? 0)
-  }
-
   get inFlightNote(): string {
     return inFlightNote(this.flight?.medians ?? 0, this.flight?.unestimated ?? 0)
   }
@@ -335,7 +345,8 @@ export default class IssuesPage extends Component {
     return keys
       .map(key => {
         const inGroup = rows.filter(row => valueOf(row, dimension) === key)
-        const height = Math.min(inGroup.length, 10) * ROW_HEIGHT
+        // The border over the list takes 1 px of the height.
+        const height = Math.min(inGroup.length, 10) * ROW_HEIGHT + 1
         return {
           key,
           name: keyLabel(dimension, key, this.workflow),
@@ -385,6 +396,36 @@ export default class IssuesPage extends Component {
     return words
       ? `You edit the local copy. Kiln sends ${words} when the network comes back.`
       : 'You edit the local copy. Kiln sends each edit when the network comes back.'
+  }
+
+  /**
+   * With no issue open, the panel opens the issue that another person has open now, else the first
+   * issue of the list (board Issues). The inspector then always has an issue, as board Stacks.
+   */
+  openFirst = modifier(() => {
+    if (this.selectedRow || !this.tracker.team) return
+    const peer = this.rows.find(row => this.tracker.peersOn(row.id).length > 0)
+    const row = peer ?? this.groups[0]?.rows[0]
+    // The write waits for the end of the render: this render read the selection.
+    if (row) void waitForPromise(Promise.resolve().then(() => this.tracker.select(row.id)))
+  })
+
+  /** The pages that the board of Issues has no button for: planning, insights and settings. */
+  get pages(): { name: string; route: string; query?: Record<string, unknown> }[] {
+    const pages: { name: string; route: string; query?: Record<string, unknown> }[] = []
+    if (this.planningOn) pages.push({ name: 'Projects and cycles', route: 'planning' })
+    if (this.forecastOn)
+      pages.push({ name: 'Insights', route: 'estimates', query: { project: null } })
+    if (this.parityOn) pages.push({ name: 'Settings', route: 'team-settings' })
+    return pages
+  }
+
+  get hasMore(): boolean {
+    return this.paletteOn || this.pages.length > 0
+  }
+
+  openPage = (page: { route: string; query?: Record<string, unknown> }): void => {
+    void this.router.transitionTo(page.route, { queryParams: page.query ?? {} })
   }
 
   /* The board ---------------------------------------------------------------------------- */
@@ -519,11 +560,13 @@ export default class IssuesPage extends Component {
   paletteKey = keyLabels('Mod+K').join(isMacKeys() ? '' : '+')
 
   /**
-   * The button sends the open key of the palette: the palette then keeps the button, and gives
-   * it the focus again when it closes. So Mod+Z on the page works after a command.
+   * The item of the menu sends the open key of the palette from the button of the menu: the palette
+   * then keeps the button, and gives it the focus again when it closes. So Mod+Z on the page
+   * works after a command.
    */
-  openPalette = (event: MouseEvent) => {
-    const button = event.currentTarget as HTMLElement
+  openPalette = () => {
+    const button = this.#button
+    if (!button) return
     button.focus()
     const mac = isMacKeys()
     button.dispatchEvent(
@@ -564,90 +607,75 @@ export default class IssuesPage extends Component {
   <template>
     {{! The page takes Mod+Z for the undo of this person. }}
     {{! template-lint-disable no-invalid-interactive }}
-    <div class='kiln-page' data-test-kiln-issues>
-      <ShellToolbar><Breadcrumb as |b|>
-          <b.List>
-            <b.Item>Issues</b.Item>
-            <b.Separator />
-            <b.Item><b.Page>{{this.teamKey}}</b.Page></b.Item>
-          </b.List>
-        </Breadcrumb></ShellToolbar>
-      <section class='kiln-issues' {{on 'keydown' this.onKey}}>
+    <div class='kiln-page' data-test-kiln-issues {{on 'keydown' this.onKey}}>
+      <ShellToolbar @inspector={{true}}>
+        <:default><Breadcrumb as |b|>
+            <b.List>
+              <b.Item>Issues</b.Item>
+              <b.Separator />
+              <b.Item><b.Page data-test-kiln-issues-title>{{this.title}}</b.Page></b.Item>
+            </b.List>
+          </Breadcrumb></:default>
+        <:actions>
+          {{#if this.tracker.team}}
+            <ToggleGroup
+              @type='single'
+              @value={{this.view.value}}
+              @onValueChange={{this.pickView}}
+              @size='sm'
+              aria-label='View'
+              class='kiln-segmented'
+              as |g|
+            >
+              <g.Item @value={{IssuesView.List.value}}>List</g.Item>
+              <g.Item @value={{IssuesView.Board.value}}>Board</g.Item>
+              {{#if this.viewsOn}}
+                <g.Item @value={{IssuesView.Table.value}}>Table</g.Item>
+                <g.Item @value={{IssuesView.Sheet.value}}>Sheet</g.Item>
+              {{/if}}
+            </ToggleGroup>
+            <span
+              class='kiln-sync'
+              data-tone={{this.syncTone}}
+              role='status'
+              data-test-kiln-issues-sync
+            ><i aria-hidden='true'></i>{{this.syncLabel}}</span>
+            <NewIssue />
+            {{#if this.hasMore}}
+              <DropdownMenu @name='issues-more' as |m|>
+                <Button
+                  @variant='ghost'
+                  @size='icon'
+                  class='kiln-toolbar-icon'
+                  aria-label='More'
+                  {{m.trigger}}
+                  {{this.keepButton}}
+                ><Icon @icon={{Ellipsis}} @size={{18}} /></Button>
+                <m.Content data-test-kiln-issues-menu>
+                  {{#if this.paletteOn}}
+                    <m.Item @onSelect={{this.openPalette}} data-test-kiln-palette-button>Search or
+                      run a command
+                      <m.Shortcut>{{this.paletteKey}}</m.Shortcut></m.Item>
+                  {{/if}}
+                  {{#each this.pages as |page|}}
+                    <m.Item @onSelect={{fn this.openPage page}}>{{page.name}}</m.Item>
+                  {{/each}}
+                </m.Content>
+              </DropdownMenu>
+            {{/if}}
+          {{/if}}
+        </:actions>
+      </ShellToolbar>
+      <section class='kiln-issues' {{this.openFirst}}>
         {{#if this.tracker.team}}
 
-          <header class='kiln-issues-head'>
-            <div class='kiln-issues-intro'>
-              <p class='kiln-operate-eyebrow' data-test-kiln-issues-eyebrow>{{this.eyebrow}}</p>
-              <h1 class='kiln-title'>{{this.title}}</h1>
-              <p class='kiln-muted'>Each issue has a minimum, a median and a maximum estimate in
-                points, and its stages up to Live.</p>
-            </div>
-            <div class='kiln-issues-tools'>
-              <ToggleGroup
-                @type='single'
-                @value={{this.view.value}}
-                @onValueChange={{this.pickView}}
-                @variant='outline'
-                @size='sm'
-                aria-label='View'
-                as |g|
-              >
-                <g.Item @value={{IssuesView.List.value}}>List</g.Item>
-                <g.Item @value={{IssuesView.Board.value}}>Board</g.Item>
-                {{#if this.viewsOn}}
-                  <g.Item @value={{IssuesView.Table.value}}>Table</g.Item>
-                  <g.Item @value={{IssuesView.Sheet.value}}>Sheet</g.Item>
-                {{/if}}
-              </ToggleGroup>
-              {{#if this.planningOn}}
-                <LinkTo
-                  @route='planning'
-                  class='kiln-planning-link'
-                  data-test-kiln-issues-planning
-                >Projects and cycles</LinkTo>
-              {{/if}}
-              {{#if this.parityOn}}
-                <LinkTo
-                  @route='team-settings'
-                  class='kiln-planning-link'
-                  data-test-kiln-issues-settings
-                >Settings</LinkTo>
-              {{/if}}
-              {{#if this.forecastOn}}
-                <LinkTo
-                  @route='estimates'
-                  @query={{hash project=null}}
-                  class='kiln-planning-link'
-                  data-test-kiln-issues-insights
-                >Insights</LinkTo>
-              {{/if}}
-              {{#if this.paletteOn}}
-                <Button
-                  @variant='outline'
-                  class='kiln-palette-button'
-                  {{on 'click' this.openPalette}}
-                  {{this.keepButton}}
-                  data-test-kiln-palette-button
-                >
-                  <Icon @icon={{Search}} @size={{16}} />
-                  <span class='kiln-palette-words'>Search or run a command</span>
-                  <Kbd class='kiln-palette-kbd'>{{this.paletteKey}}</Kbd>
-                </Button>
-                <CommandPalette
-                  @palette={{this.palette}}
-                  @label='Search or run a command'
-                  @placeholder='Search or run a command'
-                />
-              {{/if}}
-              <Badge
-                @variant='outline'
-                class='kiln-tone'
-                data-tone={{this.syncTone}}
-                role='status'
-                data-test-kiln-issues-sync
-              >{{this.syncLabel}}</Badge>
-            </div>
-          </header>
+          {{#if this.paletteOn}}
+            <CommandPalette
+              @palette={{this.palette}}
+              @label='Search or run a command'
+              @placeholder='Search or run a command'
+            />
+          {{/if}}
 
           {{#if this.linearNote}}
             <Alert class='kiln-issues-linear' data-test-kiln-issues-linear as |alert|>
@@ -687,111 +715,88 @@ export default class IssuesPage extends Component {
           {{/if}}
 
           <section aria-label='The team at a glance' class='kiln-issues-glance'>
-            <Card data-test-kiln-issues-glance as |c|>
-              <c.Content class='kiln-issues-stat'>
-                <span class='kiln-label'>In flight</span>
-                <span class='kiln-issues-big'>{{this.flight.count}} issues</span>
-                <span class='kiln-muted'>{{this.inFlightNote}}</span>
-              </c.Content>
-            </Card>
+            <section class='kiln-issues-tile' data-test-kiln-issues-glance>
+              <h2 class='kiln-inspector-title'>In flight</h2>
+              <p class='kiln-issues-big'>{{this.flight.count}} issues</p>
+              <p class='kiln-issues-note'>{{this.inFlightNote}}</p>
+            </section>
             {{#if this.forecastOn}}
-              <Card data-test-kiln-issues-glance as |c|>
-                <c.Content class='kiln-issues-stat'>
-                  <span class='kiln-label'>Ranges</span>
-                  <span class='kiln-issues-big'>{{this.ranges.rate}}
-                    <span class='kiln-issues-target'>{{this.ranges.target}}</span></span>
-                  <span class='kiln-muted'>{{this.ranges.note}}</span>
-                </c.Content>
-              </Card>
+              <section class='kiln-issues-tile' data-test-kiln-issues-glance>
+                <h2 class='kiln-inspector-title'>Ranges</h2>
+                <p class='kiln-issues-big'>{{this.ranges.rate}}
+                  <span class='kiln-issues-target'>{{this.ranges.target}}</span></p>
+                <p class='kiln-issues-note'>{{this.ranges.note}}</p>
+              </section>
               {{#if this.plan}}
-                <Card data-test-kiln-issues-glance as |c|>
-                  <c.Content class='kiln-issues-stat'>
-                    <span class='kiln-label'>Plan</span>
-                    <span class='kiln-issues-big'>{{this.plan.big}}</span>
-                    <span class='kiln-muted'>{{this.plan.note}}</span>
-                  </c.Content>
-                </Card>
+                <section class='kiln-issues-tile' data-test-kiln-issues-glance>
+                  <h2 class='kiln-inspector-title'>Plan</h2>
+                  <p class='kiln-issues-big'>{{this.plan.big}}</p>
+                  <p class='kiln-issues-note'>{{this.plan.note}}</p>
+                </section>
               {{/if}}
             {{/if}}
           </section>
 
-          <div class='kiln-issues-columns'>
-            <div class='kiln-issues-main'>
-              {{#if this.isTable}}
-                <IssueTable
-                  @rows={{this.shownRows}}
-                  @columns={{this.viewState.columns}}
-                  @workflow={{this.workflow}}
-                  @team={{this.teamKey}}
-                  @sheet={{this.isSheet}}
-                />
-              {{else if (eq this.view IssuesView.Board)}}
-                <p class='kiln-muted' data-test-kiln-issues-board-note>{{this.boardNote}}</p>
-                {{! Enter on a card opens the issue; the board itself keeps Space and the arrows. }}
-                {{! template-lint-disable no-invalid-interactive }}
-                <div class='kiln-issues-board' {{on 'keydown' this.onBoardKey}}>
-                  <LatticeBoard
-                    @items={{this.boardRows}}
-                    @label='Board of the issues by state'
-                    @lanes={{this.lanes}}
-                    @laneOf={{this.laneOf}}
-                    @laneLabel={{this.laneLabel}}
-                    @swimlanes={{this.swimlanes}}
-                    @swimlaneOf={{this.swimlaneOf}}
-                    @swimlaneLabel={{this.swimlaneLabel}}
-                    @getItemId={{idOf}}
-                    @cardLabel={{keyOf}}
-                    @onMove={{this.onMove}}
-                    @headingLevel={{2}}
-                    as |row|
+          <div class='kiln-issues-main'>
+            {{#if this.isTable}}
+              <IssueTable
+                @rows={{this.shownRows}}
+                @columns={{this.viewState.columns}}
+                @workflow={{this.workflow}}
+                @team={{this.teamKey}}
+                @sheet={{this.isSheet}}
+              />
+            {{else if (eq this.view IssuesView.Board)}}
+              <p class='kiln-muted' data-test-kiln-issues-board-note>{{this.boardNote}}</p>
+              {{! Enter on a card opens the issue; the board itself keeps Space and the arrows. }}
+              {{! template-lint-disable no-invalid-interactive }}
+              <div class='kiln-issues-board' {{on 'keydown' this.onBoardKey}}>
+                <LatticeBoard
+                  @items={{this.boardRows}}
+                  @label='Board of the issues by state'
+                  @lanes={{this.lanes}}
+                  @laneOf={{this.laneOf}}
+                  @laneLabel={{this.laneLabel}}
+                  @swimlanes={{this.swimlanes}}
+                  @swimlaneOf={{this.swimlaneOf}}
+                  @swimlaneLabel={{this.swimlaneLabel}}
+                  @getItemId={{idOf}}
+                  @cardLabel={{keyOf}}
+                  @onMove={{this.onMove}}
+                  @headingLevel={{2}}
+                  as |row|
+                >
+                  {{! A click selects the issue; the board has no selection of its own. }}
+                  <div
+                    class='kiln-issue-card'
+                    data-selected={{if (eq row.id this.tracker.selected) 'true' 'false'}}
+                    {{on 'click' (fn this.tracker.select row.id)}}
                   >
-                    {{! A click selects the issue; the board has no selection of its own. }}
-                    <div
-                      class='kiln-issue-card'
-                      data-selected={{if (eq row.id this.tracker.selected) 'true' 'false'}}
-                      {{on 'click' (fn this.tracker.select row.id)}}
+                    <IssueLine @row={{row}} @peers={{this.tracker.peersOn row.id}} />
+                  </div>
+                </LatticeBoard>
+              </div>
+            {{else}}
+              {{#each this.groups key='key' as |group|}}
+                <section class='kiln-issues-group'>
+                  <h2 class='kiln-issues-h2' data-test-kiln-issues-group>{{group.name}}
+                    <span class='kiln-muted'>{{group.note}}</span></h2>
+                  <div class='kiln-issues-list' style={{group.style}}>
+                    <LatticeList
+                      @items={{group.rows}}
+                      @label={{group.name}}
+                      @role='listbox'
+                      @getItemId={{idOf}}
+                      @estimateSize={{45}}
+                      @selection={{this.selection}}
+                      @onSelectionChange={{this.onSelection}}
+                      as |row|
                     >
                       <IssueLine @row={{row}} @peers={{this.tracker.peersOn row.id}} />
-                    </div>
-                  </LatticeBoard>
-                </div>
-              {{else}}
-                {{#each this.groups key='key' as |group|}}
-                  <Card class='kiln-issues-group' as |c|>
-                    <c.Header>
-                      <h2 class='kiln-issues-h2' data-test-kiln-issues-group>{{group.name}}
-                        <span class='kiln-muted'>{{group.note}}</span></h2>
-                    </c.Header>
-                    <div class='kiln-issues-list' style={{group.style}}>
-                      <LatticeList
-                        @items={{group.rows}}
-                        @label={{group.name}}
-                        @role='listbox'
-                        @getItemId={{idOf}}
-                        @estimateSize={{48}}
-                        @selection={{this.selection}}
-                        @onSelectionChange={{this.onSelection}}
-                        as |row|
-                      >
-                        <IssueLine @row={{row}} @peers={{this.tracker.peersOn row.id}} />
-                      </LatticeList>
-                    </div>
-                  </Card>
-                {{/each}}
-              {{/if}}
-            </div>
-            {{#if this.selectedRow}}
-              <IssuePanel @row={{this.selectedRow}} @now={{this.now}} />
-            {{else}}
-              <Card class='kiln-issue-panel kiln-muted'>
-                <Empty as |e|>
-                  <e.Header>
-                    <e.Title>Open an issue</e.Title>
-                    <e.Description>Select a row or a card to see its estimate, its stages and its
-                      history.</e.Description>
-                  </e.Header>
-                </Empty>
-              </Card>
+                    </LatticeList>
+                  </div>
+                </section>
+              {{/each}}
             {{/if}}
           </div>
         {{else if this.tracker.unreachable}}
@@ -811,6 +816,25 @@ export default class IssuesPage extends Component {
           </Empty>
         {{/if}}
       </section>
+      {{#if this.tracker.team}}
+        {{#if this.selectedRow}}
+          <ShellInspector @label='Issue {{this.selectedRow.display}}' @width={{360}}>
+            <IssuePanel @row={{this.selectedRow}} @now={{this.now}} />
+          </ShellInspector>
+        {{else}}
+          <ShellInspector @label='Issue' @width={{360}}>
+            <div class='kiln-inspector-body'>
+              <Empty class='kiln-issue-empty' as |e|>
+                <e.Header>
+                  <e.Title>Open an issue</e.Title>
+                  <e.Description>Select a row or a card to see its estimate, its stages and its
+                    history.</e.Description>
+                </e.Header>
+              </Empty>
+            </div>
+          </ShellInspector>
+        {{/if}}
+      {{/if}}
     </div>
   </template>
 }

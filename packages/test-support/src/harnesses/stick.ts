@@ -41,6 +41,11 @@ export class StoryStickHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-stick-plan-title')).text())
   }
 
+  /** The link "Story stick" of the breadcrumb: it opens the list of the plans. */
+  async openPlans(): Promise<void> {
+    await this.elementBy(role('link', { name: 'Story stick' })).click()
+  }
+
   /**
    * The selected choice of each group of the toolbar, for example
    * `['One bar at a time in each lane', '2', 'What is left']`. The lanes show only in the lane
@@ -85,26 +90,59 @@ export class StoryStickHarness extends ComponentHarness {
   async legend(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-stick-key')).texts()).map(flat)
   }
+}
 
-  /** The three estimates of the selected bar, for example `['Minimum 3', 'Median 5', 'Maximum 13']`. */
+/**
+ * The panel of the selected bar (board Stick): the inspector of the story stick, or a block of the
+ * Plan page. Its key and lane, its title and state, the three estimates, the lines of the reasons,
+ * what blocks it, and where the plan ends.
+ */
+@Harness({ host: testId('kiln-stick-why') })
+export class StickInspectorHarness extends ComponentHarness {
+  /** The head: the key and the lane, for example "WI-7 · Data and UI", or "Work item". */
+  async place(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-stick-place')).text())
+  }
+
+  /** The title of the bar, or "Select a bar" when no bar is selected. */
+  async name(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-stick-name')).text())
+  }
+
+  /** The state of the bar, for example "To do". */
+  async state(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-stick-state')).text())
+  }
+
+  /** The three estimates of the selected bar, for example `['3 minimum', '5 median', '13 maximum']`. */
   async estimates(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-stick-estimate')).texts()).map(flat)
+  }
+
+  /** The lines of the reasons: why it ends there, why it starts there, its slack and its share. */
+  async lines(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-stick-line')).texts()).map(flat)
+  }
+
+  /** The blockers of the bar, for example "WI-4", or "None". */
+  async blockedBy(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-stick-blocked-by')).text())
+  }
+
+  /** The items that the bar blocks, for example "WI-9, WI-10", or "None". */
+  async blocks(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-stick-blocks')).text())
+  }
+
+  /** The card "The plan ends": the range of the span and its median. */
+  async planEnds(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-stick-plan-ends')).text())
   }
 
   /** The link of the selected bar to its issue, for example "Open HAR-62", or an empty text. */
   async issueLink(): Promise<string> {
     const link = this.elementBy(testId('kiln-stick-issue'))
     return (await link.count()) === 0 ? '' : flat(await link.text())
-  }
-
-  /** Clears the selected bar. */
-  async clearSelection(): Promise<void> {
-    await this.elementBy(role('button', { name: 'Clear the selection' })).click()
-  }
-
-  /** The panel of the selected bar: its title, then each line. */
-  async reasons(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-stick-reason')).texts()).map(flat)
   }
 }
 
@@ -120,7 +158,7 @@ export class PlanImportHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-plan-import')).count()) > 0
   }
 
-  /** The text of the import button, for example "Import into KLN". */
+  /** The text of the import button, for example "Import into the team". */
   async button(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-plan-import-button')).text())
   }

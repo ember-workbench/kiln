@@ -10,6 +10,7 @@ import {
   AccountMenuContentHarness,
   CyclesHarness,
   IssuesHarness,
+  FlagInspectorHarness,
   OperateHarness,
   PlanPageHarness,
   ShellHarness,
@@ -144,8 +145,8 @@ module('Acceptance | the demo of the site', function (hooks) {
       'Inbox 3',
       'Review requests 2',
       'Issues 9',
-      'Story stick 23 pt',
-      'Operate 8 flags',
+      'Story stick 38 pt',
+      'Operate 5 flags',
     ])
     await new SidebarHarness(ember()).trackerState.should.equal('HAR · Synced')
     await shell.navCurrent.should.equal('Stacks')
@@ -173,6 +174,29 @@ module('Acceptance | the demo of the site', function (hooks) {
     await shell.openNav('Operate')
     await value(currentURL).should.equal('/operate')
     await new OperateHarness(ember()).empty.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  // Board Operate in the demo: the environments and the controls give the recorded answers.
+  test('the demo switches the environment of Operate, and Step and Halt change the rollout', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/operate')
+    const page = new OperateHarness(ember())
+    const inspector = new FlagInspectorHarness(ember())
+
+    await page.flags.should.contain('flag:checkout.v2')
+    await inspector.steps.should.eql(['5% (done)', '25% (now)', '50% (next)', '100% (next)'])
+
+    await inspector.step()
+    await inspector.steps.should.eql(['5% (done)', '25% (done)', '50% (now)', '100% (next)'])
+
+    await inspector.halt()
+    await inspector.steps.should.contain('Halted at 25% (halted)')
+    await inspector.controls.should.eql(['Start again at 5%'])
+
+    await page.chooseEnvironment('beta')
+    await page.environment.should.equal('beta')
+    await page.flags.should.have.length(5)
     await a11yAuditChecked()
   })
 

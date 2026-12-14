@@ -1,6 +1,6 @@
 import type { PlayContext } from '@jig-ts/harnessed'
 import { TimelineHarness } from '@ember-lattice/test-support'
-import { StoryStickHarness } from '@kiln/test-support'
+import { StickInspectorHarness } from '@kiln/test-support'
 import { withStick } from 'kiln/stories/seed'
 import StickStage from 'kiln/stories/stick/stick-stage'
 
@@ -12,8 +12,8 @@ export const story = {
     const bars = TimelineHarness.named(env, 'The story stick of The template is the configuration')
     await step('WI-7 is selected', () => bars.selectedBarId.should.equal('WI-7'))
     await step('The panel says why it starts at 8', () =>
-      new StoryStickHarness(env).reasons.should.contain(
-        'It starts at 8 points, after WI-4 (Engine options and features as grid args), which ends at 8.',
+      new StickInspectorHarness(env).lines.should.contain(
+        'It starts at 8 points, after WI-4 (Engine options and features as grid args).',
       ),
     )
   },

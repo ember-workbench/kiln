@@ -15,6 +15,10 @@ interface Options {
   environment?: string
   /** The rollout of driver.playwright: at 25%, or halted at 25%. */
   scenario?: 'running' | 'halted'
+  /** The Waffle flags of production: the three of the stories, or the one of the board. */
+  waffle?: 'all' | 'one'
+  /** The share of the rollout of driver.playwright when it runs: 0.25 by default. */
+  exposure?: number
 }
 
 /** The raw answer of GET /operate, as the server sends it. */
@@ -42,14 +46,18 @@ export function operateAnswer(options: Options = {}): Record<string, unknown> {
     ? [
         halted
           ? benchdog('driver.playwright', 0, 'halted')
-          : benchdog('driver.playwright', 0.25, 'rolling-out'),
+          : benchdog('driver.playwright', options.exposure ?? 0.25, 'rolling-out'),
         benchdog('runner.split', 1, 'live'),
         benchdog('driver.webkit', 0, 'on', ['owners']),
         benchdog('fixtures.v2', 0, 'off'),
         benchdog('reporter.html', 1, 'stale'),
         waffle('flag:checkout.v2', 0.25, 'partial'),
-        waffle('switch:maintenance', 0, 'off'),
-        waffle('sample:log.sample', 0.125, 'partial'),
+        ...(options.waffle === 'one'
+          ? []
+          : [
+              waffle('switch:maintenance', 0, 'off'),
+              waffle('sample:log.sample', 0.125, 'partial'),
+            ]),
       ]
     : [
         benchdog('driver.playwright', 1, 'on'),

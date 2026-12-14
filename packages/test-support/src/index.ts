@@ -48,14 +48,20 @@ export { Fw7Harness } from './harnesses/fw7'
 export {
   IssueStickHarness,
   PlanImportHarness,
+  StickInspectorHarness,
   StickPlansHarness,
   StoryStickHarness,
 } from './harnesses/stick'
 export { RecordedHarness } from './harnesses/recorded'
 export { GuideBarHarness, GuideNavHarness, GuidePageHarness } from './harnesses/guide'
 export { CyclesHarness } from './harnesses/cycles'
-export { OperateHarness } from './harnesses/operate'
-export { IssuePanelHarness, IssuesHarness } from './harnesses/issues'
+export { FlagInspectorHarness, OperateHarness } from './harnesses/operate'
+export {
+  IssuePanelHarness,
+  IssuesHarness,
+  IssuesMenuHarness,
+  NewIssueHarness,
+} from './harnesses/issues'
 export { PlanningHarness } from './harnesses/planning'
 export { EstimatesHarness } from './harnesses/estimates'
 export { TeamSettingsHarness } from './harnesses/settings'

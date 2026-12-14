@@ -7,6 +7,7 @@ import {
   loopOf,
   mainTeamOf,
   planItems,
+  planEndsText,
   reasonsOf,
   simulate,
   simulateStick,
@@ -283,14 +284,19 @@ describe('the reasons of a bar: the panel of a selected bar', () => {
     const stick = stickOf(items(), blockers)
 
     expect(reasonsOf(stick, 'WI-3', { 'WI-3': 0.62 })).toEqual({
+      id: 'WI-3',
+      name: 'The blocks',
       title: 'WI-3 The blocks',
       place: 'UI · To do',
+      lane: 'UI',
+      state: 'To do',
       lines: [
-        'Minimum 3, median 5, maximum 13 points. With the median it ends at 10, and with the range between 8 and 18.',
-        'It starts at 5 points, after WI-1 (The registry), which ends at 5.',
+        'With the median it ends at 10, and with the range between 8 and 18.',
+        'It starts at 5 points, after WI-1 (The registry).',
         'Slack 0 points with the medians. It sets the span in 62% of the runs.',
       ],
-      links: 'Blocked by: WI-1. Blocks: WI-4.',
+      blockedBy: ['WI-1'],
+      blocks: ['WI-4'],
     })
   })
 
@@ -323,11 +329,25 @@ describe('the reasons of a bar: the panel of a selected bar', () => {
     loop[0] = { ...loop[0]!, blockers: ['WI-4'] }
 
     expect(reasonsOf(stickOf(loop, blockers), 'WI-2', null)).toEqual({
+      id: 'WI-2',
+      name: 'The args',
       title: 'WI-2 The args',
       place: 'Render · In review',
+      lane: 'Render',
+      state: 'In review',
       lines: ['This item is in a loop of blockers, so the stick does not place it.'],
-      links: 'Blocked by: WI-1. Blocks: WI-4.',
+      blockedBy: ['WI-1'],
+      blocks: ['WI-4'],
     })
+  })
+})
+
+describe('the words of the stick: the card of the plan end', () => {
+  it('gives the range of the span, its median and the runs', () => {
+    expect(planEndsText({ p10: 29.6, p50: 38.2, p90: 52.7, share: {}, bins: [] })).toBe(
+      'Between 30 and 53 points, median 38, in 2,000 runs of the ranges.',
+    )
+    expect(planEndsText(null)).toBe('The range comes next.')
   })
 })
 

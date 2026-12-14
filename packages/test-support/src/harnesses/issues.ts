@@ -3,7 +3,47 @@ import { ComponentHarness, Harness, label, role, testId } from '@harnessed-ts/co
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 /**
- * The issues of a team (Kiln Tracker WI-13, `#/issues`): the line over the title, the sync chip,
+ * The menu "More" of the toolbar of Issues, open: the palette, and the pages that the board of
+ * Issues has no button for (Projects and cycles, Insights, Settings). Open it with
+ * `IssuesHarness.openMore`.
+ */
+@Harness({ host: testId('kiln-issues-menu') })
+export class IssuesMenuHarness extends ComponentHarness {
+  /** The name of each item, in order. The palette item has its key at the end. */
+  async items(): Promise<string[]> {
+    return (await this.elementBy(role('menuitem')).texts()).map(flat)
+  }
+
+  /** Chooses the item whose name starts with this text. */
+  async choose(name: string): Promise<void> {
+    const items = await this.elementBy(role('menuitem')).filter(async item =>
+      flat(await item.text()).startsWith(name),
+    )
+    if (!items[0]) throw new Error(`The menu has no item "${name}"`)
+    await items[0].click()
+  }
+}
+
+/** The dialog of the button "New issue": the title, then Create. */
+@Harness({ host: testId('kiln-new-issue-dialog') })
+export class NewIssueHarness extends ComponentHarness {
+  async fillTitle(title: string): Promise<void> {
+    await this.elementBy(label('Title')).fill(title)
+  }
+
+  async create(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Create' })).click()
+  }
+
+  /** Why Kiln did not make the issue, or an empty text. */
+  async error(): Promise<string> {
+    const error = this.elementBy(testId('kiln-new-issue-error'))
+    return (await error.count()) === 0 ? '' : flat(await error.text())
+  }
+}
+
+/**
+ * The issues of a team (Kiln Tracker WI-13, `#/issues`): the title of the toolbar, the sync chip,
  * the offline alert, the cards of the team and the groups of the list. Each group is a Lattice
  * listbox, and the board is a Lattice board: read them with `ListHarness.named(env, 'In review',
  * 'listbox')` and `BoardHarness.named(env, 'Board of the issues by state')` of
@@ -11,13 +51,36 @@ const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
  */
 @Harness({ host: testId('kiln-issues') })
 export class IssuesHarness extends ComponentHarness {
-  /** The line over the title, for example "TEAM HAR · 9 ISSUES · 1 IN TRIAGE". */
-  async eyebrow(): Promise<string> {
-    return flat(await this.elementBy(testId('kiln-issues-eyebrow')).text())
+  /** The title of the toolbar: the team, for example "HAR · Harnessed". */
+  async title(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-issues-title')).text())
   }
 
-  async title(): Promise<string> {
-    return flat(await this.elementBy(role('heading', { level: 1 })).text())
+  /** The button "New issue" of the toolbar: makes the issue with this title, in Triage. */
+  async newIssue(title: string): Promise<void> {
+    await this.elementBy(testId('kiln-new-issue')).click()
+    const dialog = new NewIssueHarness(this._env)
+    await dialog.fillTitle(title)
+    await dialog.create()
+  }
+
+  /** Opens the menu "More" of the toolbar. Read it with `IssuesMenuHarness`. */
+  async openMore(): Promise<void> {
+    await this.elementBy(role('button', { name: 'More' })).click()
+  }
+
+  /** The items of the menu "More": it opens the menu, reads it and closes it. */
+  async moreItems(): Promise<string[]> {
+    if ((await this.elementBy(role('button', { name: 'More' })).count()) === 0) return []
+    await this.openMore()
+    const items = await new IssuesMenuHarness(this._env).items()
+    await this.elementBy(role('button', { name: 'More' })).press('Escape')
+    return items
+  }
+
+  async #choose(name: string): Promise<void> {
+    await this.openMore()
+    await new IssuesMenuHarness(this._env).choose(name)
   }
 
   /** The text of the page with no team, or an empty text. */
@@ -171,24 +234,24 @@ export class IssuesHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-issues-board-note')).text())
   }
 
-  /** True when the link to the projects and the cycles shows: the flag tracker.planning. */
+  /** True when the menu "More" has the link to the projects and the cycles: the flag tracker.planning. */
   async hasPlanningLink(): Promise<boolean> {
-    return (await this.elementBy(testId('kiln-issues-planning')).count()) > 0
+    return (await this.moreItems()).includes('Projects and cycles')
   }
 
   /** Opens the projects, the cycles, the triage and the inbox (Tracker WI-22). */
   async openPlanning(): Promise<void> {
-    await this.elementBy(testId('kiln-issues-planning')).click()
+    await this.#choose('Projects and cycles')
   }
 
-  /** True when the link to the settings of the team shows: the flag tracker.parity. */
+  /** True when the menu "More" has the link to the settings of the team: the flag tracker.parity. */
   async hasSettingsLink(): Promise<boolean> {
-    return (await this.elementBy(testId('kiln-issues-settings')).count()) > 0
+    return (await this.moreItems()).includes('Settings')
   }
 
   /** Opens the types, fields, templates and rules of the team (Tracker WI-26). */
   async openSettings(): Promise<void> {
-    await this.elementBy(testId('kiln-issues-settings')).click()
+    await this.#choose('Settings')
   }
 
   /** Keeps only the issues with one value of a custom field, for example "Size: M", or "Any". */
@@ -196,24 +259,24 @@ export class IssuesHarness extends ComponentHarness {
     await this.elementBy(label('Field filter')).selectOption(value)
   }
 
-  /** True when the link to the insights of the estimates shows: the flag tracker.forecast. */
+  /** True when the menu "More" has the link to the insights of the estimates: the flag tracker.forecast. */
   async hasInsightsLink(): Promise<boolean> {
-    return (await this.elementBy(testId('kiln-issues-insights')).count()) > 0
+    return (await this.moreItems()).includes('Insights')
   }
 
   /** Opens the insights of the estimates of the team (Tracker WI-23). */
   async openInsights(): Promise<void> {
-    await this.elementBy(testId('kiln-issues-insights')).click()
+    await this.#choose('Insights')
   }
 
-  /** True when the button of the palette shows: the flag tracker.palette (Tracker WI-21). */
+  /** True when the menu "More" has the item of the palette: the flag tracker.palette (Tracker WI-21). */
   async hasPaletteButton(): Promise<boolean> {
-    return (await this.elementBy(role('button', { name: /Search or run a command/ })).count()) > 0
+    return (await this.moreItems()).some(item => item.startsWith('Search or run a command'))
   }
 
-  /** Opens the command palette with its button. Read it with `PaletteHarness` of Scribe. */
+  /** Opens the command palette with the menu "More". Read it with `PaletteHarness` of Scribe. */
   async openPalette(): Promise<void> {
-    await this.elementBy(role('button', { name: /Search or run a command/ })).click()
+    await this.#choose('Search or run a command')
   }
 
   /** Presses Mod+K on the page: ⌘K on macOS, Ctrl+K elsewhere, as the palette reads it. */

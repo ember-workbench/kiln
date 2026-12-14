@@ -8,7 +8,7 @@ import { FakeClock, MemoryTeamSource } from '@kiln/host'
 import { ActorKind, NONE, savedViews, TeamDoc } from '@kiln/tracker-docs'
 import { HAR_NOW, harId, harTeam } from '@kiln/tracker-docs/testing'
 import { IssuesHarness } from '@kiln/test-support'
-import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
+import { atWidth, fakeHost, resetWidth, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
@@ -42,6 +42,7 @@ const field = (team: MemoryTeamSource, n: number, name: string) => () =>
 // The board, the table, the sheet and the saved views of the issues (Kiln Tracker WI-20, FR-21).
 module('Acceptance | Issue views (Kiln Tracker WI-20)', function (hooks) {
   setupApplicationTest(hooks)
+  hooks.afterEach(() => resetWidth())
 
   test('with the flag tracker.views off, the page has only the list and the board', async function () {
     const { page } = await openViews(this.owner, false)
@@ -92,6 +93,8 @@ module('Acceptance | Issue views (Kiln Tracker WI-20)', function (hooks) {
 
   test('the table shows the sub-issues as tree rows, and the view picks the columns', async function () {
     const { page } = await openViews(this.owner)
+    // The inspector takes a part of the width, and the grid draws only the columns that fit.
+    await atWidth(1440)
     await page.chooseView('Table')
 
     const grid = GridHarness.named(ember(), 'Issues of HAR', [], 'treegrid')

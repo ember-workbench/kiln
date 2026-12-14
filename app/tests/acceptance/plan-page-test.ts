@@ -19,6 +19,7 @@ import {
   AccountSwitchHarness,
   PlanPageHarness,
   ShellHarness,
+  StickInspectorHarness,
   StickPlansHarness,
   StoryStickHarness,
   SidebarHarness,
@@ -262,19 +263,15 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await a11yAuditChecked()
     })
 
-    test('the story stick of the plan shows the selected bar with its estimates and the link to its issue, and clears it (FR-19, Kiln Tracker FR-7)', async function () {
+    test('the story stick of the plan shows the selected bar with its estimates and the link to its issue (FR-19, Kiln Tracker FR-7)', async function () {
       withHarHistory(this.owner)
       await startKiln(this.owner, stack5Host())
       await visit(`${HAR_PLAN}?item=WI-3`)
-      const stick = new StoryStickHarness(ember())
+      const panel = new StickInspectorHarness(ember())
 
-      await stick.estimates.should.eql(['Minimum 3', 'Median 5', 'Maximum 13'])
-      await stick.issueLink.should.equal('Open HAR-62')
-      await stick.reasons.should.contain('WI-3 The Playwright driver')
-      await stick.clearSelection()
-
-      await value(currentURL).should.equal(HAR_PLAN)
-      await stick.issueLink.should.equal('')
+      await panel.estimates.should.eql(['3 minimum', '5 median', '13 maximum'])
+      await panel.issueLink.should.equal('Open HAR-62')
+      await panel.name.should.equal('The Playwright driver')
       await a11yAuditChecked()
     })
 

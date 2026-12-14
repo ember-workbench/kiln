@@ -4,10 +4,14 @@ import { OPERATE_NOW, operateAnswer } from '@kiln/host'
 import {
   auditText,
   eyebrow,
+  issueOfFlag,
   levelWord,
   percent,
+  providerLabel,
+  readOnlyNote,
   rolloutOf,
   sourceDetail,
+  sourceName,
   sourceWord,
   stateWord,
   whoGetsIt,
@@ -46,11 +50,51 @@ module('Unit | the words of Operate (Tracker WI-6)', function () {
     )
   })
 
-  test('counts the flags of each source in the line over the title', function (assert) {
+  test('counts the flags of each source in the summary line, with the environment', function (assert) {
     assert.strictEqual(
       eyebrow(running()),
-      'BENCHDOG · 5 FLAGS · 1 ROLLOUT · WAFFLE · 3 FLAGS, READ ONLY',
+      'BENCHDOG · 5 FLAGS · 1 ROLLOUT · WAFFLE · 3 FLAGS, READ ONLY · YOU SEE PRODUCTION',
     )
+    // The board has one Waffle flag.
+    const board = readOperateAnswer(operateAnswer({ waffle: 'one' }))
+    assert.strictEqual(
+      eyebrow(board),
+      'BENCHDOG · 5 FLAGS · 1 ROLLOUT · WAFFLE · 1 FLAG, READ ONLY · YOU SEE PRODUCTION',
+    )
+  })
+
+  test('names the source of a flag, and what a read-only flag says in the inspector', function (assert) {
+    assert.strictEqual(sourceName(flag('flag:checkout.v2')), 'Waffle')
+    assert.strictEqual(providerLabel(flag('flag:checkout.v2')), 'Django admin')
+    assert.strictEqual(
+      readOnlyNote(flag('flag:checkout.v2')),
+      'Waffle keeps no history. Kiln polls it every 5 minutes. Change this flag in the Django admin.',
+    )
+  })
+
+  test('gives the issue of a flag: the open issue with the largest median, the newest on a tie', function (assert) {
+    const issue = (key: string, state: string, median: number | null, flag = 'a.b') => ({
+      key,
+      title: `Title of ${key}`,
+      flag,
+      state,
+      estimate: { median },
+    })
+    const finished = new Set(['live'])
+    const issues = [
+      issue('HAR-60', 'review', 3),
+      issue('HAR-61', 'review', 5),
+      issue('HAR-62', 'review', 5),
+      issue('HAR-55', 'live', 8),
+      issue('HAR-70', 'review', 9, 'other'),
+    ]
+    assert.strictEqual(issueOfFlag(issues, finished, 'a.b'), 'HAR-62 Title of HAR-62')
+    // With no open issue: the newest issue of the flag.
+    assert.strictEqual(
+      issueOfFlag([issue('HAR-50', 'live', 2), issue('HAR-55', 'live', 8)], finished, 'a.b'),
+      'HAR-55 Title of HAR-55',
+    )
+    assert.strictEqual(issueOfFlag(issues, finished, 'none.here'), '')
   })
 
   test('says each entry of the audit log as a change of the share', function (assert) {
@@ -72,14 +116,10 @@ module('Unit | the words of Operate (Tracker WI-6)', function () {
         ['25%', 'now'],
         ['50%', 'next'],
         ['100%', 'next'],
-        ['Live after 24 h', 'next'],
       ],
     )
     assert.strictEqual(rollout.next, 50)
-    assert.strictEqual(
-      rollout.label,
-      'The rollout is at 25% of 5%, 25%, 50%, 100%, then Live after 24 h.',
-    )
+    assert.strictEqual(rollout.label, 'The rollout is at 25% of 5%, 25%, 50%, then 100%.')
   })
 
   test('gives the step where a rollout halted', function (assert) {
@@ -92,7 +132,6 @@ module('Unit | the words of Operate (Tracker WI-6)', function () {
         ['Halted at 25%', 'halted'],
         ['50%', 'skipped'],
         ['100%', 'skipped'],
-        ['Live after 24 h', 'skipped'],
       ],
     )
     assert.strictEqual(rollout.label, 'The rollout halted at 25%.')
