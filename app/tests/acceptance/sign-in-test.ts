@@ -3,7 +3,7 @@ import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, settled, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { DropdownMenuHarness } from '@ember-joinery/test-support'
-import { AccountMenuHarness, SignInHarness, StackListHarness } from '@kiln/test-support'
+import { SidebarHarness, SignInHarness, StackListHarness } from '@kiln/test-support'
 import { AUTHORIZE_URL, REVOKE_URL } from '@kiln/web'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { HOUR, ROOT, startWeb, webPage } from 'kiln/tests/helpers/web'
@@ -59,7 +59,7 @@ module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
     await value(currentURL).should.equal('/?view=cards')
     // The code is not in the URL.
     await value(() => page.url).should.equal(ROOT)
-    await new AccountMenuHarness(ember()).login.should.equal('joegaudet')
+    await new SidebarHarness(ember()).account.should.equal('joegaudet')
     await a11yAuditChecked()
     const menu = new DropdownMenuHarness('account')
     await menu.open()

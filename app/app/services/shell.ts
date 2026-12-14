@@ -26,6 +26,22 @@ export default class ShellService extends Service {
     className: 'kiln-inspector-slot',
   })
 
+  /** The pages that keep ⌘K for their own palette, for example the issues page (FR-22). */
+  #keyClaims = 0
+
+  /** A page with its own palette on ⌘K claims the keys while it shows. Returns the claim. */
+  claimSearchKey(claim: boolean): boolean {
+    if (claim) this.#keyClaims++
+    return claim
+  }
+
+  releaseSearchKey(claim: boolean): void {
+    if (claim) this.#keyClaims--
+  }
+
+  /** Opens the search of the sidebar: the sidebar gives it, because it loads the dialog. */
+  openSearch: (() => void) | null = null
+
   toggleSidebar = (): void => {
     this.sidebarHidden = !this.sidebarHidden
   }
@@ -34,12 +50,20 @@ export default class ShellService extends Service {
     this.inspectorHidden = !this.inspectorHidden
   }
 
-  /** ⌘B or Ctrl+B, outside a text field. */
+  /**
+   * ⌘B or Ctrl+B outside a text field hides or shows the sidebar. ⌘K or Ctrl+K opens the search,
+   * but not while a page claims the keys for its palette (the issues page, Kiln Tracker FR-22).
+   */
   keydown = (event: KeyboardEvent): void => {
-    if (event.key.toLowerCase() !== 'b' || !(event.metaKey || event.ctrlKey)) return
-    if (event.altKey || event.shiftKey || typing(event.target)) return
-    event.preventDefault()
-    this.toggleSidebar()
+    const key = event.key.toLowerCase()
+    if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
+    if (key === 'b' && !typing(event.target)) {
+      event.preventDefault()
+      this.toggleSidebar()
+    } else if (key === 'k' && !event.defaultPrevented && this.#keyClaims === 0) {
+      event.preventDefault()
+      this.openSearch?.()
+    }
   }
 }
 

@@ -16,6 +16,16 @@ export function memoryStorage(): PreferenceStorage {
 
 const VIEW = 'kiln.diff-view'
 const INSIGHTS_SEEN = 'kiln.insights-seen'
+const THEME = 'kiln.theme'
+
+/** The theme of the system, when the user did not pick one. */
+const systemDark = (): boolean => {
+  try {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+  } catch {
+    return false
+  }
+}
 
 /** `localStorage`, or nothing when the page cannot use it. */
 function browserStorage(): PreferenceStorage | null {
@@ -38,6 +48,13 @@ export default class PreferencesService extends Service {
   @tracked hideWhitespace = false
   /** The insight pull requests that the user saw on the Coder insights screen, by URL (FR-25). */
   @tracked insightsSeen: ReadonlySet<string> = this.#readSeen()
+  /** The dark theme of Joinery (the `.dark` class on <html>): the switch of the sidebar foot. */
+  @tracked dark: boolean = this.#readDark()
+
+  constructor(...args: ConstructorParameters<typeof Service>) {
+    super(...args)
+    this.#applyTheme()
+  }
 
   /** A test or a story gives a storage of its own. */
   use(storage: PreferenceStorage): void {
@@ -45,6 +62,32 @@ export default class PreferencesService extends Service {
     this.diffView = this.#read()
     this.hideWhitespace = false
     this.insightsSeen = this.#readSeen()
+    this.dark = this.#readDark()
+    this.#applyTheme()
+  }
+
+  /** Picks the light or the dark theme, and keeps the pick for the next start. */
+  setDark(dark: boolean): void {
+    this.dark = dark
+    this.#applyTheme()
+    try {
+      this.#storage?.setItem(THEME, dark ? 'dark' : 'light')
+    } catch {
+      // A full or a blocked storage keeps the choice until Kiln closes.
+    }
+  }
+
+  #readDark(): boolean {
+    try {
+      const theme = this.#storage?.getItem(THEME)
+      return theme === 'dark' || (theme !== 'light' && systemDark())
+    } catch {
+      return systemDark()
+    }
+  }
+
+  #applyTheme(): void {
+    globalThis.document?.documentElement.classList.toggle('dark', this.dark)
   }
 
   /** Marks insight pull requests as seen, so the stack list shows no badge for them (FR-25). */

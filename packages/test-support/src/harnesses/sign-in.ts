@@ -51,15 +51,6 @@ export class SignInHarness extends ComponentHarness {
   }
 }
 
-/** The account menu of the PWA (FR-3): its trigger shows the login. */
-@Harness({ host: testId('kiln-account-menu') })
-export class AccountMenuHarness extends ComponentHarness {
-  /** The login on the trigger. */
-  async login(): Promise<string> {
-    return joined(await this.elementBy(testId('kiln-account-login')).text())
-  }
-}
-
 /** The open account menu: the note of the demo of the site and its links (the boards have no banner). */
 @Harness({ host: testId('kiln-account-content') })
 export class AccountMenuContentHarness extends ComponentHarness {

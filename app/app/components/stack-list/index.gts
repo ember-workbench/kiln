@@ -44,8 +44,12 @@ export default class StackList extends Component<StackListSignature> {
     return this.args.state.kind === 'review-requests'
   }
 
+  get inbox(): boolean {
+    return this.args.state.kind === 'inbox'
+  }
+
   get title(): string {
-    return this.reviews ? 'Review requests' : 'Stacks'
+    return this.reviews ? 'Review requests' : this.inbox ? 'Inbox' : 'Stacks'
   }
 
   get layout(): Layout {
@@ -113,7 +117,11 @@ export default class StackList extends Component<StackListSignature> {
             {{else}}
               <Tree
                 @groups={{@state.list.groups}}
-                @label={{if this.reviews 'Review requests' 'Created pull requests'}}
+                @label={{if
+                  this.reviews
+                  'Review requests'
+                  (if this.inbox 'Inbox' 'Created pull requests')
+                }}
                 @layout={{this.layout}}
               />
             {{/if}}
@@ -124,6 +132,10 @@ export default class StackList extends Component<StackListSignature> {
                   <e.Title>No pull request asks for your review</e.Title>
                   <e.Description>Kiln shows each open pull request that asks for your review on
                     GitHub.</e.Description>
+                {{else if this.inbox}}
+                  <e.Title>Nothing waits for you</e.Title>
+                  <e.Description>Kiln shows each open pull request of others that names you: an
+                    assignment, a mention or a comment.</e.Description>
                 {{else}}
                   <e.Title>You have no open pull requests</e.Title>
                   <e.Description>Kiln shows each pull request that you open on GitHub.</e.Description>

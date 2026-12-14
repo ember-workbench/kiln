@@ -18,6 +18,7 @@ import {
   CoderInsightsHarness,
   StackListHarness,
   TreeHarness,
+  SidebarHarness,
 } from '@kiln/test-support'
 import { atWidth, fakeHost, resetWidth, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
@@ -134,6 +135,7 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
     await startKiln(this.owner, host)
     await visit(SCREEN)
 
+    await new SidebarHarness(ember()).openAccount()
     await new AccountSwitchHarness(ember()).select('jg-review')
 
     const screen = new CoderInsightsHarness(ember())

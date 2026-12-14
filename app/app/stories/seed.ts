@@ -40,6 +40,7 @@ import {
   prRest,
   restackAnswer,
   PWA,
+  kilnStack3Nodes,
   stack12Nodes,
   stack5Nodes,
   type Account,
@@ -219,8 +220,17 @@ export function siteDemo() {
   // The data set of the design canvas: Stack #5 of joegaudet/harnessed, its plan, its polish
   // rounds, the Coder insights and the history of the team HAR. The Kiln server gives the
   // feature cycles and the Operate board, so the demo shows each screen of the joined design.
+  // DEC-3 of the three-pane plan: the sidebar shows Stack #12 of ember-lattice and Stack #3 of
+  // kiln, as the boards draw them, then Stack #5 of harnessed for the ladders screens.
   const host = harnessedInsightsHost(PWA)
-    .respond('KilnList', listAnswer(harnessedInsightNodes(), { reviews: 2 }))
+    .respond(
+      'KilnList',
+      listAnswer([...stack12Nodes(), ...kilnStack3Nodes(), ...harnessedInsightNodes()], {
+        reviews: 2,
+        inbox: 3,
+      }),
+    )
+    .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
     .withTeam(team)
     .serve('GET', '/cycles', 200, cyclesAnswer({ scenario: 'running' }))
     .serve('GET', '/operate', 200, operateAnswer({ scenario: 'running' }))
@@ -230,8 +240,6 @@ export function siteDemo() {
     clock: new FakeClock(START),
     appUrl: '../app/',
     siteUrl: '../',
-    // Board Main: the demo opens on the stack page of Stack #5.
-    home: '/stack/joegaudet/harnessed/5',
     // Kiln has no flags server in the demo: the demo turns on each screen of the joined nav.
     flags: Object.fromEntries(
       [

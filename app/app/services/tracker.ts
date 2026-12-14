@@ -114,6 +114,16 @@ export default class TrackerService extends Service {
     return this.team?.team().backing.value === 'linear'
   }
 
+  /**
+   * The count of the issues that the issues page lists (the open ones, and the ones that closed
+   * in the last days), for the Tracker group of the sidebar. Null before the team opens.
+   */
+  get listedCount(): number | null {
+    void this.revision
+    const team = this.team
+    return team && this.#docs ? this.#docs.listedIssues(team, this.clock.clock.now()).length : null
+  }
+
   author(): Author {
     return {
       actor: { kind: this.#docs!.ActorKind.Person, id: this.source?.login ?? '' },

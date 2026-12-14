@@ -114,6 +114,7 @@ export const ListNodeValue = defineValue<ListNode>('list-node', {
 export const ListAnswerValue = defineValue<ListData>('list-answer', {
   viewer: one(LoginValue),
   reviews: one(defineValue<ListData['reviews']>('review-count', { issueCount: num() })),
+  inbox: one(defineValue<ListData['inbox']>('inbox-count', { issueCount: num() })),
   search: one(
     defineValue<ListData['search']>('search', {
       issueCount: num(),

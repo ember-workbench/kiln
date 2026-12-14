@@ -24,6 +24,7 @@ describe('loadList', () => {
     expect(host.calls[0]!.variables).toEqual({
       search: 'is:pr is:open archived:false author:@me',
       reviews: 'is:pr is:open archived:false review-requested:@me',
+      inbox: 'is:pr is:open archived:false involves:@me -author:@me',
       first: 50,
       after: null,
     })
@@ -60,6 +61,20 @@ describe('loadList', () => {
     const list = await loadList(graphqlOf(host), 'created')
 
     expect(list.reviewRequests).toBe(2)
+  })
+
+  // The count of the Inbox is the badge of Inbox in the sidebar (board Sidebar, DEC-4).
+  it('gives the count of the Inbox of the account with each list', async () => {
+    const host = new FakeHost()
+      .respond('KilnList', listAnswer(stack12Nodes(), { inbox: 3 }))
+      .respond('KilnRestack', restackAnswer())
+
+    const list = await loadList(graphqlOf(host), 'created')
+
+    expect(host.calls[0]!.variables.inbox).toBe(
+      'is:pr is:open archived:false involves:@me -author:@me',
+    )
+    expect(list.inbox).toBe(3)
   })
 
   it('asks the restack need of each pull request on its own repo, base and head', async () => {

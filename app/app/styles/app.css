@@ -74,7 +74,14 @@ body {
   color: var(--kiln-amber-hover);
 }
 
-/* The head of the sidebar (board Sidebar): the mark, the name and the collapse button. */
+/*
+ * The sidebar (board Sidebar): the head, the search, the nav, the Tracker group, the tree with its
+ * sticky heads, and the foot. The sizes and the colours are those of the board.
+ */
+.kiln-sidebar-inner {
+  font-size: 14px;
+}
+
 .kiln-sidebar-head {
   display: flex;
   align-items: center;
@@ -87,15 +94,29 @@ body {
   flex: 1;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   min-height: 40px;
   padding: 4px 8px;
-  font-size: 15px;
-  font-weight: 700;
-  white-space: nowrap;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kiln-brand:hover,
+.kiln-sidebar-icon:hover,
+.kiln-nav-link:hover,
+.kiln-side-tree-pr:hover,
+.kiln-side-tree-repo-head:hover {
+  background: color-mix(in oklab, var(--kiln-paper) 94%, var(--foreground));
 }
 
 .kiln-mark {
   display: grid;
+  flex: none;
   place-items: center;
   inline-size: 28px;
   block-size: 28px;
@@ -106,18 +127,66 @@ body {
   font-weight: 700;
 }
 
-.kiln-sidebar-collapse {
-  inline-size: 36px;
-  block-size: 36px;
+.kiln-brand-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.kiln-brand-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.kiln-brand-account,
+.kiln-nav-meta,
+.kiln-side-tree-meta,
+.kiln-sidebar-updated {
+  font-size: 12px;
   color: var(--muted-foreground);
 }
 
-.kiln-sidebar-tools {
+.kiln-sidebar-collapse,
+.kiln-sidebar-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 8px;
+  color: var(--muted-foreground);
+}
+
+.kiln-sidebar-search {
+  padding: 0 12px 8px;
+}
+
+.kiln-search-field {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 0 12px 8px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 36px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--kiln-line2);
+  border-radius: 8px;
+  background: var(--kiln-surface);
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 14px;
+  cursor: text;
+}
+
+.kiln-search-placeholder {
+  flex: 1;
+  text-align: start;
+}
+
+.kiln-search-field kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
 
 .kiln-nav {
@@ -126,6 +195,7 @@ body {
   gap: 2px;
   margin: 0;
   padding: 4px 12px 12px;
+  border-block-end: 1px solid var(--kiln-line);
   list-style: none;
 }
 
@@ -137,23 +207,254 @@ body {
   padding: 0 8px;
   border-radius: 7px;
   color: var(--foreground);
-  font-size: 14px;
   text-decoration: none;
 }
 
 .kiln-nav-link:hover {
-  background: color-mix(in oklab, var(--kiln-paper) 94%, var(--foreground));
   color: var(--foreground);
 }
 
-.kiln-nav-link[aria-current='page'] {
-  background: color-mix(in oklab, var(--kiln-amber) 13%, var(--kiln-surface));
-  color: color-mix(in oklab, var(--kiln-amber) 72%, #000);
+.kiln-nav-link:is([aria-current='page'], [aria-current='true']) {
+  background: color-mix(in oklab, var(--kiln-amber) 13%, #ffffff);
+  color: color-mix(in oklab, var(--kiln-amber) 72%, #000000);
   font-weight: 600;
 }
 
-.dark .kiln-nav-link[aria-current='page'] {
+.dark .kiln-nav-link:is([aria-current='page'], [aria-current='true']) {
+  background: color-mix(in oklab, var(--kiln-amber) 20%, var(--kiln-paper));
   color: var(--foreground);
+}
+
+/* The glyph is not in the text of the link: CSS draws it, with no text for a screen reader. */
+.kiln-nav-glyph::before {
+  content: attr(data-glyph) / '';
+}
+
+.kiln-nav-glyph {
+  display: grid;
+  place-items: center;
+  inline-size: 18px;
+  font-size: 15px;
+}
+
+.kiln-nav-name {
+  flex: 1;
+}
+
+.kiln-nav-count {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--kiln-amber);
+  color: var(--primary-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kiln-nav-group {
+  padding-block-start: 10px;
+}
+
+.kiln-nav-group .kiln-nav {
+  padding-block-start: 0;
+}
+
+.kiln-nav-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 20px 4px;
+}
+
+.kiln-nav-group-name {
+  flex: 1;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.kiln-nav-group-state {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+
+/* The tree scrolls, and the heads of the repos and the stacks stay at its top. */
+.kiln-side-tree,
+.kiln-sidebar-fill {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+}
+
+.kiln-side-tree-repo-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-height: 36px;
+  padding: 14px 4px 6px;
+  border: 0;
+  background: var(--kiln-paper);
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kiln-side-tree-chevron {
+  color: var(--muted-foreground);
+  transition: transform 0.15s;
+}
+
+.kiln-side-tree-repo-head[aria-expanded='false'] .kiln-side-tree-chevron {
+  transform: rotate(-90deg);
+}
+
+.kiln-side-tree-repo-name {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.kiln-side-tree-stack-head {
+  position: sticky;
+  top: 36px;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 4px 4px 18px;
+  background: var(--kiln-paper);
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.kiln-side-tree-stack-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.kiln-side-tree-prs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-side-tree-pr {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px 6px 18px;
+  border-radius: 7px;
+  color: var(--foreground);
+  font-size: 13.5px;
+  text-decoration: none;
+}
+
+.kiln-side-tree-pr:hover {
+  color: var(--foreground);
+}
+
+.kiln-side-tree-pr[aria-current='page'] {
+  background: var(--kiln-surface);
+  box-shadow: inset 0 0 0 1px var(--kiln-line);
+  font-weight: 600;
+}
+
+.kiln-side-tree-pos {
+  min-width: 26px;
+  padding-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.kiln-side-tree-title {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+/* The state colours of the board: they do not change with the livery. */
+.kiln-side-tree-signal {
+  inline-size: 16px;
+  padding-top: 1px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.kiln-side-tree-signal[data-signal='pass'] {
+  color: #15803d;
+}
+
+.kiln-side-tree-signal[data-signal='fail'] {
+  color: #b91c1c;
+}
+
+.kiln-side-tree-signal:is([data-signal='run'], [data-signal='restack']) {
+  color: #a16207;
+}
+
+.dark .kiln-side-tree-signal[data-signal='pass'] {
+  color: #4ade80;
+}
+
+.dark .kiln-side-tree-signal[data-signal='fail'] {
+  color: #f87171;
+}
+
+.dark .kiln-side-tree-signal:is([data-signal='run'], [data-signal='restack']) {
+  color: #facc15;
+}
+
+.kiln-sidebar-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-block-start: 1px solid var(--kiln-line);
+}
+
+.kiln-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 15px;
+  background: color-mix(in oklab, var(--kiln-amber) 13%, #ffffff);
+  color: color-mix(in oklab, var(--kiln-amber) 72%, #000000);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kiln-sidebar-user {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.kiln-sidebar-login {
+  font-weight: 600;
 }
 
 /*
@@ -751,13 +1052,6 @@ span.kiln-signal {
 
 .kiln-lane .kiln-pr-single {
   grid-template-columns: minmax(0, 1fr);
-}
-
-.kiln-account-switch {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
 }
 
 /* The notice of NFR-6: the text keeps the colour of the page, and a mark in the warning hue. */
@@ -5474,44 +5768,6 @@ span.kiln-signal {
 .kiln-issue-fields {
   display: grid;
   gap: 0.5rem;
-}
-
-.kiln-repo-picker {
-  gap: 8px;
-  font: 500 13px var(--font-mono);
-}
-
-.kiln-account-button {
-  gap: 8px;
-  border-radius: 999px;
-  padding-inline: 4px 10px;
-  font-weight: 600;
-}
-
-.kiln-account-avatar {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 50%;
-  background: linear-gradient(#d97706, #78350f);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-/* The count of Review requests in the bar (board Bar): white on the amber of the brand. */
-.kiln-nav-count {
-  min-inline-size: 18px;
-  margin-inline-start: 8px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: #b45309;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-  box-sizing: border-box;
 }
 
 /* The search of the bar: the results of the list under the field. */

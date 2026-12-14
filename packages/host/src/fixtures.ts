@@ -115,6 +115,38 @@ export function stack12Nodes(): ListNode[] {
 }
 
 /**
+ * Stack #3 of joegaudet/kiln, as the boards of the three-pane plan draw it in the sidebar: #17
+ * is green, and #18, the top, runs its checks.
+ */
+export function kilnStack3Nodes(): ListNode[] {
+  const stack = { number: 3, size: 2, baseRefName: 'main' }
+  const repository = { nameWithOwner: 'joegaudet/kiln' }
+  const rows: Array<[number, string, string, Partial<ListNode>]> = [
+    [17, 'Move the stack rail to the sidebar', 'three-pane/sidebar', {}],
+    [
+      18,
+      'Show the plan in the inspector',
+      'three-pane/inspector',
+      { reviewDecision: 'REVIEW_REQUIRED', statusCheckRollup: rollup('PENDING') },
+    ],
+  ]
+  return rows
+    .map(([number, title, head, fields], i) =>
+      listNode({
+        number,
+        title,
+        repository,
+        headRefName: head,
+        baseRefName: i === 0 ? 'main' : rows[i - 1]![2],
+        stack,
+        stackEntry: { position: i + 1 },
+        ...fields,
+      }),
+    )
+    .reverse()
+}
+
+/**
  * Stack #5 of joegaudet/harnessed, the data set of the design canvas: #141 to #145 of the plan
  * "Playwright driver" of the team HAR, top first. #141 is approved and green, #142 has a failing
  * check and waits for a new review after a change request, #144 waits for a review, and #145 is a
@@ -204,12 +236,19 @@ export function stack5Nodes(): ListNode[] {
 /** The answer of the list query (KilnList) for these nodes. */
 export function listAnswer(
   nodes: ListNode[],
-  options: { login?: string; hasNextPage?: boolean; remaining?: number; reviews?: number } = {},
+  options: {
+    login?: string
+    hasNextPage?: boolean
+    remaining?: number
+    reviews?: number
+    inbox?: number
+  } = {},
 ): GraphQLAnswer<ListData> {
   return {
     data: {
       viewer: { login: options.login ?? 'joegaudet' },
       reviews: { issueCount: options.reviews ?? 0 },
+      inbox: { issueCount: options.inbox ?? 0 },
       search: {
         issueCount: nodes.length,
         pageInfo: { hasNextPage: options.hasNextPage ?? false, endCursor: null },

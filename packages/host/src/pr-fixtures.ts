@@ -14,7 +14,7 @@ import type {
   ThreadNode,
   TimelineNode,
 } from '@kiln/github'
-import { stack12Nodes, stack5Nodes } from './fixtures.ts'
+import { kilnStack3Nodes, stack12Nodes, stack5Nodes } from './fixtures.ts'
 
 const REPO = 'joegaudet/ember-lattice'
 const oid = (seed: string) => seed.padEnd(40, '0')
@@ -413,13 +413,13 @@ export function harnessedRoundReview(round: number) {
 
 /** The PR node of one pull request of Stack #12. */
 export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
-  // Stack #12 of ember-lattice, else Stack #5 of harnessed (the boards of the design canvas).
-  const nodes = [stack12Nodes(), stack5Nodes()].find(stack =>
+  // Stack #12 of ember-lattice, Stack #5 of harnessed and Stack #3 of kiln (the boards).
+  const nodes = [stack12Nodes(), stack5Nodes(), kilnStack3Nodes()].find(stack =>
     stack.some(node => node.number === number),
   )
   const list = nodes?.find(node => node.number === number)
   if (nodes === undefined || list === undefined)
-    throw new Error(`Stack #12 and Stack #5 have no #${number}`)
+    throw new Error(`Stack #12, Stack #5 and Stack #3 have no #${number}`)
   const bottomFirst = [...nodes].reverse()
   const is226 = number === 226
   const commits = is226
@@ -441,7 +441,7 @@ export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
     ...list,
     stack: {
       number: list.stack?.number ?? 12,
-      size: 4,
+      size: list.stack?.size ?? 4,
       baseRefName: 'main',
       entries: {
         nodes: bottomFirst.map((node, i) => ({

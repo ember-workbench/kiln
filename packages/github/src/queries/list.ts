@@ -11,8 +11,8 @@ import type {
   WireOf,
 } from '../enums.ts'
 
-/** The lists of WI-1. */
-export type ListKind = 'created' | 'review-requests'
+/** The lists of WI-1, and the Inbox of the three-pane plan (DEC-4). */
+export type ListKind = 'created' | 'review-requests' | 'inbox'
 
 /**
  * The search string of a list. The search syntax of GitHub is not in the schema:
@@ -21,11 +21,21 @@ export type ListKind = 'created' | 'review-requests'
  */
 export function listSearch(kind: ListKind): string {
   const base = 'is:pr is:open archived:false'
-  return kind === 'created' ? `${base} author:@me` : `${base} review-requested:@me`
+  if (kind === 'created') return `${base} author:@me`
+  // The Inbox: the pull requests of others that involve the account (an assignee, a mention, a
+  // comment). https://docs.github.com/search-github/searching-on-github/searching-issues-and-pull-requests#search-by-a-user-thats-involved-in-an-issue-or-pull-request
+  if (kind === 'inbox') return `${base} involves:@me -author:@me`
+  return `${base} review-requested:@me`
 }
 
 export const LIST_QUERY = /* GraphQL */ `
-  query KilnList($search: String!, $reviews: String!, $first: Int!, $after: String) {
+  query KilnList(
+    $search: String!
+    $reviews: String!
+    $inbox: String!
+    $first: Int!
+    $after: String
+  ) {
     rateLimit {
       cost
       remaining
@@ -37,6 +47,10 @@ export const LIST_QUERY = /* GraphQL */ `
     # The count of the review requests of the account: the badge of Review requests in the bar.
     # GitHub needs a first or a last value on a connection, so the count asks for one node.
     reviews: search(query: $reviews, type: ISSUE, first: 1) {
+      issueCount
+    }
+    # The count of the Inbox: the badge of Inbox in the sidebar (DEC-4).
+    inbox: search(query: $inbox, type: ISSUE, first: 1) {
       issueCount
     }
     search(query: $search, type: ISSUE, first: $first, after: $after) {
@@ -154,6 +168,8 @@ export interface ListData {
   viewer: { login: string }
   /** The count of the open review requests of the account (the review-requested search). */
   reviews: { issueCount: number }
+  /** The count of the Inbox of the account (the involves search, DEC-4). */
+  inbox: { issueCount: number }
   search: {
     issueCount: number
     pageInfo: { hasNextPage: boolean; endCursor: string | null }

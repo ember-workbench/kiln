@@ -32,12 +32,7 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
     await visit('/operate')
 
     await value(currentURL).should.equal('/')
-    await new ShellHarness(ember()).nav.should.eql([
-      'Stacks',
-      'Review requests',
-      'Plans',
-      'Insights',
-    ])
+    await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
     await value(() => host.serverCalls).should.eql([])
     await a11yAuditChecked()
   })
@@ -46,7 +41,7 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
     const { host } = await startKiln(this.owner, operateHost(), new FakeClock(OPERATE_NOW))
     await visit('/')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights', 'Operate'])
+    await shell.nav.should.eql(['Stacks', 'Inbox', 'Review requests', 'Operate 8 flags'])
 
     await shell.openNav('Operate')
 
@@ -95,7 +90,8 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
       'Waffle Connected Read only By a read-only database role, polled every 5 minutes, last poll 2 min ago',
       'GitHub deployments Connected No flag Used for features with no flag. Live is the first good production deployment after the merge.',
     ])
-    await value(() => host.serverCalls).should.eql(['GET /flags', 'GET /operate'])
+    // The sidebar reads Operate for the count of its flags, and the page reads it again.
+    await value(() => host.serverCalls).should.eql(['GET /flags', 'GET /operate', 'GET /operate'])
     await a11yAuditChecked()
   })
 
@@ -171,7 +167,7 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
     const page = new OperateHarness(ember())
     await page.empty.should.contain('Owners only')
     await page.eyebrow.should.equal('')
-    await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Review requests', 'Plans'])
+    await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
     await value(() => host.serverCalls).should.eql(['GET /flags', 'GET /operate'])
     await a11yAuditChecked()
   })

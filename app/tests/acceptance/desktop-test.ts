@@ -5,11 +5,11 @@ import { ember } from '@harnessed-ts/ember'
 import { DropdownMenuHarness } from '@ember-joinery/test-support'
 import { GitHubError, GitHubErrorKind } from '@kiln/github'
 import {
-  AccountMenuHarness,
   AccountSwitchHarness,
   GhSignInHarness,
   ShellHarness,
   StackListHarness,
+  SidebarHarness,
 } from '@kiln/test-support'
 import { callsOf, fakeClipboard, fakeHost, startDesktop, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
@@ -162,6 +162,7 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
       'auth:device-start',
       'auth:device-wait',
     ])
+    await new SidebarHarness(ember()).openAccount()
     await new AccountSwitchHarness(ember()).accounts.should.deep.equal(['octo-app'])
   })
 
@@ -233,22 +234,26 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     host.addAccount({ login: 'octo-app', source: 'app' })
     await startDesktop(this.owner, host)
     await visit('/')
+    const sidebar = new SidebarHarness(ember())
     const switcher = new AccountSwitchHarness(ember())
-    await switcher.accounts.should.deep.equal(['joegaudet', 'octo-app'])
-    // A gh account has no menu.
-    await new AccountMenuHarness(ember()).should.be.absent()
-
-    await switcher.select('octo-app')
-    await new AccountMenuHarness(ember()).login.should.equal('octo-app')
     const menu = new DropdownMenuHarness('account')
     await menu.open()
-    await value(() => menu.items).should.eql(['Sign out'])
+    await switcher.accounts.should.deep.equal(['joegaudet', 'octo-app'])
+    // A gh account has no Sign out.
+    await value(() => menu.items).should.eql(['joegaudet', 'octo-app'])
+
+    await switcher.select('octo-app')
+    await sidebar.account.should.equal('octo-app')
+    await menu.open()
+    await value(() => menu.items).should.eql(['joegaudet', 'octo-app', 'Sign out'])
     await menu.select('Sign out')
     await settled()
 
     await value(() => host.deviceCalls).should.eql(['sign-out octo-app'])
+    await menu.open()
     await switcher.accounts.should.deep.equal(['joegaudet'])
     await switcher.selected.should.equal('joegaudet')
+    await menu.close()
     await a11yAuditChecked()
   })
 

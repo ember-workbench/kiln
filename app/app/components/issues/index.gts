@@ -1,5 +1,6 @@
 import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
+import type Owner from '@ember/owner'
 import { cached } from '@glimmer/tracking'
 import type { TOC } from '@ember/component/template-only'
 import { fn, hash } from '@ember/helper'
@@ -51,6 +52,7 @@ import {
 import { Flag, IssuesView, SyncState } from 'kiln/enums'
 import type ClockService from 'kiln/services/clock'
 import type FlagsService from 'kiln/services/flags'
+import type ShellService from 'kiln/services/shell'
 import type HostService from 'kiln/services/host'
 import type StickRangeService from 'kiln/services/stick-range'
 import type TrackerService from 'kiln/services/tracker'
@@ -171,6 +173,7 @@ export default class IssuesPage extends Component {
   @service declare tracker: TrackerService
   @service declare clock: ClockService
   @service declare flags: FlagsService
+  @service declare shell: ShellService
   @service declare host: HostService
   @service('stick-range') declare stickRange: StickRangeService
 
@@ -497,8 +500,17 @@ export default class IssuesPage extends Component {
     })
   }
 
+  /** With the palette, ⌘K is the palette's, not the search of the sidebar. */
+  #searchKey = false
+
+  constructor(owner: Owner, args: object) {
+    super(owner, args)
+    this.#searchKey = this.shell.claimSearchKey(this.paletteOn)
+  }
+
   /** The page owns the palette, so the page stops its statechart and the loads in it. */
   override willDestroy(): void {
+    this.shell.releaseSearchKey(this.#searchKey)
     this.palette.stop()
     super.willDestroy()
   }

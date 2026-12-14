@@ -21,6 +21,7 @@ import {
   ShellHarness,
   StickPlansHarness,
   StoryStickHarness,
+  SidebarHarness,
 } from '@kiln/test-support'
 import {
   atWidth,
@@ -58,28 +59,24 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
   module('the Plan page', function (hooks) {
     setupApplicationTest(hooks)
 
-    test('the bar has the link Plans, with no flag (FR-19)', async function () {
+    // DEC-5 of the three-pane plan: the sidebar has the links of board Sidebar only. The stack
+    // page and the inspector open the plans.
+    test('the sidebar has no link Plans (DEC-5)', async function () {
       await startKiln(this.owner)
       await visit('/')
       const shell = new ShellHarness(ember())
 
-      await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights'])
+      await shell.nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
       await shell.navCurrent.should.equal('Stacks')
       await a11yAuditChecked()
     })
 
-    test('a PRD with 5 work items, opened from Plans, shows 5 work items, each with its pull requests and ladders (FR-19)', async function () {
+    test('a PRD with 5 work items, opened from the plans, shows 5 work items, each with its pull requests and ladders (FR-19)', async function () {
       await startKiln(this.owner, notebookHost())
-      await visit('/')
-      const shell = new ShellHarness(ember())
-
-      await shell.openNav('Plans')
-      await value(currentURL).should.equal('/plans')
-      await shell.navCurrent.should.equal('Plans')
+      await visit('/plans')
       await new StickPlansHarness(ember()).open('Notebook export jobs')
 
       await value(currentURL).should.equal(NOTEBOOK)
-      await shell.navCurrent.should.equal('Plans')
       const page = new PlanPageHarness(ember())
       await page.title.should.equal('Notebook export jobs')
       await page.items.should.eql([
@@ -175,6 +172,7 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await startKiln(this.owner, host)
       await visit(LATTICE)
 
+      await new SidebarHarness(ember()).openAccount()
       await new AccountSwitchHarness(ember()).select('jg-review')
 
       await value(() => callsOf(host)).should.contain('KilnPage jg-review')

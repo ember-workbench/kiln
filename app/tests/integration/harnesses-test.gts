@@ -23,6 +23,7 @@ import {
   PrFrameHarness,
   SearchHarness,
   ShellHarness,
+  SidebarHarness,
   StackListHarness,
   StackPageHarness,
   StickPlansHarness,
@@ -119,26 +120,104 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('ShellHarness reads the repo picker and the name of the search button of the bar', async function () {
+  test('ShellHarness reads the text of the search field of the sidebar', async function () {
     await render(
       <template>
         <div data-test-kiln-shell style='color: #111; background: #fff'>
-          <button type='button' data-test-kiln-repo-picker> joegaudet/harnessed </button>
-          <button
-            type='button'
-            aria-label='Search pull requests, plans and pages'
-            data-test-kiln-search
-          >S</button>
+          <button type='button' data-test-kiln-search>Search pull requests <kbd>⌘K</kbd></button>
         </div>
       </template>,
     )
-    const shell = new ShellHarness(ember())
 
-    await shell.repo.should.equal('joegaudet/harnessed')
-    await shell.searchLabel.should.equal('Search pull requests, plans and pages')
+    await new ShellHarness(ember()).searchLabel.should.equal('Search pull requests ⌘K')
     await a11yAuditChecked()
   })
 
+  test('SidebarHarness reads the head, the Tracker group, the tree and the foot, and uses their controls', async function () {
+    const pressed: string[] = []
+    const press = (what: string) => () => pressed.push(what)
+    await render(
+      <template>
+        <nav aria-label='Kiln' data-test-kiln-sidebar style='color: #111; background: #fff'>
+          <button type='button' data-test-kiln-account-trigger {{on 'click' (press 'account')}}>
+            <span data-test-kiln-mark>K</span>
+            <span data-test-kiln-account-login>joegaudet</span>
+          </button>
+          <button
+            type='button'
+            data-test-kiln-search
+            {{on 'click' (press 'search')}}
+          >Search</button>
+          <span data-test-kiln-tracker-state>HAR · Synced</span>
+          <button
+            type='button'
+            data-test-kiln-tree-line
+            data-test-kiln-tree-repo='a/b'
+            {{on 'click' (press 'repo')}}
+          >a/b 1 stack</button>
+          <a
+            href='#/stack/a/b/3'
+            data-test-kiln-tree-line
+            data-test-kiln-tree-stack='a/b Stack #3'
+            style='color: #111'
+            {{on 'click' (press 'stack')}}
+          >Stack #3 2 into main</a>
+          <a
+            href='#/pr/a/b/18/conversation'
+            aria-current='page'
+            data-test-kiln-tree-line
+            data-test-kiln-tree-pr
+            style='color: #111'
+            {{on 'click' (press 'pr')}}
+          >2/2 #18 Show the plan ◌</a>
+          <span hidden data-test-kiln-tree-line>hidden line</span>
+          <div data-test-kiln-sidebar-foot>J joegaudet Updated 9:02 AM · 4,988 points
+            <a
+              href='#/settings/white-label'
+              style='color: #111'
+              {{on 'click' (press 'settings')}}
+            >Settings</a>
+            <button
+              type='button'
+              aria-label='Use the dark theme'
+              data-test-kiln-theme
+              {{on 'click' (press 'theme')}}
+            >T</button>
+          </div>
+        </nav>
+      </template>,
+    )
+    const sidebar = new SidebarHarness(ember())
+
+    await sidebar.mark.should.equal('K')
+    await sidebar.account.should.equal('joegaudet')
+    await sidebar.trackerState.should.equal('HAR · Synced')
+    await sidebar.tree.should.eql([
+      'a/b 1 stack',
+      'Stack #3 2 into main',
+      '2/2 #18 Show the plan ◌',
+    ])
+    await sidebar.currentPr.should.equal('2/2 #18 Show the plan ◌')
+    await sidebar.foot.should.equal('J joegaudet Updated 9:02 AM · 4,988 points Settings T')
+    await sidebar.themeLabel.should.equal('Use the dark theme')
+    await a11yAuditChecked()
+    await sidebar.openAccount()
+    await sidebar.openSearch()
+    await sidebar.toggleRepo('a/b')
+    await sidebar.openStack('a/b', 'Stack #3')
+    await sidebar.openPr(18)
+    await sidebar.openSettings()
+    await sidebar.toggleTheme()
+    await value(() => pressed).should.eql([
+      'account',
+      'search',
+      'repo',
+      'stack',
+      'pr',
+      'settings',
+      'theme',
+    ])
+  })
   test('SearchHarness types the words, reads the results and the empty text', async function () {
     let words = ''
     const typed = (event: Event) => (words = (event.target as HTMLInputElement).value)

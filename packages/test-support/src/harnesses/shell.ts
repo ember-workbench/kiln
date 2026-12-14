@@ -36,8 +36,11 @@ export interface WindowFrame {
 /** The text with each run of white space as one space, for example "Review requests 2". */
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
-/** The name of a nav link, with no count: "Review requests" of "Review requests 2". */
-const nameOf = (text: string) => flat(text).replace(/ \d+$/, '')
+/**
+ * The name of a nav link, with no count or meta: "Review requests" of "Review requests 2", and
+ * "Operate" of "Operate 5 flags".
+ */
+const nameOf = (text: string) => flat(text).replace(/ \d[\d,]*( pt| flags?)?$/, '')
 
 /**
  * The shell of Kiln (board Main): the sidebar, the centre pane with its toolbar, and the
@@ -66,10 +69,13 @@ export class ShellHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-nav-link')).texts()).map(flat)
   }
 
-  /** The link of the nav that marks the current page, or an empty text. */
+  /**
+   * The link of the nav that marks the current page (`aria-current` `page`), or the page that
+   * holds it (`true`, Stacks on a pull request), or an empty text.
+   */
   async navCurrent(): Promise<string> {
-    const current = await this.elementBy(testId('kiln-nav-link')).filter(
-      async link => (await link.attribute('aria-current')) === 'page',
+    const current = await this.elementBy(testId('kiln-nav-link')).filter(async link =>
+      ['page', 'true'].includes((await link.attribute('aria-current')) ?? ''),
     )
     return current.length === 1 ? nameOf(await current[0]!.text()) : ''
   }
@@ -212,14 +218,9 @@ export class ShellHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-title')).text()).trim()
   }
 
-  /** The repo of the repo picker in the sidebar, for example `joegaudet/harnessed`. */
-  async repo(): Promise<string> {
-    return (await this.elementBy(testId('kiln-repo-picker')).text()).trim()
-  }
-
-  /** The accessible name of the search button of the sidebar. */
+  /** The text of the search field of the sidebar, for example "Search pull requests ⌘K". */
   async searchLabel(): Promise<string> {
-    return (await this.elementBy(testId('kiln-search')).attribute('aria-label')) ?? ''
+    return flat(await this.elementBy(testId('kiln-search')).text())
   }
 
   /** Opens the search of the sidebar. `SearchHarness` reads the dialog. */
@@ -246,7 +247,7 @@ export class SearchHarness extends ComponentHarness {
   /** The text when no result matches, or an empty text. */
   async empty(): Promise<string> {
     const empty = this.elementBy(testId('kiln-search-empty'))
-    return (await empty.count()) === 0 ? '' : (await empty.text()).trim()
+    return (await empty.count()) === 0 ? '' : flat(await empty.text())
   }
 
   /** Opens a result by its text. */

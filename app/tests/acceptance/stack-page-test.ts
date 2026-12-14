@@ -6,6 +6,7 @@ import { ember } from '@harnessed-ts/ember'
 import { latticePlanPage, listNode, pageAnswer } from '@kiln/host'
 import {
   AccountSwitchHarness,
+  SidebarHarness,
   ShellHarness,
   StackListHarness,
   StackPageHarness,
@@ -145,6 +146,7 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
     await visit(`${STACK}/12`)
     await value(() => callsOf(host)).should.contain('KilnPage joegaudet')
 
+    await new SidebarHarness(ember()).openAccount()
     await new AccountSwitchHarness(ember()).select('jg-review')
 
     await value(() => callsOf(host)).should.contain('KilnPage jg-review')

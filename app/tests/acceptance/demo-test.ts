@@ -8,15 +8,14 @@ import { TimelineHarness } from '@ember-lattice/test-support'
 import { DropdownMenuHarness } from '@ember-joinery/test-support'
 import {
   AccountMenuContentHarness,
-  AccountMenuHarness,
   CyclesHarness,
   IssuesHarness,
   OperateHarness,
   PlanPageHarness,
   ShellHarness,
+  SidebarHarness,
   SignInHarness,
   StackListHarness,
-  StackPageHarness,
   StickPlansHarness,
   StoryStickHarness,
   TreeHarness,
@@ -76,12 +75,33 @@ module('Acceptance | the demo of the site', function (hooks) {
   })
 
   // The demo opens on board Main: the stack page of Stack #5. The app keeps its list.
-  test('the demo opens on the stack page of Stack #5', async function () {
+  // DEC-3 of the three-pane plan: the demo opens on Stacks, and the tree of the sidebar has the
+  // stacks of the boards first.
+  test('the demo opens on Stacks, with the stacks of the boards in the tree', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
     await visit('/')
 
-    await value(currentURL).should.equal('/stack/joegaudet/harnessed/5')
-    await new StackPageHarness(ember()).title.should.equal('Playwright driver')
+    await value(currentURL).should.equal('/')
+    await new StackListHarness(ember()).should.not.be.absent()
+    await new SidebarHarness(ember()).tree.should.eql([
+      'joegaudet/ember-lattice 1 stack',
+      'Stack #12 4 into main',
+      '4/4 #231 Add row pinning to the virtualizer ◌',
+      '3/4 #229 Measure rows with ResizeObserver ✕',
+      '2/4 #226 Port the virtualizer test file ↻',
+      '1/4 #224 Add the virtual package ✓',
+      'joegaudet/kiln 1 stack',
+      'Stack #3 2 into main',
+      '2/2 #18 Show the plan in the inspector ◌',
+      '1/2 #17 Move the stack rail to the sidebar ✓',
+      'joegaudet/harnessed 1 stack',
+      'Stack #5 4 into main',
+      '4/4 #145 Add the Playwright fixtures ◌',
+      '3/4 #144 Add the Playwright driver ✓',
+      '2/4 #142 Add the driver interface ✕',
+      '1/4 #141 Extract the runner ✓',
+      '#147 Coder insights: no console.log in src ✓',
+    ])
     await a11yAuditChecked()
   })
 
@@ -113,28 +133,28 @@ module('Acceptance | the demo of the site', function (hooks) {
     await a11yAuditChecked()
   })
 
-  // The sidebar: the nav with the count of the review requests, the repo, the search and the account.
-  test('the sidebar of the demo has the nav, the repo, the search and the account', async function () {
+  // Board Sidebar: the nav with the counts, the Tracker group, the search and the account.
+  test('the sidebar of the demo has the nav, the Tracker group, the search and the account', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
     await visit('/')
     const shell = new ShellHarness(ember())
 
     await shell.nav.should.eql([
       'Stacks',
+      'Inbox 3',
       'Review requests 2',
-      'Plans',
-      'Issues',
-      'Insights',
-      'Operate',
+      'Issues 9',
+      'Story stick 23 pt',
+      'Operate 8 flags',
     ])
+    await new SidebarHarness(ember()).trackerState.should.equal('HAR · Synced')
     await shell.navCurrent.should.equal('Stacks')
-    await shell.repo.should.equal('joegaudet/harnessed')
-    await shell.searchLabel.should.equal('Search pull requests, plans and pages')
-    await new AccountMenuHarness(ember()).login.should.equal('joegaudet')
+    await shell.searchLabel.should.equal('Search pull requests ⌘K')
+    await new SidebarHarness(ember()).account.should.equal('joegaudet')
     await a11yAuditChecked()
   })
 
-  test('the demo opens Issues, Insights and Operate from the sidebar', async function () {
+  test('the demo opens Issues and Operate from the sidebar, and Insights from its address', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
     await visit('/')
     const shell = new ShellHarness(ember())
@@ -143,7 +163,7 @@ module('Acceptance | the demo of the site', function (hooks) {
     await value(currentURL).should.equal('/issues')
     await new IssuesHarness(ember()).should.not.be.absent()
 
-    await shell.openNav('Insights')
+    await visit('/insights/cycles')
     await value(currentURL).should.equal('/insights/cycles')
     const cycles = new CyclesHarness(ember())
     await cycles.scope.should.equal('Team HAR · the last 22 weeks')
@@ -202,6 +222,7 @@ module('Acceptance | the demo of the site', function (hooks) {
     await visit('/')
 
     await new StackListHarness(ember()).should.not.be.absent()
-    await new AccountMenuHarness(ember()).should.be.absent()
+    await new SidebarHarness(ember()).openAccount()
+    await new AccountMenuContentHarness(ember()).demoNote.should.equal('')
   })
 })

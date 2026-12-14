@@ -1,30 +1,206 @@
 import Component from '@glimmer/component'
+import type Owner from '@ember/owner'
+import { waitForPromise } from '@ember/test-waiters'
 import { service } from '@ember/service'
 import { on } from '@ember/modifier'
-import { PanelLeft } from 'lucide'
+import { LinkTo } from '@ember/routing'
+import { Moon, PanelLeft, Settings, Sun } from 'lucide'
 import { Button, Icon } from '@ember-joinery/ember'
-import AccountMenu from 'kiln/components/account-menu'
-import AccountSwitch from 'kiln/components/account-switch'
-import BarSearch from 'kiln/components/bar-search'
-import KilnNav from 'kiln/components/kiln-nav'
-import RepoPicker from 'kiln/components/repo-picker'
+import type RouterService from '@ember/routing/router-service'
+import SidebarAccount from 'kiln/components/sidebar/account'
+import SidebarSearch from 'kiln/components/sidebar/search'
+import SidebarTree from 'kiln/components/sidebar/tree'
+import { Flag } from 'kiln/enums'
+import type FlagsService from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
+import { OperateState, type default as OperateService } from 'kiln/services/operate'
+import type PreferencesService from 'kiln/services/preferences'
 import type ShellService from 'kiln/services/shell'
+import type StackListService from 'kiln/services/stack-list'
+import type TrackerService from 'kiln/services/tracker'
+
+interface NavLink {
+  name: string
+  glyph: string
+  route: string
+  query: Record<string, string>
+  /** `page` on the page of the link, `true` on a page under it (board Main marks Stacks), else `false`. */
+  current: 'page' | 'true' | 'false'
+  /** The count of the badge (main links) or the words at the end (tracker links). */
+  meta: string
+}
+
+const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
+const COUNT = new Intl.NumberFormat('en')
+const ISSUE_ROUTES = new Set(['issues', 'planning', 'team-settings'])
+const STICK_ROUTES = new Set(['issue-stick', 'stick', 'stick-plan'])
+/** The pages of a stack and of its pull requests: board Main marks Stacks on them. */
+const STACK_ROUTES = new Set(['stack', 'pr', 'polish-report'])
 
 /**
- * The sidebar of the three panes (board Sidebar): the head with the mark, the name and the
- * collapse button, the account, the nav, the repo picker and the search.
+ * The sidebar of the three panes (board Sidebar): the head, the search (⌘K), the nav of the
+ * lists, the Tracker group behind its flags, the tree of the stacks, and the foot with the user,
+ * the settings and the theme. Plans and Insights open from the stack page (DEC-5).
+ *
+ * The nav is plain links: the Joinery Sidebar parts need SidebarProvider, which turns the sidebar
+ * into a sheet under 768 px, and the panes must stack under 600 px instead (FR-24).
  */
 export default class KilnSidebar extends Component {
+  @service declare flags: FlagsService
   @service declare host: HostService
+  @service declare operate: OperateService
+  @service declare preferences: PreferencesService
+  @service declare router: RouterService
   @service declare shell: ShellService
+  @service('stack-list') declare stackList: StackListService
+  @service declare tracker: TrackerService
+
+  constructor(owner: Owner, args: object) {
+    super(owner, args)
+    void waitForPromise(this.#readCounts())
+  }
+
+  /**
+   * The tree needs the list, and the Tracker group shows the team, its sync state and the counts
+   * (board Sidebar). So the sidebar reads the list, opens the team and reads Operate when their
+   * flags are on, as their pages do.
+   */
+  async #readCounts(): Promise<void> {
+    // A link to a page other than the list: the tree needs the list too.
+    if (this.host.ready && this.stackList.list === null && this.stackList.error === null)
+      await this.stackList.load()
+    await this.flags.loading
+    const port = this.host.ready ? this.host.host?.tracker : undefined
+    if (port && this.flags.on(Flag.Issues) && !this.tracker.source) await this.tracker.open(port)
+    if (this.host.ready && this.flags.on(Flag.Operate) && this.operate.state === OperateState.Idle)
+      await this.operate.load()
+  }
+
+  get route(): string {
+    return this.router.currentRouteName ?? ''
+  }
+
+  get list(): string {
+    if (this.route !== 'index') return ''
+    const list = this.router.currentRoute?.queryParams['list']
+    return typeof list === 'string' ? list : 'created'
+  }
+
+  get nav(): NavLink[] {
+    const list = this.stackList.list
+    const link = (name: string, glyph: string, kind: string, count: number): NavLink => ({
+      name,
+      glyph,
+      route: 'index',
+      query: { list: kind },
+      current:
+        this.list === kind
+          ? 'page'
+          : kind === 'created' && STACK_ROUTES.has(this.route)
+            ? 'true'
+            : 'false',
+      meta: count > 0 ? String(count) : '',
+    })
+    return [
+      link('Stacks', '≡', 'created', 0),
+      link('Inbox', '↧', 'inbox', list?.inbox ?? 0),
+      link('Review requests', '◎', 'review-requests', list?.reviewRequests ?? 0),
+    ]
+  }
+
+  /** The issues of the team, when the tracker has opened it. */
+  get issues() {
+    void this.tracker.revision
+    return this.tracker.team?.issues().issues ?? null
+  }
+
+  /** The key of the team and its sync state, for example "HAR · Synced". */
+  get trackerState(): string {
+    void this.tracker.revision
+    const key = this.tracker.team?.team().key
+    if (!key) return ''
+    const sync = this.tracker.sync.value
+    return `${key} · ${sync.charAt(0).toUpperCase()}${sync.slice(1)}`
+  }
+
+  /** The issues that are not finished (not Done, In release, Live or Canceled). */
+  get openIssues() {
+    const issues = this.issues
+    const workflow = this.tracker.team?.team().workflow
+    if (!issues || !workflow) return null
+    const finished = new Set(
+      workflow.filter(state => state.category.finished).map(state => state.id),
+    )
+    return issues.filter(issue => !finished.has(issue.state))
+  }
+
+  /** The points of the open issues: their medians, as the stick places them. */
+  get openPoints(): number | null {
+    return this.openIssues?.reduce((sum, issue) => sum + (issue.estimate.median ?? 0), 0) ?? null
+  }
+
+  get trackerNav(): NavLink[] {
+    const links: NavLink[] = []
+    const link = (name: string, glyph: string, route: string, on: boolean, meta: string) =>
+      links.push({ name, glyph, route, query: {}, current: on ? 'page' : 'false', meta })
+    if (this.flags.on(Flag.Issues))
+      link(
+        'Issues',
+        '▤',
+        'issues',
+        ISSUE_ROUTES.has(this.route),
+        this.tracker.listedCount === null ? '' : `${this.tracker.listedCount}`,
+      )
+    if (this.flags.on(Flag.StoryStick) || this.flags.on(Flag.IssueStick)) {
+      const points = this.openPoints
+      const route = this.flags.on(Flag.IssueStick) ? 'issue-stick' : 'stick'
+      link(
+        'Story stick',
+        '▬',
+        route,
+        STICK_ROUTES.has(this.route),
+        points === null ? '' : `${points} pt`,
+      )
+    }
+    if (this.flags.on(Flag.Operate)) {
+      const flags = this.operate.answer?.flags.length
+      link('Operate', '⚑', 'operate', this.route === 'operate', flags ? `${flags} flags` : '')
+    }
+    return links
+  }
+
+  get login(): string {
+    return this.host.appAccount ?? this.host.account ?? ''
+  }
+
+  /** The avatar: the first letter of the login. Kiln loads no image from GitHub. */
+  get initial(): string {
+    return this.login.charAt(0).toUpperCase()
+  }
+
+  /** "Updated 9:02 AM · 4,988 points": the time of the list and the GitHub points left. */
+  get updated(): string {
+    const at = this.stackList.updatedAt
+    const points = this.host.pointsLeft
+    return [
+      at === null ? null : `Updated ${TIME.format(at)}`,
+      points === null || points === undefined ? null : `${COUNT.format(points)} points`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+
+  get themeLabel(): string {
+    return this.preferences.dark ? 'Use the light theme' : 'Use the dark theme'
+  }
+
+  toggleTheme = (): void => {
+    this.preferences.setDark(!this.preferences.dark)
+  }
 
   <template>
     <div class='kiln-sidebar-head'>
-      <span class='kiln-brand'>
-        <span class='kiln-mark' aria-hidden='true'>K</span>
-        <span class='kiln-brand-name' data-test-kiln-brand>Kiln</span>
-      </span>
+      <SidebarAccount />
       <Button
         @variant='ghost'
         @size='icon'
@@ -33,14 +209,81 @@ export default class KilnSidebar extends Component {
         {{on 'click' this.shell.toggleSidebar}}
       ><Icon @icon={{PanelLeft}} @size={{18}} /></Button>
     </div>
-    <div class='kiln-sidebar-tools'>
-      <AccountSwitch />
-      <AccountMenu />
-      {{#if this.host.ready}}
-        <RepoPicker />
-        <BarSearch />
+    {{#if this.host.ready}}
+      <div class='kiln-sidebar-search'><SidebarSearch /></div>
+      <ul class='kiln-nav' aria-label='Lists'>
+        {{#each this.nav as |item|}}
+          <li>
+            <LinkTo
+              @route={{item.route}}
+              @query={{item.query}}
+              class='kiln-nav-link'
+              aria-current={{item.current}}
+              data-test-kiln-nav-link
+            >
+              <span class='kiln-nav-glyph' data-glyph={{item.glyph}}></span>
+              <span class='kiln-nav-name'>{{item.name}}</span>
+              {{#if item.meta}}<span class='kiln-nav-count'>{{item.meta}}</span>{{/if}}
+            </LinkTo>
+          </li>
+        {{/each}}
+      </ul>
+      {{#if this.trackerNav.length}}
+        <div class='kiln-nav-group'>
+          <div class='kiln-nav-group-head'>
+            <span class='kiln-nav-group-name' id='kiln-tracker-label'>Tracker</span>
+            <span
+              class='kiln-nav-group-state'
+              data-test-kiln-tracker-state
+            >{{this.trackerState}}</span>
+          </div>
+          <ul class='kiln-nav' aria-labelledby='kiln-tracker-label'>
+            {{#each this.trackerNav as |item|}}
+              <li>
+                <LinkTo
+                  @route={{item.route}}
+                  class='kiln-nav-link'
+                  aria-current={{item.current}}
+                  data-test-kiln-nav-link
+                >
+                  <span class='kiln-nav-glyph' data-glyph={{item.glyph}}></span>
+                  <span class='kiln-nav-name'>{{item.name}}</span>
+                  {{#if item.meta}}<span class='kiln-nav-meta'>{{item.meta}}</span>{{/if}}
+                </LinkTo>
+              </li>
+            {{/each}}
+          </ul>
+        </div>
       {{/if}}
+      <SidebarTree />
+    {{else}}
+      <div class='kiln-sidebar-fill'></div>
+    {{/if}}
+    <div class='kiln-sidebar-foot' data-test-kiln-sidebar-foot>
+      {{#if this.login}}
+        <span class='kiln-avatar' aria-hidden='true'>{{this.initial}}</span>
+        <span class='kiln-sidebar-user'>
+          <span class='kiln-sidebar-login'>{{this.login}}</span>
+          <span class='kiln-sidebar-updated'>{{this.updated}}</span>
+        </span>
+      {{else}}
+        <span class='kiln-sidebar-user'></span>
+      {{/if}}
+      <LinkTo @route='white-label' class='kiln-sidebar-icon' aria-label='Settings'><Icon
+          @icon={{Settings}}
+          @size={{17}}
+        /></LinkTo>
+      <Button
+        @variant='ghost'
+        @size='icon'
+        class='kiln-sidebar-icon'
+        aria-label={{this.themeLabel}}
+        data-test-kiln-theme
+        {{on 'click' this.toggleTheme}}
+      >{{#if this.preferences.dark}}<Icon @icon={{Sun}} @size={{17}} />{{else}}<Icon
+            @icon={{Moon}}
+            @size={{17}}
+          />{{/if}}</Button>
     </div>
-    <KilnNav />
   </template>
 }
