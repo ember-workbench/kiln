@@ -1,0 +1,32 @@
+{
+  "projectId": "<the ID of the Railway project>",
+  "environmentId": "<the ID of the production environment>",
+  "services": {
+    "postgres": {
+      "image": "postgres:17",
+      "variables": {
+        "POSTGRES_USER": "kiln",
+        "POSTGRES_DB": "kiln",
+        "PGDATA": "/var/lib/postgresql/data/pgdata",
+        "DATABASE_URL": "postgresql://${{POSTGRES_USER}}:${{POSTGRES_PASSWORD}}@${{RAILWAY_PRIVATE_DOMAIN}}:5432/${{POSTGRES_DB}}"
+      },
+      "volume": {
+        "mountPath": "/var/lib/postgresql/data"
+      }
+    },
+    "kiln-server": {
+      "repo": "joegaudet/kiln",
+      "branch": "main",
+      "variables": {
+        "RAILWAY_DOCKERFILE_PATH": "server/Dockerfile",
+        "PORT": "3000",
+        "KILN_DATABASE_URL": "${{postgres.DATABASE_URL}}",
+        "KILN_ALLOWED_ORIGINS": "https://ember-workbench.dev,https://joegaudet.com,kiln://app",
+        "KILN_OWNERS": "joegaudet"
+      },
+      "domain": {
+        "port": 3000
+      }
+    }
+  }
+}

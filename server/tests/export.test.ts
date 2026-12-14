@@ -10,7 +10,7 @@ import { createApp } from '../src/app.ts'
 import { ExportValue } from '../src/export.ts'
 import { createSession } from '../src/sessions.ts'
 import { ENGINE, Tracker } from '../src/tracker.ts'
-import { ENV, migratedDatabase, ORIGIN, serverDeps, T0 } from './support.ts'
+import { ENV, migratedDatabase, ORIGIN, serverDeps, T0, testGrants } from './support.ts'
 
 const OWNERS = { ...ENV, KILN_OWNERS: 'ana' }
 const ana: Author = { actor: { kind: ActorKind.Person, id: 'ana' }, at: T0, origin: 'ana' }
@@ -26,6 +26,7 @@ describe('GET /export', () => {
     db = database.db
     docs = new PostgresDocPersistence(database.pglite)
     const tracker = new Tracker({
+      grants: testGrants(),
       db,
       docs,
       bus: new MemoryServerBus(),

@@ -1558,10 +1558,17 @@
       "title": "Flag sources: one port with three levels",
       "tracker": null
     },
-    "adr/0009-livery-source-order": {
+    "adr/0009-benchdog-authz": {
       "kind": "adr",
       "onePager": null,
-      "path": "docs/adr/0009-livery-source-order/index.html",
+      "path": "docs/adr/0009-benchdog-authz/index.html",
+      "title": "Kiln checks access with Benchdog Authz",
+      "tracker": null
+    },
+    "adr/0012-livery-source-order": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0012-livery-source-order/index.html",
       "title": "The source order of the livery",
       "tracker": null
     },
