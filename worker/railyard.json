@@ -1,0 +1,16 @@
+{
+  "projectId": "<the ID of the Railway project>",
+  "environmentId": "<the ID of the production environment>",
+  "services": {
+    "kiln-auth": {
+      "repo": "joegaudet/kiln",
+      "variables": {
+        "RAILWAY_DOCKERFILE_PATH": "worker/Dockerfile",
+        "PORT": "3000"
+      },
+      "domain": {
+        "port": 3000
+      }
+    }
+  }
+}

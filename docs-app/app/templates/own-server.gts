@@ -38,7 +38,23 @@ import GuideStatus from 'docs-app/components/guide-status'
         <code>KILN_ALLOWED_ORIGINS</code>: the origins of your PWA and
         <code>kiln://app</code>, with commas.
       </li>
-      <li><code>KILN_OWNERS</code>: the GitHub logins of the owners, with commas.</li>
+      <li>
+        <code>KILN_OWNERS</code>: the GitHub logins of the first owners, with commas. At the start,
+        the server gives each login the role
+        <code>owner</code>. It never removes one.
+        <code>KILN_OWNERS</code>
+        only adds owner grants at the start: to remove an owner, remove the login from
+        <code>KILN_OWNERS</code>
+        and revoke the grant on the Access page of the Benchdog dashboard.
+      </li>
+      <li>
+        <code>KILN_PUBLIC_URL</code>,
+        <code>KILN_CLIENT_ID</code>
+        and
+        <code>KILN_CLIENT_SECRET</code>: the Benchdog dashboard at
+        <code>/benchdog/</code>
+        and its sign-in.
+      </li>
       <li>
         <code>CRON_SECRET</code>: with a value, the server polls the flag sources each 5 minutes.
       </li>
@@ -75,7 +91,18 @@ import GuideStatus from 'docs-app/components/guide-status'
       <code>node main.mjs</code>
       as the user
       <code>node</code>. It has no
-      <code>node_modules</code>: esbuild puts the server and each dependency into one file.
+      <code>node_modules</code>: esbuild puts the server and each dependency into one file. The
+      files of the Benchdog dashboard are in
+      <code>/kiln/dashboard</code>, and
+      <code>KILN_BENCHDOG_DASHBOARD_DIR</code>
+      names that folder.
+    </p>
+
+    <h2>Who can do what</h2>
+    <p>
+      Benchdog Authz decides each access of the server: the routes of Kiln and the Benchdog
+      dashboard. Each role is a grant in the database. See
+      <LinkTo @route='teams-roles'>Teams, roles and webhooks</LinkTo>.
     </p>
   </article>
 </template>
