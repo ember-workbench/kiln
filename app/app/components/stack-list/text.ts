@@ -1,5 +1,13 @@
 // The text of a group in each view: its summary and its merge line (FR-5).
-import { GroupKind, type Group, type Member } from '@kiln/stacks'
+import {
+  ChecksSignal,
+  GroupKind,
+  RestackSignal,
+  isGreen,
+  type Group,
+  type Member,
+} from '@kiln/stacks'
+import { reviewSteps } from 'kiln/components/stack-page/review-todo'
 import { Tab } from 'kiln/enums'
 
 /** For example "4 pull requests into main". */
@@ -26,4 +34,37 @@ export function prModels(
 ): [string, string, number, string] {
   const [owner = '', repo = ''] = pr.repo.split('/')
   return [owner, repo, pr.number, tab.value]
+}
+
+const numbers = (members: Member[]) => members.map(member => `#${member.pr.number}`).join(', ')
+const restacks = (group: Group) =>
+  group.members.filter(member => member.signals.restack === RestackSignal.Needed)
+const failing = (group: Group) =>
+  group.members.filter(member => member.signals.checks === ChecksSignal.Fail)
+
+/** The three numbers of the inspector of board Stacks: ready to merge, failing, to restack. */
+export function stackNumbers(group: Group): { count: number; word: string; tone: string }[] {
+  return [
+    { count: group.members.filter(m => isGreen(m.pr)).length, word: 'ready', tone: 'pass' },
+    { count: failing(group).length, word: 'failing', tone: 'fail' },
+    { count: restacks(group).length, word: 'to restack', tone: 'wait' },
+  ]
+}
+
+/**
+ * The next step of a group (board Stacks): "Merge #224, then restack #226 on main. #229 waits
+ * for a fix to its checks." With no merge and no restack, the reviews to do.
+ */
+export function nextStepText(group: Group): string {
+  const steps: string[] = []
+  if (group.mergeLine !== null) steps.push(`merge #${group.mergeLine}`)
+  const restack = restacks(group)
+  if (restack.length) steps.push(`restack ${numbers(restack)} on ${group.base}`)
+  if (steps.length === 0) steps.push(...reviewSteps(group.members))
+  const first = steps.join(', then ')
+  const parts = first ? [`${first.charAt(0).toUpperCase()}${first.slice(1)}.`] : []
+  const fail = failing(group)
+  if (fail.length)
+    parts.push(`${numbers(fail)} ${fail.length === 1 ? 'waits' : 'wait'} for a fix to its checks.`)
+  return parts.join(' ') || 'Nothing waits: each pull request is ready.'
 }

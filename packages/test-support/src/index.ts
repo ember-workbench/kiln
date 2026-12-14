@@ -9,6 +9,7 @@ export {
   PrItemHarness,
   StackCardHarness,
   StackLaneHarness,
+  StackInspectorHarness,
   StackListHarness,
   TreeHarness,
   type ViewName,

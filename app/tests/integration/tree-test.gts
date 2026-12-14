@@ -24,8 +24,8 @@ class State {
   }
 }
 
-/** The row of Stack #12 under its repo: row 0 is joegaudet/ember-lattice. */
-const STACK_ROW = 1
+/** The row of Stack #12: the first row, as board Stacks has no repo row. */
+const STACK_ROW = 0
 
 const grid = () => GridHarness.named(ember(), 'Created pull requests', [], 'treegrid')
 const tree = () => new TreeHarness(ember())

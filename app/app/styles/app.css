@@ -876,18 +876,8 @@ span.kiln-signal {
   gap: 0.125rem;
 }
 
-.kiln-line {
-  display: flex;
-  gap: 0.5rem;
-  align-items: baseline;
-}
-
-/*
- * A stack row of the Tree has the one row height of the grid. Its merge line and plan line stay on
- * one line, and an ellipsis cuts a long plan line, so no text goes over the next row.
- */
-.kiln-cell-group,
-.kiln-cell-group .kiln-line {
+/* A group row keeps to the width of the Tree, and an ellipsis cuts a long plan line. */
+.kiln-cell-group {
   max-width: 100%;
   min-width: 0;
 }
@@ -1233,13 +1223,6 @@ span.kiln-signal {
   --lt-header-height: 32px;
 }
 
-.kiln-list[data-layout='phone'] .kiln-cell-group {
-  overflow: hidden;
-  line-height: 1.25;
-}
-
-.kiln-list[data-layout='phone'] .kiln-line-label,
-.kiln-list[data-layout='phone'] .kiln-line-merge > *,
 .kiln-list[data-layout='phone'] .kiln-cell-repo .kiln-muted {
   display: block;
   min-width: 0;
@@ -1249,10 +1232,9 @@ span.kiln-signal {
   text-overflow: ellipsis;
 }
 
-.kiln-list[data-layout='phone'] .kiln-line-merge {
-  display: flex;
-  flex-direction: column;
-  max-width: 100%;
+.kiln-list[data-layout='phone'] .kiln-cell-group {
+  overflow: hidden;
+  line-height: 1.25;
 }
 
 .kiln-list[data-layout='phone'] .kiln-cell-repo {
@@ -6008,4 +5990,217 @@ span.kiln-signal {
   font-size: 32px;
   font-weight: 800;
   letter-spacing: -0.02em;
+}
+
+/*
+ * The stack list in the three panes (board Stacks): the grouped table fills the centre with 24 px
+ * around it, and the inspector has the summary of the selected stack.
+ */
+.kiln-page > .kiln-list {
+  max-width: none;
+  margin: 24px;
+}
+
+.kiln-page > .kiln-list .kiln-tree {
+  height: calc(100dvh - 52px - 48px);
+}
+
+/* The segmented control of board Stacks: a Joinery ToggleGroup on the paper. */
+.kiln-segmented {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--kiln-paper);
+}
+
+.kiln-segmented [role='radio'] {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--foreground);
+}
+
+.kiln-segmented [role='radio'][aria-checked='true'] {
+  background: var(--kiln-surface);
+  box-shadow: 0 1px 2px rgb(28 25 23 / 12%);
+  font-weight: 600;
+}
+
+/* The table of board Stacks: the head in small capitals, the row of a group on the light paper. */
+.kiln-page .kiln-tree [role='columnheader'] {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.kiln-tree-cell {
+  display: block;
+  min-width: 0;
+}
+
+.kiln-page .kiln-cell-group {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0 6px;
+  font-size: 13.5px;
+}
+
+.kiln-page .kiln-cell-group .kiln-group-label {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.kiln-page .kiln-cell-group .kiln-merge-line {
+  font-weight: 700;
+}
+
+.kiln-page .kiln-cell-group .kiln-plan-line {
+  color: var(--muted-foreground);
+}
+
+.kiln-page .kiln-cell-group .kiln-plan-line::before {
+  content: '· ';
+}
+
+/* The inspector of board Stacks: the name of the stack in a band of 52 px, then the cards. */
+.kiln-inspector-head {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 16px;
+  border-block-end: 1px solid var(--kiln-line);
+}
+
+.kiln-inspector-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.kiln-stack-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+}
+
+.kiln-stack-numbers p {
+  margin: 0;
+}
+
+.kiln-stack-numbers b {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiln-stack-numbers b[data-tone='pass'] {
+  color: var(--kiln-ok);
+}
+
+.kiln-stack-numbers b[data-tone='fail'] {
+  color: var(--destructive);
+}
+
+.kiln-stack-numbers b[data-tone='wait'] {
+  color: var(--kiln-warn);
+}
+
+.kiln-stack-numbers span {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+/* A link in a line of text needs its underline (WCAG 1.4.1, axe link-in-text-block). */
+.kiln-inspector-text a {
+  color: var(--kiln-amber-hover);
+  text-decoration: underline;
+}
+
+.dark .kiln-inspector-text a {
+  color: var(--primary);
+}
+
+/* Board Stacks: white rows, the title in bold ink, and the links of a pull request as plain words. */
+.kiln-page .kiln-tree :is(.lt-row, [role='columnheader']) {
+  background: var(--kiln-surface);
+}
+
+.kiln-page .kiln-tree .kiln-pr-title {
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.kiln-page .kiln-tree .kiln-pr-title:hover {
+  text-decoration: underline;
+}
+
+.kiln-page .kiln-tree [data-test-kiln-pr-meta] {
+  font-size: 12.5px;
+}
+
+.kiln-page .kiln-tree .kiln-links {
+  display: inline;
+}
+
+.kiln-page .kiln-tree .kiln-chip {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+}
+
+.kiln-page .kiln-tree .kiln-chip::before {
+  content: '· ' / '';
+}
+
+.kiln-page .kiln-tree .kiln-pos {
+  inline-size: auto;
+  block-size: auto;
+  padding: 1px 6px;
+  border-color: var(--kiln-line);
+  border-radius: 4px;
+  background: transparent;
+  font: 11px/1.4 var(--font-mono, ui-monospace, monospace);
+}
+
+.kiln-page .kiln-tree .lt-row:has(.kiln-cell-group, .kiln-cell-repo) {
+  background: var(--kiln-paper2);
+}
+
+.kiln-page .kiln-tree .lt-row:has([data-selected='true']) {
+  background: color-mix(in oklab, var(--primary) 7%, var(--kiln-surface));
+}
+
+.kiln-page .kiln-tree [role='treegrid'] {
+  background: var(--kiln-surface);
+}
+
+/* The rows of the wide grid have the height of their content: the padding is in the cell. */
+.kiln-page .kiln-list[data-layout='wide'] .kiln-tree :is(.kiln-cell-pr, .kiln-cell-group) {
+  box-sizing: border-box;
+  height: auto;
+  padding-block: 10px;
+}
+
+@container kiln-frame (width < 600px) {
+  .kiln-page > .kiln-list {
+    margin: 16px;
+  }
 }

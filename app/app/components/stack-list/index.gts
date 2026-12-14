@@ -3,6 +3,9 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
 import { Alert, Button, Empty, Spinner } from '@ember-joinery/ember'
+import { GroupKind, type Group } from '@kiln/stacks'
+import ShellInspector from 'kiln/components/shell/inspector'
+import StackInspector from './inspector.gts'
 import type StackListService from 'kiln/services/stack-list'
 import Cards from './cards.gts'
 import Graph from './graph.gts'
@@ -18,14 +21,6 @@ interface StackListSignature {
 
 const is = (a: View, b: View) => a === b
 
-const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
-const timeOf = (ms: number) => TIME.format(ms)
-
-const COUNT = new Intl.NumberFormat('en')
-/** The GitHub points that remain (NFR-6), for example "4,988 GitHub points left". */
-const pointsText = (points: number) => `${COUNT.format(points)} GitHub points left`
-const isCount = (points: number | null): points is number => points !== null
-
 /** A read that failed: with no list, Kiln could not read it; with a list, it did not refresh. */
 const errorText = (state: StackListService) =>
   state.list === null
@@ -33,8 +28,11 @@ const errorText = (state: StackListService) =>
     : `The list did not refresh: ${state.error}`
 
 /**
- * The stack list (FR-5, FR-6): the view switch, the notice, and the groups in one view. Under
- * 600 CSS px it has the phone layout (FR-24): one column, and three lines for each pull request.
+ * The stack list (FR-5, FR-6) in the three panes (board Stacks): the toolbar with the title, the
+ * view switch and Refresh; the notice and the groups in one view; and the inspector with the
+ * summary of the selected stack. The sidebar foot has the time of the list and the points. Inbox
+ * and Review requests have the same layout, in the Tree, with no view switch (DEC-4). Under 600
+ * CSS px it has the phone layout (FR-24): one column, and three lines for each pull request.
  */
 export default class StackList extends Component<StackListSignature> {
   /** The width of the shell. The first guess is the window, until the observer reports. */
@@ -56,6 +54,36 @@ export default class StackList extends Component<StackListSignature> {
     return layoutFor(this.width)
   }
 
+  /** Only Stacks has the three views. Inbox and Review requests show the Tree (DEC-4). */
+  get view(): View {
+    return this.reviews || this.inbox ? View.Tree : this.args.view
+  }
+
+  get switchable(): boolean {
+    return !this.reviews && !this.inbox
+  }
+
+  /** The row that the user selected (board Stacks), and its group. */
+  @tracked picked: { row: string; group: Group } | null = null
+
+  /** The group of the inspector: the selected one while the list has it, else the first one. */
+  get selected(): { row: string; group: Group } | null {
+    const groups = this.args.state.list?.groups ?? []
+    const picked = this.picked
+    const group = picked ? groups.find(g => g.key === picked.group.key) : undefined
+    if (picked && group) return { row: picked.row, group }
+    const first = groups[0]
+    if (!first) return null
+    return {
+      row: first.kind === GroupKind.Single ? `repo:${first.repo}` : `group:${first.key}`,
+      group: first,
+    }
+  }
+
+  select = (row: string, group: Group): void => {
+    this.picked = { row, group }
+  }
+
   setWidth = (width: number): void => {
     if (width !== this.width) this.width = width
   }
@@ -63,36 +91,27 @@ export default class StackList extends Component<StackListSignature> {
   <template>
     <div
       class='kiln-page'
-      data-view={{@view.value}}
+      data-view={{this.view.value}}
       data-layout={{this.layout.value}}
       data-test-kiln-stack-list
     >
       <ShellToolbar>
         <:default><h1 data-test-kiln-title>{{this.title}}</h1></:default>
         <:actions>
-          <ViewSwitch @view={{@view}} @onChange={{@onViewChange}} />
-          {{#if @state.updatedAt}}
-            <span class='kiln-muted' data-test-kiln-list-updated>
-              Updated at
-              {{timeOf @state.updatedAt}}
-            </span>
-          {{/if}}
-          {{#if (isCount @state.host.pointsLeft)}}
-            <span class='kiln-muted' data-test-kiln-list-points>
-              {{pointsText @state.host.pointsLeft}}
-            </span>
+          {{#if this.switchable}}
+            <ViewSwitch @view={{@view}} @onChange={{@onViewChange}} />
           {{/if}}
           {{#if @state.host.pointsLow}}
             <span class='kiln-points-low' role='status' data-test-kiln-list-points-low>
               GitHub points are low: refresh by hand
             </span>
           {{/if}}
-          <Button @variant='outline' @size='sm' {{on 'click' @state.refreshNow}}>Refresh</Button>
+          <Button @variant='outline' {{on 'click' @state.refreshNow}}>Refresh</Button>
         </:actions>
       </ShellToolbar>
       <section
         class='kiln-list'
-        data-view={{@view.value}}
+        data-view={{this.view.value}}
         data-layout={{this.layout.value}}
         {{watchWidth this.setWidth}}
       >
@@ -110,9 +129,9 @@ export default class StackList extends Component<StackListSignature> {
             </Alert>
           {{/if}}
           {{#if @state.list.groups.length}}
-            {{#if (is @view View.Cards)}}
+            {{#if (is this.view View.Cards)}}
               <Cards @groups={{@state.list.groups}} />
-            {{else if (is @view View.Graph)}}
+            {{else if (is this.view View.Graph)}}
               <Graph @groups={{@state.list.groups}} />
             {{else}}
               <Tree
@@ -123,6 +142,8 @@ export default class StackList extends Component<StackListSignature> {
                   (if this.inbox 'Inbox' 'Created pull requests')
                 }}
                 @layout={{this.layout}}
+                @selected={{this.selected.row}}
+                @onSelect={{this.select}}
               />
             {{/if}}
           {{else}}
@@ -151,6 +172,11 @@ export default class StackList extends Component<StackListSignature> {
           {{/unless}}{{/if}}
         <LinksDialog />
       </section>
+      {{#if this.selected}}
+        <ShellInspector @label='Inspector' data-test-kiln-stack-inspector>
+          <StackInspector @group={{this.selected.group}} />
+        </ShellInspector>
+      {{/if}}
     </div>
   </template>
 }

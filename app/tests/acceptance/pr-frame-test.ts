@@ -226,8 +226,8 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await startKiln(this.owner)
     await visit('/')
 
-    await tree().cell(4, 'review').focus()
-    await tree().cell(4, 'review').press('Enter')
+    await tree().cell(3, 'review').focus()
+    await tree().cell(3, 'review').press('Enter')
 
     await value(currentURL).should.equal(URL_226)
   })

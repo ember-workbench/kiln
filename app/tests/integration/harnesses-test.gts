@@ -22,6 +22,7 @@ import {
   PlanningHarness,
   PrFrameHarness,
   PrInspectorHarness,
+  StackInspectorHarness,
   SearchHarness,
   ShellHarness,
   SidebarHarness,
@@ -743,6 +744,55 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await cards.signals(141).should.eql(['Approved'])
     await cards.covers(141).should.equal('covers FR-1')
     await cards.covers(145).should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('TreeHarness reads the rows and the selected row, and StackInspectorHarness the summary (board Stacks)', async function () {
+    let clicked = ''
+    const click = (event: Event) => {
+      clicked = (event.currentTarget as HTMLElement).textContent?.trim() ?? ''
+    }
+    await render(
+      <template>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <div data-test-kiln-tree>
+            <button
+              type='button'
+              data-test-kiln-tree-cell
+              data-selected='true'
+              {{on 'click' click}}
+            >Stack #12 · 4</button>
+            <button type='button' data-test-kiln-tree-cell {{on 'click' click}}>4/4 Add pinning</button>
+          </div>
+        </div>
+        <aside
+          aria-label='Inspector'
+          data-test-kiln-stack-inspector
+          style='color: #111; background: #fff'
+        >
+          <h2 data-test-kiln-stack-inspector-title>Stack #12</h2>
+          <p data-test-kiln-stack-inspector-number><b>1</b> ready</p>
+          <p data-test-kiln-stack-inspector-next>Merge #224.</p>
+          <p data-test-kiln-stack-inspector-plan><a
+              href='#/plan'
+              data-test-kiln-stack-inspector-plan-link
+            >Lattice plan</a>
+            · WI-7</p>
+        </aside>
+      </template>,
+    )
+
+    const tree = new TreeHarness(ember())
+    await tree.rows.should.eql(['Stack #12 · 4', '4/4 Add pinning'])
+    await tree.selectedRow.should.equal('Stack #12 · 4')
+    await tree.select('4/4')
+    await value(() => clicked).should.equal('4/4 Add pinning')
+    await new StackListHarness(ember()).hasViewSwitch.should.equal(false)
+    const inspector = new StackInspectorHarness(ember())
+    await inspector.title.should.equal('Stack #12')
+    await inspector.numbers.should.eql(['1 ready'])
+    await inspector.nextStep.should.equal('Merge #224.')
+    await inspector.plan.should.equal('Lattice plan · WI-7')
     await a11yAuditChecked()
   })
 

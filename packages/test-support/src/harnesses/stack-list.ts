@@ -235,6 +235,28 @@ export class TreeHarness extends ComponentHarness {
       .map(row => (row.textContent ?? '').replace(/\s+/g, ' ').trim())
   }
 
+  /** The text of the first cell of each row, for example "Stack #12 · 4 pull requests into main …". */
+  async rows(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-tree-cell')).texts()).map(flat)
+  }
+
+  /** The text of the first cell of the selected row, or an empty text. */
+  async selectedRow(): Promise<string> {
+    const cells = await this.elementBy(testId('kiln-tree-cell')).filter(
+      async cell => (await cell.attribute('data-selected')) === 'true',
+    )
+    return cells.length === 1 ? flat(await cells[0]!.text()) : ''
+  }
+
+  /** Selects the row whose first cell starts with this text, with a click: the inspector shows it. */
+  async select(text: string): Promise<void> {
+    const cells = await this.elementBy(testId('kiln-tree-cell')).filter(async cell =>
+      flat(await cell.text()).startsWith(text),
+    )
+    if (cells.length !== 1) throw new Error(`The Tree has ${cells.length} rows "${text}"`)
+    await cells[0]!.click()
+  }
+
   /**
    * The text of each line of the Tree that the row cuts with an ellipsis, because it is wider than
    * the row. This reads the page: it works only with an in-page driver.
@@ -336,14 +358,9 @@ export class StackListHarness extends ComponentHarness {
     await this.elementBy(role('button', { name: 'Refresh' })).click()
   }
 
-  /** When Kiln read the list, for example "Updated at 14:02". */
-  async updated(): Promise<string> {
-    return (await this.elementBy(testId('kiln-list-updated')).text()).replace(/\s+/g, ' ').trim()
-  }
-
-  /** The GitHub points that remain, for example "4,988 GitHub points left" (NFR-6). */
-  async points(): Promise<string> {
-    return (await this.elementBy(testId('kiln-list-points')).text()).replace(/\s+/g, ' ').trim()
+  /** True when the toolbar has the switch of the views: only Stacks has it (DEC-4). */
+  async hasViewSwitch(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-view-switch')).count()) > 0
   }
 
   /** The notice of the bar when 100 points or less remain (NFR-6). */
@@ -426,3 +443,36 @@ export class LinksDialogHarness extends ComponentHarness {
 }
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/**
+ * The inspector of the stack list (board Stacks): the summary of the selected stack, its next
+ * step and its plan.
+ */
+@Harness({ host: testId('kiln-stack-inspector') })
+export class StackInspectorHarness extends ComponentHarness {
+  /** The name of the stack, for example "Stack #12". */
+  async title(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-stack-inspector-title')).text())
+  }
+
+  /** The three numbers, for example `['1 ready', '1 failing', '1 to restack']`. */
+  async numbers(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-stack-inspector-number')).texts()).map(flat)
+  }
+
+  /** The next step, for example "Merge #224, then restack #226 on main." */
+  async nextStep(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-stack-inspector-next')).text())
+  }
+
+  /** The plan, for example "Lattice plan · WI-7, WI-8 · LAT-41, LAT-42", or an empty text. */
+  async plan(): Promise<string> {
+    const plan = this.elementBy(testId('kiln-stack-inspector-plan'))
+    return (await plan.count()) === 0 ? '' : flat(await plan.text())
+  }
+
+  /** Opens the Plan page with the link of the plan card (DEC-5). */
+  async openPlan(): Promise<void> {
+    await this.elementBy(testId('kiln-stack-inspector-plan-link')).click()
+  }
+}

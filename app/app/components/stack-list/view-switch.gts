@@ -7,8 +7,8 @@ interface ViewSwitchSignature {
 }
 
 /**
- * The switch of the three views (FR-6). The list changes under it, and the switch stays, so the
- * focus stays on the item that the user selected.
+ * The switch of the three views (FR-6): the segmented control of board Stacks. The list changes
+ * under it, and the switch stays, so the focus stays on the item that the user selected.
  */
 export default class ViewSwitch extends Component<ViewSwitchSignature> {
   views = View.values
@@ -21,14 +21,13 @@ export default class ViewSwitch extends Component<ViewSwitchSignature> {
 
   <template>
     <div class='kiln-view-switch' data-test-kiln-view-switch>
-      <span id='kiln-view-label' class='kiln-muted'>View</span>
       <ToggleGroup
         @type='single'
         @value={{@view.value}}
         @onValueChange={{this.change}}
-        @variant='outline'
         @size='sm'
-        aria-labelledby='kiln-view-label'
+        aria-label='View'
+        class='kiln-segmented'
         as |g|
       >
         {{#each this.views as |view|}}

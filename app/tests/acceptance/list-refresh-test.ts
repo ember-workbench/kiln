@@ -11,7 +11,7 @@ import {
   stack12Nodes,
   type FakeHost,
 } from '@kiln/host'
-import { StackListHarness } from '@kiln/test-support'
+import { ShellHarness, SidebarHarness, StackListHarness } from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
@@ -59,12 +59,14 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('the list says when Kiln read it', async function () {
+  // Board Stacks: the foot of the sidebar has the time of the list, and the toolbar does not.
+  test('the list says when Kiln read it, in the foot of the sidebar', async function () {
     await startKiln(this.owner)
 
     await visit('/')
 
-    await new StackListHarness(ember()).updated.should.match(/^Updated at \d{1,2}:\d{2}/)
+    await new SidebarHarness(ember()).foot.should.match(/Updated \d{1,2}:\d{2}/)
+    await new ShellHarness(ember()).toolbar.should.equal('Stacks Tree Cards Graph Refresh')
   })
 
   test('the focus of the window reads the list again', async function () {
@@ -126,13 +128,13 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     await list.cards.label.should.equal('Stack #12')
   })
 
-  test('the bar shows the GitHub points that remain (NFR-6)', async function () {
+  test('the foot of the sidebar shows the GitHub points that remain (NFR-6)', async function () {
     await startKiln(this.owner)
 
     await visit('/')
 
     // The ladders query comes after the list and the links: its answer is the last one.
-    await new StackListHarness(ember()).points.should.equal('4,987 GitHub points left')
+    await new SidebarHarness(ember()).foot.should.match(/· 4,987 points/)
     await a11yAuditChecked()
   })
 
@@ -140,7 +142,7 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     const { host, clock } = await startKiln(this.owner, lowHost())
     await visit('/?view=cards')
     const list = new StackListHarness(ember())
-    await list.points.should.equal('89 GitHub points left')
+    await new SidebarHarness(ember()).foot.should.match(/· 89 points/)
     await list.pointsLow.should.equal('GitHub points are low: refresh by hand')
     await a11yAuditChecked()
 

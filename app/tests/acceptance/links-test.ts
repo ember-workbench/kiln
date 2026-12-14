@@ -172,10 +172,10 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
     await visit('/')
 
     await tree()
-      .cell(1, 'pr')
+      .cell(0, 'pr')
       .text.should.match(/Plan:\s+Lattice plan\s+WI-7, WI-8\s+·\s+Project/)
     await tree()
-      .cell(4, 'pr')
+      .cell(3, 'pr')
       .text.should.match(/LAT-42\s+WI-8\s+ADR-0003/)
     await a11yAuditChecked()
   })

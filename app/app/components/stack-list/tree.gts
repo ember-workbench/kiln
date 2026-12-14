@@ -1,7 +1,13 @@
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { tracked } from '@glimmer/tracking'
-import { createExpandedRowModel, rowExpandingFeature } from '@ember-lattice/core'
+import {
+  cellSpanningFeature,
+  createExpandedRowModel,
+  rowExpandingFeature,
+} from '@ember-lattice/core'
+import { hash } from '@ember/helper'
+import { modifier } from 'ember-modifier'
 import { LatticeGrid, type GridState } from '@ember-lattice/ember'
 import type { Group } from '@kiln/stacks'
 import type RouterService from '@ember/routing/router-service'
@@ -9,11 +15,16 @@ import { Layout } from 'kiln/enums'
 import { prModels } from './text.ts'
 import type { SignalKind } from './signal.gts'
 import { PrCell, SignalCell } from './tree-cells.gts'
-import { childrenOf, treeRows, type TreeRow } from './tree-rows.ts'
+import { childrenOf, groupOfRow, treeRows, type TreeRow } from './tree-rows.ts'
 
 // The expanding feature and its row model make the grid a treegrid (ADR 0018 of Lattice). The
-// grid of the template form adds them to its own features.
-const FEATURES = { rowExpandingFeature, expandedRowModel: createExpandedRowModel() }
+// grid of the template form adds them to its own features. The spanning feature lets the row of
+// a group take the width of all columns (board Stacks).
+const FEATURES = {
+  rowExpandingFeature,
+  cellSpanningFeature,
+  expandedRowModel: createExpandedRowModel(),
+}
 
 const OPTIONS = {
   getSubRows: childrenOf,
@@ -22,6 +33,9 @@ const OPTIONS = {
 }
 
 const rowId = (row: TreeRow) => row.id
+/** The row of a group or a repo spans the five columns of the wide grid. */
+const spanColumns = ({ row }: { row: { original: TreeRow } }) =>
+  row.original.kind === 'pr' ? 1 : 5
 const prValue = (row: TreeRow) => row.id
 const word = (kind: SignalKind) => (row: TreeRow) =>
   row.kind === 'pr' ? row.member.signals[kind].word : ''
@@ -37,7 +51,15 @@ type Expanded = true | Record<string, boolean>
  * stays collapsed when the layout changes. A new `@data` array keeps the table of the grid.
  */
 export default class Tree extends Component<{
-  Args: { groups: Group[]; label: string; layout: Layout }
+  Args: {
+    groups: Group[]
+    label: string
+    layout: Layout
+    /** The ID of the selected row (board Stacks), or null. */
+    selected?: string | null
+    /** A click on a row, or Enter on a row of a group, selects the row and its group. */
+    onSelect?: (row: string, group: Group) => void
+  }
 }> {
   @service declare router: RouterService
 
@@ -68,10 +90,39 @@ export default class Tree extends Component<{
   activate = ({ row }: { row: { original: unknown } }): void => {
     const tree = row.original as TreeRow
     if (tree.kind === 'pr') void this.router.transitionTo('pr', ...prModels(tree.member.pr))
+    else this.select(tree)
+  }
+
+  select(row: TreeRow): void {
+    const group = groupOfRow(row)
+    if (group) this.args.onSelect?.(row.id, group)
+  }
+
+  /** A click on a row selects it. Lattice gives each row its ID in `data-row-id`. */
+  clicks = modifier((element: HTMLElement) => {
+    const click = (event: MouseEvent) => {
+      const id = (event.target as Element).closest('[data-row-id]')?.getAttribute('data-row-id')
+      const row = id ? this.byId.get(id) : undefined
+      if (row) this.select(row)
+    }
+    element.addEventListener('click', click)
+    return () => element.removeEventListener('click', click)
+  })
+
+  get byId(): Map<string, TreeRow> {
+    const all = new Map<string, TreeRow>()
+    const add = (rows: TreeRow[]) => {
+      for (const row of rows) {
+        all.set(row.id, row)
+        add(childrenOf(row) ?? [])
+      }
+    }
+    add(this.rows)
+    return all
   }
 
   <template>
-    <div class='kiln-tree' data-test-kiln-tree>
+    <div class='kiln-tree' data-test-kiln-tree {{this.clicks}}>
       {{#if this.phone}}
         {{! The phone layout (FR-24): one column that takes the width, with the signals of a pull
           request on a third line. Each row is measured. }}
@@ -88,7 +139,11 @@ export default class Tree extends Component<{
           as |g|
         >
           <g.Column @id='pr' @label='Pull request' @size={{240}} @flex={{1}} @value={{prValue}}>
-            <:cell as |c|><PrCell @row={{c.data}} @withSignals={{true}} /></:cell>
+            <:cell as |c|><PrCell
+                @row={{c.data}}
+                @withSignals={{true}}
+                @selected={{@selected}}
+              /></:cell>
           </g.Column>
         </LatticeGrid>
       {{else}}
@@ -100,23 +155,31 @@ export default class Tree extends Component<{
           @state={{this.state}}
           @onStateChange={{this.onStateChange}}
           @label={{@label}}
-          @rowHeight={{52}}
+          @rowHeight='auto'
           @onCellActivate={{this.activate}}
           as |g|
         >
-          <g.Column @id='pr' @label='Pull request' @size={{520}} @value={{prValue}}>
-            <:cell as |c|><PrCell @row={{c.data}} /></:cell>
+          {{! The column sizes of board Stacks: the pull request takes the room that is left. }}
+          <g.Column
+            @id='pr'
+            @label='Pull request'
+            @size={{290}}
+            @flex={{1}}
+            @value={{prValue}}
+            @columnDef={{hash spanColumns=spanColumns}}
+          >
+            <:cell as |c|><PrCell @row={{c.data}} @selected={{@selected}} /></:cell>
           </g.Column>
           <g.Column @id='review' @label='Review' @size={{150}} @value={{word 'review'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='review' /></:cell>
           </g.Column>
-          <g.Column @id='checks' @label='Checks' @size={{150}} @value={{word 'checks'}}>
+          <g.Column @id='checks' @label='Checks' @size={{130}} @value={{word 'checks'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='checks' /></:cell>
           </g.Column>
-          <g.Column @id='restack' @label='Restack' @size={{150}} @value={{word 'restack'}}>
+          <g.Column @id='restack' @label='Restack' @size={{140}} @value={{word 'restack'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='restack' /></:cell>
           </g.Column>
-          <g.Column @id='state' @label='State' @size={{150}} @value={{word 'state'}}>
+          <g.Column @id='state' @label='State' @size={{90}} @value={{word 'state'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='state' /></:cell>
           </g.Column>
         </LatticeGrid>

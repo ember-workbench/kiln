@@ -1,0 +1,105 @@
+import { module, test } from 'qunit'
+import { setupApplicationTest } from 'ember-qunit'
+import { currentURL, visit } from '@ember/test-helpers'
+import type Owner from '@ember/owner'
+import { ember } from '@harnessed-ts/ember'
+import {
+  ShellHarness,
+  StackInspectorHarness,
+  StackListHarness,
+  TreeHarness,
+} from '@kiln/test-support'
+import type HostService from 'kiln/services/host'
+import { siteDemo } from 'kiln/stories/seed'
+import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { value } from 'kiln/tests/helpers/value'
+
+const startDemo = (owner: Owner) =>
+  (owner.lookup('service:host') as HostService).startDemo(siteDemo())
+
+// Board Stacks: the list in the centre of the three panes, and the summary of the selected stack
+// in the inspector. Inbox and Review requests have the same layout with no view switch (DEC-4).
+module('Acceptance | the Stacks list in the three panes (board Stacks)', function (hooks) {
+  setupApplicationTest(hooks)
+
+  test('the toolbar has the title, the view switch and Refresh, and no time or points', async function () {
+    await startDemo(this.owner)
+    await visit('/')
+
+    const shell = new ShellHarness(ember())
+    const list = new StackListHarness(ember())
+    await shell.toolbar.should.equal('Stacks Tree Cards Graph Refresh')
+    await list.hasViewSwitch.should.be.true()
+    await list.selectedView.should.equal('Tree')
+    await a11yAuditChecked()
+  })
+
+  test('the Tree is the grouped table of the board: a stack row, then its pull requests', async function () {
+    await startDemo(this.owner)
+    await visit('/')
+
+    const rows = await new TreeHarness(ember()).rows()
+    // The dots between the links are CSS: the text has the words only.
+    await value(() => rows.slice(0, 3)).should.eql([
+      'Stack #12 · 4 pull requests into main · Ready to merge: #224 Plan: Lattice plan WI-7, WI-8 · Project',
+      '4/4 Add row pinning to the virtualizer #231 · virtual/pinning No issue',
+      '3/4 Measure rows with ResizeObserver #229 · virtual/measure LAT-42 WI-8 ADR-0003',
+    ])
+    await a11yAuditChecked()
+  })
+
+  test('the inspector shows the summary of Stack #12: the numbers, the next step and the plan', async function () {
+    await startDemo(this.owner)
+    await visit('/')
+
+    const inspector = new StackInspectorHarness(ember())
+    await new ShellHarness(ember()).inspectorLabel.should.equal('Inspector')
+    await inspector.title.should.equal('Stack #12')
+    await inspector.numbers.should.eql(['1 ready', '1 failing', '1 to restack'])
+    await inspector.nextStep.should.equal(
+      'Merge #224, then restack #226 on main. #229 waits for a fix to its checks.',
+    )
+    await inspector.plan.should.equal('Lattice plan · WI-7, WI-8 · LAT-41, LAT-42')
+    await new TreeHarness(ember()).selectedRow.should.match(/^Stack #12 /)
+    await a11yAuditChecked()
+
+    await inspector.openPlan()
+
+    await value(currentURL).should.match(/^\/plan\/joegaudet\/ember-lattice\//)
+  })
+
+  test('a click on a row of another stack shows that stack in the inspector, and tints the row', async function () {
+    await startDemo(this.owner)
+    await visit('/')
+    const tree = new TreeHarness(ember())
+
+    await tree.select('2/2 Show the plan in the inspector')
+
+    await tree.selectedRow.should.match(/^2\/2 Show the plan in the inspector/)
+    await new StackInspectorHarness(ember()).title.should.equal('Stack #3')
+    await value(currentURL).should.equal('/')
+    await a11yAuditChecked()
+
+    await tree.select('Stack #5')
+
+    await tree.selectedRow.should.match(/^Stack #5 /)
+    await new StackInspectorHarness(ember()).title.should.equal('Stack #5')
+  })
+
+  for (const [list, title] of [
+    ['inbox', 'Inbox'],
+    ['review-requests', 'Review requests'],
+  ] as const) {
+    test(`${title} has the layout of board Stacks with no view switch (DEC-4)`, async function () {
+      await startDemo(this.owner)
+      await visit(`/?list=${list}`)
+
+      const shell = new ShellHarness(ember())
+      await shell.toolbar.should.equal(`${title} Refresh`)
+      await new StackListHarness(ember()).hasViewSwitch.should.be.false()
+      await new StackListHarness(ember()).shownView.should.equal('tree')
+      await shell.inspectorLabel.should.equal('Inspector')
+      await a11yAuditChecked()
+    })
+  }
+})
