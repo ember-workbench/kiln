@@ -2,7 +2,7 @@
 // `?team=KEY`, or the first team of the user, in the order of GET /teams. GET is for each role of
 // the team (`kiln.livery.read`). PUT is for the owners and the admins of the team
 // (`kiln.livery.write`), and refuses a bad value with 422. Benchdog Authz decides each guard.
-import type { Hono } from 'hono'
+import type { Context, Hono, MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { sql } from 'kysely'
@@ -77,11 +77,22 @@ export function liveryRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     maxSize: 150 * 1024,
     onError: c => c.json({ error: 'A livery is 150 KB or less' }, 413),
   })
-  app.put(LIVERY_PATH, limit, async c => {
+  /** The writer of each PUT, from its guard to its handler. */
+  const writers = new WeakMap<Context, { login: string; team: string }>()
+  // The guard runs before the body limit. The limit makes a new request, and Benchdog Authz keeps
+  // the principal on the first request. So a person who may not write gets 403, not 413.
+  const writer: MiddlewareHandler = async (c, next) => {
     const login = await guards.loginOf(c.req.header('authorization'))
     if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
     const team = await teamOf(login, c.req.query('team'))
     await guards.need(c, Permission.LiveryWrite, ADMINS_ONLY, team)
+    writers.set(c, { login, team })
+    await next()
+  }
+  app.put(LIVERY_PATH, writer, limit, async c => {
+    const by = writers.get(c)
+    if (!by) throw new HTTPException(401, { message: 'Sign in first' })
+    const { login, team } = by
     const { livery, builtOnKiln } = liveryOf(await c.req.json().catch(() => null))
     const row = {
       team,
