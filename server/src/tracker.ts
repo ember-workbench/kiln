@@ -8,6 +8,7 @@ import type { DocPersistence, ServerBus, UpdateContext } from '@dovetail-ts/serv
 import { PostgresKeyLedger, type KilnDatabase } from '@kiln/db'
 import { findIssue } from '@kiln/stacks'
 import { parseKey, PREFIX } from '@kiln/tracker'
+import type { TeamRole } from '@kiln/tracker-docs'
 import {
   ActorKind,
   agentIssue,
@@ -19,7 +20,6 @@ import {
   readyIssues,
   runRules,
   takeIssue,
-  TeamRole,
   type AgentIssue,
   DocRefused,
   fileOpsIssue,
@@ -45,6 +45,8 @@ import { randomUUID } from 'node:crypto'
 import { AGENT_COMMENTS, AGENT_THREADS, ToolError } from './agents.ts'
 import type { PullRequestMove } from './hooks.ts'
 import type { KilnUser } from './sessions.ts'
+import type { AuthzStore } from '@benchdog-ts/authz'
+import { hasRole, rolesIn, WRITER_ROLES } from './policy.ts'
 
 /** The one workspace of a Kiln server: the key ledger and the projection are for it. */
 export const WORKSPACE = 'kiln'
@@ -106,6 +108,8 @@ export interface TrackerOptions {
   log: (line: string) => void
   /** Runs after each pass of a team, for example the webhooks out (FR-29). */
   afterPass?: (team: string) => Promise<unknown>
+  /** The grants of Benchdog Authz: the one source of truth for the role of a member (D3). */
+  grants: Pick<AuthzStore, 'grantsFor'>
 }
 
 export class Tracker {
@@ -145,13 +149,14 @@ export class Tracker {
     const text = ISSUE_TEXT.exec(doc)?.[1]
     // Only the server writes a Linear-backed team (FR-27); Kiln does not mirror the issue texts.
     // An agent comments through the MCP tools only: it does not write an issue text (FR-28).
-    // A guest of the team reads only (FR-29): it writes no issue text either.
+    // Only an owner, an admin or a member of the team writes an issue text (FR-29). A guest, a
+    // revoked login and a login with a deny grant only read: the check fails closed.
     if (text !== undefined)
       return (
         user.agentTeam === undefined &&
         isId(text) &&
         !(await this.linearBacked(teamOf(room)!)) &&
-        !(await this.#guest(teamOf(room)!, user.id))
+        (await this.#writer(teamOf(room)!, user.id))
       )
     if (doc !== TEAM_DOC) return false
     // shortcut: loads each stored update for each check; keep a copy of each room in memory, or
@@ -256,15 +261,12 @@ export class Tracker {
     return row?.key ?? null
   }
 
-  /** True when the login is a guest of the team (FR-29). */
-  async #guest(team: string, login: string): Promise<boolean> {
-    const row = await this.#options.db
-      .selectFrom('kiln_team_members')
-      .select('role')
-      .where('team', '=', team)
-      .where('login', '=', login)
-      .executeTakeFirst()
-    return row?.role === TeamRole.Guest.value
+  /**
+   * True when the login writes the issue texts of the team (FR-29): its effective roles (deny
+   * grants applied) have `owner`, `team-admin` or `team-member`. Else false: fail closed.
+   */
+  async #writer(team: string, login: string): Promise<boolean> {
+    return hasRole(await rolesIn(this.#options.grants, team, login), WRITER_ROLES)
   }
 
   /** True when Linear backs the team (FR-27). */

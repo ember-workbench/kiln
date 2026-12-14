@@ -8,7 +8,13 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@benchdog-ts/core": "0.5.0",
+    "@benchdog-ts/admin-api": "0.7.0",
+    "@benchdog-ts/authz": "0.7.0",
+    "@benchdog-ts/authz-drizzle": "0.7.0",
+    "@benchdog-ts/core": "0.7.0",
+    "@benchdog-ts/dashboard": "0.7.0",
+    "@benchdog-ts/hono": "0.7.0",
+    "@benchdog-ts/kysely": "0.7.0",
     "@dovetail-ts/crdt": "1.1.1",
     "@dovetail-ts/crdt-yjs": "1.1.1",
     "@dovetail-ts/server": "1.1.1",
@@ -23,6 +29,7 @@
     "@modelcontextprotocol/sdk": "1.32.2",
     "@scribe-ts/server": "1.0.0",
     "@till-ts/core": "0.1.0",
+    "drizzle-orm": "0.45.4",
     "hono": "^4.13.23",
     "kysely": "0.29.9",
     "pg": "8.23.1"
