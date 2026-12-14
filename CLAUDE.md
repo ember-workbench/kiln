@@ -332,7 +332,8 @@ The Electron binary downloads when it starts for the first time.
     `@kiln/tracker-docs` has `readyIssues`, `findIssueByKey`, `agentIssue` and `takeIssue`.
   - `GET /team/livery` and `PUT /team/livery` (`src/livery.ts`, three-pane plan TP-9): the team
     livery of the White label screen, in `kiln_team_liveries`. The team is `?team=KEY`, or the
-    first team of the user. GET is for the members, PUT for the owners and the admins of the team.
+    first team of the user. GET needs `kiln.livery.read` (each role of the team). PUT needs
+    `kiln.livery.write` (the owners and the admins of the team). ADR-0012 gives the source order.
     PUT reads the body with `LiveryValue` and `readLivery` of `@kiln/stacks`, and answers 422 for a
     bad value. The row keeps `accentDark` and `builtOnKiln`.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
