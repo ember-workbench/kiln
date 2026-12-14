@@ -91,7 +91,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Run your own server',
     'Run your own server',
-    'In progress. The Docker image, the Compose file and till.yml are built. No release publishes the image, and the desktop app cannot use a server yet.',
+    'In progress. Releases publish the web app, server and auth worker images, plus a Helm chart. The desktop app cannot use a tracker server yet.',
   ],
   [
     'Agents take ready work',

@@ -6,13 +6,54 @@ import GuideStatus from 'docs-app/components/guide-status'
   <article class='guide-prose'>
     <h1>Run your own server</h1>
     <GuideStatus @state='In progress'>
-      The Docker image, the Compose file and till.yml are built. No release publishes the image, and
-      the desktop app cannot use a server yet.
+      Releases publish the web app, server and auth worker images, plus a Helm chart. The desktop
+      app cannot use a tracker server yet.
     </GuideStatus>
     <p>
       The Kiln server runs on Vercel with Neon. You can also run it on your own computer or server,
       with any Postgres. One Node process serves the routes and the rooms of the teams on one port.
     </p>
+
+    <h2>Install a release with Helm</h2>
+    <p>
+      Each successful tagged release publishes Linux amd64 and arm64 images to GitHub Container
+      Registry. The Helm chart serves the main web app and includes the tracker server, an optional
+      auth worker and optional Postgres. It can also use an external database.
+    </p>
+    <pre><code>helm upgrade --install kiln oci://ghcr.io/joegaudet/charts/kiln --version
+        &lt;release-version&gt; --namespace kiln --create-namespace -f values.yaml</code></pre>
+    <p>
+      Create the Kubernetes Secrets before installation. External Secrets can create them. Optional
+      ingress settings support separate hosts, TLS and annotations for each service. The tracker
+      ingress must allow WebSockets.
+    </p>
+    <p>
+      The frontend can serve the complete app through one HTTPS host. It forwards
+      <code>/identity</code>
+      to the auth worker and
+      <code>/api</code>
+      to the tracker. Nginx provides the frontend CSP header. The image needs no installation
+      hostname at build time.
+    </p>
+    <p>
+      Set
+      <code>postgresql.enabled: false</code>
+      to use an existing database. Supply its URL through a Secret. CNPG Secrets can use
+      <code>server.extraEnv</code>
+      key references. For bundled Postgres,
+      <code>postgresql.storage.className</code>
+      selects the storage class.
+    </p>
+    <p>
+      See
+      <a href='https://github.com/joegaudet/kiln/tree/main/charts/kiln'>the chart instructions and
+        values</a>
+      for credentials, database settings and ingress examples. The chart version has no
+      <code>v</code>; image tags include it.
+    </p>
+    <pre><code>docker pull ghcr.io/joegaudet/kiln-frontend:v&lt;release-version&gt; docker pull
+        ghcr.io/joegaudet/kiln-server:v&lt;release-version&gt; docker pull
+        ghcr.io/joegaudet/kiln-worker:v&lt;release-version&gt;</code></pre>
 
     <h2>Start it with Docker Compose</h2>
     <p>You need Docker and a clone of the Kiln repo. From the root of the repo:</p>

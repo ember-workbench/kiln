@@ -1,0 +1,143 @@
+{{- range $component := list "frontend" "server" "worker" }}
+{{- $config := index $.Values $component }}
+{{- if or (eq $component "server") $config.enabled }}
+{{- $scope := dict "root" $ "component" $component }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kiln.fullname" $ }}-{{ $component }}
+  labels:
+    {{- include "kiln.labels" $scope | nindent 4 }}
+spec:
+  replicas: {{ $config.replicas }}
+  selector:
+    matchLabels:
+      {{- include "kiln.selector" $scope | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "kiln.selector" $scope | nindent 8 }}
+      {{- if or (eq $component "frontend") $.Values.podAnnotations }}
+      annotations:
+        {{- if eq $component "frontend" }}
+        checksum/frontend-config: {{ include (print $.Template.BasePath "/frontend-config.yaml") $ | sha256sum }}
+        {{- end }}
+        {{- with $.Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $component }}
+          image: {{ include "kiln.image" (dict "root" $ "image" $config.image) | quote }}
+          imagePullPolicy: {{ $config.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          {{- if eq $component "frontend" }}
+          volumeMounts:
+            - name: nginx-tmp
+              mountPath: /tmp
+            - name: frontend-config
+              mountPath: /etc/kiln
+              readOnly: true
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: 3000
+          {{- if or $config.existingSecret $config.envFrom }}
+          envFrom:
+            {{- if $config.existingSecret }}
+            - secretRef:
+                name: {{ $config.existingSecret | quote }}
+            {{- end }}
+            {{- with $config.envFrom }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- end }}
+          env:
+            {{- include "kiln.environment" (dict "root" $ "component" $component "config" $config) | nindent 12 }}
+            {{- with $config.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            {{- if ne $component "worker" }}
+            httpGet:
+              path: {{ ternary "/healthz" "/health" (eq $component "frontend") }}
+              port: http
+            {{- else }}
+            tcpSocket:
+              port: http
+            {{- end }}
+            periodSeconds: 2
+            failureThreshold: 180
+          readinessProbe:
+            {{- if ne $component "worker" }}
+            httpGet:
+              path: {{ ternary "/healthz" "/health" (eq $component "frontend") }}
+              port: http
+            {{- else }}
+            tcpSocket:
+              port: http
+            {{- end }}
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          resources:
+            {{- toYaml $config.resources | nindent 12 }}
+      {{- if eq $component "frontend" }}
+      volumes:
+        - name: nginx-tmp
+          emptyDir:
+            sizeLimit: 32Mi
+        - name: frontend-config
+          configMap:
+            name: {{ include "kiln.fullname" $ }}-frontend-config
+      {{- end }}
+      {{- with $.Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $.Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $.Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kiln.fullname" $ }}-{{ $component }}
+  labels:
+    {{- include "kiln.labels" $scope | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "kiln.selector" $scope | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $config.service.port }}
+      targetPort: http
+{{- end }}
+{{- end }}

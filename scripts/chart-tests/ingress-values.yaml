@@ -1,0 +1,27 @@
+server:
+  ingress:
+    enabled: true
+    className: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+      nginx.ingress.kubernetes.io/proxy-read-timeout: '3600'
+    hosts:
+      - host: tracker.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: tracker-tls
+        hosts: [tracker.example.com]
+worker:
+  ingress:
+    enabled: true
+    className: nginx
+    hosts:
+      - host: auth.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: auth-tls
+        hosts: [auth.example.com]

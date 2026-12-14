@@ -14,6 +14,11 @@ allowBuilds:
   # electron-builder asks for it, but it builds only the Windows installer. Kiln packages macOS.
   electron-winstaller: false
   esbuild: true
+  # Testcontainers uses the JavaScript fallbacks for optional SSH acceleration.
+  cpu-features: false
+  ssh2: false
+  # The protobuf runtime is shipped; its install script only checks version ranges.
+  protobufjs: false
 
 minimumReleaseAgeExclude:
   - '@harnessed-ts/core@0.11.0'

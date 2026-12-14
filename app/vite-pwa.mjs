@@ -8,6 +8,7 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { basePath, pwaHead, shellFiles, shellVersion, webManifest } from '@kiln/web/build'
+import environment from './config/environment.js'
 
 const HOSTED_SERVER = 'https://kiln-auth.ember-workbench.dev'
 const PUBLIC = fileURLToPath(new URL('./public', import.meta.url))
@@ -29,18 +30,21 @@ export function kilnPwa({
   trackerServer = process.env.KILN_TRACKER_SERVER || null,
 } = {}) {
   let production = false
+  let csp = 'meta'
   return {
     name: 'kiln-pwa',
     apply: 'build',
     enforce: 'post',
     configResolved(config) {
       production = config.mode === 'production'
+      csp = environment(config.mode).cspDelivery
+      if (csp !== 'meta' && csp !== 'header') throw new Error('CSP delivery must be meta or header')
     },
     transformIndexHtml(html, context) {
       if (!production || !context.filename.endsWith('/app/index.html')) return html
       return html.replace(
         /(<meta charset="utf-8"\s*\/?>)/i,
-        `$1\n${pwaHead(server, base, trackerServer)}`,
+        `$1\n${pwaHead(server, base, trackerServer, csp)}`,
       )
     },
     async generateBundle(_options, bundle) {

@@ -1,0 +1,42 @@
+{{- range $component := list "frontend" "server" "worker" }}
+{{- $config := index $.Values $component }}
+{{- if and (or (eq $component "server") $config.enabled) $config.ingress.enabled }}
+{{- if not $config.ingress.hosts }}
+{{- fail (printf "%s.ingress.hosts must contain at least one host" $component) }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "kiln.fullname" $ }}-{{ $component }}
+  labels:
+    {{- include "kiln.labels" (dict "root" $ "component" $component) | nindent 4 }}
+  {{- with $config.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with $config.ingress.className }}
+  ingressClassName: {{ . | quote }}
+  {{- end }}
+  {{- with $config.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    {{- range $config.ingress.hosts }}
+    - host: {{ required "ingress host is required" .host | quote }}
+      http:
+        paths:
+          {{- range .paths }}
+          - path: {{ .path | quote }}
+            pathType: {{ .pathType }}
+            backend:
+              service:
+                name: {{ include "kiln.fullname" $ }}-{{ $component }}
+                port:
+                  number: {{ $config.service.port }}
+          {{- end }}
+    {{- end }}
+{{- end }}
+{{- end }}

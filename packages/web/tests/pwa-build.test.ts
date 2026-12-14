@@ -71,6 +71,12 @@ describe('the policy of the PWA (NFR-4)', () => {
 })
 
 describe('the shell of the PWA (FR-4, NFR-8)', () => {
+  it('omits only the meta policy when the web server supplies CSP', () => {
+    const head = pwaHead('/identity', '/', '/api', 'header')
+    expect(head).not.toContain('Content-Security-Policy')
+    expect(head).toContain('<link rel="manifest" href="/manifest.webmanifest">')
+    expect(head).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">')
+  })
   const built = [
     'index.html',
     'assets/app-3f2a.js',
