@@ -11,7 +11,7 @@ import { ActorKind, PullRequestStep, TeamDoc, TEAM_DOC, type Author } from '@kil
 import { createApp } from '../src/app.ts'
 import { pullRequestMove } from '../src/hooks.ts'
 import { loadDoc, Tracker, WORKSPACE } from '../src/tracker.ts'
-import { ENV, migratedDatabase, serverDeps, T0 } from './support.ts'
+import { ENV, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
 
 const SECRET = 'It is a secret of the Kiln GitHub App'
 const ROOM = 'team:KLN'
@@ -87,7 +87,14 @@ describe('POST /hooks/github', () => {
     published = []
     bus.subscribe(message => void published.push(message))
     logs = []
-    tracker = new Tracker({ db, docs, bus, now: () => T0, log: line => void logs.push(line) })
+    tracker = new Tracker({
+      grants: testGrants(),
+      db,
+      docs,
+      bus,
+      now: () => T0,
+      log: line => void logs.push(line),
+    })
     // The team KLN: KLN-1 to KLN-3 in progress with an estimate, KLN-4 in Triage with none.
     const handle = await loadDoc(docs, ROOM, TEAM_DOC)
     const doc = new TeamDoc(handle)

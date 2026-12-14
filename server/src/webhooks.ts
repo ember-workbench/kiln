@@ -20,7 +20,8 @@ import type { KilnDatabase } from '@kiln/db'
 import { defineValue, num, one, orNull, readValue, text } from '@kiln/github'
 import type { ServerDeps } from './app.ts'
 import { openToken, sealToken } from './linear.ts'
-import { adminOf, teamParam, type Guards } from './members.ts'
+import { ADMINS_ONLY, teamParam, type Guards } from './members.ts'
+import { Permission } from './policy.ts'
 import { WORKSPACE } from './tracker.ts'
 
 export interface WebhookEventWire {
@@ -101,7 +102,7 @@ const isPublicHttps = (raw: string) => {
 export function webhookRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
   app.get('/teams/:team/webhooks', async c => {
     const team = teamParam(c.req.param('team'))
-    await adminOf(deps, guards, c.req.header('authorization'), team)
+    await guards.need(c, Permission.WebhookRead, ADMINS_ONLY, team)
     const rows = await deps.db
       .selectFrom('kiln_webhooks')
       .select(['id', 'url'])
@@ -113,7 +114,7 @@ export function webhookRoutes(app: Hono, deps: ServerDeps, guards: Guards): void
 
   app.post('/teams/:team/webhooks', async c => {
     const team = teamParam(c.req.param('team'))
-    const by = await adminOf(deps, guards, c.req.header('authorization'), team)
+    const by = await guards.need(c, Permission.WebhookWrite, ADMINS_ONLY, team)
     const key = deps.env.KILN_WEBHOOK_KEY
     if (!key) throw new HTTPException(503, { message: 'Set KILN_WEBHOOK_KEY on the server first' })
     let url = ''
@@ -145,7 +146,7 @@ export function webhookRoutes(app: Hono, deps: ServerDeps, guards: Guards): void
 
   app.post('/teams/:team/webhooks/:id/remove', async c => {
     const team = teamParam(c.req.param('team'))
-    await adminOf(deps, guards, c.req.header('authorization'), team)
+    await guards.need(c, Permission.WebhookWrite, ADMINS_ONLY, team)
     await deps.db
       .deleteFrom('kiln_webhooks')
       .where('team', '=', team)

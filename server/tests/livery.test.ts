@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { KilnDatabase } from '@kiln/db'
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
-import { ENV, migratedDatabase, ORIGIN, serverDeps, T0 } from './support.ts'
+import { addMembers, ENV, migratedDatabase, ORIGIN, serverDeps, T0 } from './support.ts'
 
 const ACME = { name: 'Acme Review', accent: '#2F5BD3', accentDark: '#8fb0ff', paper: '#f2f4f8' }
 
@@ -13,14 +13,12 @@ describe('/team/livery', () => {
 
   beforeEach(async () => {
     db = (await migratedDatabase()).db
-    await db
-      .insertInto('kiln_team_members')
-      .values([
-        { team: 'HAR', login: 'ana', role: 'admin' },
-        { team: 'HAR', login: 'bo', role: 'member' },
-        { team: 'OPS', login: 'ana', role: 'member' },
-      ])
-      .execute()
+    // The grants of Benchdog Authz are the roles (ADR 0009): addMembers writes the row and the grant.
+    await addMembers(db, [
+      { team: 'HAR', login: 'ana', role: 'admin' },
+      { team: 'HAR', login: 'bo', role: 'member' },
+      { team: 'OPS', login: 'ana', role: 'member' },
+    ])
   }, 30_000)
 
   const call = async (
@@ -81,8 +79,32 @@ describe('/team/livery', () => {
     expect((await call('GET', 'ana')).status).toBe(404)
   })
 
+  it('checks the guard before the body limit: a member who is not an admin gets 403, not 413', async () => {
+    const response = await call('PUT', 'bo', { ...ACME, logo: `<svg>${'a'.repeat(160_000)}</svg>` })
+    expect(response.status).toBe(403)
+  })
+
   it('answers 403 to a member who is not an admin', async () => {
-    expect((await call('PUT', 'bo', ACME)).status).toBe(403)
+    const res = await call('PUT', 'bo', ACME)
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ error: 'Owners and admins of the team only' })
+  })
+
+  it('lets a guest read the livery of its team, and not change it (FR-29)', async () => {
+    await addMembers(db, [{ team: 'HAR', login: 'gil', role: 'guest' }])
+    await call('PUT', 'ana', ACME)
+    expect((await call('GET', 'gil')).status).toBe(200)
+    expect((await call('PUT', 'gil', ACME)).status).toBe(403)
+  })
+
+  it('fails closed: a row of kiln_team_members with no grant reads nothing (ADR 0009)', async () => {
+    await db
+      .insertInto('kiln_team_members')
+      .values({ team: 'HAR', login: 'dee', role: 'member' })
+      .execute()
+    const res = await call('GET', 'dee')
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ error: 'You are not in this team' })
   })
 
   it('answers 422 for a bad value, and keeps no part of it', async () => {

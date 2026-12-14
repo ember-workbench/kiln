@@ -7,6 +7,7 @@ import config from 'docs-app/config/environment'
 import '@ember-joinery/ember/tokens.css'
 import '@ember-joinery/ember/themes/zinc.css'
 import '@ember-joinery/ember/joinery.css'
+import '@ember-lattice/theme/lattice.css'
 import './styles/workbench-footer.css'
 import './styles/app.css'
 

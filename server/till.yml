@@ -77,6 +77,22 @@ keys:
     kind: secret
     type: string
     optional: true
+  KILN_PUBLIC_URL:
+    kind: server
+    type: url
+    optional: true
+  KILN_CLIENT_ID:
+    kind: server
+    type: string
+    optional: true
+  KILN_CLIENT_SECRET:
+    kind: secret
+    type: string
+    optional: true
+  KILN_BENCHDOG_DASHBOARD_DIR:
+    kind: server
+    type: string
+    optional: true
   KILN_LINEAR_API_URL:
     kind: server
     type: url

@@ -22,7 +22,7 @@ body {
 }
 
 /*
- * The livery (D3 of the three-pane plan, ADR-0009): two values, the accent and the paper. Each
+ * The livery (D3 of the three-pane plan, ADR-0012): two values, the accent and the paper. Each
  * brand colour of each screen comes from them, with color-mix in oklab, as the livery() of the
  * boards does. The livery service sets --livery-accent and --livery-paper on <html>; with no
  * livery, Kiln has its own look. The state colours (pass, fail, waiting) do not use them.

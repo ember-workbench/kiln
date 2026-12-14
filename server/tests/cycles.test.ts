@@ -8,7 +8,7 @@ import { DEFAULT_WORKFLOW, workflowWire } from '@kiln/tracker-docs'
 import type { KilnDatabase } from '@kiln/db'
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
-import { ENV, json, migratedDatabase, ORIGIN, serverDeps, T0 } from './support.ts'
+import { addMembers, ENV, json, migratedDatabase, ORIGIN, serverDeps, T0 } from './support.ts'
 
 const answer = (name: string) =>
   JSON.parse(readFileSync(new URL(`./answers/${name}`, import.meta.url), 'utf8')) as unknown
@@ -31,14 +31,11 @@ describe('GET /cycles', () => {
 
   beforeEach(async () => {
     db = (await migratedDatabase()).db
-    await db
-      .insertInto('kiln_team_members')
-      .values([
-        { team: 'OPS', login: 'joegaudet' },
-        { team: 'HAR', login: 'joegaudet' },
-        { team: 'WEB', login: 'octocat' },
-      ])
-      .execute()
+    await addMembers(db, [
+      { team: 'OPS', login: 'joegaudet' },
+      { team: 'HAR', login: 'joegaudet' },
+      { team: 'WEB', login: 'octocat' },
+    ])
     await db
       .insertInto('tracker_teams')
       .values({

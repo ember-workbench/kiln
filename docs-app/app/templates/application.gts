@@ -1,5 +1,6 @@
 import { LinkTo } from '@ember/routing'
 import WorkbenchFooter from 'docs-app/components/workbench-footer'
+import GuidePalette from 'docs-app/guide-palette'
 import { APP, DEMO, DOCS, GROUPS, REPO, SITE } from 'docs-app/pages'
 
 const LOGO = `${import.meta.env.BASE_URL}logo.svg`
@@ -17,6 +18,7 @@ const LOGO = `${import.meta.env.BASE_URL}logo.svg`
           Kiln
         </a>
         <ul>
+          <li><GuidePalette /></li>
           <li><a href='{{SITE}}guide/' aria-current='page'>Guide</a></li>
           <li><a href={{DEMO}}>Demo</a></li>
           <li class='wide-only'><a href={{DOCS}}>Docs</a></li>
