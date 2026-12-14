@@ -138,6 +138,34 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('SidebarHarness reads the logo of the brand, or no logo when the mark shows a letter', async function () {
+    await render(
+      <template>
+        <nav aria-label='Kiln' data-test-kiln-sidebar style='color: #111; background: #fff'>
+          <img data-test-kiln-logo alt='' src='data:image/png;base64,iVBORw0KGgo=' />
+          <span>Acme Review</span>
+        </nav>
+      </template>,
+    )
+    const sidebar = new SidebarHarness(ember())
+
+    await sidebar.logo.should.equal('data:image/png;base64,iVBORw0KGgo=')
+    await a11yAuditChecked()
+  })
+
+  test('SidebarHarness reads no logo when the head has none', async function () {
+    await render(
+      <template>
+        <nav aria-label='Kiln' data-test-kiln-sidebar style='color: #111; background: #fff'>
+          <span data-test-kiln-mark>K</span>
+        </nav>
+      </template>,
+    )
+
+    await new SidebarHarness(ember()).logo.should.equal('')
+    await a11yAuditChecked()
+  })
+
   test('SidebarHarness reads the head, the Tracker group, the tree and the foot, and uses their controls', async function () {
     const pressed: string[] = []
     const press = (what: string) => () => pressed.push(what)

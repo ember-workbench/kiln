@@ -162,6 +162,20 @@ export const anyJson = (): Field<unknown> =>
 /** A link that Kiln opens: only https. */
 export const httpsUrl = (): Field<string> => field(HTTPS_URL)
 
+/** A string that passes `test`, for example a hex colour. `name` says what the value must be. */
+export const textWhere = (name: string, test: (raw: string) => boolean): Field<string> =>
+  field(
+    defineCodec<string, string>({
+      name,
+      isValue: (raw): raw is string => typeof raw === 'string' && test(raw),
+      parse(raw) {
+        if (typeof raw !== 'string' || !test(raw)) throw new TypeError(`not ${name}`)
+        return raw
+      },
+      format: raw => raw,
+    }),
+  )
+
 /** A field that GitHub sends as null. */
 export const orNull = <T>(of: Field<T>): Field<T | null> => field(nullable(of.codec), true)
 /** A field that can be missing. Null reads as missing. */

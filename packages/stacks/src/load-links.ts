@@ -4,6 +4,7 @@
 import { linksQuery, readLinks, type LinksFiles, type LinksRepo } from '@kiln/github'
 import { parseLinks, repoDocs, treeFolder, type RepoLinks } from './links.ts'
 import type { GraphQLCall } from './load.ts'
+import { liveryOfConfig } from './livery.ts'
 
 const DEFAULT_FOLDER = 'docs'
 
@@ -12,21 +13,33 @@ function toRepo(nameWithOwner: string, folder: string): LinksRepo & { key: strin
   return { key: nameWithOwner, owner, name, folder }
 }
 
+/** The livery block of the config of the repo (FR-7 of the three-pane PRD), when it has one. */
+function withLivery<T extends RepoLinks>(links: T, files: LinksFiles): T {
+  const livery = liveryOfConfig(files.config?.text ?? null)
+  return Object.keys(livery).length > 0 ? { ...links, livery } : links
+}
+
 function fromFiles(folder: string, files: LinksFiles | null): RepoLinks {
   if (files === null) return { state: 'error', message: 'GitHub did not give the repo.' }
-  if (files.links === null) return { state: 'none' }
-  if (files.links.truncated) return { state: 'error', message: 'links.json is too large to read.' }
+  if (files.links === null) return withLivery({ state: 'none' }, files)
+  return docsOf(folder, files, files.links)
+}
+
+function docsOf(
+  folder: string,
+  files: LinksFiles,
+  file: NonNullable<LinksFiles['links']>,
+): RepoLinks {
+  if (file.truncated) return { state: 'error', message: 'links.json is too large to read.' }
   try {
-    const links = parseLinks(files.links.text)
-    return {
-      state: 'ok',
-      docs: repoDocs({
-        folder,
-        links,
-        tree: files.tree?.text ?? null,
-        config: files.config?.text ?? null,
-      }),
-    }
+    const links = parseLinks(file.text)
+    const docs = repoDocs({
+      folder,
+      links,
+      tree: files.tree?.text ?? null,
+      config: files.config?.text ?? null,
+    })
+    return withLivery({ state: 'ok', docs }, files)
   } catch (error) {
     return { state: 'error', message: error instanceof Error ? error.message : String(error) }
   }

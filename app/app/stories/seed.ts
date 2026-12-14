@@ -48,6 +48,7 @@ import {
   type NetworkProfile,
 } from '@kiln/host'
 import { REST, type ListNode } from '@kiln/github'
+import { LIVERY_PATH } from '@kiln/stacks'
 import type { LiveRecord, TeamHistory } from '@kiln/tracker'
 import { Flag } from 'kiln/enums'
 import type ClipboardService from 'kiln/services/clipboard'
@@ -73,6 +74,7 @@ import {
 } from '@kiln/tracker-docs'
 import { HAR_NOW, harId, harTeam } from '@kiln/tracker-docs/testing'
 import type FlagsService from 'kiln/services/flags'
+import type LiveryService from 'kiln/services/livery'
 
 /** 14:02 UTC on the day of the plan. */
 export const START = Date.UTC(2026, 11, 4, 14, 2)
@@ -246,6 +248,9 @@ export function siteDemo() {
     )
     .withTeam(team)
     .serve('GET', '/cycles', 200, cyclesAnswer({ scenario: 'running' }))
+    // The team of the demo has no livery on the server, and no repo has a livery block, so the
+    // demo shows the Kiln look (TP-7). The White label screen sets one until a reload (TP-8).
+    .serve('GET', LIVERY_PATH, 404, { error: 'The team has no livery.' })
   // The Operate board has one Waffle flag. The answers are fixed: Step goes to 50% and Halt halts
   // at 25% one time. A demo store that goes on from the new state is a work item of TP-9.
   const operate = (options: Parameters<typeof operateAnswer>[0]) =>
@@ -338,6 +343,18 @@ export function withList(host: () => FakeHost = () => storyHost()) {
     lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
     await lookup<HostService>(owner, 'service:host').use(host())
     await lookup<StackListService>(owner, 'service:stack-list').load()
+  }
+}
+
+/** The recorded team livery of Acme Review on the Kiln server (board AcmeExample). */
+export const ACME_LIVERY = { name: 'Acme Review', accent: '#2f5bd3', paper: '#f2f4f8' }
+
+/** A story setup: the list, with a team livery on the Kiln server (TP-7). */
+export function withLivery(livery: object, host: () => FakeHost = () => storyHost()) {
+  return async (context: StorySetupContext): Promise<void> => {
+    const server = host().serve('GET', LIVERY_PATH, 200, livery)
+    await withList(() => server)(context)
+    await lookup<LiveryService>(context.owner, 'service:livery').loadFrom(server)
   }
 }
 

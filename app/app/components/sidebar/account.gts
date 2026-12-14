@@ -5,6 +5,8 @@ import { Dialog, DropdownMenu } from '@ember-joinery/ember'
 import type HostService from 'kiln/services/host'
 import type PwaService from 'kiln/services/pwa'
 import type StackListService from 'kiln/services/stack-list'
+import type LiveryService from 'kiln/services/livery'
+import { logoSrc } from '@kiln/stacks'
 
 /**
  * The head of the sidebar (board Sidebar): the mark, the name of the brand and the account. The
@@ -16,13 +18,20 @@ export default class SidebarAccount extends Component {
   @service declare host: HostService
   @service declare pwa: PwaService
   @service('stack-list') declare stackList: StackListService
+  @service declare livery: LiveryService
 
   /** The dialog with the steps of Safari is open. */
   @tracked installSteps = false
 
-  /** The name of the brand. White label (TP-6 to TP-8) changes it. */
+  /** The name of the brand: the livery of the team (TP-7), or Kiln. */
   get name(): string {
-    return 'Kiln'
+    return this.livery.livery.name
+  }
+
+  /** The source of the image of the logo of the livery, or null: the mark shows a letter. */
+  get logo(): string | null {
+    const { logo } = this.livery.livery
+    return logo === null ? null : logoSrc(logo)
   }
 
   /** The mark: the first letter of the name, on the accent (the livery of the boards). */
@@ -67,7 +76,12 @@ export default class SidebarAccount extends Component {
   <template>
     <DropdownMenu @name='account' as |m|>
       <button type='button' class='kiln-brand' data-test-kiln-account-trigger {{m.trigger}}>
-        <span class='kiln-mark' aria-hidden='true' data-test-kiln-mark>{{this.mark}}</span>
+        {{! The logo is an image, never markup: an SVG in an image runs no script (FR-7). }}
+        {{#if this.logo}}
+          <img class='kiln-logo' alt='' src={{this.logo}} data-test-kiln-logo />
+        {{else}}
+          <span class='kiln-mark' aria-hidden='true' data-test-kiln-mark>{{this.mark}}</span>
+        {{/if}}
         <span class='kiln-brand-words'>
           <span class='kiln-brand-name' data-test-kiln-brand>{{this.name}}</span>
           {{#if this.login}}

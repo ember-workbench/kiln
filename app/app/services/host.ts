@@ -21,6 +21,7 @@ import config from 'kiln/config/environment'
 import type ClockService from 'kiln/services/clock'
 import { memoryStorage, type default as PreferencesService } from 'kiln/services/preferences'
 import type FlagsService from 'kiln/services/flags'
+import type LiveryService from 'kiln/services/livery'
 import type TeamHistoryService from 'kiln/services/team-history'
 import type MetricsService from 'kiln/services/metrics'
 
@@ -59,6 +60,7 @@ export default class HostService extends Service {
   @service declare clock: ClockService
   @service declare preferences: PreferencesService
   @service declare flags: FlagsService
+  @service declare livery: LiveryService
   @service('team-history') declare teamHistory: TeamHistoryService
   @service declare metrics: MetricsService
 
@@ -93,6 +95,8 @@ export default class HostService extends Service {
     // The flags of the user from the Kiln server (FR-2). Kiln does not wait for them: a slow
     // server must not stop the start. With no server, the flags stay as they are.
     void waitForPromise(this.flags.loadFrom(host))
+    // The team livery of the Kiln server (FR-7 of the three-pane PRD), also with no wait.
+    void waitForPromise(this.livery.loadFrom(host))
   }
 
   /**

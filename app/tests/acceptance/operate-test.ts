@@ -81,7 +81,12 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
       'GitHub deployments Connected No flag Used for features with no flag. Live is the first good production deployment after the merge.',
     ])
     // The sidebar reads Operate for the count of its flags, and the page reads it again.
-    await value(() => host.serverCalls).should.eql(['GET /flags', 'GET /operate', 'GET /operate'])
+    await value(() => host.serverCalls).should.eql([
+      'GET /flags',
+      'GET /team/livery',
+      'GET /operate',
+      'GET /operate',
+    ])
     await a11yAuditChecked()
   })
 
@@ -183,7 +188,11 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
     await page.empty.should.contain('Owners only')
     await page.eyebrow.should.equal('')
     await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
-    await value(() => host.serverCalls).should.eql(['GET /flags', 'GET /operate'])
+    await value(() => host.serverCalls).should.eql([
+      'GET /flags',
+      'GET /team/livery',
+      'GET /operate',
+    ])
     await a11yAuditChecked()
   })
 

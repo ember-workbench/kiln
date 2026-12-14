@@ -86,16 +86,17 @@ module('Unit | the flags of Kiln (Tracker FR-2, WI-6)', function (hooks) {
   })
 
   test('Kiln starts without a wait for the Kiln server', async function (assert) {
-    let answer: (value: { status: number; body: unknown }) => void = () => {}
+    // The start asks for the flags and the livery of the team (TP-7). Neither one waits.
+    const answers: ((value: { status: number; body: unknown }) => void)[] = []
     const host = new FakeHost()
-    host.kilnServer = { request: () => new Promise(resolve => (answer = resolve)) }
+    host.kilnServer = { request: () => new Promise(resolve => answers.push(resolve)) }
     const service = this.owner.lookup('service:host') as HostService
 
     await service.use(host)
 
     assert.strictEqual(service.host, host)
     // The server answers later, after the start.
-    answer({ status: 503, body: null })
+    for (const answer of answers) answer({ status: 503, body: null })
   })
 
   test('the demo of the site turns the story stick on', async function (assert) {

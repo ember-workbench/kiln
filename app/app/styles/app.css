@@ -30,6 +30,8 @@ body {
 :root {
   --livery-accent: #b45309;
   --livery-paper: #f5f4f1;
+  /* The accent of the dark theme. A livery with no dark accent mixes its accent with white. */
+  --livery-accent-dark: #f59e0b;
 }
 
 :root:not(.dark) {
@@ -53,13 +55,13 @@ body {
 }
 
 /*
- * The dark theme: the same rules against the dark ground. The accent is lighter (a mix with white),
- * so its text has 4.5:1 on the dark grounds of Joinery; the paper and the lines are the Joinery
- * greys.
+ * The dark theme: the same rules against the dark ground. The accent is the dark accent of the
+ * livery (Kiln: the amber #f59e0b), as Skillsaw does, so its text has 4.5:1 on the dark greys of
+ * Joinery. The paper and the lines are the Joinery greys.
  */
 .dark {
-  --kiln-accent: color-mix(in oklab, var(--livery-accent) 45%, #fff);
-  --kiln-ink: color-mix(in oklab, var(--livery-accent) 30%, #fff);
+  --kiln-accent: var(--livery-accent-dark);
+  --kiln-ink: color-mix(in oklab, var(--kiln-accent) 70%, #fff);
   --kiln-surface: var(--background);
   --kiln-paper: var(--muted);
   --kiln-paper2: var(--card);
@@ -147,6 +149,14 @@ body {
   color: var(--primary-foreground);
   font-size: 14px;
   font-weight: 700;
+}
+
+.kiln-logo {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 7px;
+  object-fit: contain;
 }
 
 .kiln-brand-words {

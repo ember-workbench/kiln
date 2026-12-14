@@ -6,6 +6,7 @@
 // The magic words are an assumption of the plan: linear.app cannot be read from the build
 // machine, so the list is the union of what the search results of FR-7 give. Only the keys of a
 // links file count, so a word such as release-2026 never becomes an issue.
+import type { LiveryPart } from './livery.ts'
 import {
   UnreadableAnswer,
   defineValue,
@@ -280,7 +281,9 @@ export interface RepoDocs {
 
 /** The links of one repo: read, not there, or a read that failed. */
 export type RepoLinks =
-  { state: 'ok'; docs: RepoDocs } | { state: 'none' } | { state: 'error'; message: string }
+  | { state: 'ok'; docs: RepoDocs; livery?: LiveryPart }
+  | { state: 'none'; livery?: LiveryPart }
+  | { state: 'error'; message: string }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
