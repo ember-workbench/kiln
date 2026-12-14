@@ -1543,6 +1543,60 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('ShellHarness reads the separator of a side bar, and presses, drags and double clicks it (TP-13)', async function () {
+    const keys: string[] = []
+    const pointer: string[] = []
+    let restored = 0
+    const key = (event: KeyboardEvent) => keys.push(event.key)
+    const point = (event: PointerEvent) => pointer.push(event.type)
+    const restore = () => restored++
+    await render(
+      <template>
+        <div data-test-kiln-shell style='display: flex; color: #111; background: #fff'>
+          <nav aria-label='Kiln' data-test-kiln-sidebar style='width: 314px'>Kiln</nav>
+          {{! template-lint-disable no-invalid-interactive }}
+          <div
+            role='separator'
+            aria-label='Resize the sidebar'
+            aria-orientation='vertical'
+            aria-valuenow='314'
+            aria-valuemin='240'
+            aria-valuemax='480'
+            tabindex='0'
+            style='width: 8px; height: 40px'
+            {{on 'keydown' key}}
+            {{on 'pointerdown' point}}
+            {{on 'pointermove' point}}
+            {{on 'pointerup' point}}
+            {{on 'dblclick' restore}}
+          ></div>
+          <main data-test-kiln-main style='width: 300px'>Stacks</main>
+        </div>
+      </template>,
+    )
+    const shell = new ShellHarness(ember())
+
+    await shell.separator('sidebar').should.eql({
+      label: 'Resize the sidebar',
+      value: 314,
+      min: 240,
+      max: 480,
+    })
+    await shell.separator('inspector').should.equal(null)
+    await shell.pressSeparator('sidebar', 'ArrowRight')
+    await value(() => keys).should.eql(['ArrowRight'])
+    await shell.dragSeparator('sidebar', 40)
+    await value(() => pointer).should.eql([
+      'pointerdown',
+      'pointermove',
+      'pointermove',
+      'pointerup',
+    ])
+    await shell.restoreSeparator('sidebar')
+    await value(() => restored).should.equal(1)
+    await a11yAuditChecked()
+  })
+
   test('ShellHarness reads the panes, their colours, the toolbar and the buttons of the panes', async function () {
     let hidden = 0
     let pressed = 0
@@ -1554,7 +1608,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
           <nav
             aria-label='Kiln'
             data-test-kiln-sidebar
-            style='width: 272px; background: rgb(245, 244, 241)'
+            style='width: 314px; background: rgb(245, 244, 241)'
           >
             <button type='button' aria-label='Hide the sidebar (⌘B)' {{on 'click' hide}}>H</button>
           </nav>
@@ -1592,7 +1646,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await shell.inspectorLabel.should.equal('Inspector')
     await shell.inspectorPressed.should.equal('true')
     await shell.toolbar.should.equal('Stacks S I Go')
-    await value(async () => (await shell.panes()).sidebar.width).should.equal(272)
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(314)
     await value(async () => (await shell.panes()).inspector.width).should.equal(320)
     await value(() => shell.colors()).should.eql({
       sidebar: 'rgb(245, 244, 241)',

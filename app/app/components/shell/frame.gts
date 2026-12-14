@@ -1,9 +1,12 @@
 import Component from '@glimmer/component'
 import type Owner from '@ember/owner'
 import { service } from '@ember/service'
+import { htmlSafe } from '@ember/template'
 import { modifier } from 'ember-modifier'
 import { AppShell } from '@ember-joinery/ember'
+import { BarState, SIDEBAR } from '@kiln/host'
 import Sidebar from 'kiln/components/sidebar'
+import ShellSeparator from 'kiln/components/shell/separator'
 import type HostService from 'kiln/services/host'
 import type ShellService from 'kiln/services/shell'
 
@@ -14,7 +17,8 @@ interface Signature {
 /**
  * The three panes of Kiln (board Main): the sidebar, the centre and the inspector of the page, in
  * the Joinery AppShell with no header and no footer. Each page renders its toolbar in the centre
- * and its inspector with `ShellInspector`.
+ * and its inspector with `ShellInspector`. The sidebar is 314 px, and its separator resizes and
+ * stows it (TP-13).
  */
 export default class ShellFrame extends Component<Signature> {
   @service declare host: HostService
@@ -28,6 +32,14 @@ export default class ShellFrame extends Component<Signature> {
   override willDestroy(): void {
     super.willDestroy()
     this.shell.framed = false
+  }
+
+  get style() {
+    return htmlSafe(`--kiln-sidebar-width: ${this.shell.sidebarWidth}px`)
+  }
+
+  get sidebarResizing(): boolean {
+    return this.shell.sidebarState === BarState.Resizing
   }
 
   /** Adds the slot of the inspector as the last pane, and listens for ⌘B. */
@@ -47,6 +59,7 @@ export default class ShellFrame extends Component<Signature> {
         @layout='alt'
         class='kiln-shell'
         data-controls={{this.host.titleBarControls}}
+        style={{this.style}}
         data-test-kiln-shell
         {{this.panes}}
         as |shell|
@@ -54,6 +67,20 @@ export default class ShellFrame extends Component<Signature> {
         {{#unless this.shell.sidebarHidden}}
           <shell.Sidebar @label='Kiln' class='kiln-sidebar' data-test-kiln-sidebar>
             <div class='kiln-sidebar-inner'><Sidebar /></div>
+            <ShellSeparator
+              @label='Resize the sidebar'
+              @bar='sidebar'
+              @value={{this.shell.sidebarWidth}}
+              @min={{SIDEBAR.min}}
+              @max={{SIDEBAR.max}}
+              @resizing={{this.sidebarResizing}}
+              @onGrab={{this.shell.grabSidebar}}
+              @onDrag={{this.shell.dragSidebar}}
+              @onDrop={{this.shell.dropSidebar}}
+              @onStep={{this.shell.stepSidebar}}
+              @onRestore={{this.shell.restoreSidebar}}
+              @onStow={{this.shell.toggleSidebar}}
+            />
           </shell.Sidebar>
         {{/unless}}
         <shell.Main class='kiln-main' data-test-kiln-main>{{yield}}</shell.Main>

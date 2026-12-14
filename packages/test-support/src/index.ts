@@ -6,6 +6,8 @@ export { OfflineHarness, UpdatePromptHarness } from './harnesses/pwa'
 export {
   SearchHarness,
   ShellHarness,
+  type Bar,
+  type BarSeparator,
   type LiveryColors,
   type PaneBoxes,
   type PaneColors,

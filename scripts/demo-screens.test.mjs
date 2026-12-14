@@ -96,8 +96,8 @@ test('an empty description or a plan with no issue is a problem', () => {
 })
 
 test('content that uses the pane has no layout problem', () => {
-  // A pane of 1968 px with a gutter of 32 px on each side.
-  const pane = { left: 272, right: 2240 }
+  // A pane of 1926 px (the sidebar is 314 px) with a gutter of 32 px on each side.
+  const pane = { left: 314, right: 2240 }
   assert.deepEqual(layoutProblems({ pane, boxes: [[304, 2208]] }), [])
   assert.deepEqual(
     layoutProblems({
@@ -112,8 +112,8 @@ test('content that uses the pane has no layout problem', () => {
 })
 
 test('a column in the middle of a wide pane is a layout problem', () => {
-  // Board Main: 760 px of content and 32 px of padding, in the middle of a pane of 1968 px.
-  const pane = { left: 272, right: 2240 }
+  // Board Main: 760 px of content and 32 px of padding, in the middle of a pane of 1926 px.
+  const pane = { left: 314, right: 2240 }
   const problems = layoutProblems({ pane, boxes: [[876, 1636]] })
   assert.equal(problems.length, 2)
   assert.match(problems[0], /^the content uses 39% of the pane, less than 85%$/)

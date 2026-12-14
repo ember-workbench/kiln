@@ -191,6 +191,8 @@ const CONTROLS = [
   'textarea',
   'summary',
   '[contenteditable="true"]',
+  // The window splitter of a side bar (TP-13): a focusable separator.
+  '[role="separator"][tabindex="0"]',
   ...[
     'button',
     'link',
@@ -490,6 +492,12 @@ async function activate(tab, control) {
       [...el.options].filter(o => !o.selected && !o.disabled).map(o => o.value),
     )
     if (values.length > 0) await element.selectOption(values[0])
+    return
+  }
+  // A window splitter moves with the keys (TP-13): ArrowRight changes the width of its bar.
+  if (control.role === 'separator') {
+    await element.focus({ timeout: 10_000 })
+    await tab.page.keyboard.press('ArrowRight')
     return
   }
   // A control that shows only with the focus (a skip link) gets the keys, as a user gives them.
