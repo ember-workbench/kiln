@@ -33,13 +33,13 @@ if (what !== 'demo') {
   const { server, origin } = await serve(CANVAS)
   const boards = [
     ['Main', ''], ['Main-commits', 'board=Main&startTab=commits'], ['Main-checks', 'board=Main&startTab=checks'],
-    ['Main-files', 'board=Main&startTab=files'], ['Stacks', ''], ['Issues', ''], ['Stick', ''],
+    ['Main-files', 'board=Main&startTab=files'], ['Stacks', ''], ['GraphA', ''], ['GraphB', ''], ['GraphC', ''], ['Issues', ''], ['Stick', ''],
     ['Operate', ''], ['Branding', ''], ['AcmeExample', ''], ['NorthwindExample', ''],
   ]
   for (const [name, query] of boards) {
     if (filter && !name.includes(filter)) continue
     for (const width of [1440, 2560]) {
-      await page.setViewportSize({ width, height: name === 'Main' || name === 'Stacks' ? 900 : 1000 })
+      await page.setViewportSize({ width, height: name === 'Main' || name === 'Stacks' || name.startsWith('Graph') ? 900 : 1000 })
       await page.goto(`${origin}/render.html?${query || `board=${name}`}`, { waitUntil: 'domcontentloaded' })
       await page.waitForSelector('body[data-ready]', { timeout: 10000 }).catch(() => console.log('not ready', name))
       await page.waitForTimeout(800)

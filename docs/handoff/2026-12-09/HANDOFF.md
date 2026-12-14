@@ -98,6 +98,27 @@ Other open Kiln PRs: #26 (FR-20 dark top bar), #37 (canvas pass), #16 (WI-11 Pol
   - There is no dark-theme board.
   - The logo upload and "Built on Kiln" on Branding are only drawn.
 
+### 2a. TP-12: the Graph boards (owner decision 18)
+
+The canvas has three new boards of the Graph view: `GraphA.dc.html`, `GraphB.dc.html` and `GraphC.dc.html`. Each board uses the sidebar, the toolbar, the stack band, the signals and the inspector of board Stacks.
+
+| Board | Option | What it shows |
+|---|---|---|
+| Graph A | Lanes beside the rows | A lane of nodes for each stack, top first, down to the trunk of its base. The colour of a node is the next step: ready to merge, checks fail, needs restack, or waits. A key names each colour. |
+| Graph B | The branch line | The base on the left. Each pull request is a card to the right of its base, with a coloured top edge. |
+| Graph C | The merge order | One numbered step for each pull request, from the base up: "Merge", "Restack on main, then merge", "Fix its checks". |
+
+**Recommended: Graph A.** The demo builds it (TP-12). The reasons:
+
+1. It keeps the rows of the Tree: the same signals in the same order. A user who changes the view finds each pull request at the same place.
+2. The lane is a drawing next to the rows, so it is hidden from a screen reader. The rows have all the text. B and C put the text in the drawing.
+3. It grows down, not to the side. A stack of 6 or more pull requests fits at 1440 px. Board B cuts its fourth card at 1440 px, and needs a scroll to the side.
+4. It works under 600 px (FR-24) with no new layout: each row draws its part of the lane with CSS.
+5. Board C repeats the Next step card of the inspector.
+6. It is the smallest change to the code of TP-11.
+
+To change to B or C: keep `laneNodeOf` and the key (`app/app/components/stack-list/lane.ts`), and change only `graph.gts` and its CSS.
+
 ### 3. Owner decisions (open)
 
 | # | Decision | Source |
