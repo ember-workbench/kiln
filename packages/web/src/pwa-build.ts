@@ -18,15 +18,23 @@ export function basePath(value: string | undefined): string {
   return value.endsWith('/') ? value : `${value}/`
 }
 
+/** The origins of `connect-src`: GitHub, the auth server and, when set, the tracker server. */
+function connectOrigins(server: string, trackerServer: string | null): string[] {
+  const servers = trackerServer ? [server, trackerServer] : [server]
+  const origins = servers.map(url => new URL(serverUrl(url)).origin)
+  return [GITHUB_API, ...new Set(origins)]
+}
+
 /**
  * The policy of the PWA. Scripts come from the Kiln origin only, and the page connects only to
- * GitHub and the server. Styles allow inline attributes: the components set sizes with them.
+ * GitHub, the auth server and the tracker server (`KILN_TRACKER_SERVER`, when the build sets
+ * it). Styles allow inline attributes: the components set sizes with them.
  */
-export function contentSecurityPolicy(server: string): string {
+export function contentSecurityPolicy(server: string, trackerServer: string | null = null): string {
   return [
     "default-src 'self'",
     "script-src 'self'",
-    `connect-src ${GITHUB_API} ${new URL(serverUrl(server)).origin}`,
+    `connect-src ${connectOrigins(server, trackerServer).join(' ')}`,
     "img-src 'self' data:",
     "style-src 'self' 'unsafe-inline'",
     "worker-src 'self'",
@@ -85,9 +93,10 @@ export function webManifest(base = '/'): WebManifest {
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 
 /** The tags of the PWA for the head of index.html. The policy comes before each script. */
-export function pwaHead(server: string, base = '/'): string {
+export function pwaHead(server: string, base = '/', trackerServer: string | null = null): string {
+  const policy = contentSecurityPolicy(server, trackerServer)
   return [
-    `<meta http-equiv="Content-Security-Policy" content="${escape(contentSecurityPolicy(server))}">`,
+    `<meta http-equiv="Content-Security-Policy" content="${escape(policy)}">`,
     `<link rel="manifest" href="${base}manifest.webmanifest">`,
     `<meta name="theme-color" content="${THEME_COLOR}">`,
     `<link rel="apple-touch-icon" href="${base}icons/apple-touch-icon.png">`,

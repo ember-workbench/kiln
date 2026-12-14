@@ -11,7 +11,8 @@ body {
 }
 
 /* Text links only: a Joinery Button that is a link keeps its own colors. */
-.guide-prose :is(p, li, dd) > a {
+.guide-prose :is(p, li, dd) > a,
+.guide-grid a {
   color: var(--primary);
   text-decoration: underline;
 }
@@ -111,6 +112,37 @@ body .site-nav :focus-visible {
   }
 
   body .site-nav .wide-only {
+    display: none;
+  }
+}
+
+/* The Scribe palette (guide-palette.gts): its search button sits on the dark bar. */
+body .site-nav .guide-search {
+  gap: 0.75rem;
+  border-color: rgb(255 255 255 / 0.2);
+  background: transparent;
+  color: #cbd5e1;
+}
+
+body .site-nav .guide-search:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: #f8fafc;
+}
+
+.guide-search-keys {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+
+/* The Joinery Kbd grey (#71717b on #f4f4f5) is 4.39:1, under the AA 4.5:1 that the guide audit needs. */
+.guide-search-keys kbd {
+  color: #52525b;
+}
+
+/* A phone has no keyboard shortcut to show. */
+@media (max-width: 760px) {
+  .guide-search-keys,
+  .guide-search-more {
     display: none;
   }
 }
@@ -226,19 +258,14 @@ body .site-nav :focus-visible {
   background: var(--muted);
 }
 
-/* A table of the guide: the env vars of the database, the stages of a cycle. */
-.guide-prose table {
-  display: block;
-  overflow-x: auto;
-  border-collapse: collapse;
+/* A Lattice grid of the guide: the env vars of the database, the stages of a cycle. */
+.guide-grid {
   margin: 1rem 0;
-}
-
-.guide-prose :is(th, td) {
-  padding: 0.4rem 0.8rem 0.4rem 0;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  vertical-align: top;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  /* The columns do not widen the page on a phone: the grid scrolls inside its frame. */
+  contain: inline-size;
 }
 
 /* A code example of the guide: the SQL and the Django view on the page Flag sources. */

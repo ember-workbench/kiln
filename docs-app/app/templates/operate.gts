@@ -6,7 +6,8 @@ import GuideStatus from 'docs-app/components/guide-status'
   <article class='guide-prose'>
     <h1>Operate and the flag sources</h1>
     <GuideStatus @state='In progress'>Operate and the flag sources are built, behind the flag
-      tracker.operate. The guard metrics and the issues of Benchdog are not built.</GuideStatus>
+      tracker.operate. The guard metrics and the issues of Benchdog are not built. The Benchdog in
+      the Kiln server is built, and it is not deployed.</GuideStatus>
     <p>
       Operate shows the feature flags of each environment, the rollout that runs now, the audit log
       of Benchdog and the flag sources. Only owners see it. Another user sees "Owners only" and no
@@ -75,8 +76,65 @@ import GuideStatus from 'docs-app/components/guide-status'
         and
         <code>KILN_WAFFLE_TOKEN</code>.</li>
       <li>The link to the Django admin: <code>KILN_WAFFLE_ADMIN_URL</code>.</li>
-      <li>The owners: <code>KILN_OWNERS</code>, the GitHub logins with commas.</li>
+      <li>
+        The first owners:
+        <code>KILN_OWNERS</code>, the GitHub logins with commas. At the start, the server gives each
+        login the role
+        <code>owner</code>. It never removes an owner.
+        <code>KILN_OWNERS</code>
+        only adds owner grants at the start: to remove an owner, remove the login from
+        <code>KILN_OWNERS</code>
+        and revoke the grant on the Access page of the Benchdog dashboard.
+      </li>
     </ul>
+
+    <h2>Use the Benchdog in the Kiln server</h2>
+    <p>
+      The Kiln server has a Benchdog of its own. It serves the admin API at
+      <code>/benchdog/api</code>
+      and the Benchdog dashboard at
+      <code>/benchdog/</code>, on the Postgres of Kiln. To use it:
+    </p>
+    <ol>
+      <li>
+        Set
+        <code>KILN_PUBLIC_URL</code>
+        to the URL of the server, for example
+        <code>https://kiln-api.example.com</code>.
+      </li>
+      <li>
+        Set
+        <code>KILN_BENCHDOG_URL</code>
+        to
+        <code>&lt;KILN_PUBLIC_URL&gt;/benchdog/api</code>. Kiln then calls its own Benchdog in the
+        process, and no call goes over the network.
+      </li>
+      <li>
+        Set
+        <code>KILN_BENCHDOG_TOKEN</code>
+        to a long random value. It is the token of the server itself.
+      </li>
+      <li>
+        Set
+        <code>KILN_CLIENT_ID</code>
+        and
+        <code>KILN_CLIENT_SECRET</code>
+        of the Kiln GitHub App. Add
+        <code>&lt;KILN_PUBLIC_URL&gt;/benchdog/callback</code>
+        as a callback URL of the app.
+      </li>
+      <li>
+        Open
+        <code>/benchdog/</code>
+        and sign in with GitHub. Owners can change each flag and the access of each user.
+      </li>
+    </ol>
+    <p>
+      Each change in the dashboard goes to the audit log, and the server reads each entry at once. A
+      rollout step moves the issues of the flag. You do not need
+      <code>KILN_BENCHDOG_WEBHOOK_SECRET</code>
+      for this Benchdog.
+    </p>
     <p>
       Waffle, LaunchDarkly, Statsig and GrowthBook keep no history that Kiln can read. A cron job of
       the server polls them every 5 minutes, and Postgres keeps the changes. Set
