@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // `node scripts/check-pwa.mjs app/dist`: checks the PWA that `pnpm build` made (FR-4, NFR-4,
-// NFR-8). The page has the policy: scripts of 'self' only, and connect-src with GitHub and the
-// server only. The page has no inline script, which the policy would block. The manifest, its
+// NFR-8). The page has the policy: scripts of 'self' only, and connect-src with GitHub, the
+// server and the tracker server (`KILN_TRACKER_SERVER`, when the build sets it) only. The page has no inline script, which the policy would block. The manifest, its
 // icons and the service worker are there, and the shell lists each script of assets/ (the split
 // routes too, for offline) and only files of the build, never
 // /docs/, never /guide/ and never another origin. No script has the code of FakeHost: the stories
@@ -51,7 +51,7 @@ const directives = policy =>
   )
 
 /** The problems of the PWA in `dir`, one line each. No problem: an empty list. */
-export function checkPwa(dir, server = HOSTED_SERVER, base = '/') {
+export function checkPwa(dir, server = HOSTED_SERVER, base = '/', trackerServer = null) {
   const problems = []
   const read = path => readFileSync(join(dir, path), 'utf8')
   const html = read('index.html')
@@ -62,7 +62,10 @@ export function checkPwa(dir, server = HOSTED_SERVER, base = '/') {
     const rules = directives(policy)
     const want = {
       'script-src': "'self'",
-      'connect-src': `${GITHUB_API} ${new URL(server).origin}`,
+      'connect-src': [
+        GITHUB_API,
+        ...new Set([server, trackerServer].filter(Boolean).map(url => new URL(url).origin)),
+      ].join(' '),
     }
     for (const [name, value] of Object.entries(want)) {
       const got = rules.get(name) ?? '(none)'
@@ -139,7 +142,12 @@ function main() {
   const dir = resolve(process.argv[2] ?? 'app/dist')
   // The same rule as basePath of @kiln/web/build: no base is the root, and a base ends with /.
   const base = (process.env.KILN_BASE || '/').replace(/\/?$/, '/')
-  const problems = checkPwa(dir, process.env.KILN_SERVER ?? HOSTED_SERVER, base)
+  const problems = checkPwa(
+    dir,
+    process.env.KILN_SERVER ?? HOSTED_SERVER,
+    base,
+    process.env.KILN_TRACKER_SERVER || null,
+  )
   if (problems.length === 0) {
     console.log(`${dir}: ok`)
     return

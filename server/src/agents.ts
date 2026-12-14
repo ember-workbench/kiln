@@ -23,6 +23,8 @@ import { defineValue, orMissing, readValue, text } from '@kiln/github'
 import { PREFIX } from '@kiln/tracker'
 import type { ServerDeps } from './app.ts'
 import type { Tracker } from './tracker.ts'
+import type { Need } from './access.ts'
+import { Permission } from './policy.ts'
 
 export type AgentTracker = Pick<
   Tracker,
@@ -194,7 +196,7 @@ function mcpServer(tracker: AgentTracker, agent: { agent: string; team: string }
 }
 
 interface Guards {
-  ownerOf: (header: string | undefined) => Promise<string>
+  need: Need
 }
 
 export function agentRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
@@ -204,7 +206,7 @@ export function agentRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
   }
 
   app.post('/teams/:team/agents', async c => {
-    const owner = await guards.ownerOf(c.req.header('authorization'))
+    const owner = await guards.need(c, Permission.AgentCreate, 'Owners only', c.req.param('team'))
     const team = teamOf(c.req.param('team'))
     let name: string
     try {
@@ -223,7 +225,7 @@ export function agentRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
   })
 
   app.post('/teams/:team/agents/:name/revoke', async c => {
-    await guards.ownerOf(c.req.header('authorization'))
+    await guards.need(c, Permission.AgentRevoke, 'Owners only', c.req.param('team'))
     await deps.db
       .deleteFrom('kiln_agent_tokens')
       .where('team', '=', teamOf(c.req.param('team')))
