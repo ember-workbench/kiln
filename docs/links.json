@@ -1296,6 +1296,209 @@
       "state": null,
       "team": "Kiln",
       "title": "The story stick of a plan, read only"
+    },
+    "prd/2026-12-08-kiln-three-pane#WI-1": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-2",
+        "DEC-3",
+        "DEC-4",
+        "DEC-5",
+        "DEC-6"
+      ],
+      "depends": [],
+      "issue": null,
+      "max": null,
+      "median": 1,
+      "min": null,
+      "reqs": [
+        "FR-1",
+        "FR-2",
+        "FR-6",
+        "FR-7",
+        "FR-9",
+        "NFR-1"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "TP-0: Record the three-pane and white label decisions"
+    },
+    "prd/2026-12-08-kiln-three-pane#WI-10": {
+      "adrs": [],
+      "decisions": [
+        "DEC-3",
+        "DEC-6"
+      ],
+      "depends": [
+        "WI-5",
+        "WI-6",
+        "WI-9"
+      ],
+      "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
+      "reqs": [
+        "FR-9",
+        "NFR-1"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "TP-9: The demo store and the test of every control"
+    },
+    "prd/2026-12-08-kiln-three-pane#WI-2": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1"
+      ],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
+      "reqs": [
+        "FR-1"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "TP-1: The shell: sidebar, centre, inspector"
+    },
+    "prd/2026-12-08-kiln-three-pane#WI-3": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-3",
+        "DEC-4",
+        "DEC-5"
+      ],
+      "depends": [
+        "WI-2"
+      ],
+      "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
+      "reqs": [
+        "FR-2"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "TP-2: The sidebar"
+    },
+    "prd/2026-12-08-kiln-three-pane#WI-4": {
+      "adrs": [],
+      "decisions": [
+        "DEC-5"
+      ],
+      "depends": [
+        "WI-3"
+      ],
+      "issue": null,
+      "max": null,
+      "median": 3,
+      "min": null,
+      "reqs": [
+        "FR-3"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "TP-3: The PR frame in the panes"
+    },
+    "prd/2026-12-08-kiln-three-pane#WI-5": {
+      "adrs": [],
+      "decisions": [
+        "DEC-4"
+      ],
+      "depends": [
+        "WI-3"
+      ],
+      "issue": null,
+      "max": null,
+      "median": 3,
+      "min": null,
+      "reqs": [
+        "FR-4"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "TP-4: The Stacks list in the shell"
+    },
+    "prd/2026-12-08-kiln-three-pane#WI-6": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-3"
+      ],
+      "issue": null,
+      "max": null,
+      "median": 3,
+      "min": null,
+      "reqs": [
+        "FR-5"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "TP-5: The tracker in the shell"
+    },
+    "prd/2026-12-08-kiln-three-pane#WI-7": {
+      "adrs": [],
+      "decisions": [
+        "DEC-2"
+      ],
+      "depends": [
+        "WI-2"
+      ],
+      "issue": null,
+      "max": null,
+      "median": 2,
+      "min": null,
+      "reqs": [
+        "FR-6"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "TP-6: Livery tokens"
+    },
+    "prd/2026-12-08-kiln-three-pane#WI-8": {
+      "adrs": [],
+      "decisions": [
+        "DEC-2"
+      ],
+      "depends": [
+        "WI-7"
+      ],
+      "issue": null,
+      "max": null,
+      "median": 3,
+      "min": null,
+      "reqs": [
+        "FR-7"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "TP-7: The livery source"
+    },
+    "prd/2026-12-08-kiln-three-pane#WI-9": {
+      "adrs": [],
+      "decisions": [
+        "DEC-2"
+      ],
+      "depends": [
+        "WI-8"
+      ],
+      "issue": null,
+      "max": null,
+      "median": 5,
+      "min": null,
+      "reqs": [
+        "FR-8"
+      ],
+      "state": null,
+      "team": "Kiln",
+      "title": "TP-8: The White label settings screen"
     }
   },
   "pages": {
@@ -1362,6 +1565,13 @@
       "title": "Kiln checks access with Benchdog Authz",
       "tracker": null
     },
+    "adr/0012-livery-source-order": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0012-livery-source-order/index.html",
+      "title": "The source order of the livery",
+      "tracker": null
+    },
     "one-pager/2026-12-04-kiln": {
       "kind": "one-pager",
       "onePager": null,
@@ -1395,6 +1605,13 @@
       "onePager": "one-pager/2026-12-05-kiln-tracker",
       "path": "docs/prd/2026-12-06-kiln-tracker/index.html",
       "title": "Kiln Tracker",
+      "tracker": null
+    },
+    "prd/2026-12-08-kiln-three-pane": {
+      "kind": "prd",
+      "onePager": null,
+      "path": "docs/prd/2026-12-08-kiln-three-pane/index.html",
+      "title": "Kiln three-pane workspace and white label",
       "tracker": null
     }
   },
