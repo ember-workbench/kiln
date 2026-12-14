@@ -10,7 +10,8 @@
 #   3. sets its base to main when the PR below it is merged (GitHub does not do this, because the
 #      branches stay);
 #   4. waits until GitHub knows if the PR can merge, and stops on a conflict;
-#   5. waits for the checks of its head commit, and stops when a check fails;
+#   5. waits for the checks of its head commit: it starts a cancelled check again (a macOS job
+#      with no runner), and stops when a check fails;
 #   6. marks a draft ready for review;
 #   7. merges it with a merge commit, at the head commit that the checks passed on.
 # After the last PR, it runs the release script of the oss-release skill from the root of the repo.
@@ -26,7 +27,7 @@ REPO="${KILN_REPO:-ember-workbench/kiln}"
 RELEASE="${OSS_RELEASE:-$HOME/.claude/skills/oss-release/release.sh}"
 # The time to wait for the checks of one PR, in seconds. CI (pnpm gate) takes about 20 minutes.
 CHECKS_TIMEOUT="${CHECKS_TIMEOUT:-3600}"
-POLL=30
+POLL=${SHIP_POLL:-30}
 
 # The stack, in the order of the merges: "<PR number> <head branch>".
 STACK=(
@@ -80,18 +81,24 @@ pr() { gh api "repos/$REPO/pulls/$1" --jq "$2"; }
 LATEST='[.check_runs | group_by(.name)[] | max_by(.id)]'
 OK_CONCLUSIONS='["success", "skipped", "neutral"]'
 
-# The state of the checks of a commit: pass, pending or fail. A commit with no check is pending:
-# CI starts a run on each push, so no check yet means that the run did not start.
+# The state of the checks of a commit: pass, pending, cancelled or fail. A commit with no check is
+# pending: CI starts a run on each push, so no check yet means that the run did not start.
+# Cancelled: each bad check was cancelled, for example a macOS job that got no runner. The script
+# starts such a check again (rerun_cancelled), so it is not a failure of the code.
 checks_of() {
-  local sha="$1" counts bad running runs status statuses
+  local sha="$1" counts bad cancelled running runs status statuses
   counts="$(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100" --jq "$LATEST"' as $runs
     | "\([$runs[] | select(.status == "completed" and ([.conclusion] | inside('"$OK_CONCLUSIONS"') | not))]
-        | length) \([$runs[] | select(.status != "completed")] | length) \($runs | length)"')"
-  read -r bad running runs <<<"$counts"
+        | length) \([$runs[] | select(.conclusion == "cancelled")] | length)
+        \([$runs[] | select(.status != "completed")] | length) \($runs | length)"')"
+  read -r bad cancelled running runs <<<"$(echo $counts)"
   status="$(gh api "repos/$REPO/commits/$sha/status" --jq '.state')"
   statuses="$(gh api "repos/$REPO/commits/$sha/status" --jq '.total_count')"
-  if [ "$bad" -gt 0 ] || { [ "$statuses" -gt 0 ] && [[ "$status" =~ ^(failure|error)$ ]]; }; then
+  if { [ "$statuses" -gt 0 ] && [[ "$status" =~ ^(failure|error)$ ]]; } ||
+    [ "$bad" -gt "$cancelled" ]; then
     echo fail
+  elif [ "$cancelled" -gt 0 ]; then
+    echo cancelled
   elif [ "$runs" -eq 0 ] && [ "$statuses" -eq 0 ]; then
     echo pending
   elif [ "$running" -gt 0 ] || { [ "$statuses" -gt 0 ] && [ "$status" = "pending" ]; }; then
@@ -108,12 +115,28 @@ failed_checks() {
     | "\(.name): \(.conclusion) \(.html_url)"'
 }
 
+# Starts each cancelled check of a commit again: `rerun-failed-jobs` of its workflow run (GitHub
+# Actions). It needs a token that can write Actions.
+rerun_cancelled() {
+  local sha="$1" run
+  for run in $(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100" --jq "$LATEST"'[]
+      | select(.conclusion == "cancelled") | .details_url
+      | capture("/actions/runs/(?<run>[0-9]+)") | .run' | sort -u); do
+    say "  the run $run has a cancelled check: it runs again"
+    gh api -X POST "repos/$REPO/actions/runs/$run/rerun-failed-jobs" --silent ||
+      fail "GitHub did not start the run $run again. Start it on GitHub, then run the script again."
+  done
+}
+
 wait_checks() {
-  local n="$1" sha="$2" state waited=0
+  local n="$1" sha="$2" state waited=0 reruns=0
   while :; do
     state="$(checks_of "$sha")"
     case "$state" in
       pass) say "  #$n: the checks of ${sha:0:7} pass"; return 0 ;;
+      cancelled)
+        [ "$reruns" -ge 2 ] && fail "#$n: a check of ${sha:0:7} was cancelled again. Look at the runner on GitHub, then run the script again."
+        rerun_cancelled "$sha"; reruns=$((reruns + 1)) ;;
       fail) failed_checks "$sha" >&2; fail "#$n: a check of ${sha:0:7} failed. Fix it, then run the script again." ;;
     esac
     [ "$waited" -ge "$CHECKS_TIMEOUT" ] && fail "#$n: the checks of ${sha:0:7} did not end in ${CHECKS_TIMEOUT}s. Run the script again later."
@@ -158,6 +181,8 @@ for entry in "${STACK[@]}"; do
   if [ "$checks" = "fail" ]; then
     failed_checks "$sha" | sed 's/^/  /'; problems=$((problems + 1))
   fi
+  [ "$checks" = "cancelled" ] && say "  #$n: a check was cancelled (no runner?). The run starts it again."
+
 done
 if [ -f "$RELEASE" ]; then
   say "Release script: $RELEASE"

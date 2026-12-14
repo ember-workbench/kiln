@@ -33,6 +33,7 @@ The repo moved to `ember-workbench/kiln` (#82). Use that name, not `joegaudet/ki
 - #55, TP-1 (8657e5b): TP-1 removes the footer; `main` changed its URLs. The footer stays removed.
 - #63, TP-9 (4715ccc): the livery routes of TP-9 used the role column. Now they use `need` of Benchdog Authz: `kiln.livery.read` (each role of the team) and `kiln.livery.write` (owners and admins). The CORS of the Kiln routes keeps PUT.
 - #64, TP-10 (f717ce0): the body limit of PUT /team/livery made a new request, so Benchdog Authz found no principal, and each PUT answered 500. The guard now runs before the body limit.
+- #64, TP-10 (11e0772): the Ember tests pin the time zone (America/New_York), as TP-11 does.
 - #69, TP-11 (0420c53): the code comments name ADR-0012.
 
 ### The gate at the top of the stack (TP-13, #86)
@@ -49,7 +50,7 @@ The repo moved to `ember-workbench/kiln` (#82). Use that name, not `joegaudet/ki
 | ember (`app`) | 612 | 0 |
 | guide-ember | 43 | 0 |
 
-On GitHub, CI ran the gate on each branch after the merges. At 18:30 UTC the gate passed on #52 to #62; the rest still ran. The macOS job `package (desktop)` waits for a runner on most branches.
+On GitHub, CI ran the gate on each branch after the merges. At 18:17 UTC the gate passed on #52 to #63, #69 and #85. It failed on #64 (TP-10) before and after the merge: its board test expects 9:02 AM, and CI runs in UTC. 11e0772 pins `TZ=America/New_York` in testem, as TP-11 does, and CI runs again. The macOS job `package (desktop)` waited for a runner, and GitHub cancelled it on some branches (#53, TP-8, TP-11) with no runner. The ship script starts a cancelled check again (`rerun-failed-jobs`) and waits.
 
 ### Owner questions (new on 2026-12-14)
 
@@ -75,7 +76,7 @@ bash scripts/ship-three-pane.sh           # merges #52 … #86 in order, then ru
 
 - It merges #52, #53, #54 to #64, #69, #85 and #86 in order, with a merge commit at the head that the checks passed on. It sets the base of the next PR to `main`, waits until GitHub can merge it, waits for its checks, and marks it ready for review.
 - Then it runs `bash ~/.claude/skills/oss-release/release.sh` from the root of the repo. `--no-release` stops before it.
-- It is safe to run again after a failure: it skips each merged PR, and does only the steps that are not done. It stops on a failed check, on a conflict, on a closed PR, and on a PR whose head branch is not the expected one.
+- It is safe to run again after a failure: it skips each merged PR, and does only the steps that are not done. It stops on a failed check, on a conflict, on a closed PR, and on a PR whose head branch is not the expected one. It starts a cancelled check (a macOS job with no runner) again, two times at most.
 - A session tested it with a fake `gh` (all green, a failed check, a failed merge and a run again, a conflict). Nobody ran it against GitHub.
 
 ### Still open after 2026-12-14
