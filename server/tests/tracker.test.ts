@@ -17,7 +17,8 @@ import { ActorKind, RelationKind, TeamDoc, TEAM_DOC, type Author } from '@kiln/t
 import { createRooms } from '../src/rooms.ts'
 import { createSession, type KilnUser } from '../src/sessions.ts'
 import { Tracker, WORKSPACE } from '../src/tracker.ts'
-import { migratedDatabase, T0 } from './support.ts'
+import { Role, teamGrant } from '../src/policy.ts'
+import { addMembers, migratedDatabase, T0, testGrants } from './support.ts'
 
 const engine = yjsEngine()
 const ROOM = 'team:KLN'
@@ -54,7 +55,14 @@ describe('the tracker of the rooms', () => {
     published = []
     bus.subscribe(message => void published.push(message))
     logs = []
-    tracker = new Tracker({ db, docs, bus, now: () => T0, log: line => void logs.push(line) })
+    tracker = new Tracker({
+      grants: testGrants(),
+      db,
+      docs,
+      bus,
+      now: () => T0,
+      log: line => void logs.push(line),
+    })
   }, 30_000)
 
   /** The team document as the server stores it. */
@@ -128,11 +136,55 @@ describe('the tracker of the rooms', () => {
       const update = text.encodeUpdate()
       const at = (room: string, doc: string, user: KilnUser | null = ANA) =>
         tracker.validateUpdate(update, { user, session: 's', room, doc })
+      await testGrants().grant(teamGrant('KLN', 'ana', 'member'))
       expect(await at(ROOM, `issue:${ID_A}`)).toBe(true)
       expect(await at(ROOM, 'issue:KLN-1')).toBe(false)
       expect(await at(ROOM, 'notes')).toBe(false)
       expect(await at('notifications', TEAM_DOC)).toBe(false)
       expect(await at(ROOM, `issue:${ID_A}`, null)).toBe(false)
+    })
+  })
+
+  describe('the writers of an issue text (FR-29)', () => {
+    const text = engine.create()
+    text.map('dovetail:threads').set('t1', 'a comment')
+    const update = text.encodeUpdate()
+    const write = (login: string) =>
+      tracker.validateUpdate(update, {
+        user: { id: login, nodeId: `U_${login}` },
+        session: 's',
+        room: ROOM,
+        doc: `issue:${ID_A}`,
+      })
+
+    it('lets an owner, an admin and a member of the team write', async () => {
+      await testGrants().grant({ subject: 'own', role: Role.Owner })
+      await testGrants().grant(teamGrant('KLN', 'adm', 'admin'))
+      await testGrants().grant(teamGrant('KLN', 'mem', 'member'))
+      expect([await write('own'), await write('adm'), await write('mem')]).toEqual([
+        true,
+        true,
+        true,
+      ])
+    })
+
+    it('refuses a guest, a revoked guest, a login with no grant and a member of another team', async () => {
+      await testGrants().grant(teamGrant('KLN', 'gus', 'guest'))
+      await testGrants().grant(teamGrant('KLN', 'rev', 'guest'))
+      await testGrants().revoke(teamGrant('KLN', 'rev', 'guest'))
+      await testGrants().grant(teamGrant('OPS', 'ops', 'member'))
+      expect([
+        await write('gus'),
+        await write('rev'),
+        await write('nobody'),
+        await write('ops'),
+      ]).toEqual([false, false, false, false])
+    })
+
+    it('refuses a member with a deny grant on the team role', async () => {
+      await testGrants().grant(teamGrant('KLN', 'den', 'member'))
+      await testGrants().grant({ ...teamGrant('KLN', 'den', 'member'), effect: 'deny' })
+      expect(await write('den')).toBe(false)
     })
   })
 
@@ -282,7 +334,14 @@ describe('the tracker of the rooms', () => {
         append: (room, doc, update) =>
           update === b64(second) ? released : docs.append(room, doc, update),
       }
-      const gated = new Tracker({ db, docs: inner, bus, now: () => T0, log: () => release() })
+      const gated = new Tracker({
+        grants: testGrants(),
+        db,
+        docs: inner,
+        bus,
+        now: () => T0,
+        log: () => release(),
+      })
       const one = updateOf(engine.create(), doc => doc.createIssue({ id: ID_A, title: 'A' }, ana))
       const base = engine.create()
       base.applyUpdate(one)
@@ -321,16 +380,14 @@ function connect(server: DovetailServer<KilnUser>) {
 describe('the Dovetail rooms with the tracker', () => {
   it('relays the key of a new issue to each member, and no refused update', async () => {
     const { db, pglite } = await migratedDatabase()
-    await db
-      .insertInto('kiln_team_members')
-      .values([
-        { team: 'KLN', login: 'ana' },
-        { team: 'KLN', login: 'bo' },
-      ])
-      .execute()
+    await addMembers(db, [
+      { team: 'KLN', login: 'ana' },
+      { team: 'KLN', login: 'bo' },
+    ])
     const session = async (login: string) =>
       (await createSession(db, { login, node_id: `U_${login}` }, T0)).session
     const { server, tracker } = await createRooms({
+      grants: testGrants(),
       db,
       stores: pglite,
       listener: pglite,

@@ -71,6 +71,29 @@ test('connect-src must have only GitHub and the server (NFR-4)', () => {
   ])
 })
 
+test('connect-src must have the tracker server when the build sets it (Kiln Railway plan R1)', () => {
+  const TRACKER = 'https://kiln-api.ember-workbench.dev'
+  const { dir, done } = built({ 'index.html': page(HEAD.replace(SERVER, `${SERVER} ${TRACKER}`)) })
+  try {
+    assert.deepEqual(checkPwa(dir, SERVER, '/', TRACKER), [])
+  } finally {
+    done()
+  }
+  assert.deepEqual(
+    (() => {
+      const { dir, done } = built({})
+      try {
+        return checkPwa(dir, SERVER, '/', TRACKER)
+      } finally {
+        done()
+      }
+    })(),
+    [
+      `index.html: connect-src is https://api.github.com ${SERVER}, not https://api.github.com ${SERVER} ${TRACKER}`,
+    ],
+  )
+})
+
 test('a page with no policy is refused', () => {
   assert.deepEqual(
     problemsOf({ 'index.html': page('<link rel="manifest" href="/manifest.webmanifest">') }),

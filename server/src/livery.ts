@@ -1,15 +1,18 @@
-// The team livery of the White label screen (three-pane plan TP-8 and TP-9, ADR-0009). The team is
-// `?team=KEY`, or the first team of the user, in the order of GET /teams. GET is for the members
-// of the team. PUT is for the owners and the admins of the team, and refuses a bad value with 422.
+// The team livery of the White label screen (three-pane plan TP-8 and TP-9, ADR-0012). The team is
+// `?team=KEY`, or the first team of the user, in the order of GET /teams. GET is for each role of
+// the team (`kiln.livery.read`). PUT is for the owners and the admins of the team
+// (`kiln.livery.write`), and refuses a bad value with 422. Benchdog Authz decides each guard.
 import type { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { sql } from 'kysely'
 import { readValue } from '@kiln/github'
 import { LIVERY_PATH, LiveryValue, readLivery, type LiveryPart } from '@kiln/stacks'
 import type { ServerDeps } from './app.ts'
-import { adminOf, memberRole, teamParam, type Guards } from './members.ts'
-import { owners } from './config.ts'
+import { ADMINS_ONLY, teamParam, type Guards } from './members.ts'
+import { Permission } from './policy.ts'
 import { OPS_TEAM } from './tracker.ts'
+
+const NOT_IN_TEAM = 'You are not in this team'
 
 const BAD =
   'Send { "name", "accent": "#rrggbb", "paper": "#rrggbb", "accentDark"?, "logo"?, "builtOnKiln"? }'
@@ -37,14 +40,12 @@ function liveryOf(body: unknown): { livery: LiveryPart; builtOnKiln: boolean } {
 }
 
 export function liveryRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
-  /** The team of the request: `?team`, else the first team of the user. */
+  /**
+   * The team of the request: `?team`, else the first team of the user in the order of GET /teams.
+   * The guard of the route then checks the grant of the user in that team.
+   */
   const teamOf = async (login: string, asked: string | undefined): Promise<string> => {
-    if (asked !== undefined) {
-      const team = teamParam(asked)
-      if (owners(deps.env).includes(login) || (await memberRole(deps.db, team, login)) !== null)
-        return team
-      throw new HTTPException(403, { message: 'You are not in this team' })
-    }
+    if (asked !== undefined) return teamParam(asked)
     const first = await deps.db
       .selectFrom('kiln_team_members')
       .select('team')
@@ -52,7 +53,7 @@ export function liveryRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
       .orderBy(sql`team = ${OPS_TEAM}`)
       .orderBy('team')
       .executeTakeFirst()
-    if (!first) throw new HTTPException(403, { message: 'You are not in this team' })
+    if (!first) throw new HTTPException(403, { message: NOT_IN_TEAM })
     return first.team
   }
 
@@ -60,6 +61,7 @@ export function liveryRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     const login = await guards.loginOf(c.req.header('authorization'))
     if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
     const team = await teamOf(login, c.req.query('team'))
+    await guards.need(c, Permission.LiveryRead, NOT_IN_TEAM, team)
     const row = await deps.db
       .selectFrom('kiln_team_liveries')
       .select(['livery', 'built_on_kiln'])
@@ -73,7 +75,7 @@ export function liveryRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     const login = await guards.loginOf(c.req.header('authorization'))
     if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
     const team = await teamOf(login, c.req.query('team'))
-    await adminOf(deps, guards, c.req.header('authorization'), team)
+    await guards.need(c, Permission.LiveryWrite, ADMINS_ONLY, team)
     const { livery, builtOnKiln } = liveryOf(await c.req.json().catch(() => null))
     const row = {
       team,

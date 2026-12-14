@@ -5,6 +5,7 @@
 //   https://neon.com/docs/connect/connect-securely
 //   https://supabase.com/docs/guides/database/connecting-to-postgres
 //   https://supabase.com/docs/guides/platform/ssl-enforcement
+//   https://docs.railway.com/reference/private-networking
 import { readFileSync } from 'node:fs'
 import { Enum } from '@real-enums/core'
 import type { PoolConfig } from 'pg'
@@ -23,6 +24,11 @@ export class DatabaseProvider extends Enum {
   static Neon = DatabaseProvider.of('neon', true)
   /** Hosts `db.<ref>.supabase.co` and `*.pooler.supabase.com`. Port 6543 is transaction mode. */
   static Supabase = DatabaseProvider.of('supabase', true)
+  /**
+   * Hosts `*.railway.internal`: the private network of Railway. It has no TLS, so Kiln connects
+   * with no TLS by default. The public proxy (`*.proxy.rlwy.net`) is `Postgres`, with TLS.
+   */
+  static Railway = DatabaseProvider.of('railway', false)
   /** Any other Postgres: a container, a server, or another host. */
   static Postgres = DatabaseProvider.of('postgres', false)
 }
@@ -189,6 +195,7 @@ export function providerOf(url: URL): DatabaseProvider {
   if (host.endsWith('.neon.tech')) return DatabaseProvider.Neon
   if (host.endsWith('.supabase.co') || host.endsWith('.supabase.com'))
     return DatabaseProvider.Supabase
+  if (host.endsWith('.railway.internal')) return DatabaseProvider.Railway
   return DatabaseProvider.Postgres
 }
 
@@ -264,8 +271,8 @@ export function databaseConfig(env: DatabaseEnv, options: ConfigOptions = {}): D
       : main.sslmode === 'no-verify'
         ? TlsMode.NoVerify
         : main.sslmode === null &&
-            provider === DatabaseProvider.Postgres &&
-            isLocal(hostOf(main.url))
+            (provider === DatabaseProvider.Railway ||
+              (provider === DatabaseProvider.Postgres && isLocal(hostOf(main.url))))
           ? TlsMode.Off
           : TlsMode.Verify)
   if (tls === TlsMode.Off && provider.tlsRequired)

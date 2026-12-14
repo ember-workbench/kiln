@@ -2,11 +2,14 @@
 // fixed clock. No test calls the network.
 import { readFileSync } from 'node:fs'
 import type { PGlite } from '@electric-sql/pglite'
+import { pgAuthzStore } from '@benchdog-ts/authz-drizzle'
+import { drizzle } from 'drizzle-orm/pglite'
 import { databaseOn, type KilnDatabase } from '@kiln/db'
 import { newPGlite, pglitePool } from '../../packages/db/tests/pglite.ts'
 import { readFlagEnv } from '@kiln/flags'
 import { readServerEnv } from '../src/config.ts'
 import { migrateServer } from '../src/migrate.ts'
+import { teamGrant } from '../src/policy.ts'
 import type { ServerDeps } from '../src/app.ts'
 
 export const ORIGIN = 'https://joegaudet.com'
@@ -37,11 +40,33 @@ export async function emptyDatabase(): Promise<{ db: KilnDatabase; pglite: PGlit
   return { db: databaseOn(pglitePool(shared)), pglite: shared }
 }
 
+/** The grant store of Benchdog Authz on a PGlite, as the server makes it on its `pg` pool. */
+export const grantStoreOn = (pglite: PGlite) => pgAuthzStore(drizzle({ client: pglite }))
+
 /** A migrated PGlite. */
 export async function migratedDatabase(): Promise<{ db: KilnDatabase; pglite: PGlite }> {
   const database = await emptyDatabase()
   await migrateServer(database.db, database.pglite)
   return database
+}
+
+/** The grant store of the PGlite of this test file. */
+export const testGrants = () => {
+  if (!shared) throw new Error('Start the database of the test first')
+  return grantStoreOn(shared)
+}
+
+/**
+ * Adds members to teams, as the member routes do: a row of `kiln_team_members` for the rooms,
+ * and a grant of the role (the role of a grant is the one that the guards read).
+ */
+export async function addMembers(
+  db: KilnDatabase,
+  members: { team: string; login: string; role?: 'admin' | 'member' | 'guest' }[],
+) {
+  await db.insertInto('kiln_team_members').values(members).execute()
+  for (const member of members)
+    await testGrants().grant(teamGrant(member.team, member.login, member.role ?? 'member'))
 }
 
 export interface Sent {
@@ -62,6 +87,7 @@ export function serverDeps(
     db,
     env: readServerEnv(source),
     flagEnv: readFlagEnv(source),
+    grants: testGrants(),
     now: () => now,
     log: line => void logs.push(line),
     fetch: (async (input: string | URL | Request, init: RequestInit = {}) => {
