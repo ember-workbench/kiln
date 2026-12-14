@@ -8,7 +8,8 @@ import type PwaService from 'kiln/services/pwa'
 /**
  * The account menu (FR-3, FR-4): the login of the sign-in with the Kiln GitHub App, Install Kiln
  * and Sign out. In the PWA, one sign-in gives one account. On the desktop it shows when the
- * account of the lists signed in with the app (FR-2); an account of gh has no menu.
+ * account of the lists signed in with the app (FR-2); an account of gh has no menu. In the demo
+ * of the site, it says that the data is recorded, and links to the site and to the app.
  */
 export default class AccountMenu extends Component {
   @service declare host: HostService
@@ -51,9 +52,15 @@ export default class AccountMenu extends Component {
             <span class='kiln-account-avatar' aria-hidden='true'>{{this.initial}}</span>
             <span data-test-kiln-account-login>{{this.login}}</span>
           </Button>
-          <m.Content>
+          <m.Content data-test-kiln-account-content>
             <m.Label>Signed in as {{this.login}}</m.Label>
             <m.Separator />
+            {{! The notice of the demo of the site: the boards have no banner, so it is here. }}
+            {{#if this.host.demo}}
+              <m.Label data-test-kiln-demo-note>This is a demo: recorded data, no calls to GitHub.</m.Label>
+              <a href={{this.host.demo.siteUrl}} {{m.item}}>About Kiln</a>
+              <a href={{this.host.demo.appUrl}} {{m.item}}>Open Kiln</a>
+            {{/if}}
             {{#if this.pwa.installable}}
               <m.Item @onSelect={{this.install}}>Install Kiln</m.Item>
             {{/if}}

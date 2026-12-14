@@ -13,23 +13,6 @@ body {
   color: var(--foreground);
 }
 
-/* The bar of the design canvas (board Bar): 32 px at the sides, 28 px between its parts. */
-.kiln-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px 28px;
-  padding: 6px 32px;
-  border-bottom: 1px solid var(--border);
-}
-
-.kiln-bar .kiln-nav a,
-.kiln-title-bar .kiln-nav a {
-  min-height: 36px;
-  padding: 0 12px;
-  font-size: 15px;
-  font-weight: 500;
-}
-
 /* The page of the design canvas: 1376 px at most, 32 px at the sides; the footer agrees. */
 :root {
   --wb-max: 1376px;
@@ -45,10 +28,6 @@ body {
   --kiln-canvas: #f6f4f1;
   --kiln-amber: #b45309;
   --kiln-amber-hover: #92400e;
-  --kiln-bar: #0b0b14;
-  --kiln-bar-ink: #f8fafc;
-  --kiln-bar-muted: #cbd5e1;
-  --kiln-bar-line: rgb(255 255 255 / 12%);
   /* The tan tints of the boards for bars that are not the newest: a mix of amber is too pink. */
   --kiln-tan: #d6a46c;
   --kiln-tan-light: #e8c9a4;
@@ -95,53 +74,86 @@ body {
   color: var(--kiln-amber-hover);
 }
 
-/*
- * The dark Workbench bar (FR-20), in the PWA and in the desktop title bar. The Joinery parts in the
- * bar (the nav, the account menu) read the dark tokens of this scope.
- */
-.kiln-bar,
-.kiln-title-bar {
-  --background: var(--kiln-bar);
-  --foreground: var(--kiln-bar-ink);
-  --muted-foreground: var(--kiln-bar-muted);
-  --muted: #2a2a35;
-  --accent: #2a2a35;
-  --accent-foreground: var(--kiln-bar-ink);
-  --border: var(--kiln-bar-line);
-  --input: var(--kiln-bar-line);
-  --primary: #f59e0b;
-  --primary-foreground: #1c1917;
-  --ring: #f59e0b;
-  --popover: #16161f;
-  --popover-foreground: var(--kiln-bar-ink);
-  min-height: 56px;
-  background: var(--kiln-bar);
-  color: var(--kiln-bar-ink);
-  border-bottom: 1px solid var(--kiln-bar-line);
-  color-scheme: dark;
-}
-
-/* The nav links of the bar: light grey, and white for the current page. */
-.kiln-nav a:not(.jn-button) {
-  color: var(--kiln-bar-muted);
-}
-
-.kiln-nav a:not(.jn-button):is(:hover, [aria-current='page']) {
-  color: var(--kiln-bar-ink);
+/* The head of the sidebar (board Sidebar): the mark, the name and the collapse button. */
+.kiln-sidebar-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 8px;
 }
 
 .kiln-brand {
-  display: inline-flex;
+  display: flex;
+  flex: 1;
   align-items: center;
   gap: 10px;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  min-height: 40px;
+  padding: 4px 8px;
+  font-size: 15px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-.kiln-gem {
-  display: block;
+.kiln-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 7px;
+  background: var(--kiln-amber);
+  color: var(--primary-foreground);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.kiln-sidebar-collapse {
+  inline-size: 36px;
+  block-size: 36px;
+  color: var(--muted-foreground);
+}
+
+.kiln-sidebar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 8px;
+}
+
+.kiln-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 4px 12px 12px;
+  list-style: none;
+}
+
+.kiln-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--foreground);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.kiln-nav-link:hover {
+  background: color-mix(in oklab, var(--kiln-paper) 94%, var(--foreground));
+  color: var(--foreground);
+}
+
+.kiln-nav-link[aria-current='page'] {
+  background: color-mix(in oklab, var(--kiln-amber) 13%, var(--kiln-surface));
+  color: color-mix(in oklab, var(--kiln-amber) 72%, #000);
+  font-weight: 600;
+}
+
+.dark .kiln-nav-link[aria-current='page'] {
+  color: var(--foreground);
 }
 
 /*
@@ -150,16 +162,6 @@ body {
  */
 :root:not(.dark) .jn-tabs-trigger:not([aria-selected='true']) {
   color: var(--muted-foreground);
-}
-
-/* The Workbench footer is the last row of the shell (FR-21). */
-.kiln-shell > .wb-footer {
-  grid-area: footer;
-}
-
-/* The account menu of the PWA goes to the end of the bar. */
-.kiln-account-menu {
-  margin-inline-start: auto;
 }
 
 /* The sign-in screen of the PWA (FR-3): one card in the middle of the page. */
@@ -193,66 +195,213 @@ body {
   margin: 0;
 }
 
-/* The main of the boards: 1,440 px at most with 32 px at the sides, so the content is 1,376 px. */
-.kiln-main {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: calc(var(--wb-max) + 2 * var(--wb-gutter));
-  margin-inline: auto;
-  padding: 20px var(--wb-gutter) 48px;
+/*
+ * The three panes (board Main): the sidebar on the paper, 272 px with a line at its end; the centre
+ * on white with its slim toolbar; the inspector of the page on a lighter paper. The page scrolls,
+ * and the sidebar and the toolbar stay at the top. No top bar and no footer (D2 of the plan).
+ */
+.kiln-frame {
+  container: kiln-frame / inline-size;
 }
 
-/* Under 600 CSS px of the shell (the phone layout, FR-24), the sides are 16 px. */
 .kiln-shell {
+  --kiln-paper: #f5f4f1;
+  --kiln-paper2: #f8f7f5;
+  --kiln-surface: #ffffff;
+  --kiln-line: #e6e3de;
+  --kiln-line2: #dcd8d2;
   container: kiln-shell / inline-size;
 }
 
-@container kiln-shell (width < 600px) {
-  .kiln-bar,
-  .kiln-main {
-    padding-inline: 16px;
+.dark .kiln-shell {
+  --kiln-paper: var(--muted);
+  --kiln-paper2: var(--card);
+  --kiln-surface: var(--background);
+  --kiln-line: var(--border);
+  --kiln-line2: var(--input);
+}
+
+.kiln-sidebar {
+  position: relative;
+  align-self: stretch;
+  inline-size: 272px;
+  max-height: none;
+  overflow: visible;
+  background: var(--kiln-paper);
+  border-inline-end: 1px solid var(--kiln-line);
+}
+
+.kiln-sidebar-inner {
+  position: sticky;
+  top: 0;
+  /* Over the centre: a dialog or a menu of the sidebar is in this stacking context. */
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.kiln-main {
+  min-width: 0;
+  background: var(--kiln-surface);
+}
+
+/*
+ * The content of a page: 32 px from the sides of the centre, under the toolbar. A page that a
+ * harness reads whole wraps its toolbar and its content in `.kiln-page`.
+ */
+:is(.kiln-main, .kiln-page) > :not(.kiln-toolbar) {
+  margin-inline: var(--wb-gutter);
+}
+
+:is(.kiln-main, .kiln-page) > .kiln-toolbar + * {
+  margin-block-start: 20px;
+}
+
+:is(.kiln-main, .kiln-page) > :last-child:not(.kiln-toolbar) {
+  margin-block-end: 48px;
+}
+
+.kiln-main > .kiln-page {
+  margin: 0;
+}
+
+.kiln-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 16px 6px 24px;
+  border-block-end: 1px solid var(--kiln-line);
+  background: var(--kiln-surface);
+}
+
+.kiln-toolbar-title {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--muted-foreground);
+}
+
+.kiln-toolbar-title h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--foreground);
+}
+
+.kiln-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.kiln-toolbar-icon {
+  inline-size: 36px;
+  block-size: 36px;
+  color: var(--muted-foreground);
+}
+
+/* The inspector of the page is the last pane of the grid: its slot adds no box of its own. */
+.kiln-inspector-slot {
+  display: contents;
+}
+
+.kiln-inspector {
+  grid-area: aside;
+  box-sizing: border-box;
+  inline-size: var(--kiln-inspector-width, 320px);
+  background: var(--kiln-paper2);
+  border-inline-start: 1px solid var(--kiln-line);
+}
+
+/* Under 600 CSS px (FR-24) the three panes stack, one above the other, and the sides are 16 px. */
+@container kiln-frame (width < 600px) {
+  .kiln-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'sidebar' 'main' 'aside';
   }
 
-  .wb-footer {
-    --wb-gutter: 16px;
+  .kiln-sidebar,
+  .kiln-inspector {
+    inline-size: auto;
+    border-inline: 0;
+    border-block-end: 1px solid var(--kiln-line);
   }
+
+  .kiln-sidebar-inner {
+    position: static;
+    height: auto;
+  }
+
+  :is(.kiln-main, .kiln-page) > :not(.kiln-toolbar) {
+    margin-inline: 16px;
+  }
+
+  .kiln-main > .kiln-page {
+    margin: 0;
+  }
+
+  .kiln-toolbar {
+    position: static;
+    padding-inline: 16px;
+  }
+}
+
+/*
+ * The desktop window has no native title bar (WI-1, NFR-1): the toolbar and the head of the
+ * sidebar are its drag region, and their controls are not. macOS keeps its traffic lights over
+ * the head of the sidebar, or over the toolbar when the sidebar is hidden. On Windows and Linux,
+ * the controls of the system cover the top of the end of the window (the Window Controls Overlay).
+ */
+.kiln-shell[data-controls] :is(.kiln-toolbar, .kiln-sidebar-head) {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.kiln-shell[data-controls]
+  :is(.kiln-toolbar, .kiln-sidebar-head)
+  :is(button, a, input, [role='button'], [tabindex]) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.kiln-shell[data-controls='start'] .kiln-sidebar-head,
+.kiln-shell[data-controls='start']:not(:has(.kiln-sidebar)) .kiln-toolbar {
+  padding-inline-start: 78px;
+}
+
+.kiln-shell[data-controls='overlay'] {
+  --kiln-controls-end: calc(100vw - var(--jn-titlebar-x) - var(--jn-titlebar-width));
+}
+
+.kiln-shell[data-controls='overlay'] .kiln-toolbar {
+  padding-inline-end: max(16px, var(--kiln-controls-end));
+}
+
+.kiln-shell[data-controls='overlay'] .kiln-inspector {
+  padding-block-start: var(--jn-titlebar-height);
+}
+
+.kiln-shell[data-controls='overlay']:has(.kiln-inspector) .kiln-toolbar {
+  padding-inline-end: 16px;
 }
 
 /* The prompt after a new release of the PWA (FR-4), above the page. */
 .kiln-update {
   margin-block-end: 1rem;
-}
-
-/* The notice of the demo of the site: About Kiln and Open Kiln, side by side. */
-/*
- * The notice of the demo. The Alert of Joinery keeps 72 px at its end for one action, but the
- * notice has two links. So the links take their own place beside the text, and go under the text
- * when the notice is narrow (the site shows the demo in a frame of about 340 CSS px on a phone).
- */
-.kiln-demo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  margin-block-end: 1rem;
-  padding-inline-end: 0.625rem;
-}
-
-.kiln-demo-text {
-  display: grid;
-  gap: 0.125rem;
-  flex: 1 1 16rem;
-  min-width: 0;
-}
-
-.kiln-demo .jn-alert-action {
-  position: static;
-}
-
-.kiln-demo-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 
 /* The steps to install the PWA in Safari (FR-4). */
@@ -272,19 +421,6 @@ body {
 .kiln-list {
   max-width: 72rem;
   margin: 0 auto;
-}
-
-.kiln-list-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.kiln-list-head .kiln-title {
-  margin: 0;
 }
 
 .kiln-view-switch {
@@ -617,12 +753,7 @@ span.kiln-signal {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.kiln-bar {
-  justify-content: space-between;
-}
-
-.kiln-account-switch,
-.kiln-list-tools {
+.kiln-account-switch {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -645,15 +776,6 @@ span.kiln-signal {
 .kiln-error [data-slot='alert-description'],
 .scribe-palette-error [data-slot='alert-description'] {
   color: var(--destructive);
-}
-
-/* The desktop window: the Joinery TitleBar is the header, so its frame draws nothing. */
-.kiln-bar-frame {
-  display: block;
-}
-
-.kiln-title-bar [data-jn-title-bar-trailing] {
-  margin-inline-start: auto;
 }
 
 /* The gh sign-in of the desktop (FR-2): the command, Copy and Check again. */
@@ -2073,12 +2195,6 @@ span.kiln-signal {
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
-}
-
-/* The nav of Kiln in the bar (Kiln Tracker FR-7): after the brand. */
-.kiln-bar .kiln-nav,
-.kiln-title-bar .kiln-nav {
-  margin-inline-end: auto;
 }
 
 /* The story stick of a plan (Kiln Tracker FR-7), and its list of plans. */
@@ -3970,56 +4086,6 @@ span.kiln-signal {
   box-sizing: border-box;
 }
 
-/*
- * The narrow bar of the Joinery shells (web-stacked): under 768 px of the shell, the row of links
- * hides and the menu button opens a sheet with the same links. The button and the links are 44 px.
- */
-.kiln-nav-menu {
-  display: none;
-  order: -1;
-  inline-size: 44px;
-  block-size: 44px;
-  margin-inline-start: -8px;
-}
-
-.kiln-nav-sheet-links {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-inline: 8px;
-}
-
-.kiln-nav-sheet-links a {
-  display: flex;
-  align-items: center;
-  min-block-size: 44px;
-  padding-inline: 12px;
-  border-radius: 8px;
-  color: var(--foreground);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.kiln-nav-sheet-links a:is(:hover, [aria-current='page']) {
-  background: var(--accent);
-}
-
-@container kiln-shell (width < 768px) {
-  .kiln-nav-menu {
-    display: inline-flex;
-  }
-
-  .kiln-bar .kiln-nav,
-  .kiln-title-bar .kiln-nav {
-    display: none;
-  }
-
-  /* With no row of links, the brand keeps the account controls at the end of the bar. */
-  .kiln-bar .kiln-brand {
-    margin-inline-end: auto;
-  }
-}
-
 /* The story stick over issues and its forecast panel (Kiln Tracker WI-16): the Plan board. */
 .kiln-issue-stick {
   display: grid;
@@ -5410,42 +5476,9 @@ span.kiln-signal {
   gap: 0.5rem;
 }
 
-/*
- * The tools of board Bar at the end of the bar: the repo picker, the search and the account. They
- * are light parts on the dark bar: a 6% white ground and a 12% white line.
- */
-.kiln-bar-tools {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-inline-start: auto;
-}
-
-.kiln-bar-tools .kiln-account-menu {
-  margin-inline-start: 0;
-}
-
-.kiln-bar-tools .jn-button,
-.kiln-title-bar .kiln-repo-picker,
-.kiln-title-bar .kiln-bar-search {
-  min-block-size: 36px;
-  border-color: var(--kiln-bar-line);
-  background: rgb(255 255 255 / 0.06);
-  color: var(--kiln-bar-ink);
-}
-
-.kiln-bar-tools .jn-button:hover {
-  background: rgb(255 255 255 / 0.12);
-  color: var(--kiln-bar-ink);
-}
-
 .kiln-repo-picker {
   gap: 8px;
   font: 500 13px var(--font-mono);
-}
-
-.kiln-bar-search {
-  inline-size: 36px;
 }
 
 .kiln-account-button {
@@ -5535,26 +5568,6 @@ span.kiln-signal {
   border-block-end-color: var(--primary);
   color: var(--foreground);
   font-weight: 700;
-}
-
-/* On a phone the bar keeps the search and the avatar: the repo picker and the login go. */
-@container kiln-shell (width < 768px) {
-  .kiln-bar .kiln-repo-picker {
-    display: none;
-  }
-
-  .kiln-bar .kiln-account-button [data-test-kiln-account-login] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .kiln-bar .kiln-account-button {
-    padding-inline: 4px;
-  }
 }
 
 /* The stack page (board Main): the heading of the stack with the switch of its views. */

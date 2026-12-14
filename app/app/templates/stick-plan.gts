@@ -1,3 +1,4 @@
+import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import StoryStick from 'kiln/components/story-stick/index'
@@ -17,6 +18,7 @@ export default class StickPlanTemplate extends Component<{
   }
 
   <template>
+    <ShellToolbar><h1 id='kiln-stick-title' data-test-kiln-title>Story stick</h1></ShellToolbar>
     {{#if @model}}
       <StoryStick
         @repo={{@model.repo}}

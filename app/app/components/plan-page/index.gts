@@ -1,3 +1,4 @@
+import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
@@ -355,284 +356,300 @@ export default class PlanPage extends Component<{
   }
 
   <template>
-    <article class='kiln-plan-page' data-test-kiln-plan-page>
-      <Breadcrumb class='kiln-stack-crumbs' as |b|>
-        <b.List>
-          <b.Item data-test-kiln-plan-page-crumb>
-            <LinkTo @route='plans' {{b.link}}>Plans</LinkTo>
-          </b.Item>
-          <b.Separator />
-          <b.Item data-test-kiln-plan-page-crumb>{{@repo}}</b.Item>
-          <b.Separator />
-          <b.Item data-test-kiln-plan-page-crumb><b.Page>{{this.title}}</b.Page></b.Item>
-        </b.List>
-      </Breadcrumb>
-      <p class='kiln-plan-page-overline' data-test-kiln-plan-page-overline>
-        <span class='kiln-stack-overline-words'>Product requirements</span>
-        {{#if this.prdMeta.status}}
-          <span class='kiln-stack-state' data-state='ready'>{{this.prdMeta.status}}</span>
-        {{/if}}
-        {{#if this.prdMeta.byline}}<span class='kiln-muted'>{{this.prdMeta.byline}}</span>{{/if}}
-      </p>
-      <h1 class='kiln-stack-title' data-test-kiln-plan-page-title>{{this.title}}</h1>
-      <p class='kiln-plan-page-intro' data-test-kiln-plan-page-intro>{{this.intro}}</p>
-      <div class='kiln-plan-page-actions'>
-        {{#if this.stack}}
-          <LinkTo
-            @route='stack'
-            @models={{this.stack.models}}
-            data-test-kiln-plan-page-stack
-            {{asButton}}
-          >
-            {{this.stack.label}}
-          </LinkTo>
-        {{/if}}
-        {{#if this.prdUrl}}
-          <LinkOut @url={{this.prdUrl}} @text='Read the full PRD' {{asButton variant='outline'}} />
-        {{/if}}
-        {{#unless this.message}}
-          <span class='kiln-muted' data-test-kiln-plan-page-meta>{{this.meta}}</span>
-        {{/unless}}
-      </div>
-      {{#if this.message}}
-        <p class='kiln-muted' data-test-kiln-plan-page-message>{{this.message}}</p>
-      {{else}}
-        <div class='kiln-plan-page-body'>
-          {{! A list of anchor links: no Joinery part is a table of contents of one page. }}
-          <nav class='kiln-plan-page-toc' aria-label='On this page'>
-            <p class='kiln-stack-tile-name'>On this page</p>
-            <ul>
-              {{#each this.sections as |section|}}
-                <li><a
-                    href='#{{section.id}}'
-                    data-test-kiln-plan-page-section-link
-                  >{{section.text}}</a></li>
-              {{/each}}
-            </ul>
-          </nav>
-          <div class='kiln-plan-page-main'>
-            <section aria-labelledby='kiln-plan-forecast'>
-              <div class='kiln-plan-page-head'>
-                <h2 id='kiln-plan-forecast' class='kiln-plan-page-h2'>Forecast</h2>
-                <p class='kiln-muted' data-test-kiln-plan-page-note>Lengths of time, not dates.</p>
-              </div>
-              <PlanForecast @items={{this.items}} />
-            </section>
-
-            <StoryStick
-              @repo={{@repo}}
-              @plan={{this.folder}}
-              @links={{this.links}}
-              @mode={{@stick.placeMode}}
-              @lanes={{@stick.laneCount}}
-              @view={{@stick.shown}}
-              @selected={{@stick.item}}
-              @onModeChange={{@stick.setMode}}
-              @onLanesChange={{@stick.setLanes}}
-              @onViewChange={{@stick.setView}}
-              @onSelect={{@stick.select}}
-              @inPage={{true}}
+    <div class='kiln-page' data-test-kiln-plan-page>
+      <ShellToolbar><Breadcrumb class='kiln-stack-crumbs' as |b|>
+          <b.List>
+            <b.Item data-test-kiln-plan-page-crumb>
+              <LinkTo @route='plans' {{b.link}}>Plans</LinkTo>
+            </b.Item>
+            <b.Separator />
+            <b.Item data-test-kiln-plan-page-crumb>{{@repo}}</b.Item>
+            <b.Separator />
+            <b.Item data-test-kiln-plan-page-crumb><b.Page>{{this.title}}</b.Page></b.Item>
+          </b.List>
+        </Breadcrumb></ShellToolbar>
+      <article class='kiln-plan-page'>
+        <p class='kiln-plan-page-overline' data-test-kiln-plan-page-overline>
+          <span class='kiln-stack-overline-words'>Product requirements</span>
+          {{#if this.prdMeta.status}}
+            <span class='kiln-stack-state' data-state='ready'>{{this.prdMeta.status}}</span>
+          {{/if}}
+          {{#if this.prdMeta.byline}}<span class='kiln-muted'>{{this.prdMeta.byline}}</span>{{/if}}
+        </p>
+        <h1 class='kiln-stack-title' data-test-kiln-plan-page-title>{{this.title}}</h1>
+        <p class='kiln-plan-page-intro' data-test-kiln-plan-page-intro>{{this.intro}}</p>
+        <div class='kiln-plan-page-actions'>
+          {{#if this.stack}}
+            <LinkTo
+              @route='stack'
+              @models={{this.stack.models}}
+              data-test-kiln-plan-page-stack
+              {{asButton}}
+            >
+              {{this.stack.label}}
+            </LinkTo>
+          {{/if}}
+          {{#if this.prdUrl}}
+            <LinkOut
+              @url={{this.prdUrl}}
+              @text='Read the full PRD'
+              {{asButton variant='outline'}}
             />
-
-            <section aria-labelledby='kiln-plan-work'>
-              <div class='kiln-plan-page-head'>
-                <h2 id='kiln-plan-work' class='kiln-plan-page-h2'>Work items, in the order of the
-                  stack</h2>
-                <p class='kiln-muted' data-test-kiln-plan-page-note>{{this.workNote}}</p>
-              </div>
-              <ul class='kiln-plan-page-items'>
-                {{#each this.cards key='id' as |card|}}
-                  <li class='kiln-plan-page-item' data-test-kiln-plan-page-item>
-                    <p class='kiln-plan-page-item-top kiln-muted'>
-                      <code aria-hidden='true'>{{card.id}}</code>
-                      <span>{{card.after}}</span>
-                    </p>
-                    <h3 class='kiln-stack-plan-item-title' data-test-kiln-plan-page-item-title>
-                      <span class='kiln-sr-only'>{{card.id}}</span>
-                      {{card.title}}
-                    </h3>
-                    {{#if card.points}}
-                      <p data-test-kiln-plan-page-item-points>{{card.points}}</p>
-                    {{/if}}
-                    <p class='kiln-muted'>{{card.reqs}}</p>
-                    {{#each card.members key='pr.id' as |member|}}
-                      {{! One line for each pull request, as the board draws it. The line opens the full ladder. }}
-                      <div class='kiln-plan-page-pr'>
-                        <p class='kiln-plan-page-pr-line' data-test-kiln-plan-page-pr-line>
-                          <LinkTo
-                            @route='pr'
-                            @models={{prModels member.pr}}
-                            class='kiln-pr-title'
-                            aria-label='#{{member.pr.number}} {{member.pr.title}}'
-                            data-test-kiln-pr-title
-                          ><span data-test-kiln-pr-number>#{{member.pr.number}}</span></LinkTo>
-                          {{#let (this.stateOf member) as |state|}}
-                            <span
-                              class='kiln-stack-state'
-                              data-state={{state.tone}}
-                            >{{state.word}}</span>
-                          {{/let}}
-                        </p>
-                        {{#if member.signals.polish.rounds}}
-                          <Collapsible class='kiln-plan-page-ladder' as |c|>
-                            <c.Trigger
-                              class='kiln-plan-page-ladder-line'
-                              data-test-kiln-plan-page-ladder-line
-                            >
-                              <span class='kiln-plan-page-minibars' aria-hidden='true'>
-                                {{#each (this.miniBars member) as |bar|}}
-                                  <span data-last={{if bar.last 'true'}} style={{bar.style}}></span>
-                                {{/each}}
-                              </span>
-                              <span
-                                data-test-kiln-plan-page-ladder-text
-                              >{{member.signals.polish.lineText}}</span>
-                              <span class='kiln-sr-only'>: the polish ladder of #{{member.pr.number}}</span>
-                              <Icon @icon={{ChevronRight}} @size={{14}} class='kiln-chevron' />
-                            </c.Trigger>
-                            <c.Content><LadderStrip @member={{member}} /></c.Content>
-                          </Collapsible>
-                        {{else}}
-                          <p class='kiln-muted kiln-plan-page-ladder-none'><span
-                              data-test-kiln-plan-page-ladder-text
-                            >{{member.signals.polish.lineText}}</span></p>
-                        {{/if}}
-                      </div>
-                    {{else}}
-                      <p data-test-kiln-plan-page-no-pr><span
-                          class='kiln-stack-state'
-                          data-state='none'
-                        >No pull request</span></p>
-                    {{/each}}
-                  </li>
-                {{/each}}
-              </ul>
-            </section>
-
-            <section aria-labelledby='kiln-plan-reqs'>
-              <div class='kiln-plan-page-head'>
-                <h2 id='kiln-plan-reqs' class='kiln-plan-page-h2'>Requirements and where they stand</h2>
-                {{#if this.reqNote}}
-                  <p class='kiln-muted' data-test-kiln-plan-page-note>{{this.reqNote}}</p>
-                {{/if}}
-              </div>
-              {{#if this.prd.message}}
-                <p class='kiln-muted' data-test-kiln-plan-page-prd-message>{{this.prd.message}}</p>
-              {{/if}}
-              {{#if this.requirements.length}}
-                {{! The table scrolls on a phone, so the keyboard can focus it to scroll it. }}
-                <div
-                  class='kiln-plan-page-table'
-                  role='region'
-                  aria-label='Requirements'
-                  tabindex='0'
-                >
-                  <table>
-                    <thead>
-                      <tr><th scope='col'>ID</th><th scope='col'>Requirement</th><th
-                          scope='col'
-                        >Work item</th><th scope='col'>Pull request</th><th
-                          scope='col'
-                        >Health</th></tr>
-                    </thead>
-                    <tbody>
-                      {{#each this.requirements key='id' as |req|}}
-                        <tr data-test-kiln-plan-page-req>
-                          <th scope='row'>{{req.id}}</th>
-                          <td>{{req.title}}</td>
-                          <td><code>{{req.items}}</code></td>
-                          <td>
-                            {{#each req.prs key='key' as |pr|}}
-                              <span class='kiln-plan-page-req-pr'>
-                                {{#if pr.number}}<code>{{pr.number}}</code>{{/if}}
-                                <span
-                                  class='kiln-stack-state'
-                                  data-state={{pr.tone}}
-                                >{{pr.word}}</span>
-                              </span>
-                            {{/each}}
-                          </td>
-                          <td>
-                            {{#each req.prs key='key' as |pr|}}
-                              <span class='kiln-plan-page-req-health'>{{pr.health}}</span>
-                            {{/each}}
-                          </td>
-                        </tr>
-                      {{/each}}
-                    </tbody>
-                  </table>
-                </div>
-              {{/if}}
-            </section>
-
-            <section aria-labelledby='kiln-plan-ladders'>
-              <div class='kiln-plan-page-head'>
-                <h2 id='kiln-plan-ladders' class='kiln-plan-page-h2'>Polish ladders of the plan</h2>
-                <p class='kiln-muted' data-test-kiln-plan-page-note>One rung for each round. Each
-                  report is a page of the knowledge base.</p>
-              </div>
-              {{! A list of rows: no Joinery or Lattice part draws a row of rungs. }}
-              <ul class='kiln-plan-page-ladders'>
-                {{#each this.ladderRows key='key' as |row|}}
-                  <li class='kiln-plan-page-ladder-row' data-test-kiln-plan-page-polish-row>
-                    <div class='kiln-plan-page-ladder-name'>
-                      <p data-test-kiln-plan-page-polish-name><code>{{row.id}}</code>
-                        <b>{{row.title}}</b></p>
-                      <p class='kiln-muted' data-test-kiln-plan-page-polish-about>{{row.about}}</p>
-                    </div>
-                    {{#if row.member.signals.polish.rounds}}
-                      <ol
-                        class='kiln-ladder-rungs kiln-plan-page-ladder-rungs'
-                        aria-label='Rounds of #{{row.member.pr.number}}'
-                      >
-                        {{#each (this.rowBars row.member) as |bar|}}
-                          <li class='kiln-rung' data-last={{if bar.last 'true'}}>
-                            <b class='kiln-rung-health'>{{bar.health}}</b>
-                            <span
-                              class='kiln-rung-bar'
-                              style={{bar.style}}
-                              aria-hidden='true'
-                            ></span>
-                            <span class='kiln-rung-label'>{{bar.round}}</span>
-                          </li>
-                        {{/each}}
-                      </ol>
-                      <p class='kiln-plan-page-ladder-end' data-test-kiln-plan-page-polish-health>
-                        <span>{{row.member.signals.polish.healthText}}
-                          {{row.member.signals.polish.deltaText}}</span>
-                        <span
-                          class='kiln-stack-state'
-                          data-state={{this.chipTone row.member}}
-                        >{{row.member.signals.polish.openChip}}</span>
-                      </p>
-                    {{else}}
-                      <p class='kiln-plan-page-ladder-end' data-test-kiln-plan-page-polish-health>
-                        <span>Not polished yet</span>
-                        <span class='kiln-stack-state' data-state='draft'>No rounds</span>
-                      </p>
-                    {{/if}}
-                  </li>
-                {{/each}}
-              </ul>
-            </section>
-
-            <section aria-labelledby='kiln-plan-decisions'>
-              <h2 id='kiln-plan-decisions' class='kiln-plan-page-h2'>Decisions</h2>
-              <ul class='kiln-plan-page-items'>
-                {{#each this.decisions key='id' as |decision|}}
-                  <li class='kiln-plan-page-item' data-test-kiln-plan-page-decision>
-                    <p><code class='kiln-plan-page-decision-id'>{{decision.id}}</code></p>
-                    <h3 class='kiln-stack-plan-item-title'>{{decision.title}}</h3>
-                    {{#if decision.note}}
-                      <p class='kiln-muted'>{{decision.note}}</p>
-                    {{/if}}
-                  </li>
-                {{/each}}
-              </ul>
-            </section>
-          </div>
+          {{/if}}
+          {{#unless this.message}}
+            <span class='kiln-muted' data-test-kiln-plan-page-meta>{{this.meta}}</span>
+          {{/unless}}
         </div>
-      {{/if}}
-    </article>
+        {{#if this.message}}
+          <p class='kiln-muted' data-test-kiln-plan-page-message>{{this.message}}</p>
+        {{else}}
+          <div class='kiln-plan-page-body'>
+            {{! A list of anchor links: no Joinery part is a table of contents of one page. }}
+            <nav class='kiln-plan-page-toc' aria-label='On this page'>
+              <p class='kiln-stack-tile-name'>On this page</p>
+              <ul>
+                {{#each this.sections as |section|}}
+                  <li><a
+                      href='#{{section.id}}'
+                      data-test-kiln-plan-page-section-link
+                    >{{section.text}}</a></li>
+                {{/each}}
+              </ul>
+            </nav>
+            <div class='kiln-plan-page-main'>
+              <section aria-labelledby='kiln-plan-forecast'>
+                <div class='kiln-plan-page-head'>
+                  <h2 id='kiln-plan-forecast' class='kiln-plan-page-h2'>Forecast</h2>
+                  <p class='kiln-muted' data-test-kiln-plan-page-note>Lengths of time, not dates.</p>
+                </div>
+                <PlanForecast @items={{this.items}} />
+              </section>
+
+              <StoryStick
+                @repo={{@repo}}
+                @plan={{this.folder}}
+                @links={{this.links}}
+                @mode={{@stick.placeMode}}
+                @lanes={{@stick.laneCount}}
+                @view={{@stick.shown}}
+                @selected={{@stick.item}}
+                @onModeChange={{@stick.setMode}}
+                @onLanesChange={{@stick.setLanes}}
+                @onViewChange={{@stick.setView}}
+                @onSelect={{@stick.select}}
+                @inPage={{true}}
+              />
+
+              <section aria-labelledby='kiln-plan-work'>
+                <div class='kiln-plan-page-head'>
+                  <h2 id='kiln-plan-work' class='kiln-plan-page-h2'>Work items, in the order of the
+                    stack</h2>
+                  <p class='kiln-muted' data-test-kiln-plan-page-note>{{this.workNote}}</p>
+                </div>
+                <ul class='kiln-plan-page-items'>
+                  {{#each this.cards key='id' as |card|}}
+                    <li class='kiln-plan-page-item' data-test-kiln-plan-page-item>
+                      <p class='kiln-plan-page-item-top kiln-muted'>
+                        <code aria-hidden='true'>{{card.id}}</code>
+                        <span>{{card.after}}</span>
+                      </p>
+                      <h3 class='kiln-stack-plan-item-title' data-test-kiln-plan-page-item-title>
+                        <span class='kiln-sr-only'>{{card.id}}</span>
+                        {{card.title}}
+                      </h3>
+                      {{#if card.points}}
+                        <p data-test-kiln-plan-page-item-points>{{card.points}}</p>
+                      {{/if}}
+                      <p class='kiln-muted'>{{card.reqs}}</p>
+                      {{#each card.members key='pr.id' as |member|}}
+                        {{! One line for each pull request, as the board draws it. The line opens the full ladder. }}
+                        <div class='kiln-plan-page-pr'>
+                          <p class='kiln-plan-page-pr-line' data-test-kiln-plan-page-pr-line>
+                            <LinkTo
+                              @route='pr'
+                              @models={{prModels member.pr}}
+                              class='kiln-pr-title'
+                              aria-label='#{{member.pr.number}} {{member.pr.title}}'
+                              data-test-kiln-pr-title
+                            ><span data-test-kiln-pr-number>#{{member.pr.number}}</span></LinkTo>
+                            {{#let (this.stateOf member) as |state|}}
+                              <span
+                                class='kiln-stack-state'
+                                data-state={{state.tone}}
+                              >{{state.word}}</span>
+                            {{/let}}
+                          </p>
+                          {{#if member.signals.polish.rounds}}
+                            <Collapsible class='kiln-plan-page-ladder' as |c|>
+                              <c.Trigger
+                                class='kiln-plan-page-ladder-line'
+                                data-test-kiln-plan-page-ladder-line
+                              >
+                                <span class='kiln-plan-page-minibars' aria-hidden='true'>
+                                  {{#each (this.miniBars member) as |bar|}}
+                                    <span
+                                      data-last={{if bar.last 'true'}}
+                                      style={{bar.style}}
+                                    ></span>
+                                  {{/each}}
+                                </span>
+                                <span
+                                  data-test-kiln-plan-page-ladder-text
+                                >{{member.signals.polish.lineText}}</span>
+                                <span class='kiln-sr-only'>: the polish ladder of #{{member.pr.number}}</span>
+                                <Icon @icon={{ChevronRight}} @size={{14}} class='kiln-chevron' />
+                              </c.Trigger>
+                              <c.Content><LadderStrip @member={{member}} /></c.Content>
+                            </Collapsible>
+                          {{else}}
+                            <p class='kiln-muted kiln-plan-page-ladder-none'><span
+                                data-test-kiln-plan-page-ladder-text
+                              >{{member.signals.polish.lineText}}</span></p>
+                          {{/if}}
+                        </div>
+                      {{else}}
+                        <p data-test-kiln-plan-page-no-pr><span
+                            class='kiln-stack-state'
+                            data-state='none'
+                          >No pull request</span></p>
+                      {{/each}}
+                    </li>
+                  {{/each}}
+                </ul>
+              </section>
+
+              <section aria-labelledby='kiln-plan-reqs'>
+                <div class='kiln-plan-page-head'>
+                  <h2 id='kiln-plan-reqs' class='kiln-plan-page-h2'>Requirements and where they
+                    stand</h2>
+                  {{#if this.reqNote}}
+                    <p class='kiln-muted' data-test-kiln-plan-page-note>{{this.reqNote}}</p>
+                  {{/if}}
+                </div>
+                {{#if this.prd.message}}
+                  <p
+                    class='kiln-muted'
+                    data-test-kiln-plan-page-prd-message
+                  >{{this.prd.message}}</p>
+                {{/if}}
+                {{#if this.requirements.length}}
+                  {{! The table scrolls on a phone, so the keyboard can focus it to scroll it. }}
+                  <div
+                    class='kiln-plan-page-table'
+                    role='region'
+                    aria-label='Requirements'
+                    tabindex='0'
+                  >
+                    <table>
+                      <thead>
+                        <tr><th scope='col'>ID</th><th scope='col'>Requirement</th><th
+                            scope='col'
+                          >Work item</th><th scope='col'>Pull request</th><th
+                            scope='col'
+                          >Health</th></tr>
+                      </thead>
+                      <tbody>
+                        {{#each this.requirements key='id' as |req|}}
+                          <tr data-test-kiln-plan-page-req>
+                            <th scope='row'>{{req.id}}</th>
+                            <td>{{req.title}}</td>
+                            <td><code>{{req.items}}</code></td>
+                            <td>
+                              {{#each req.prs key='key' as |pr|}}
+                                <span class='kiln-plan-page-req-pr'>
+                                  {{#if pr.number}}<code>{{pr.number}}</code>{{/if}}
+                                  <span
+                                    class='kiln-stack-state'
+                                    data-state={{pr.tone}}
+                                  >{{pr.word}}</span>
+                                </span>
+                              {{/each}}
+                            </td>
+                            <td>
+                              {{#each req.prs key='key' as |pr|}}
+                                <span class='kiln-plan-page-req-health'>{{pr.health}}</span>
+                              {{/each}}
+                            </td>
+                          </tr>
+                        {{/each}}
+                      </tbody>
+                    </table>
+                  </div>
+                {{/if}}
+              </section>
+
+              <section aria-labelledby='kiln-plan-ladders'>
+                <div class='kiln-plan-page-head'>
+                  <h2 id='kiln-plan-ladders' class='kiln-plan-page-h2'>Polish ladders of the plan</h2>
+                  <p class='kiln-muted' data-test-kiln-plan-page-note>One rung for each round. Each
+                    report is a page of the knowledge base.</p>
+                </div>
+                {{! A list of rows: no Joinery or Lattice part draws a row of rungs. }}
+                <ul class='kiln-plan-page-ladders'>
+                  {{#each this.ladderRows key='key' as |row|}}
+                    <li class='kiln-plan-page-ladder-row' data-test-kiln-plan-page-polish-row>
+                      <div class='kiln-plan-page-ladder-name'>
+                        <p data-test-kiln-plan-page-polish-name><code>{{row.id}}</code>
+                          <b>{{row.title}}</b></p>
+                        <p
+                          class='kiln-muted'
+                          data-test-kiln-plan-page-polish-about
+                        >{{row.about}}</p>
+                      </div>
+                      {{#if row.member.signals.polish.rounds}}
+                        <ol
+                          class='kiln-ladder-rungs kiln-plan-page-ladder-rungs'
+                          aria-label='Rounds of #{{row.member.pr.number}}'
+                        >
+                          {{#each (this.rowBars row.member) as |bar|}}
+                            <li class='kiln-rung' data-last={{if bar.last 'true'}}>
+                              <b class='kiln-rung-health'>{{bar.health}}</b>
+                              <span
+                                class='kiln-rung-bar'
+                                style={{bar.style}}
+                                aria-hidden='true'
+                              ></span>
+                              <span class='kiln-rung-label'>{{bar.round}}</span>
+                            </li>
+                          {{/each}}
+                        </ol>
+                        <p class='kiln-plan-page-ladder-end' data-test-kiln-plan-page-polish-health>
+                          <span>{{row.member.signals.polish.healthText}}
+                            {{row.member.signals.polish.deltaText}}</span>
+                          <span
+                            class='kiln-stack-state'
+                            data-state={{this.chipTone row.member}}
+                          >{{row.member.signals.polish.openChip}}</span>
+                        </p>
+                      {{else}}
+                        <p class='kiln-plan-page-ladder-end' data-test-kiln-plan-page-polish-health>
+                          <span>Not polished yet</span>
+                          <span class='kiln-stack-state' data-state='draft'>No rounds</span>
+                        </p>
+                      {{/if}}
+                    </li>
+                  {{/each}}
+                </ul>
+              </section>
+
+              <section aria-labelledby='kiln-plan-decisions'>
+                <h2 id='kiln-plan-decisions' class='kiln-plan-page-h2'>Decisions</h2>
+                <ul class='kiln-plan-page-items'>
+                  {{#each this.decisions key='id' as |decision|}}
+                    <li class='kiln-plan-page-item' data-test-kiln-plan-page-decision>
+                      <p><code class='kiln-plan-page-decision-id'>{{decision.id}}</code></p>
+                      <h3 class='kiln-stack-plan-item-title'>{{decision.title}}</h3>
+                      {{#if decision.note}}
+                        <p class='kiln-muted'>{{decision.note}}</p>
+                      {{/if}}
+                    </li>
+                  {{/each}}
+                </ul>
+              </section>
+            </div>
+          </div>
+        {{/if}}
+      </article>
+    </div>
   </template>
 }

@@ -1,3 +1,4 @@
+import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
 import { cached, tracked } from '@glimmer/tracking'
 import { fn, hash } from '@ember/helper'
@@ -322,361 +323,370 @@ export default class PlanningPage extends Component {
   }
 
   <template>
-    <section class='kiln-issues kiln-planning' data-test-kiln-planning>
-      {{#if this.team}}
-        <Breadcrumb as |b|>
+    <div class='kiln-page' data-test-kiln-planning>
+      <ShellToolbar><Breadcrumb as |b|>
           <b.List>
             <b.Item><LinkTo @route='issues' data-test-kiln-planning-issues>Issues</LinkTo></b.Item>
             <b.Separator />
             <b.Item><b.Page>{{this.teamKey}}</b.Page></b.Item>
           </b.List>
-        </Breadcrumb>
+        </Breadcrumb></ShellToolbar>
+      <section class='kiln-issues kiln-planning'>
+        {{#if this.team}}
 
-        <header class='kiln-issues-head'>
-          <div class='kiln-issues-intro'>
-            <p class='kiln-operate-eyebrow'>TEAM {{this.teamKey}}</p>
-            <h1 class='kiln-title'>Projects and cycles</h1>
-            <p class='kiln-muted'>Projects group issues by name. A cycle compares the medians of its
-              issues with its capacity in points.</p>
-          </div>
-        </header>
-
-        {{#if this.tracker.error}}
-          <Alert @variant='destructive' class='kiln-error' as |alert|>
-            <alert.Description
-              data-test-kiln-planning-error
-            >{{this.tracker.error}}</alert.Description>
-          </Alert>
-        {{/if}}
-
-        <Tabs @value={{this.tab}} @onValueChange={{this.pickTab}} @name='planning' as |t|>
-          <t.List>
-            <t.Trigger @value='projects'>Projects</t.Trigger>
-            <t.Trigger @value='cycles'>Cycles</t.Trigger>
-            <t.Trigger @value='triage'>Triage
-              {{#if this.triage.length}}<Badge
-                  @variant='secondary'
-                >{{this.triage.length}}</Badge>{{/if}}</t.Trigger>
-            <t.Trigger @value='inbox'>Inbox
-              {{#if this.unread}}<Badge>{{this.unread}}</Badge>{{/if}}</t.Trigger>
-          </t.List>
-
-          <t.Content @value='projects'>
-            {{! A few cards of different heights: Joinery cards, not a virtual Lattice list. }}
-            <div class='kiln-planning-cards'>
-              {{#each this.projectGroups as |group|}}
-                <section aria-label={{group.name}} class='kiln-planning-group'>
-                  {{#each group.cards key='project.id' as |card|}}
-                    <Card class='kiln-planning-card' data-test-kiln-project as |c|>
-                      <c.Content class='kiln-planning-card-body'>
-                        <span class='kiln-label'>{{group.name}}</span>
-                        <h2 class='kiln-issues-h2'><Button
-                            @variant='link'
-                            aria-expanded={{if card.open 'true' 'false'}}
-                            {{on 'click' (fn this.toggleProject card.project.id)}}
-                          >{{card.project.name}}</Button></h2>
-                        <span class='kiln-muted'>{{card.line}}</span>
-                        {{#if card.update}}
-                          <p><Badge
-                              @variant='outline'
-                              class='kiln-tone'
-                              data-tone={{card.update.tone}}
-                            >{{card.update.health}}</Badge>
-                            {{card.update.body}}</p>
-                        {{else}}
-                          <p class='kiln-muted'>No update yet</p>
-                        {{/if}}
-                      </c.Content>
-                    </Card>
-                  {{/each}}
-                </section>
-              {{/each}}
+          <header class='kiln-issues-head'>
+            <div class='kiln-issues-intro'>
+              <p class='kiln-operate-eyebrow'>TEAM {{this.teamKey}}</p>
+              <h1 class='kiln-title'>Projects and cycles</h1>
+              <p class='kiln-muted'>Projects group issues by name. A cycle compares the medians of
+                its issues with its capacity in points.</p>
             </div>
+          </header>
 
-            {{#if this.openProject}}
-              {{#let this.openProject as |project|}}
-                <Card class='kiln-planning-detail' aria-label='The project {{project.name}}' as |c|>
-                  <c.Content class='kiln-planning-card-body'>
-                    <h2 class='kiln-issues-h2'>{{project.name}}</h2>
-                    {{#if this.forecastOn}}
-                      <LinkTo
-                        @route='estimates'
-                        @query={{hash project=project.name}}
-                        class='kiln-insights-link'
-                        data-test-kiln-project-insights
-                      >Insights of {{project.name}}</LinkTo>
-                    {{/if}}
-                    <div class='kiln-planning-field'>
-                      <Label for='kiln-project-status'>Status</Label>
-                      <NativeSelect
-                        id='kiln-project-status'
-                        @value={{project.status.value}}
-                        @onValueChange={{fn this.setStatus project}}
-                        as |s|
-                      >
-                        {{#each this.statuses as |status|}}
-                          <s.Option @value={{status.value}}>{{status.name}}</s.Option>
-                        {{/each}}
-                      </NativeSelect>
-                    </div>
+          {{#if this.tracker.error}}
+            <Alert @variant='destructive' class='kiln-error' as |alert|>
+              <alert.Description
+                data-test-kiln-planning-error
+              >{{this.tracker.error}}</alert.Description>
+            </Alert>
+          {{/if}}
 
-                    <h3 class='kiln-label'>Milestones</h3>
-                    <ul class='kiln-planning-lines'>
-                      {{#each project.milestones as |m|}}
-                        <li data-test-kiln-milestone>{{this.milestoneLine m}}</li>
-                      {{else}}
-                        <li class='kiln-muted'>No milestones</li>
-                      {{/each}}
-                    </ul>
-                    <form class='kiln-planning-form' {{on 'submit' (fn this.addMilestone project)}}>
-                      <div class='kiln-planning-field'>
-                        <Label for='kiln-milestone-name'>Milestone</Label>
-                        <Input
-                          id='kiln-milestone-name'
-                          @value={{this.form.milestone}}
-                          @onValueChange={{fn this.setForm 'milestone'}}
-                        />
-                      </div>
-                      <div class='kiln-planning-field'>
-                        <Label for='kiln-milestone-target'>Target date</Label>
-                        <Input
-                          id='kiln-milestone-target'
-                          type='date'
-                          @value={{this.form.target}}
-                          @onValueChange={{fn this.setForm 'target'}}
-                        />
-                      </div>
-                      <Button @variant='outline' @size='sm' type='submit'>Add the milestone</Button>
-                    </form>
+          <Tabs @value={{this.tab}} @onValueChange={{this.pickTab}} @name='planning' as |t|>
+            <t.List>
+              <t.Trigger @value='projects'>Projects</t.Trigger>
+              <t.Trigger @value='cycles'>Cycles</t.Trigger>
+              <t.Trigger @value='triage'>Triage
+                {{#if this.triage.length}}<Badge
+                    @variant='secondary'
+                  >{{this.triage.length}}</Badge>{{/if}}</t.Trigger>
+              <t.Trigger @value='inbox'>Inbox
+                {{#if this.unread}}<Badge>{{this.unread}}</Badge>{{/if}}</t.Trigger>
+            </t.List>
 
-                    <h3 class='kiln-label'>Updates</h3>
-                    <ul class='kiln-planning-lines'>
-                      {{#each project.updates as |u|}}
-                        <li data-test-kiln-project-update>{{this.healthName u.health}}:
-                          {{u.body}}
-                          <span class='kiln-muted'>{{u.by}}</span></li>
-                      {{else}}
-                        <li class='kiln-muted'>No update yet</li>
-                      {{/each}}
-                    </ul>
-                    <form class='kiln-planning-form' {{on 'submit' (fn this.postUpdate project)}}>
+            <t.Content @value='projects'>
+              {{! A few cards of different heights: Joinery cards, not a virtual Lattice list. }}
+              <div class='kiln-planning-cards'>
+                {{#each this.projectGroups as |group|}}
+                  <section aria-label={{group.name}} class='kiln-planning-group'>
+                    {{#each group.cards key='project.id' as |card|}}
+                      <Card class='kiln-planning-card' data-test-kiln-project as |c|>
+                        <c.Content class='kiln-planning-card-body'>
+                          <span class='kiln-label'>{{group.name}}</span>
+                          <h2 class='kiln-issues-h2'><Button
+                              @variant='link'
+                              aria-expanded={{if card.open 'true' 'false'}}
+                              {{on 'click' (fn this.toggleProject card.project.id)}}
+                            >{{card.project.name}}</Button></h2>
+                          <span class='kiln-muted'>{{card.line}}</span>
+                          {{#if card.update}}
+                            <p><Badge
+                                @variant='outline'
+                                class='kiln-tone'
+                                data-tone={{card.update.tone}}
+                              >{{card.update.health}}</Badge>
+                              {{card.update.body}}</p>
+                          {{else}}
+                            <p class='kiln-muted'>No update yet</p>
+                          {{/if}}
+                        </c.Content>
+                      </Card>
+                    {{/each}}
+                  </section>
+                {{/each}}
+              </div>
+
+              {{#if this.openProject}}
+                {{#let this.openProject as |project|}}
+                  <Card
+                    class='kiln-planning-detail'
+                    aria-label='The project {{project.name}}'
+                    as |c|
+                  >
+                    <c.Content class='kiln-planning-card-body'>
+                      <h2 class='kiln-issues-h2'>{{project.name}}</h2>
+                      {{#if this.forecastOn}}
+                        <LinkTo
+                          @route='estimates'
+                          @query={{hash project=project.name}}
+                          class='kiln-insights-link'
+                          data-test-kiln-project-insights
+                        >Insights of {{project.name}}</LinkTo>
+                      {{/if}}
                       <div class='kiln-planning-field'>
-                        <Label for='kiln-update-health'>Health</Label>
+                        <Label for='kiln-project-status'>Status</Label>
                         <NativeSelect
-                          id='kiln-update-health'
-                          @value={{if this.form.health this.form.health 'on-track'}}
-                          @onValueChange={{fn this.setForm 'health'}}
+                          id='kiln-project-status'
+                          @value={{project.status.value}}
+                          @onValueChange={{fn this.setStatus project}}
                           as |s|
                         >
-                          {{#each this.healths as |health|}}
-                            <s.Option @value={{health.value}}>{{health.name}}</s.Option>
+                          {{#each this.statuses as |status|}}
+                            <s.Option @value={{status.value}}>{{status.name}}</s.Option>
                           {{/each}}
                         </NativeSelect>
                       </div>
-                      <div class='kiln-planning-field kiln-planning-wide'>
-                        <Label for='kiln-update-body'>Update</Label>
-                        <Textarea
-                          id='kiln-update-body'
-                          @value={{this.form.update}}
-                          @onValueChange={{fn this.setForm 'update'}}
-                        />
-                      </div>
-                      <Button @size='sm' type='submit'>Post the update</Button>
-                    </form>
-                  </c.Content>
-                </Card>
-              {{/let}}
-            {{/if}}
 
-            <div class='kiln-planning-forms'>
-              <form class='kiln-planning-form' {{on 'submit' this.newProject}}>
+                      <h3 class='kiln-label'>Milestones</h3>
+                      <ul class='kiln-planning-lines'>
+                        {{#each project.milestones as |m|}}
+                          <li data-test-kiln-milestone>{{this.milestoneLine m}}</li>
+                        {{else}}
+                          <li class='kiln-muted'>No milestones</li>
+                        {{/each}}
+                      </ul>
+                      <form
+                        class='kiln-planning-form'
+                        {{on 'submit' (fn this.addMilestone project)}}
+                      >
+                        <div class='kiln-planning-field'>
+                          <Label for='kiln-milestone-name'>Milestone</Label>
+                          <Input
+                            id='kiln-milestone-name'
+                            @value={{this.form.milestone}}
+                            @onValueChange={{fn this.setForm 'milestone'}}
+                          />
+                        </div>
+                        <div class='kiln-planning-field'>
+                          <Label for='kiln-milestone-target'>Target date</Label>
+                          <Input
+                            id='kiln-milestone-target'
+                            type='date'
+                            @value={{this.form.target}}
+                            @onValueChange={{fn this.setForm 'target'}}
+                          />
+                        </div>
+                        <Button @variant='outline' @size='sm' type='submit'>Add the milestone</Button>
+                      </form>
+
+                      <h3 class='kiln-label'>Updates</h3>
+                      <ul class='kiln-planning-lines'>
+                        {{#each project.updates as |u|}}
+                          <li data-test-kiln-project-update>{{this.healthName u.health}}:
+                            {{u.body}}
+                            <span class='kiln-muted'>{{u.by}}</span></li>
+                        {{else}}
+                          <li class='kiln-muted'>No update yet</li>
+                        {{/each}}
+                      </ul>
+                      <form class='kiln-planning-form' {{on 'submit' (fn this.postUpdate project)}}>
+                        <div class='kiln-planning-field'>
+                          <Label for='kiln-update-health'>Health</Label>
+                          <NativeSelect
+                            id='kiln-update-health'
+                            @value={{if this.form.health this.form.health 'on-track'}}
+                            @onValueChange={{fn this.setForm 'health'}}
+                            as |s|
+                          >
+                            {{#each this.healths as |health|}}
+                              <s.Option @value={{health.value}}>{{health.name}}</s.Option>
+                            {{/each}}
+                          </NativeSelect>
+                        </div>
+                        <div class='kiln-planning-field kiln-planning-wide'>
+                          <Label for='kiln-update-body'>Update</Label>
+                          <Textarea
+                            id='kiln-update-body'
+                            @value={{this.form.update}}
+                            @onValueChange={{fn this.setForm 'update'}}
+                          />
+                        </div>
+                        <Button @size='sm' type='submit'>Post the update</Button>
+                      </form>
+                    </c.Content>
+                  </Card>
+                {{/let}}
+              {{/if}}
+
+              <div class='kiln-planning-forms'>
+                <form class='kiln-planning-form' {{on 'submit' this.newProject}}>
+                  <div class='kiln-planning-field'>
+                    <Label for='kiln-new-project'>New project</Label>
+                    <Input
+                      id='kiln-new-project'
+                      @value={{this.form.project-name}}
+                      @onValueChange={{fn this.setForm 'project-name'}}
+                    />
+                  </div>
+                  <div class='kiln-planning-field'>
+                    <Label for='kiln-project-initiative'>Initiative</Label>
+                    <NativeSelect
+                      id='kiln-project-initiative'
+                      @value={{this.form.project-initiative}}
+                      @onValueChange={{fn this.setForm 'project-initiative'}}
+                      as |s|
+                    >
+                      <s.Option @value=''>No initiative</s.Option>
+                      {{#each this.initiatives as |i|}}
+                        <s.Option @value={{i.id}}>{{i.name}}</s.Option>
+                      {{/each}}
+                    </NativeSelect>
+                  </div>
+                  <Button @size='sm' type='submit'>Make the project</Button>
+                </form>
+                <form class='kiln-planning-form' {{on 'submit' this.newInitiative}}>
+                  <div class='kiln-planning-field'>
+                    <Label for='kiln-new-initiative'>New initiative</Label>
+                    <Input
+                      id='kiln-new-initiative'
+                      @value={{this.form.initiative-name}}
+                      @onValueChange={{fn this.setForm 'initiative-name'}}
+                    />
+                  </div>
+                  <Button @variant='outline' @size='sm' type='submit'>Make the initiative</Button>
+                </form>
+              </div>
+            </t.Content>
+
+            <t.Content @value='cycles'>
+              <div class='kiln-planning-cards'>
+                {{#each this.cycles key='cycle.id' as |entry|}}
+                  <Card class='kiln-planning-card' data-test-kiln-cycle as |c|>
+                    <c.Content class='kiln-planning-card-body'>
+                      <h2 class='kiln-issues-h2'>{{entry.cycle.name}}</h2>
+                      <span
+                        class={{if entry.over 'kiln-planning-over' 'kiln-muted'}}
+                      >{{entry.line}}</span>
+                    </c.Content>
+                  </Card>
+                {{else}}
+                  <p class='kiln-muted'>The team has no cycles.</p>
+                {{/each}}
+              </div>
+              <form class='kiln-planning-form' {{on 'submit' this.newCycle}}>
                 <div class='kiln-planning-field'>
-                  <Label for='kiln-new-project'>New project</Label>
+                  <Label for='kiln-new-cycle'>New cycle</Label>
                   <Input
-                    id='kiln-new-project'
-                    @value={{this.form.project-name}}
-                    @onValueChange={{fn this.setForm 'project-name'}}
+                    id='kiln-new-cycle'
+                    @value={{this.form.cycle-name}}
+                    @onValueChange={{fn this.setForm 'cycle-name'}}
                   />
                 </div>
                 <div class='kiln-planning-field'>
-                  <Label for='kiln-project-initiative'>Initiative</Label>
-                  <NativeSelect
-                    id='kiln-project-initiative'
-                    @value={{this.form.project-initiative}}
-                    @onValueChange={{fn this.setForm 'project-initiative'}}
-                    as |s|
-                  >
-                    <s.Option @value=''>No initiative</s.Option>
-                    {{#each this.initiatives as |i|}}
-                      <s.Option @value={{i.id}}>{{i.name}}</s.Option>
-                    {{/each}}
-                  </NativeSelect>
-                </div>
-                <Button @size='sm' type='submit'>Make the project</Button>
-              </form>
-              <form class='kiln-planning-form' {{on 'submit' this.newInitiative}}>
-                <div class='kiln-planning-field'>
-                  <Label for='kiln-new-initiative'>New initiative</Label>
+                  <Label for='kiln-cycle-start'>Start</Label>
                   <Input
-                    id='kiln-new-initiative'
-                    @value={{this.form.initiative-name}}
-                    @onValueChange={{fn this.setForm 'initiative-name'}}
+                    id='kiln-cycle-start'
+                    type='date'
+                    @value={{this.form.start}}
+                    @onValueChange={{fn this.setForm 'start'}}
                   />
                 </div>
-                <Button @variant='outline' @size='sm' type='submit'>Make the initiative</Button>
+                <div class='kiln-planning-field'>
+                  <Label for='kiln-cycle-end'>End</Label>
+                  <Input
+                    id='kiln-cycle-end'
+                    type='date'
+                    @value={{this.form.end}}
+                    @onValueChange={{fn this.setForm 'end'}}
+                  />
+                </div>
+                <div class='kiln-planning-field'>
+                  <Label for='kiln-cycle-capacity'>Capacity in points</Label>
+                  <Input
+                    id='kiln-cycle-capacity'
+                    type='number'
+                    min='1'
+                    @value={{this.form.capacity}}
+                    @onValueChange={{fn this.setForm 'capacity'}}
+                  />
+                </div>
+                <Button @size='sm' type='submit'>Make the cycle</Button>
               </form>
-            </div>
-          </t.Content>
+            </t.Content>
 
-          <t.Content @value='cycles'>
-            <div class='kiln-planning-cards'>
-              {{#each this.cycles key='cycle.id' as |entry|}}
-                <Card class='kiln-planning-card' data-test-kiln-cycle as |c|>
-                  <c.Content class='kiln-planning-card-body'>
-                    <h2 class='kiln-issues-h2'>{{entry.cycle.name}}</h2>
-                    <span
-                      class={{if entry.over 'kiln-planning-over' 'kiln-muted'}}
-                    >{{entry.line}}</span>
-                  </c.Content>
+            <t.Content @value='triage'>
+              <div class='kiln-issues-columns'>
+                <Card class='kiln-issues-group' as |c|>
+                  <c.Header>
+                    <h2 class='kiln-issues-h2'>Triage
+                      <span class='kiln-muted'>Accept, decline or mark a duplicate.</span></h2>
+                  </c.Header>
+                  {{#if this.triage.length}}
+                    <div class='kiln-issues-list' style={{this.triageStyle}}>
+                      <LatticeList
+                        @items={{this.triage}}
+                        @label='Triage'
+                        @role='listbox'
+                        @getItemId={{idOf}}
+                        @estimateSize={{48}}
+                        @selection={{this.selection}}
+                        @onSelectionChange={{this.onTriage}}
+                        as |row|
+                      >
+                        <div
+                          class='kiln-issue-row'
+                          data-test-kiln-triage-issue
+                          data-test-kiln-planning-issue
+                        >
+                          <span class='kiln-issue-key'>{{row.display}}</span>
+                          <span class='kiln-issue-title'>{{row.title}}</span>
+                        </div>
+                      </LatticeList>
+                    </div>
+                  {{else}}
+                    <c.Content><p class='kiln-muted'>No issue waits in triage.</p></c.Content>
+                  {{/if}}
                 </Card>
-              {{else}}
-                <p class='kiln-muted'>The team has no cycles.</p>
-              {{/each}}
-            </div>
-            <form class='kiln-planning-form' {{on 'submit' this.newCycle}}>
-              <div class='kiln-planning-field'>
-                <Label for='kiln-new-cycle'>New cycle</Label>
-                <Input
-                  id='kiln-new-cycle'
-                  @value={{this.form.cycle-name}}
-                  @onValueChange={{fn this.setForm 'cycle-name'}}
-                />
-              </div>
-              <div class='kiln-planning-field'>
-                <Label for='kiln-cycle-start'>Start</Label>
-                <Input
-                  id='kiln-cycle-start'
-                  type='date'
-                  @value={{this.form.start}}
-                  @onValueChange={{fn this.setForm 'start'}}
-                />
-              </div>
-              <div class='kiln-planning-field'>
-                <Label for='kiln-cycle-end'>End</Label>
-                <Input
-                  id='kiln-cycle-end'
-                  type='date'
-                  @value={{this.form.end}}
-                  @onValueChange={{fn this.setForm 'end'}}
-                />
-              </div>
-              <div class='kiln-planning-field'>
-                <Label for='kiln-cycle-capacity'>Capacity in points</Label>
-                <Input
-                  id='kiln-cycle-capacity'
-                  type='number'
-                  min='1'
-                  @value={{this.form.capacity}}
-                  @onValueChange={{fn this.setForm 'capacity'}}
-                />
-              </div>
-              <Button @size='sm' type='submit'>Make the cycle</Button>
-            </form>
-          </t.Content>
-
-          <t.Content @value='triage'>
-            <div class='kiln-issues-columns'>
-              <Card class='kiln-issues-group' as |c|>
-                <c.Header>
-                  <h2 class='kiln-issues-h2'>Triage
-                    <span class='kiln-muted'>Accept, decline or mark a duplicate.</span></h2>
-                </c.Header>
-                {{#if this.triage.length}}
-                  <div class='kiln-issues-list' style={{this.triageStyle}}>
-                    <LatticeList
-                      @items={{this.triage}}
-                      @label='Triage'
-                      @role='listbox'
-                      @getItemId={{idOf}}
-                      @estimateSize={{48}}
-                      @selection={{this.selection}}
-                      @onSelectionChange={{this.onTriage}}
-                      as |row|
-                    >
-                      <div
-                        class='kiln-issue-row'
-                        data-test-kiln-triage-issue
-                        data-test-kiln-planning-issue
-                      >
-                        <span class='kiln-issue-key'>{{row.display}}</span>
-                        <span class='kiln-issue-title'>{{row.title}}</span>
-                      </div>
-                    </LatticeList>
-                  </div>
-                {{else}}
-                  <c.Content><p class='kiln-muted'>No issue waits in triage.</p></c.Content>
+                {{#if this.selectedRow}}
+                  <IssuePanel @row={{this.selectedRow}} @now={{this.now}} />
                 {{/if}}
-              </Card>
-              {{#if this.selectedRow}}
-                <IssuePanel @row={{this.selectedRow}} @now={{this.now}} />
-              {{/if}}
-            </div>
-          </t.Content>
+              </div>
+            </t.Content>
 
-          <t.Content @value='inbox'>
-            <div class='kiln-issues-columns'>
-              <Card class='kiln-issues-group' as |c|>
-                <c.Header class='kiln-planning-inbox-head'>
-                  <h2 class='kiln-issues-h2'>Inbox
-                    <span class='kiln-muted'>The moves on the issues that you follow.</span></h2>
-                  <Button
-                    @variant='outline'
-                    @size='sm'
-                    disabled={{eq this.unread 0}}
-                    {{on 'click' this.markRead}}
-                  >Mark all as read</Button>
-                </c.Header>
-                {{#if this.inbox.length}}
-                  <div class='kiln-issues-list' style={{this.inboxStyle}}>
-                    <LatticeList
-                      @items={{this.inbox}}
-                      @label='Inbox'
-                      @role='listbox'
-                      @getItemId={{idOf}}
-                      @estimateSize={{48}}
-                      @onSelectionChange={{this.onInbox}}
-                      as |item|
-                    >
-                      <div
-                        class='kiln-issue-row'
-                        data-test-kiln-inbox-item
-                        data-test-kiln-planning-issue
+            <t.Content @value='inbox'>
+              <div class='kiln-issues-columns'>
+                <Card class='kiln-issues-group' as |c|>
+                  <c.Header class='kiln-planning-inbox-head'>
+                    <h2 class='kiln-issues-h2'>Inbox
+                      <span class='kiln-muted'>The moves on the issues that you follow.</span></h2>
+                    <Button
+                      @variant='outline'
+                      @size='sm'
+                      disabled={{eq this.unread 0}}
+                      {{on 'click' this.markRead}}
+                    >Mark all as read</Button>
+                  </c.Header>
+                  {{#if this.inbox.length}}
+                    <div class='kiln-issues-list' style={{this.inboxStyle}}>
+                      <LatticeList
+                        @items={{this.inbox}}
+                        @label='Inbox'
+                        @role='listbox'
+                        @getItemId={{idOf}}
+                        @estimateSize={{48}}
+                        @onSelectionChange={{this.onInbox}}
+                        as |item|
                       >
-                        {{#if item.unread}}<Badge>Unread</Badge>{{/if}}
-                        <span class='kiln-issue-key'>{{item.display}}</span>
-                        <span class='kiln-issue-title'>{{item.title}}</span>
-                        <span class='kiln-muted'>{{item.text}}</span>
-                      </div>
-                    </LatticeList>
-                  </div>
-                {{else}}
-                  <c.Content><p class='kiln-muted'>Nothing new on the issues that you follow.</p></c.Content>
+                        <div
+                          class='kiln-issue-row'
+                          data-test-kiln-inbox-item
+                          data-test-kiln-planning-issue
+                        >
+                          {{#if item.unread}}<Badge>Unread</Badge>{{/if}}
+                          <span class='kiln-issue-key'>{{item.display}}</span>
+                          <span class='kiln-issue-title'>{{item.title}}</span>
+                          <span class='kiln-muted'>{{item.text}}</span>
+                        </div>
+                      </LatticeList>
+                    </div>
+                  {{else}}
+                    <c.Content><p class='kiln-muted'>Nothing new on the issues that you follow.</p></c.Content>
+                  {{/if}}
+                </Card>
+                {{#if this.selectedRow}}
+                  <IssuePanel @row={{this.selectedRow}} @now={{this.now}} />
                 {{/if}}
-              </Card>
-              {{#if this.selectedRow}}
-                <IssuePanel @row={{this.selectedRow}} @now={{this.now}} />
-              {{/if}}
-            </div>
-          </t.Content>
-        </Tabs>
-      {{else}}
-        <Empty class='kiln-empty' as |e|>
-          <e.Header>
-            <e.Title>You are in no team</e.Title>
-            <e.Description>Ask an owner to add your GitHub login to a team.</e.Description>
-          </e.Header>
-        </Empty>
-      {{/if}}
-    </section>
+              </div>
+            </t.Content>
+          </Tabs>
+        {{else}}
+          <Empty class='kiln-empty' as |e|>
+            <e.Header>
+              <e.Title>You are in no team</e.Title>
+              <e.Description>Ask an owner to add your GitHub login to a team.</e.Description>
+            </e.Header>
+          </Empty>
+        {{/if}}
+      </section>
+    </div>
   </template>
 }

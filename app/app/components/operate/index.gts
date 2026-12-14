@@ -197,7 +197,6 @@ export default class OperatePage extends Component<OperateSignature> {
           <div class='kiln-operate-intro'>
             <p class='kiln-operate-eyebrow' data-test-kiln-operate-eyebrow>{{this.eyebrow}}</p>
             <div class='kiln-operate-title'>
-              <h1 class='kiln-title' data-test-kiln-title>Operate</h1>
               <Badge @variant='secondary' class='kiln-operate-owners'><Icon
                   @icon={{Lock}}
                   @size={{14}}

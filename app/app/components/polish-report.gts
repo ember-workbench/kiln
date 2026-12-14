@@ -1,3 +1,4 @@
+import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
 import { array } from '@ember/helper'
 import { service } from '@ember/service'
@@ -71,99 +72,102 @@ export default class PolishReport extends Component<{ Args: { model: PolishRepor
   }
 
   <template>
-    <article class='kiln-polish-report' data-test-kiln-polish-report>
-      <Breadcrumb class='kiln-stack-crumbs' as |b|>
-        <b.List>
-          {{#if this.stack}}
+    <div class='kiln-page' data-test-kiln-polish-report>
+      <ShellToolbar><Breadcrumb class='kiln-stack-crumbs' as |b|>
+          <b.List>
+            {{#if this.stack}}
+              <b.Item data-test-kiln-polish-report-crumb>
+                <LinkTo @route='stack' @models={{this.stack.models}} {{b.link}}>
+                  {{this.stack.label}}
+                </LinkTo>
+              </b.Item>
+              <b.Separator />
+            {{/if}}
             <b.Item data-test-kiln-polish-report-crumb>
-              <LinkTo @route='stack' @models={{this.stack.models}} {{b.link}}>
-                {{this.stack.label}}
-              </LinkTo>
+              <LinkTo @route='pr' @models={{this.conversation}} {{b.link}}>{{this.prLabel}}</LinkTo>
             </b.Item>
             <b.Separator />
-          {{/if}}
-          <b.Item data-test-kiln-polish-report-crumb>
-            <LinkTo @route='pr' @models={{this.conversation}} {{b.link}}>{{this.prLabel}}</LinkTo>
-          </b.Item>
-          <b.Separator />
-          <b.Item data-test-kiln-polish-report-crumb>
-            <LinkTo @route='pr' @models={{this.polish}} {{b.link}}>Polish</LinkTo>
-          </b.Item>
-          <b.Separator />
-          <b.Item data-test-kiln-polish-report-crumb>
-            <b.Page>The report of round {{@model.round}}</b.Page>
-          </b.Item>
-        </b.List>
-      </Breadcrumb>
+            <b.Item data-test-kiln-polish-report-crumb>
+              <LinkTo @route='pr' @models={{this.polish}} {{b.link}}>Polish</LinkTo>
+            </b.Item>
+            <b.Separator />
+            <b.Item data-test-kiln-polish-report-crumb>
+              <b.Page>The report of round {{@model.round}}</b.Page>
+            </b.Item>
+          </b.List>
+        </Breadcrumb></ShellToolbar>
+      <article class='kiln-polish-report'>
 
-      <header class='kiln-polish-report-head'>
-        <div class='kiln-polish-report-name'>
-          <h1 class='kiln-stack-title' data-test-kiln-polish-report-title>
-            The polish report of round
-            {{@model.round}}
-          </h1>
-          {{#if @model.report}}
-            <p class='kiln-muted' data-test-kiln-polish-report-where>
-              polish-once wrote it with the round, and committed it to the knowledge base at
-              <code>{{@model.report.path}}</code>.
-            </p>
-          {{/if}}
-        </div>
-        <div class='kiln-polish-report-actions'>
-          {{#if this.rounds.length}}
-            <ToggleGroup
-              @type='multiple'
-              @value={{array this.selected}}
-              @onValueChange={{this.pick}}
-              aria-label='Round'
-              class='kiln-polish-report-rounds'
-              as |g|
-            >
-              {{#each this.rounds as |round|}}
-                <g.Item @value={{round}} data-test-kiln-polish-report-round>Round {{round}}</g.Item>
-              {{/each}}
-            </ToggleGroup>
-          {{/if}}
-          <LinkTo
-            @route='pr'
-            @models={{this.polish}}
-            data-test-kiln-polish-report-back
-            {{asButton variant='outline'}}
-          >Back to the Polish tab</LinkTo>
-          {{#if @model.report.url}}
-            <LinkOut
-              @url={{@model.report.url}}
-              @text='Open in the knowledge base'
-              data-test-kiln-polish-report-kb
-              {{asButton}}
-            />
-          {{/if}}
-        </div>
-      </header>
+        <header class='kiln-polish-report-head'>
+          <div class='kiln-polish-report-name'>
+            <h1 class='kiln-stack-title' data-test-kiln-polish-report-title>
+              The polish report of round
+              {{@model.round}}
+            </h1>
+            {{#if @model.report}}
+              <p class='kiln-muted' data-test-kiln-polish-report-where>
+                polish-once wrote it with the round, and committed it to the knowledge base at
+                <code>{{@model.report.path}}</code>.
+              </p>
+            {{/if}}
+          </div>
+          <div class='kiln-polish-report-actions'>
+            {{#if this.rounds.length}}
+              <ToggleGroup
+                @type='multiple'
+                @value={{array this.selected}}
+                @onValueChange={{this.pick}}
+                aria-label='Round'
+                class='kiln-polish-report-rounds'
+                as |g|
+              >
+                {{#each this.rounds as |round|}}
+                  <g.Item @value={{round}} data-test-kiln-polish-report-round>Round
+                    {{round}}</g.Item>
+                {{/each}}
+              </ToggleGroup>
+            {{/if}}
+            <LinkTo
+              @route='pr'
+              @models={{this.polish}}
+              data-test-kiln-polish-report-back
+              {{asButton variant='outline'}}
+            >Back to the Polish tab</LinkTo>
+            {{#if @model.report.url}}
+              <LinkOut
+                @url={{@model.report.url}}
+                @text='Open in the knowledge base'
+                data-test-kiln-polish-report-kb
+                {{asButton}}
+              />
+            {{/if}}
+          </div>
+        </header>
 
-      <Alert class='kiln-polish-report-note' as |alert|>
-        <Icon @icon={{Lock}} />
-        <alert.Description data-test-kiln-polish-report-note>
-          Kiln shows the report page in a sandboxed frame with no token. The page comes from the
-          pull request, so Kiln does not trust it. The page scrolls inside the frame.
-        </alert.Description>
-      </Alert>
+        <Alert class='kiln-polish-report-note' as |alert|>
+          <Icon @icon={{Lock}} />
+          <alert.Description data-test-kiln-polish-report-note>
+            Kiln shows the report page in a sandboxed frame with no token. The page comes from the
+            pull request, so Kiln does not trust it. The page scrolls inside the frame.
+          </alert.Description>
+        </Alert>
 
-      {{#if @model.read.text}}
-        {{! No Joinery or Lattice part shows a document in a frame. An empty sandbox lets the page
+        {{#if @model.read.text}}
+          {{! No Joinery or Lattice part shows a document in a frame. An empty sandbox lets the page
           run no script, so the frame cannot size itself: it has a tall default height, and the
           page scrolls inside it. }}
-        <iframe
-          class='kiln-polish-report-frame'
-          title={{this.frameTitle}}
-          sandbox=''
-          referrerpolicy='no-referrer'
-          srcdoc={{@model.read.text}}
-          data-test-kiln-polish-report-frame
-        ></iframe>
-      {{else}}
-        <p class='kiln-muted' data-test-kiln-polish-report-message>{{@model.read.message}}</p>
-      {{/if}}
-    </article>
+          <iframe
+            class='kiln-polish-report-frame'
+            title={{this.frameTitle}}
+            sandbox=''
+            referrerpolicy='no-referrer'
+            srcdoc={{@model.read.text}}
+            data-test-kiln-polish-report-frame
+          ></iframe>
+        {{else}}
+          <p class='kiln-muted' data-test-kiln-polish-report-message>{{@model.read.message}}</p>
+        {{/if}}
+      </article>
+    </div>
   </template>
 }

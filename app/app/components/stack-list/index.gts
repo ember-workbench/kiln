@@ -1,3 +1,4 @@
+import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
@@ -56,16 +57,15 @@ export default class StackList extends Component<StackListSignature> {
   }
 
   <template>
-    <section
-      class='kiln-list'
+    <div
+      class='kiln-page'
       data-view={{@view.value}}
       data-layout={{this.layout.value}}
       data-test-kiln-stack-list
-      {{watchWidth this.setWidth}}
     >
-      <div class='kiln-list-head'>
-        <h1 class='kiln-title' data-test-kiln-title>{{this.title}}</h1>
-        <div class='kiln-list-tools'>
+      <ShellToolbar>
+        <:default><h1 data-test-kiln-title>{{this.title}}</h1></:default>
+        <:actions>
           <ViewSwitch @view={{@view}} @onChange={{@onViewChange}} />
           {{#if @state.updatedAt}}
             <span class='kiln-muted' data-test-kiln-list-updated>
@@ -84,52 +84,61 @@ export default class StackList extends Component<StackListSignature> {
             </span>
           {{/if}}
           <Button @variant='outline' @size='sm' {{on 'click' @state.refreshNow}}>Refresh</Button>
-        </div>
-      </div>
-      {{#if @state.error}}
-        <Alert @variant='destructive' class='kiln-notice kiln-error' as |alert|>
-          <alert.Description data-test-kiln-list-error>{{errorText @state}}</alert.Description>
-        </Alert>
-      {{/if}}
-      {{#if @state.list}}
-        {{#if @state.list.notice}}
-          <Alert role='status' class='kiln-notice' as |alert|>
-            <alert.Description data-test-kiln-list-notice>{{@state.list.notice}}</alert.Description>
+        </:actions>
+      </ShellToolbar>
+      <section
+        class='kiln-list'
+        data-view={{@view.value}}
+        data-layout={{this.layout.value}}
+        {{watchWidth this.setWidth}}
+      >
+        {{#if @state.error}}
+          <Alert @variant='destructive' class='kiln-notice kiln-error' as |alert|>
+            <alert.Description data-test-kiln-list-error>{{errorText @state}}</alert.Description>
           </Alert>
         {{/if}}
-        {{#if @state.list.groups.length}}
-          {{#if (is @view View.Cards)}}
-            <Cards @groups={{@state.list.groups}} />
-          {{else if (is @view View.Graph)}}
-            <Graph @groups={{@state.list.groups}} />
-          {{else}}
-            <Tree
-              @groups={{@state.list.groups}}
-              @label={{if this.reviews 'Review requests' 'Created pull requests'}}
-              @layout={{this.layout}}
-            />
+        {{#if @state.list}}
+          {{#if @state.list.notice}}
+            <Alert role='status' class='kiln-notice' as |alert|>
+              <alert.Description
+                data-test-kiln-list-notice
+              >{{@state.list.notice}}</alert.Description>
+            </Alert>
           {{/if}}
-        {{else}}
-          <Empty class='kiln-empty' data-test-kiln-list-empty as |e|>
-            <e.Header>
-              {{#if this.reviews}}
-                <e.Title>No pull request asks for your review</e.Title>
-                <e.Description>Kiln shows each open pull request that asks for your review on
-                  GitHub.</e.Description>
-              {{else}}
-                <e.Title>You have no open pull requests</e.Title>
-                <e.Description>Kiln shows each pull request that you open on GitHub.</e.Description>
-              {{/if}}
-            </e.Header>
-          </Empty>
-        {{/if}}
-      {{else}}{{#unless @state.error}}
-          <p class='kiln-loading'>
-            <Spinner @label='Kiln reads the list' />
-            <span aria-hidden='true'>Kiln reads the list.</span>
-          </p>
-        {{/unless}}{{/if}}
-      <LinksDialog />
-    </section>
+          {{#if @state.list.groups.length}}
+            {{#if (is @view View.Cards)}}
+              <Cards @groups={{@state.list.groups}} />
+            {{else if (is @view View.Graph)}}
+              <Graph @groups={{@state.list.groups}} />
+            {{else}}
+              <Tree
+                @groups={{@state.list.groups}}
+                @label={{if this.reviews 'Review requests' 'Created pull requests'}}
+                @layout={{this.layout}}
+              />
+            {{/if}}
+          {{else}}
+            <Empty class='kiln-empty' data-test-kiln-list-empty as |e|>
+              <e.Header>
+                {{#if this.reviews}}
+                  <e.Title>No pull request asks for your review</e.Title>
+                  <e.Description>Kiln shows each open pull request that asks for your review on
+                    GitHub.</e.Description>
+                {{else}}
+                  <e.Title>You have no open pull requests</e.Title>
+                  <e.Description>Kiln shows each pull request that you open on GitHub.</e.Description>
+                {{/if}}
+              </e.Header>
+            </Empty>
+          {{/if}}
+        {{else}}{{#unless @state.error}}
+            <p class='kiln-loading'>
+              <Spinner @label='Kiln reads the list' />
+              <span aria-hidden='true'>Kiln reads the list.</span>
+            </p>
+          {{/unless}}{{/if}}
+        <LinksDialog />
+      </section>
+    </div>
   </template>
 }

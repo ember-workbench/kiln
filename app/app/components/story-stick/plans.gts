@@ -59,13 +59,11 @@ export default class StickPlans extends Component<{
   <template>
     <section class='kiln-stick-plans' data-test-kiln-stick-plans>
       {{#if this.onPlanPage}}
-        <h1 class='kiln-title' data-test-kiln-title>Plans</h1>
         <p class='kiln-muted'>
           The plans in the knowledge bases of the repos of your stacks. Open a plan to see its work
           items, their pull requests and their polish ladders.
         </p>
       {{else}}
-        <h1 class='kiln-title' data-test-kiln-title>Story stick</h1>
         <p class='kiln-muted'>
           The plans in the knowledge bases of the repos of your stacks. Open a plan to see its work
           items on an axis of points.

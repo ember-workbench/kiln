@@ -5,7 +5,7 @@
 import { DESKTOP, opensUrl } from '@kiln/host'
 import { isAppUrl } from './app.ts'
 
-/** The height of the Joinery TitleBar (the `unified` variant, 3.25rem). */
+/** The height of the toolbar of the centre pane (board Main, 52 px). */
 export const TITLE_BAR_HEIGHT = 52
 
 /** The options of the BrowserWindow. `platform` is `process.platform`. */
@@ -16,15 +16,16 @@ export function windowOptions(preload: string, platform: string) {
     minWidth: 360,
     minHeight: 480,
     title: 'Kiln',
-    // The warm canvas of Kiln, and the controls of the system on the dark Workbench bar (FR-20).
+    // The warm canvas of Kiln. The page has no top bar (D2 of the three-pane plan): the toolbar of
+    // the centre and the head of the sidebar are the drag region. macOS keeps its traffic lights
+    // over the head of the sidebar, and Windows and Linux get the controls of the system over the
+    // end of the toolbar, in its white and its ink.
     backgroundColor: '#f6f4f1',
-    // The page draws the bar with the Joinery TitleBar. macOS keeps its traffic lights, and
-    // Windows and Linux get the controls of the system over the end of the bar.
     titleBarStyle: 'hidden' as const,
     ...(platform === 'darwin'
       ? {}
       : {
-          titleBarOverlay: { color: '#0b0b14', symbolColor: '#f8fafc', height: TITLE_BAR_HEIGHT },
+          titleBarOverlay: { color: '#ffffff', symbolColor: '#1c1917', height: TITLE_BAR_HEIGHT },
         }),
     webPreferences: {
       preload,

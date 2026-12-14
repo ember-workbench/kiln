@@ -177,7 +177,6 @@ export default class Cycles extends Component<CyclesSignature> {
       {{#if this.answer}}
         <header class='kiln-cycles-head'>
           <div class='kiln-cycles-title'>
-            <h1 class='kiln-title' data-test-kiln-title>Insights</h1>
             <span class='kiln-muted' data-test-kiln-cycles-scope>{{this.scope}}</span>
           </div>
           <InsightsTabs @current='cycles' />
@@ -376,7 +375,13 @@ export default class Cycles extends Component<CyclesSignature> {
             {{! The chart of the cycles: each bar has four stages and the marks of the steps and
               the halts. LatticeTimeline draws one bar for each item, with no stages and no marks,
               so the chart is plain markup with a summary for screen readers. }}
-            <div class='kiln-cycles-scroll'>
+            {{! A narrow centre scrolls the chart to the side: the keyboard can scroll it too. }}
+            <div
+              class='kiln-cycles-scroll'
+              role='region'
+              aria-label='The chart of the cycles'
+              tabindex='0'
+            >
               <div
                 class='kiln-cycles-chart'
                 role='img'

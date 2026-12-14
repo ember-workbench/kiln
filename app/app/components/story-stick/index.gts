@@ -113,7 +113,6 @@ export default class StoryStick extends Component<StoryStickSignature> {
         {{#if @inPage}}
           <h2 id='kiln-stick-title' class='kiln-plan-page-h2'>Story stick</h2>
         {{else}}
-          <h1 id='kiln-stick-title' class='kiln-title' data-test-kiln-title>Story stick</h1>
           <p class='kiln-stick-plan'>
             <span class='kiln-muted'>Plan</span>
             <strong data-test-kiln-stick-plan-title>{{this.title}}</strong>

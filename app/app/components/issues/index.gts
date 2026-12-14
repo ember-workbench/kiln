@@ -1,3 +1,4 @@
+import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
 import { cached } from '@glimmer/tracking'
 import type { TOC } from '@ember/component/template-only'
@@ -551,251 +552,253 @@ export default class IssuesPage extends Component {
   <template>
     {{! The page takes Mod+Z for the undo of this person. }}
     {{! template-lint-disable no-invalid-interactive }}
-    <section class='kiln-issues' data-test-kiln-issues {{on 'keydown' this.onKey}}>
-      {{#if this.tracker.team}}
-        <Breadcrumb as |b|>
+    <div class='kiln-page' data-test-kiln-issues>
+      <ShellToolbar><Breadcrumb as |b|>
           <b.List>
             <b.Item>Issues</b.Item>
             <b.Separator />
             <b.Item><b.Page>{{this.teamKey}}</b.Page></b.Item>
           </b.List>
-        </Breadcrumb>
+        </Breadcrumb></ShellToolbar>
+      <section class='kiln-issues' {{on 'keydown' this.onKey}}>
+        {{#if this.tracker.team}}
 
-        <header class='kiln-issues-head'>
-          <div class='kiln-issues-intro'>
-            <p class='kiln-operate-eyebrow' data-test-kiln-issues-eyebrow>{{this.eyebrow}}</p>
-            <h1 class='kiln-title'>{{this.title}}</h1>
-            <p class='kiln-muted'>Each issue has a minimum, a median and a maximum estimate in
-              points, and its stages up to Live.</p>
-          </div>
-          <div class='kiln-issues-tools'>
-            <ToggleGroup
-              @type='single'
-              @value={{this.view.value}}
-              @onValueChange={{this.pickView}}
-              @variant='outline'
-              @size='sm'
-              aria-label='View'
-              as |g|
-            >
-              <g.Item @value={{IssuesView.List.value}}>List</g.Item>
-              <g.Item @value={{IssuesView.Board.value}}>Board</g.Item>
-              {{#if this.viewsOn}}
-                <g.Item @value={{IssuesView.Table.value}}>Table</g.Item>
-                <g.Item @value={{IssuesView.Sheet.value}}>Sheet</g.Item>
-              {{/if}}
-            </ToggleGroup>
-            {{#if this.planningOn}}
-              <LinkTo
-                @route='planning'
-                class='kiln-planning-link'
-                data-test-kiln-issues-planning
-              >Projects and cycles</LinkTo>
-            {{/if}}
-            {{#if this.parityOn}}
-              <LinkTo
-                @route='team-settings'
-                class='kiln-planning-link'
-                data-test-kiln-issues-settings
-              >Settings</LinkTo>
-            {{/if}}
-            {{#if this.forecastOn}}
-              <LinkTo
-                @route='estimates'
-                @query={{hash project=null}}
-                class='kiln-planning-link'
-                data-test-kiln-issues-insights
-              >Insights</LinkTo>
-            {{/if}}
-            {{#if this.paletteOn}}
-              <Button
+          <header class='kiln-issues-head'>
+            <div class='kiln-issues-intro'>
+              <p class='kiln-operate-eyebrow' data-test-kiln-issues-eyebrow>{{this.eyebrow}}</p>
+              <h1 class='kiln-title'>{{this.title}}</h1>
+              <p class='kiln-muted'>Each issue has a minimum, a median and a maximum estimate in
+                points, and its stages up to Live.</p>
+            </div>
+            <div class='kiln-issues-tools'>
+              <ToggleGroup
+                @type='single'
+                @value={{this.view.value}}
+                @onValueChange={{this.pickView}}
                 @variant='outline'
-                class='kiln-palette-button'
-                {{on 'click' this.openPalette}}
-                {{this.keepButton}}
-                data-test-kiln-palette-button
+                @size='sm'
+                aria-label='View'
+                as |g|
               >
-                <Icon @icon={{Search}} @size={{16}} />
-                <span class='kiln-palette-words'>Search or run a command</span>
-                <Kbd class='kiln-palette-kbd'>{{this.paletteKey}}</Kbd>
-              </Button>
-              <CommandPalette
-                @palette={{this.palette}}
-                @label='Search or run a command'
-                @placeholder='Search or run a command'
-              />
-            {{/if}}
-            <Badge
-              @variant='outline'
-              class='kiln-tone'
-              data-tone={{this.syncTone}}
-              role='status'
-              data-test-kiln-issues-sync
-            >{{this.syncLabel}}</Badge>
-          </div>
-        </header>
+                <g.Item @value={{IssuesView.List.value}}>List</g.Item>
+                <g.Item @value={{IssuesView.Board.value}}>Board</g.Item>
+                {{#if this.viewsOn}}
+                  <g.Item @value={{IssuesView.Table.value}}>Table</g.Item>
+                  <g.Item @value={{IssuesView.Sheet.value}}>Sheet</g.Item>
+                {{/if}}
+              </ToggleGroup>
+              {{#if this.planningOn}}
+                <LinkTo
+                  @route='planning'
+                  class='kiln-planning-link'
+                  data-test-kiln-issues-planning
+                >Projects and cycles</LinkTo>
+              {{/if}}
+              {{#if this.parityOn}}
+                <LinkTo
+                  @route='team-settings'
+                  class='kiln-planning-link'
+                  data-test-kiln-issues-settings
+                >Settings</LinkTo>
+              {{/if}}
+              {{#if this.forecastOn}}
+                <LinkTo
+                  @route='estimates'
+                  @query={{hash project=null}}
+                  class='kiln-planning-link'
+                  data-test-kiln-issues-insights
+                >Insights</LinkTo>
+              {{/if}}
+              {{#if this.paletteOn}}
+                <Button
+                  @variant='outline'
+                  class='kiln-palette-button'
+                  {{on 'click' this.openPalette}}
+                  {{this.keepButton}}
+                  data-test-kiln-palette-button
+                >
+                  <Icon @icon={{Search}} @size={{16}} />
+                  <span class='kiln-palette-words'>Search or run a command</span>
+                  <Kbd class='kiln-palette-kbd'>{{this.paletteKey}}</Kbd>
+                </Button>
+                <CommandPalette
+                  @palette={{this.palette}}
+                  @label='Search or run a command'
+                  @placeholder='Search or run a command'
+                />
+              {{/if}}
+              <Badge
+                @variant='outline'
+                class='kiln-tone'
+                data-tone={{this.syncTone}}
+                role='status'
+                data-test-kiln-issues-sync
+              >{{this.syncLabel}}</Badge>
+            </div>
+          </header>
 
-        {{#if this.linearNote}}
-          <Alert class='kiln-issues-linear' data-test-kiln-issues-linear as |alert|>
-            <alert.Title>Linear backs this team</alert.Title>
-            <alert.Description>Kiln sends each edit to Linear first. The issues change when Linear
-              has the edit.</alert.Description>
-          </Alert>
-        {{/if}}
+          {{#if this.linearNote}}
+            <Alert class='kiln-issues-linear' data-test-kiln-issues-linear as |alert|>
+              <alert.Title>Linear backs this team</alert.Title>
+              <alert.Description>Kiln sends each edit to Linear first. The issues change when Linear
+                has the edit.</alert.Description>
+            </Alert>
+          {{/if}}
 
-        {{#if this.offline}}
-          <Alert class='kiln-issues-offline' data-test-kiln-issues-offline as |alert|>
-            <Icon @icon={{WifiOff}} @size={{18}} />
-            <alert.Title>{{this.offlineTitle}}</alert.Title>
-            <alert.Description>{{this.offlineText}}</alert.Description>
-          </Alert>
-        {{/if}}
+          {{#if this.offline}}
+            <Alert class='kiln-issues-offline' data-test-kiln-issues-offline as |alert|>
+              <Icon @icon={{WifiOff}} @size={{18}} />
+              <alert.Title>{{this.offlineTitle}}</alert.Title>
+              <alert.Description>{{this.offlineText}}</alert.Description>
+            </Alert>
+          {{/if}}
 
-        {{#if this.tracker.error}}
-          <Alert @variant='destructive' class='kiln-error' as |alert|>
-            <alert.Description
-              data-test-kiln-issues-error
-            >{{this.tracker.error}}</alert.Description>
-          </Alert>
-        {{/if}}
+          {{#if this.tracker.error}}
+            <Alert @variant='destructive' class='kiln-error' as |alert|>
+              <alert.Description
+                data-test-kiln-issues-error
+              >{{this.tracker.error}}</alert.Description>
+            </Alert>
+          {{/if}}
 
-        {{#if this.viewsOn}}
-          <ViewTools
-            @state={{this.viewState}}
-            @rows={{this.rows}}
-            @workflow={{this.workflow}}
-            @views={{this.savedViews}}
-            @login={{this.login}}
-            @onSave={{this.saveView}}
-            @onDelete={{this.deleteView}}
-            @fieldOptions={{this.fieldOptions}}
-          />
-        {{/if}}
+          {{#if this.viewsOn}}
+            <ViewTools
+              @state={{this.viewState}}
+              @rows={{this.rows}}
+              @workflow={{this.workflow}}
+              @views={{this.savedViews}}
+              @login={{this.login}}
+              @onSave={{this.saveView}}
+              @onDelete={{this.deleteView}}
+              @fieldOptions={{this.fieldOptions}}
+            />
+          {{/if}}
 
-        <section aria-label='The team at a glance' class='kiln-issues-glance'>
-          <Card data-test-kiln-issues-glance as |c|>
-            <c.Content class='kiln-issues-stat'>
-              <span class='kiln-label'>In flight</span>
-              <span class='kiln-issues-big'>{{this.flight.count}} issues</span>
-              <span class='kiln-muted'>{{this.inFlightNote}}</span>
-            </c.Content>
-          </Card>
-          {{#if this.forecastOn}}
+          <section aria-label='The team at a glance' class='kiln-issues-glance'>
             <Card data-test-kiln-issues-glance as |c|>
               <c.Content class='kiln-issues-stat'>
-                <span class='kiln-label'>Ranges</span>
-                <span class='kiln-issues-big'>{{this.ranges.rate}}
-                  <span class='kiln-issues-target'>{{this.ranges.target}}</span></span>
-                <span class='kiln-muted'>{{this.ranges.note}}</span>
+                <span class='kiln-label'>In flight</span>
+                <span class='kiln-issues-big'>{{this.flight.count}} issues</span>
+                <span class='kiln-muted'>{{this.inFlightNote}}</span>
               </c.Content>
             </Card>
-            {{#if this.plan}}
+            {{#if this.forecastOn}}
               <Card data-test-kiln-issues-glance as |c|>
                 <c.Content class='kiln-issues-stat'>
-                  <span class='kiln-label'>Plan</span>
-                  <span class='kiln-issues-big'>{{this.plan.big}}</span>
-                  <span class='kiln-muted'>{{this.plan.note}}</span>
+                  <span class='kiln-label'>Ranges</span>
+                  <span class='kiln-issues-big'>{{this.ranges.rate}}
+                    <span class='kiln-issues-target'>{{this.ranges.target}}</span></span>
+                  <span class='kiln-muted'>{{this.ranges.note}}</span>
                 </c.Content>
               </Card>
+              {{#if this.plan}}
+                <Card data-test-kiln-issues-glance as |c|>
+                  <c.Content class='kiln-issues-stat'>
+                    <span class='kiln-label'>Plan</span>
+                    <span class='kiln-issues-big'>{{this.plan.big}}</span>
+                    <span class='kiln-muted'>{{this.plan.note}}</span>
+                  </c.Content>
+                </Card>
+              {{/if}}
             {{/if}}
-          {{/if}}
-        </section>
+          </section>
 
-        <div class='kiln-issues-columns'>
-          <div class='kiln-issues-main'>
-            {{#if this.isTable}}
-              <IssueTable
-                @rows={{this.shownRows}}
-                @columns={{this.viewState.columns}}
-                @workflow={{this.workflow}}
-                @team={{this.teamKey}}
-                @sheet={{this.isSheet}}
-              />
-            {{else if (eq this.view IssuesView.Board)}}
-              <p class='kiln-muted' data-test-kiln-issues-board-note>{{this.boardNote}}</p>
-              {{! Enter on a card opens the issue; the board itself keeps Space and the arrows. }}
-              {{! template-lint-disable no-invalid-interactive }}
-              <div class='kiln-issues-board' {{on 'keydown' this.onBoardKey}}>
-                <LatticeBoard
-                  @items={{this.boardRows}}
-                  @label='Board of the issues by state'
-                  @lanes={{this.lanes}}
-                  @laneOf={{this.laneOf}}
-                  @laneLabel={{this.laneLabel}}
-                  @swimlanes={{this.swimlanes}}
-                  @swimlaneOf={{this.swimlaneOf}}
-                  @swimlaneLabel={{this.swimlaneLabel}}
-                  @getItemId={{idOf}}
-                  @cardLabel={{keyOf}}
-                  @onMove={{this.onMove}}
-                  @headingLevel={{2}}
-                  as |row|
-                >
-                  {{! A click selects the issue; the board has no selection of its own. }}
-                  <div
-                    class='kiln-issue-card'
-                    data-selected={{if (eq row.id this.tracker.selected) 'true' 'false'}}
-                    {{on 'click' (fn this.tracker.select row.id)}}
+          <div class='kiln-issues-columns'>
+            <div class='kiln-issues-main'>
+              {{#if this.isTable}}
+                <IssueTable
+                  @rows={{this.shownRows}}
+                  @columns={{this.viewState.columns}}
+                  @workflow={{this.workflow}}
+                  @team={{this.teamKey}}
+                  @sheet={{this.isSheet}}
+                />
+              {{else if (eq this.view IssuesView.Board)}}
+                <p class='kiln-muted' data-test-kiln-issues-board-note>{{this.boardNote}}</p>
+                {{! Enter on a card opens the issue; the board itself keeps Space and the arrows. }}
+                {{! template-lint-disable no-invalid-interactive }}
+                <div class='kiln-issues-board' {{on 'keydown' this.onBoardKey}}>
+                  <LatticeBoard
+                    @items={{this.boardRows}}
+                    @label='Board of the issues by state'
+                    @lanes={{this.lanes}}
+                    @laneOf={{this.laneOf}}
+                    @laneLabel={{this.laneLabel}}
+                    @swimlanes={{this.swimlanes}}
+                    @swimlaneOf={{this.swimlaneOf}}
+                    @swimlaneLabel={{this.swimlaneLabel}}
+                    @getItemId={{idOf}}
+                    @cardLabel={{keyOf}}
+                    @onMove={{this.onMove}}
+                    @headingLevel={{2}}
+                    as |row|
                   >
-                    <IssueLine @row={{row}} @peers={{this.tracker.peersOn row.id}} />
-                  </div>
-                </LatticeBoard>
-              </div>
-            {{else}}
-              {{#each this.groups key='key' as |group|}}
-                <Card class='kiln-issues-group' as |c|>
-                  <c.Header>
-                    <h2 class='kiln-issues-h2' data-test-kiln-issues-group>{{group.name}}
-                      <span class='kiln-muted'>{{group.note}}</span></h2>
-                  </c.Header>
-                  <div class='kiln-issues-list' style={{group.style}}>
-                    <LatticeList
-                      @items={{group.rows}}
-                      @label={{group.name}}
-                      @role='listbox'
-                      @getItemId={{idOf}}
-                      @estimateSize={{48}}
-                      @selection={{this.selection}}
-                      @onSelectionChange={{this.onSelection}}
-                      as |row|
+                    {{! A click selects the issue; the board has no selection of its own. }}
+                    <div
+                      class='kiln-issue-card'
+                      data-selected={{if (eq row.id this.tracker.selected) 'true' 'false'}}
+                      {{on 'click' (fn this.tracker.select row.id)}}
                     >
                       <IssueLine @row={{row}} @peers={{this.tracker.peersOn row.id}} />
-                    </LatticeList>
-                  </div>
-                </Card>
-              {{/each}}
+                    </div>
+                  </LatticeBoard>
+                </div>
+              {{else}}
+                {{#each this.groups key='key' as |group|}}
+                  <Card class='kiln-issues-group' as |c|>
+                    <c.Header>
+                      <h2 class='kiln-issues-h2' data-test-kiln-issues-group>{{group.name}}
+                        <span class='kiln-muted'>{{group.note}}</span></h2>
+                    </c.Header>
+                    <div class='kiln-issues-list' style={{group.style}}>
+                      <LatticeList
+                        @items={{group.rows}}
+                        @label={{group.name}}
+                        @role='listbox'
+                        @getItemId={{idOf}}
+                        @estimateSize={{48}}
+                        @selection={{this.selection}}
+                        @onSelectionChange={{this.onSelection}}
+                        as |row|
+                      >
+                        <IssueLine @row={{row}} @peers={{this.tracker.peersOn row.id}} />
+                      </LatticeList>
+                    </div>
+                  </Card>
+                {{/each}}
+              {{/if}}
+            </div>
+            {{#if this.selectedRow}}
+              <IssuePanel @row={{this.selectedRow}} @now={{this.now}} />
+            {{else}}
+              <Card class='kiln-issue-panel kiln-muted'>
+                <Empty as |e|>
+                  <e.Header>
+                    <e.Title>Open an issue</e.Title>
+                    <e.Description>Select a row or a card to see its estimate, its stages and its
+                      history.</e.Description>
+                  </e.Header>
+                </Empty>
+              </Card>
             {{/if}}
           </div>
-          {{#if this.selectedRow}}
-            <IssuePanel @row={{this.selectedRow}} @now={{this.now}} />
-          {{else}}
-            <Card class='kiln-issue-panel kiln-muted'>
-              <Empty as |e|>
-                <e.Header>
-                  <e.Title>Open an issue</e.Title>
-                  <e.Description>Select a row or a card to see its estimate, its stages and its
-                    history.</e.Description>
-                </e.Header>
-              </Empty>
-            </Card>
-          {{/if}}
-        </div>
-      {{else if this.tracker.unreachable}}
-        <Empty class='kiln-empty' data-test-kiln-issues-empty as |e|>
-          <e.Header>
-            <e.Title>The Kiln server does not answer</e.Title>
-            <e.Description>Kiln cannot read your teams now. Open this page again to try again.</e.Description>
-          </e.Header>
-        </Empty>
-      {{else}}
-        <Empty class='kiln-empty' data-test-kiln-issues-empty as |e|>
-          <e.Header>
-            <e.Title>You are in no team</e.Title>
-            <e.Description>The issues come from the team rooms of the Kiln server. Ask an owner to
-              add your GitHub login to a team.</e.Description>
-          </e.Header>
-        </Empty>
-      {{/if}}
-    </section>
+        {{else if this.tracker.unreachable}}
+          <Empty class='kiln-empty' data-test-kiln-issues-empty as |e|>
+            <e.Header>
+              <e.Title>The Kiln server does not answer</e.Title>
+              <e.Description>Kiln cannot read your teams now. Open this page again to try again.</e.Description>
+            </e.Header>
+          </Empty>
+        {{else}}
+          <Empty class='kiln-empty' data-test-kiln-issues-empty as |e|>
+            <e.Header>
+              <e.Title>You are in no team</e.Title>
+              <e.Description>The issues come from the team rooms of the Kiln server. Ask an owner to
+                add your GitHub login to a team.</e.Description>
+            </e.Header>
+          </Empty>
+        {{/if}}
+      </section>
+    </div>
   </template>
 }

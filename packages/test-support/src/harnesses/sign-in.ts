@@ -59,3 +59,18 @@ export class AccountMenuHarness extends ComponentHarness {
     return joined(await this.elementBy(testId('kiln-account-login')).text())
   }
 }
+
+/** The open account menu: the note of the demo of the site and its links (the boards have no banner). */
+@Harness({ host: testId('kiln-account-content') })
+export class AccountMenuContentHarness extends ComponentHarness {
+  /** The note of the demo of the site, or an empty text in the app. */
+  async demoNote(): Promise<string> {
+    const note = this.elementBy(testId('kiln-demo-note'))
+    return (await note.count()) === 0 ? '' : joined(await note.text())
+  }
+
+  /** The URL of a link item of the open menu, for example "About Kiln". */
+  async linkUrl(name: string): Promise<string> {
+    return (await this.elementBy(role('menuitem', { name })).attribute('href')) ?? ''
+  }
+}

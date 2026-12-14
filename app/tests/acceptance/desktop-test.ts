@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { settled, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
-import { DropdownMenuHarness, TitleBarHarness } from '@ember-joinery/test-support'
+import { DropdownMenuHarness } from '@ember-joinery/test-support'
 import { GitHubError, GitHubErrorKind } from '@kiln/github'
 import {
   AccountMenuHarness,
@@ -39,31 +39,45 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('on macOS, the title bar keeps room for the traffic lights', async function () {
+  // The three panes have no top bar (D2): the toolbar and the head of the sidebar drag the window.
+  test('on macOS, the head of the sidebar keeps room for the traffic lights, and the toolbar drags the window', async function () {
     await startDesktop(this.owner, fakeHost(), 'darwin')
     await visit('/')
+    const shell = new ShellHarness(ember())
 
-    const bar = new TitleBarHarness('kiln')
-    await value(() => bar.controls).should.equal('start')
-    await value(() => bar.isDraggable).should.be.true()
-    await new ShellHarness(ember()).brand.should.equal('Kiln')
+    await value(() => shell.windowFrame()).should.eql({
+      controls: 'start',
+      toolbarDrags: true,
+      headDrags: true,
+      headStart: 78,
+    })
+    await shell.brand.should.equal('Kiln')
     await a11yAuditChecked()
   })
 
-  test('on Windows and Linux, the title bar is in the area beside the window controls', async function () {
+  test('on Windows and Linux, the controls of the system are over the end of the toolbar', async function () {
     await startDesktop(this.owner, fakeHost(), 'win32')
     await visit('/')
 
-    await value(() => new TitleBarHarness('kiln').controls).should.equal('overlay')
+    await value(async () => (await new ShellHarness(ember()).windowFrame()).controls).should.equal(
+      'overlay',
+    )
+    await value(
+      async () => (await new ShellHarness(ember()).windowFrame()).toolbarDrags,
+    ).should.be.true()
     await a11yAuditChecked()
   })
 
-  test('the PWA has no title bar of its own', async function () {
+  test('the PWA has no drag region and no room for window controls', async function () {
     await startKiln(this.owner)
     await visit('/')
 
-    await value(() => new TitleBarHarness('kiln').exists).should.be.false()
-    await new ShellHarness(ember()).brand.should.equal('Kiln')
+    await value(() => new ShellHarness(ember()).windowFrame()).should.eql({
+      controls: '',
+      toolbarDrags: false,
+      headDrags: false,
+      headStart: 12,
+    })
   })
 
   test('with no gh account, the page offers gh auth login and the Kiln GitHub App', async function () {

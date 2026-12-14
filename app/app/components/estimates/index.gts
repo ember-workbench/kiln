@@ -120,7 +120,6 @@ export default class EstimatesPage extends Component<EstimatesSignature> {
     <section class='kiln-cycles' data-test-kiln-estimates>
       <header class='kiln-cycles-head'>
         <div class='kiln-cycles-title'>
-          <h1 class='kiln-title'>Insights</h1>
           <span class='kiln-muted' data-test-kiln-estimates-scope>{{this.scopeLine}}</span>
         </div>
         <h2 class='kiln-cycles-h2'>Estimates</h2>

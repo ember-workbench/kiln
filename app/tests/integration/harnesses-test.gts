@@ -5,15 +5,14 @@ import { on } from '@ember/modifier'
 import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
 import {
+  AccountMenuContentHarness,
   CoderInsightsHarness,
-  DemoNoticeHarness,
   LadderStripHarness,
   PolishHarness,
   PolishReportHarness,
   PolishTabHarness,
   FilesHarness,
   PlanPageHarness,
-  NavSheetHarness,
   IssuePanelHarness,
   IssuesHarness,
   IssueStickHarness,
@@ -31,7 +30,6 @@ import {
   StoryStickHarness,
   TeamSettingsHarness,
   TreeHarness,
-  WorkbenchFooterHarness,
 } from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
@@ -100,64 +98,6 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
 
     await new PrFrameHarness(ember()).notice.should.equal('')
-    await a11yAuditChecked()
-  })
-
-  test('DemoNoticeHarness reads the title, the text and the two links of the notice', async function () {
-    await render(
-      <template>
-        <div data-test-kiln-demo style='color: #111; background: #fff'>
-          <p data-test-kiln-demo-title>This is a demo</p>
-          <p data-test-kiln-demo-description>It shows recorded data.</p>
-          <a href='../app/'>Open Kiln</a>
-          <a href='../'>About Kiln</a>
-        </div>
-      </template>,
-    )
-    const notice = new DemoNoticeHarness(ember())
-
-    await notice.title.should.equal('This is a demo')
-    await notice.description.should.equal('It shows recorded data.')
-    await notice.appUrl.should.equal('../app/')
-    await notice.siteUrl.should.equal('../')
-    await a11yAuditChecked()
-  })
-
-  test('ShellHarness reads the links that show and the menu, and NavSheetHarness reads the sheet (FR-24)', async function () {
-    let opened = 0
-    const open = () => opened++
-    await render(
-      <template>
-        <div data-test-kiln-shell style='color: #111; background: #fff'>
-          <button
-            type='button'
-            aria-expanded='true'
-            data-test-kiln-nav-menu
-            {{on 'click' open}}
-          >Open menu</button>
-          <nav aria-label='Kiln'>
-            <a href='#/' hidden data-test-kiln-nav-link>Stacks</a>
-            <a href='#/plans' data-test-kiln-nav-link>Plans</a>
-          </nav>
-          <div data-test-kiln-nav-sheet>
-            <nav aria-label='Kiln pages'>
-              <a href='#/' aria-current='page' data-test-kiln-nav-sheet-link>Stacks</a>
-              <a href='#/plans' data-test-kiln-nav-sheet-link>Plans</a>
-            </nav>
-          </div>
-        </div>
-      </template>,
-    )
-    const shell = new ShellHarness(ember())
-    await shell.navShown.should.eql(['Plans'])
-    await shell.menuShown.should.equal(true)
-    await shell.menuOpen.should.equal(true)
-    await shell.openMenu()
-    await value(() => opened).should.equal(1)
-
-    const sheet = new NavSheetHarness(ember())
-    await sheet.links.should.eql(['Stacks', 'Plans'])
-    await sheet.current.should.equal('Stacks')
     await a11yAuditChecked()
   })
 
@@ -1371,50 +1311,107 @@ module('Integration | the Kiln harnesses', function (hooks) {
       configure({ defaultTimeout })
     }
   })
-  test('ShellHarness reads the gem and the colours of the bar, the canvas and the primary button', async function () {
+  test('ShellHarness reads the frame of the desktop window: the controls and the drag region', async function () {
     await render(
       <template>
-        <div data-test-kiln-shell style='background: rgb(246, 244, 241); color: #111'>
-          <div data-test-kiln-bar style='background: rgb(11, 11, 20); color: #fff'>
-            <img data-test-kiln-gem src='/icons/kiln-gem.svg' alt='' width='16' height='16' />
-            <span data-test-kiln-brand>Kiln</span>
-          </div>
-          <button
-            type='button'
-            class='jn-button-variant-default'
-            style='background: rgb(180, 83, 9); color: #fff'
-          >Go</button>
+        <div data-test-kiln-shell data-controls='start' style='color: #111; background: #fff'>
+          <div
+            class='kiln-sidebar-head'
+            style='padding-inline-start: 78px; -webkit-app-region: drag'
+          >K</div>
+          <div data-test-kiln-toolbar style='-webkit-app-region: drag'>Stacks</div>
+        </div>
+      </template>,
+    )
+
+    await value(() => new ShellHarness(ember()).windowFrame()).should.eql({
+      controls: 'start',
+      toolbarDrags: true,
+      headDrags: true,
+      headStart: 78,
+    })
+    await a11yAuditChecked()
+  })
+
+  test('AccountMenuContentHarness reads the note of the demo and the URLs of its links', async function () {
+    await render(
+      <template>
+        <div role='menu' data-test-kiln-account-content style='color: #111; background: #fff'>
+          <div role='group' data-test-kiln-demo-note>This is a demo.</div>
+          <a href='../' role='menuitem' style='color: #111'>About Kiln</a>
+        </div>
+      </template>,
+    )
+    const content = new AccountMenuContentHarness(ember())
+
+    await content.demoNote.should.equal('This is a demo.')
+    await content.linkUrl('About Kiln').should.equal('../')
+    await a11yAuditChecked()
+  })
+
+  test('ShellHarness reads the panes, their colours, the toolbar and the buttons of the panes', async function () {
+    let hidden = 0
+    let pressed = 0
+    const hide = () => hidden++
+    const press = () => pressed++
+    await render(
+      <template>
+        <div data-test-kiln-shell style='display: flex; color: #111; background: #fff'>
+          <nav
+            aria-label='Kiln'
+            data-test-kiln-sidebar
+            style='width: 272px; background: rgb(245, 244, 241)'
+          >
+            <button type='button' aria-label='Hide the sidebar (⌘B)' {{on 'click' hide}}>H</button>
+          </nav>
+          <main data-test-kiln-main style='width: 300px; background: rgb(255, 255, 255)'>
+            <div data-test-kiln-toolbar>
+              <h1 data-test-kiln-title>Stacks</h1>
+              <button
+                type='button'
+                aria-label='Show the sidebar (⌘B)'
+                {{on 'click' hide}}
+              >S</button>
+              <button
+                type='button'
+                aria-pressed='true'
+                data-test-kiln-inspector-toggle
+                {{on 'click' press}}
+              >I</button>
+              <button
+                type='button'
+                class='jn-button-variant-default'
+                style='background: rgb(180, 83, 9); color: #fff'
+              >Go</button>
+            </div>
+          </main>
+          <aside aria-label='Inspector' data-test-kiln-inspector style='width: 320px'>X</aside>
         </div>
       </template>,
     )
     const shell = new ShellHarness(ember())
 
-    await shell.gem.should.equal('/icons/kiln-gem.svg')
+    await shell.hasTopBar.should.equal(false)
+    await shell.hasFooter.should.equal(false)
+    await shell.sidebarShown.should.equal(true)
+    await shell.inspectorShown.should.equal(true)
+    await shell.inspectorLabel.should.equal('Inspector')
+    await shell.inspectorPressed.should.equal('true')
+    await shell.toolbar.should.equal('Stacks S I Go')
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(272)
+    await value(async () => (await shell.panes()).inspector.width).should.equal(320)
     await value(() => shell.colors()).should.eql({
-      bar: 'rgb(11, 11, 20)',
-      canvas: 'rgb(246, 244, 241)',
+      sidebar: 'rgb(245, 244, 241)',
+      main: 'rgb(255, 255, 255)',
       primary: 'rgb(180, 83, 9)',
     })
+    await shell.hideSidebar()
+    await shell.showSidebar()
+    await value(() => hidden).should.equal(2)
+    await shell.toggleInspector()
+    await value(() => pressed).should.equal(1)
     await a11yAuditChecked()
   })
-
-  test('WorkbenchFooterHarness reads the entry and the links of the footer', async function () {
-    await render(
-      <template>
-        <footer style='background: #fff; color: #111'>
-          <a href='https://joegaudet.com/kiln/' style='color: #111'>Kiln</a>
-          <a href='https://joegaudet.com/kiln/guide/' style='color: #111'>Guide</a>
-        </footer>
-      </template>,
-    )
-    // Not named `footer`: a template reads a JS name in scope before the HTML tag of that name.
-    const workbench = new WorkbenchFooterHarness(ember())
-
-    await workbench.entry.should.equal('Kiln')
-    await workbench.links.should.eql(['Kiln', 'Guide'])
-    await a11yAuditChecked()
-  })
-
   test('CoderInsightsHarness reads the head, the tabs, the tiles, the run bar, each group and the steps (FR-23)', async function () {
     await render(
       <template>

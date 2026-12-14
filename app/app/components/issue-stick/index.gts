@@ -1,3 +1,4 @@
+import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
 import { cached } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
@@ -221,138 +222,140 @@ export default class IssueStick extends Component<IssueStickSignature> {
   <template>
     {{! The page takes Mod+Z for the undo of this person, and Shift+Arrow on a bar. }}
     {{! template-lint-disable no-invalid-interactive }}
-    <section class='kiln-issue-stick' data-test-kiln-issue-stick {{on 'keydown' this.onKey}}>
-      <Breadcrumb as |b|>
-        <b.List>
-          <b.Item><LinkTo @route='issues' {{b.link}}>Issues</LinkTo></b.Item>
-          <b.Separator />
-          <b.Item>{{this.teamKey}}</b.Item>
-          <b.Separator />
-          <b.Item><b.Page>{{this.title}}</b.Page></b.Item>
-        </b.List>
-      </Breadcrumb>
+    <div class='kiln-page' data-test-kiln-issue-stick>
+      <ShellToolbar><Breadcrumb as |b|>
+          <b.List>
+            <b.Item><LinkTo @route='issues' {{b.link}}>Issues</LinkTo></b.Item>
+            <b.Separator />
+            <b.Item>{{this.teamKey}}</b.Item>
+            <b.Separator />
+            <b.Item><b.Page>{{this.title}}</b.Page></b.Item>
+          </b.List>
+        </Breadcrumb></ShellToolbar>
+      <section class='kiln-issue-stick' {{on 'keydown' this.onKey}}>
 
-      <header class='kiln-issue-stick-head'>
-        <div>
-          <p class='kiln-operate-eyebrow' data-test-kiln-issue-stick-eyebrow>{{this.eyebrow}}
-            ·
-            {{this.teamKey}}</p>
-          <h1 class='kiln-title' data-test-kiln-issue-stick-title>{{this.title}}</h1>
-          <p class='kiln-muted'>The story stick of the issues: when what is left lands, and how the
-            issues line up. Each assignee is a lane.</p>
-        </div>
-        <Button
-          @variant='outline'
-          @size='sm'
-          {{on 'click' this.undo}}
-          data-test-kiln-issue-stick-undo
-        >Undo my last edit</Button>
-      </header>
+        <header class='kiln-issue-stick-head'>
+          <div>
+            <p class='kiln-operate-eyebrow' data-test-kiln-issue-stick-eyebrow>{{this.eyebrow}}
+              ·
+              {{this.teamKey}}</p>
+            <h1 class='kiln-title' data-test-kiln-issue-stick-title>{{this.title}}</h1>
+            <p class='kiln-muted'>The story stick of the issues: when what is left lands, and how
+              the issues line up. Each assignee is a lane.</p>
+          </div>
+          <Button
+            @variant='outline'
+            @size='sm'
+            {{on 'click' this.undo}}
+            data-test-kiln-issue-stick-undo
+          >Undo my last edit</Button>
+        </header>
 
-      {{#if this.tracker.error}}
-        <p class='kiln-issue-problem' role='alert' data-test-kiln-issue-stick-error>
-          {{this.tracker.error}}
-        </p>
-      {{/if}}
+        {{#if this.tracker.error}}
+          <p class='kiln-issue-problem' role='alert' data-test-kiln-issue-stick-error>
+            {{this.tracker.error}}
+          </p>
+        {{/if}}
 
-      {{#if this.items.length}}
-        {{! The drag of the end of a bar: see grab. }}
-        <div
-          class='kiln-stick kiln-issue-stick-chart'
-          data-test-kiln-stick
-          {{on 'pointerdown' this.grab}}
-        >
-          <StickChart
-            @items={{this.items}}
-            @label={{this.label}}
-            @mode={{@mode}}
-            @lanes={{@lanes}}
-            @view={{@view}}
-            @selected={{@selected}}
-            @onModeChange={{@onModeChange}}
-            @onLanesChange={{@onLanesChange}}
-            @onViewChange={{@onViewChange}}
-            @onSelect={{@onSelect}}
+        {{#if this.items.length}}
+          {{! The drag of the end of a bar: see grab. }}
+          <div
+            class='kiln-stick kiln-issue-stick-chart'
+            data-test-kiln-stick
+            {{on 'pointerdown' this.grab}}
           >
-            <:before as |request|>
-              {{#if this.data}}
-                <StickForecast
-                  @request={{request}}
-                  @history={{this.data.history}}
-                  @tally={{this.data.tally}}
-                  @team={{this.teamKey}}
-                  @inTime={{this.forecastOn}}
-                />
-              {{/if}}
-              <div class='kiln-forecast-head'>
-                <h2 class='kiln-section-title'>Story stick</h2>
-                <span class='kiln-muted'>Drag the end of a bar, or press Shift and an arrow key on a
-                  bar, to change its median.</span>
-              </div>
-            </:before>
-            <:panel as |key|>
-              {{#let (this.itemOf key) as |item|}}
-                {{#if item}}
-                  <div class='kiln-stick-edits' data-test-kiln-stick-edits>
-                    <div class='kiln-issue-point-field'>
-                      <Label for='kiln-stick-median'>Median</Label>
-                      <NativeSelect
-                        id='kiln-stick-median'
-                        @value={{text item.estimate.median}}
-                        @onValueChange={{fn this.pickMedian item.id}}
-                        as |s|
-                      >
-                        {{#each this.scale as |points|}}
-                          <s.Option @value={{text points}}>{{points}}</s.Option>
-                        {{/each}}
-                      </NativeSelect>
-                    </div>
-                    <div class='kiln-issue-point-field'>
-                      <Label for='kiln-stick-lane'>Lane</Label>
-                      <NativeSelect
-                        id='kiln-stick-lane'
-                        @value={{text item.team}}
-                        @onValueChange={{fn this.pickLane item.id}}
-                        as |s|
-                      >
-                        {{#each this.lanes as |lane|}}
-                          <s.Option @value={{lane}}>{{lane}}</s.Option>
-                        {{/each}}
-                      </NativeSelect>
-                    </div>
-                    <div class='kiln-issue-point-field'>
-                      <Label for='kiln-stick-blocker'>Add a blocker</Label>
-                      <NativeSelect
-                        id='kiln-stick-blocker'
-                        @value=''
-                        @onValueChange={{fn this.pickBlocker item.id}}
-                        as |s|
-                      >
-                        <s.Option @value=''>–</s.Option>
-                        {{#each (this.choicesOf item.id) as |other|}}
-                          <s.Option
-                            @value={{other}}
-                            data-test-kiln-stick-blocker-option
-                          >{{other}}</s.Option>
-                        {{/each}}
-                      </NativeSelect>
-                    </div>
-                  </div>
-                  <LinkTo @route='issues' {{on 'click' (fn this.open item.id)}}>Open the issue in
-                    Issues</LinkTo>
+            <StickChart
+              @items={{this.items}}
+              @label={{this.label}}
+              @mode={{@mode}}
+              @lanes={{@lanes}}
+              @view={{@view}}
+              @selected={{@selected}}
+              @onModeChange={{@onModeChange}}
+              @onLanesChange={{@onLanesChange}}
+              @onViewChange={{@onViewChange}}
+              @onSelect={{@onSelect}}
+            >
+              <:before as |request|>
+                {{#if this.data}}
+                  <StickForecast
+                    @request={{request}}
+                    @history={{this.data.history}}
+                    @tally={{this.data.tally}}
+                    @team={{this.teamKey}}
+                    @inTime={{this.forecastOn}}
+                  />
                 {{/if}}
-              {{/let}}
-            </:panel>
-          </StickChart>
-        </div>
-      {{else if this.data}}
-        <Empty class='kiln-empty' data-test-kiln-issue-stick-empty as |e|>
-          <e.Header>
-            <e.Title>No issue to place</e.Title>
-            <e.Description>{{this.teamKey}} has no open issue in {{this.title}}.</e.Description>
-          </e.Header>
-        </Empty>
-      {{/if}}
-    </section>
+                <div class='kiln-forecast-head'>
+                  <h2 class='kiln-section-title'>Story stick</h2>
+                  <span class='kiln-muted'>Drag the end of a bar, or press Shift and an arrow key on
+                    a bar, to change its median.</span>
+                </div>
+              </:before>
+              <:panel as |key|>
+                {{#let (this.itemOf key) as |item|}}
+                  {{#if item}}
+                    <div class='kiln-stick-edits' data-test-kiln-stick-edits>
+                      <div class='kiln-issue-point-field'>
+                        <Label for='kiln-stick-median'>Median</Label>
+                        <NativeSelect
+                          id='kiln-stick-median'
+                          @value={{text item.estimate.median}}
+                          @onValueChange={{fn this.pickMedian item.id}}
+                          as |s|
+                        >
+                          {{#each this.scale as |points|}}
+                            <s.Option @value={{text points}}>{{points}}</s.Option>
+                          {{/each}}
+                        </NativeSelect>
+                      </div>
+                      <div class='kiln-issue-point-field'>
+                        <Label for='kiln-stick-lane'>Lane</Label>
+                        <NativeSelect
+                          id='kiln-stick-lane'
+                          @value={{text item.team}}
+                          @onValueChange={{fn this.pickLane item.id}}
+                          as |s|
+                        >
+                          {{#each this.lanes as |lane|}}
+                            <s.Option @value={{lane}}>{{lane}}</s.Option>
+                          {{/each}}
+                        </NativeSelect>
+                      </div>
+                      <div class='kiln-issue-point-field'>
+                        <Label for='kiln-stick-blocker'>Add a blocker</Label>
+                        <NativeSelect
+                          id='kiln-stick-blocker'
+                          @value=''
+                          @onValueChange={{fn this.pickBlocker item.id}}
+                          as |s|
+                        >
+                          <s.Option @value=''>–</s.Option>
+                          {{#each (this.choicesOf item.id) as |other|}}
+                            <s.Option
+                              @value={{other}}
+                              data-test-kiln-stick-blocker-option
+                            >{{other}}</s.Option>
+                          {{/each}}
+                        </NativeSelect>
+                      </div>
+                    </div>
+                    <LinkTo @route='issues' {{on 'click' (fn this.open item.id)}}>Open the issue in
+                      Issues</LinkTo>
+                  {{/if}}
+                {{/let}}
+              </:panel>
+            </StickChart>
+          </div>
+        {{else if this.data}}
+          <Empty class='kiln-empty' data-test-kiln-issue-stick-empty as |e|>
+            <e.Header>
+              <e.Title>No issue to place</e.Title>
+              <e.Description>{{this.teamKey}} has no open issue in {{this.title}}.</e.Description>
+            </e.Header>
+          </Empty>
+        {{/if}}
+      </section>
+    </div>
   </template>
 }

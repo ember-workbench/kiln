@@ -1,0 +1,63 @@
+import Component from '@glimmer/component'
+import type Owner from '@ember/owner'
+import { service } from '@ember/service'
+import { modifier } from 'ember-modifier'
+import { AppShell } from '@ember-joinery/ember'
+import Sidebar from 'kiln/components/sidebar'
+import type HostService from 'kiln/services/host'
+import type ShellService from 'kiln/services/shell'
+
+interface Signature {
+  Blocks: { default: [] }
+}
+
+/**
+ * The three panes of Kiln (board Main): the sidebar, the centre and the inspector of the page, in
+ * the Joinery AppShell with no header and no footer. Each page renders its toolbar in the centre
+ * and its inspector with `ShellInspector`.
+ */
+export default class ShellFrame extends Component<Signature> {
+  @service declare host: HostService
+  @service declare shell: ShellService
+
+  constructor(owner: Owner, args: object) {
+    super(owner, args)
+    this.shell.framed = true
+  }
+
+  override willDestroy(): void {
+    super.willDestroy()
+    this.shell.framed = false
+  }
+
+  /** Adds the slot of the inspector as the last pane, and listens for ⌘B. */
+  panes = modifier((element: HTMLElement) => {
+    element.append(this.shell.inspectorSlot)
+    const doc = element.ownerDocument
+    doc.addEventListener('keydown', this.shell.keydown)
+    return () => {
+      doc.removeEventListener('keydown', this.shell.keydown)
+      this.shell.inspectorSlot.remove()
+    }
+  })
+
+  <template>
+    <div class='kiln-frame'>
+      <AppShell
+        @layout='alt'
+        class='kiln-shell'
+        data-controls={{this.host.titleBarControls}}
+        data-test-kiln-shell
+        {{this.panes}}
+        as |shell|
+      >
+        {{#unless this.shell.sidebarHidden}}
+          <shell.Sidebar @label='Kiln' class='kiln-sidebar' data-test-kiln-sidebar>
+            <div class='kiln-sidebar-inner'><Sidebar /></div>
+          </shell.Sidebar>
+        {{/unless}}
+        <shell.Main class='kiln-main' data-test-kiln-main>{{yield}}</shell.Main>
+      </AppShell>
+    </div>
+  </template>
+}

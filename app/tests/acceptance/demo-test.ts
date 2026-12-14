@@ -5,10 +5,11 @@ import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
 import { DiffView } from '@kiln/pr'
 import { TimelineHarness } from '@ember-lattice/test-support'
+import { DropdownMenuHarness } from '@ember-joinery/test-support'
 import {
+  AccountMenuContentHarness,
   AccountMenuHarness,
   CyclesHarness,
-  DemoNoticeHarness,
   IssuesHarness,
   OperateHarness,
   PlanPageHarness,
@@ -64,25 +65,23 @@ module('Acceptance | the demo of the site', function (hooks) {
       'ADR-0011',
     ])
     await new SignInHarness(ember()).should.be.absent()
-    const notice = new DemoNoticeHarness(ember())
-    await notice.title.should.equal('This is a demo of Kiln')
-    await notice.description.should.equal(
-      'It shows the recorded pull requests of one stack, and a plan with sample estimates. It does not call GitHub.',
-    )
-    await notice.appUrl.should.equal('../app/')
-    await notice.siteUrl.should.equal('../')
     await value(() => callsOf(demo.host)).should.eql(LIST_CALLS)
     await a11yAuditChecked()
+    // The boards have no banner: the account menu says that this is the demo, and links out.
+    await new DropdownMenuHarness('account').open()
+    const account = new AccountMenuContentHarness(ember())
+    await account.demoNote.should.equal('This is a demo: recorded data, no calls to GitHub.')
+    await account.linkUrl('Open Kiln').should.equal('../app/')
+    await account.linkUrl('About Kiln').should.equal('../')
   })
 
   // The demo opens on board Main: the stack page of Stack #5. The app keeps its list.
-  test('the demo opens on the stack page of Stack #5, with the notice of the demo', async function () {
+  test('the demo opens on the stack page of Stack #5', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
     await visit('/')
 
     await value(currentURL).should.equal('/stack/joegaudet/harnessed/5')
     await new StackPageHarness(ember()).title.should.equal('Playwright driver')
-    await new DemoNoticeHarness(ember()).title.should.equal('This is a demo of Kiln')
     await a11yAuditChecked()
   })
 
@@ -114,9 +113,8 @@ module('Acceptance | the demo of the site', function (hooks) {
     await a11yAuditChecked()
   })
 
-  // The bar of the joined design (board Bar): the nav with the count of the review requests, the
-  // repo, the search and the account.
-  test('the bar of the demo has the nav of the joined design, the repo, the search and the account', async function () {
+  // The sidebar: the nav with the count of the review requests, the repo, the search and the account.
+  test('the sidebar of the demo has the nav, the repo, the search and the account', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
     await visit('/')
     const shell = new ShellHarness(ember())
@@ -136,7 +134,7 @@ module('Acceptance | the demo of the site', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('the demo opens Issues, Insights and Operate from the bar', async function () {
+  test('the demo opens Issues, Insights and Operate from the sidebar', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
     await visit('/')
     const shell = new ShellHarness(ember())
@@ -180,17 +178,6 @@ module('Acceptance | the demo of the site', function (hooks) {
     await value(() => callsOf(demo.host)).should.eql(LIST_CALLS)
   })
 
-  // The site shows the demo in a frame of about 340 CSS px on a phone.
-  for (const width of [340, 390, 1280]) {
-    test(`at ${width} CSS px, the text of the notice does not go under its links`, async function () {
-      await hostOf(this.owner).startDemo(siteDemo())
-      await visit('/')
-      await atWidth(width)
-
-      await new DemoNoticeHarness(ember()).textUnderLinks.should.be.false()
-    })
-  }
-
   test('the demo is the PWA: it has the capabilities of the PWA build', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
     await visit('/')
@@ -210,11 +197,11 @@ module('Acceptance | the demo of the site', function (hooks) {
     await value(() => window.localStorage.getItem('kiln.diff-view')).should.equal(null)
   })
 
-  test('the app shows no demo notice', async function () {
+  test('the account menu of the app has no note of the demo', async function () {
     await startKiln(this.owner)
     await visit('/')
 
     await new StackListHarness(ember()).should.not.be.absent()
-    await new DemoNoticeHarness(ember()).should.be.absent()
+    await new AccountMenuHarness(ember()).should.be.absent()
   })
 })
