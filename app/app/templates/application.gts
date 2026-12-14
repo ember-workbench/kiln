@@ -7,7 +7,7 @@ import DemoNotice from 'kiln/components/demo-notice'
 import KilnNav from 'kiln/components/kiln-nav'
 import RepoPicker from 'kiln/components/repo-picker'
 import UpdatePrompt from 'kiln/components/update-prompt'
-import WorkbenchFooter from 'kiln/components/workbench-footer'
+import WorkbenchFooter from 'kiln/components/lazy-footer'
 import type ApplicationController from 'kiln/controllers/application'
 
 // The Kiln gem of Ember Workbench (FR-20). It is in icons/, so the shell of the PWA keeps it offline.
