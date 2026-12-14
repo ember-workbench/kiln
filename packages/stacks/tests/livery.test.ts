@@ -102,7 +102,7 @@ describe('safeSvg: the logo with no script and no outside link', () => {
   })
 })
 
-describe('pickLivery: server, then repo, then the Kiln look (ADR-0009)', () => {
+describe('pickLivery: server, then repo, then the Kiln look (ADR-0012)', () => {
   it('gives the server livery when the server and the repo have one', () => {
     expect(pickLivery(ACME, NORTHWIND)).toEqual({ ...ACME, accentDark: null, logo: null })
   })

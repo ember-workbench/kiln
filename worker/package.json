@@ -3,8 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The auth worker of Kiln: the token routes of the Kiln GitHub App, as Vercel functions.",
+  "description": "The auth worker of Kiln: the token routes of the Kiln GitHub App, as Vercel functions and as a Node server (Railway).",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "scripts": {
+    "bundle": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/main.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.7"
   }
 }

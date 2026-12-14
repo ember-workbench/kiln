@@ -50,3 +50,8 @@ export async function findSession(
     .executeTakeFirst()
   return row ? { id: row.login, nodeId: row.node_id } : null
 }
+
+/** Ends a session: the dashboard sign-out (D5). */
+export async function endSession(db: KilnDatabase, session: string): Promise<void> {
+  await db.deleteFrom('kiln_sessions').where('digest', '=', digestOf(session)).execute()
+}

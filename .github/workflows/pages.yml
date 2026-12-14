@@ -61,16 +61,19 @@ jobs:
           # that store, so a deploy job never restores it.
       - run: pnpm install --frozen-lockfile
       # The PWA under /kiln/app/. KILN_BASE is the path of the PWA, for the build
-      # (vite.config.mjs, config/environment.js) and for the check.
+      # (vite.config.mjs, config/environment.js) and for the check. KILN_TRACKER_SERVER is the
+      # Kiln server on Railway: the PWA calls it, and its policy allows it (app/vite-pwa.mjs).
       - run: pnpm build
         env:
           KILN_BASE: /kiln/app/
+          KILN_TRACKER_SERVER: https://kiln-api.ember-workbench.dev
       # The guide at /kiln/guide/: its rootURL and each file that its page loads are under it.
       - run: node scripts/check-guide.mjs docs-app/dist
       # The policy, the manifest and the shell list, as the gate checks them (NFR-4, NFR-8).
       - run: node scripts/check-pwa.mjs app/dist
         env:
           KILN_BASE: /kiln/app/
+          KILN_TRACKER_SERVER: https://kiln-api.ember-workbench.dev
       # The demo and the stories, then the page, the PWA and the knowledge base in dist-site, and
       # the check of the links of the page.
       - run: pnpm site
