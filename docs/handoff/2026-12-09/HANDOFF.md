@@ -1,14 +1,89 @@
 # Kiln handoff, 2026-12-09
 
 This document collects the open Kiln work of six Claude sessions. A remote session can continue from it.
-All work is on GitHub. Nothing is merged, tagged or published.
+All work is on GitHub. Nothing is merged, tagged or published. The newest status is "Status on 2026-12-14".
 
 ## How to start in a remote session
 
-1. Clone `joegaudet/kiln`. Check out the branch `docs/joe/kiln-handoff`, which holds this file.
+1. Clone `ember-workbench/kiln` (it moved from `joegaudet/kiln`, #82). Check out the branch `docs/joe/kiln-handoff`, which holds this file.
 2. Read the section "Rules" below before you change code.
 3. Select a workstream from the "Work left" table. Each workstream names its branch and PR.
 4. The design sources are in `design/`, next to this file. The live canvas is https://claude.ai/artifact/7guJXk2H1PrwXTr5ASvKrT.
+
+## Status on 2026-12-14
+
+A scheduled remote session did tasks TP-12, TP-13, the merge of `main` into the stack, D2 and the ship script. The owner said "Finish the work". Each PR stays a draft. Nothing is merged, tagged or published.
+
+The repo moved to `ember-workbench/kiln` (#82). Use that name, not `joegaudet/kiln`.
+
+| Task | Branch | PR | Commits | State |
+|---|---|---|---|---|
+| TP-12: the Graph boards and Graph A in the demo | `feat/joe/three-pane-tp12-graph` | #85 | 2476e11, merges 007ca17, 9c4c066, 4856d57 | Done. The boards are on this branch (651b039). The owner picks A, B or C (question 20). |
+| TP-13: the sidebar of 314 px, and side bars that resize and stow | `feat/joe/three-pane-tp13-shell` | #86 | cd69a4c, 0a70dc7, f1b3bc2, merge 6b1651c | Done. Boards at 314 px: 2e719f6. |
+| Merge `main` into the stack | #52 to #86 | #52 to #86 | see below | Done. No force push. |
+| D2: #26 and #37 | — | #26, #37 | comments | Done. A comment on each says that the three-pane stack replaces it. The owner closes them. |
+| Ship script | `docs/joe/kiln-handoff` | #72 | see the log of this branch | Done. Not run. |
+
+### The merge of `main` into the stack
+
+- The branch of #75 (`feat/joe/benchdog-iam`) holds the head of #52, so `main` has each change of #52. The merge into #52 (d450912) takes the side of `main`: the tree of #52 is the tree of `main`, and #52 shows no change.
+- #53 (e89a7d6): only `pnpm-workspace.yaml` and `pnpm-lock.yaml` had conflicts. They take the side of `main` (Lattice 1.4.0).
+- #53 (0592b03): with Lattice 1.4.0, the scripts of the page of #53 and #54 were 436,321 bytes with gzip, more than the 435,639 of NFR-1. The Workbench footer now loads after the start (`LazyFooter`). The scripts are 435,573 bytes: 66 bytes under the limit. TP-1 removes the footer, so the later branches do not need it.
+- #54, TP-0 (501c9d9): `main` added ADR-0009 (Benchdog Authz). The livery ADR of TP-0 is now **ADR-0012** (`docs/adr/0012-livery-source-order`), because #77, #79 and #80 use ADR-0010 and ADR-0011. The skillsaw CLI wrote the pages again (`adr build`, `prd build`, `tree build`); `tree check` passes.
+- #55, TP-1 (8657e5b): TP-1 removes the footer; `main` changed its URLs. The footer stays removed.
+- #63, TP-9 (4715ccc): the livery routes of TP-9 used the role column. Now they use `need` of Benchdog Authz: `kiln.livery.read` (each role of the team) and `kiln.livery.write` (owners and admins). The CORS of the Kiln routes keeps PUT.
+- #64, TP-10 (f717ce0): the body limit of PUT /team/livery made a new request, so Benchdog Authz found no principal, and each PUT answered 500. The guard now runs before the body limit.
+- #69, TP-11 (0420c53): the code comments name ADR-0012.
+
+### The gate at the top of the stack (TP-13, #86)
+
+`pnpm gate` on Node 24.22.3, at 6b1651c (the top of the stack, with `main` merged in): all 14 steps pass.
+
+| Step | Pass | Fail |
+|---|---|---|
+| controls | 844 (with 25 separators) | 0 |
+| screens | 86 | 0 |
+| unit (Vitest) | 1416 (21 skipped: the Postgres tests need `KILN_TEST_DATABASE_URL`) | 0 |
+| unit (node --test) | 110 | 0 |
+| migrations | 4 | 0 |
+| ember (`app`) | 612 | 0 |
+| guide-ember | 43 | 0 |
+
+On GitHub, CI ran the gate on each branch after the merges. At 18:30 UTC the gate passed on #52 to #62; the rest still ran. The macOS job `package (desktop)` waits for a runner on most branches.
+
+### Owner questions (new on 2026-12-14)
+
+| # | Question | Source |
+|---|---|---|
+| 20 | The Graph view: Graph A (built), B or C? See section 2a. | TP-12, #85 |
+| 21 | The Graph rows show the link words, not the link chips (as the Tree of board Stacks). The chips stay in the Cards view and the PR frame. Keep it? | #85 |
+| 22 | Kiln does not keep the widths of the side bars after a reload. Keep them in the preferences (`localStorage`)? | #86 |
+| 23 | The inspector of a page with no inspector button does not stow. Keep it? | #86 |
+| 24 | From 600 to 1023 px the sidebar stays 272 px (decision 3), and it has no separator there. Keep it? | #86 |
+| 25 | #53 and #54 are 66 bytes under the NFR-1 limit. A new byte in the shell of `main` fails them again. Raise the limit, or keep it? | #53 |
+| 26 | The livery ADR is now ADR-0012. #77 and #79 both use ADR-0010. One of them must change its number. | #54, #77, #79 |
+| 27 | The Workbench footer of #53 still links to `joegaudet.com/kiln` (the footer kit). TP-1 removes the footer. | #53 |
+
+### Ship
+
+The owner runs one command from a clone of `ember-workbench/kiln` with the branch `docs/joe/kiln-handoff`:
+
+```bash
+bash scripts/ship-three-pane.sh --check   # changes nothing: the state of each PR
+bash scripts/ship-three-pane.sh           # merges #52 … #86 in order, then runs the release
+```
+
+- It merges #52, #53, #54 to #64, #69, #85 and #86 in order, with a merge commit at the head that the checks passed on. It sets the base of the next PR to `main`, waits until GitHub can merge it, waits for its checks, and marks it ready for review.
+- Then it runs `bash ~/.claude/skills/oss-release/release.sh` from the root of the repo. `--no-release` stops before it.
+- It is safe to run again after a failure: it skips each merged PR, and does only the steps that are not done. It stops on a failed check, on a conflict, on a closed PR, and on a PR whose head branch is not the expected one.
+- A session tested it with a fake `gh` (all green, a failed check, a failed merge and a run again, a conflict). Nobody ran it against GitHub.
+
+### Still open after 2026-12-14
+
+- The owner answers questions 20 to 27 (and 1 to 15 above).
+- The owner runs the ship script. CI must be green on each PR first; the script waits for it.
+- Guide pages and the site: not changed (the rules ask the owner first). Section 4 is still open.
+- The design gaps of section 2 are still open (blocker lines on the Story stick, and the rest).
 
 ## Status on 2026-12-10
 
@@ -45,7 +120,7 @@ The gate of #69 at 3e69466 (Node 24.11.1): controls 707 controls on 32 screens, 
 - Every control of the demo must work. The gate step `controls` clicks each control.
 - Ask the owner before you change a guide page or the marketing site.
 - A release is one command for the owner (`oss-release`). Fix the script, and do not do the steps by hand.
-- Push to `joegaudet/*` with the personal token: `GH_TOKEN=$(gh auth token --user joegaudet)`.
+- The repo is `ember-workbench/kiln` now. Push with a token that can write to it. Do not force-push: to bring a branch up to date, merge its base into it.
 
 ## Source sessions
 
@@ -88,8 +163,8 @@ Other open Kiln PRs: #26 (FR-20 dark top bar), #37 (canvas pass), #16 (WI-11 Pol
   - Done: the screenshots at 1440 px and 2560 px against each board; the PR page fills the centre pane; each PR of the demo has content; the Graph view uses the parts of board Stacks; the text check passes on 86 of 86 screens.
   - Done: Checks run is the dashed circle; the story stick chart fills its frame (axis 0 to 55); testem pins `TZ=America/New_York` for the 9:02 AM of the boards.
   - Open: owner decisions 16 to 18. Then mark the PR ready for review.
-- **D1 was not respected.** The plan said to start the build after the 8 tracker PRs (#29, #32, #35, #36, #38, #39, #40, #41) merge. They are still open drafts, so expect a rebase of #53 to #69.
-- **D2:** the three panes replace FR-20. Update or close #26 and #37. Nothing shows that this was done.
+- **D1 was not respected.** The plan said to start the build after the 8 tracker PRs (#29, #32, #35, #36, #38, #39, #40, #41) merge. On 2026-12-14, `main` has the tracker through #75, and the stack #52 to #86 has `main` merged in (no rebase).
+- **D2:** the three panes replace FR-20. Done 2026-12-14: a comment on #26 and on #37 says that the three-pane stack replaces them. The owner closes them.
 - `/team/livery` has no server handler (#61, #62).
 - Design gaps on the canvas that the build can not copy:
   - The Story stick has no blocker lines.
@@ -140,8 +215,8 @@ To change to B or C: keep `laneNodeOf` and the key (`app/app/components/stack-li
 | 15 | Cross-lab review: must the other lab check the fixes, or write them? | session 08064255 |
 | 16 | The demo has the repo joegaudet/harnessed. **Answered 2026-12-10: keep it.** | #69 |
 | 17 | The name of the failed check in the Stacks inspector. **Answered 2026-12-10: no new query. Show "its checks" until the user opens the stack.** | #69 |
-| 18 | No board draws the Graph view. **Answered 2026-12-10: draw a board first, with three options for the owner to pick from (TP-12).** | #69 |
-| 19 | The width of the sidebar. **Answered 2026-12-10: 314 px. Use the Joinery app shell, with bars that the user can resize and stow (TP-13).** | #69 |
+| 18 | No board draws the Graph view. **Answered 2026-12-10: draw a board first, with three options for the owner to pick from (TP-12).** Done 2026-12-14: boards Graph A, B and C, and Graph A in the demo (#85). The pick is question 20. | #69 |
+| 19 | The width of the sidebar. **Answered 2026-12-10: 314 px. Use the Joinery app shell, with bars that the user can resize and stow (TP-13).** Done 2026-12-14 (#86). | #69 |
 
 ### 4. Guide and site (ask the owner first)
 
