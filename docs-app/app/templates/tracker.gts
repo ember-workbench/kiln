@@ -1,6 +1,45 @@
 import { LinkTo } from '@ember/routing'
 import GuideStatus from 'docs-app/components/guide-status'
 import { DOCS } from 'docs-app/pages'
+import { LatticeGrid } from '@ember-lattice/ember'
+
+const STICK = 'Estimates and the story stick'
+const CYCLES = 'Feature cycles and predictions'
+
+const PARTS = [
+  {
+    part: 'The schedule: bars by blockers and by lanes',
+    item: 'WI-1',
+    route: 'story-stick',
+    page: STICK,
+  },
+  {
+    part: 'Three estimates, and the range of a plan',
+    item: 'WI-2',
+    route: 'story-stick',
+    page: STICK,
+  },
+  {
+    part: 'The forecast, and the range check',
+    item: 'WI-3',
+    route: 'forecasts',
+    page: 'Forecasts and the range check',
+  },
+  { part: 'The cycle of a feature', item: 'WI-30', route: 'feature-cycles', page: CYCLES },
+  { part: 'The prediction of a feature', item: 'WI-31', route: 'feature-cycles', page: CYCLES },
+  {
+    part: 'Issue keys, and the key ledger',
+    item: 'WI-33',
+    route: 'issues',
+    page: 'Issues and keys',
+  },
+  {
+    part: 'The database, and the key ledger on Postgres',
+    item: 'WI-34',
+    route: 'database',
+    page: 'The database',
+  },
+]
 
 /** The tracker of Kiln: what it is, what is built, and the release steps of its plan. */
 <template>
@@ -39,30 +78,15 @@ import { DOCS } from 'docs-app/pages'
       seed, so Kiln, the server and skillsaw give the same numbers for the same plan. Each part has
       unit tests.
     </p>
-    <table>
-      <thead><tr><th>Part</th><th>Work item</th><th>Page</th></tr></thead>
-      <tbody>
-        <tr><td>The schedule: bars by blockers and by lanes</td><td>WI-1</td><td><LinkTo
-              @route='story-stick'
-            >Estimates and the story stick</LinkTo></td></tr>
-        <tr><td>Three estimates, and the range of a plan</td><td>WI-2</td><td><LinkTo
-              @route='story-stick'
-            >Estimates and the story stick</LinkTo></td></tr>
-        <tr><td>The forecast, and the range check</td><td>WI-3</td><td><LinkTo
-              @route='forecasts'
-            >Forecasts and the range check</LinkTo></td></tr>
-        <tr><td>The cycle of a feature</td><td>WI-30</td><td><LinkTo @route='feature-cycles'>Feature
-              cycles and predictions</LinkTo></td></tr>
-        <tr><td>The prediction of a feature</td><td>WI-31</td><td><LinkTo
-              @route='feature-cycles'
-            >Feature cycles and predictions</LinkTo></td></tr>
-        <tr><td>Issue keys, and the key ledger</td><td>WI-33</td><td><LinkTo @route='issues'>Issues
-              and keys</LinkTo></td></tr>
-        <tr><td>The database, and the key ledger on Postgres</td><td>WI-34</td><td><LinkTo
-              @route='database'
-            >The database</LinkTo></td></tr>
-      </tbody>
-    </table>
+    <div class='guide-grid'>
+      <LatticeGrid @data={{PARTS}} @label='The parts of the engine' @rowHeight='auto' as |g|>
+        <g.Column @id='part' @label='Part' @size={{240}} @flex={{1}} />
+        <g.Column @id='item' @label='Work item' @size={{100}} />
+        <g.Column @id='page' @label='Page' @size={{220}} @flex={{1}}>
+          <:cell as |c|><LinkTo @route={{c.data.route}}>{{c.text}}</LinkTo></:cell>
+        </g.Column>
+      </LatticeGrid>
+    </div>
 
     <h2>The release steps</h2>
     <p>The plan has ten release steps. Each step goes out behind a Benchdog flag.</p>

@@ -172,6 +172,44 @@ describe('the database of Supabase (DEC-16)', () => {
   })
 })
 
+// The private network of Railway has no TLS. The public proxy has TLS:
+// https://docs.railway.com/reference/private-networking and
+// https://docs.railway.com/reference/tcp-proxy
+describe('the database of Railway (Kiln Railway plan R1)', () => {
+  const PRIVATE = 'postgresql://postgres:AbC123dEf@postgres.railway.internal:5432/railway'
+
+  it('reads a host on the private network as Railway, with no TLS', () => {
+    const config = configOf({ KILN_DATABASE_URL: PRIVATE })
+
+    expect(config.provider).toBe(DatabaseProvider.Railway)
+    expect(config.tls).toBe(TlsMode.Off)
+    expect(config.mode).toBe(PoolMode.Session)
+    expect(config.migrationUrl).toBe(config.url)
+    expect(poolConfig(config).ssl).toBe(false)
+  })
+
+  it('keeps the TLS that the operator sets', () => {
+    expect(configOf({ KILN_DATABASE_URL: PRIVATE, KILN_DATABASE_TLS: 'verify' }).tls).toBe(
+      TlsMode.Verify,
+    )
+  })
+
+  it('reads the public proxy as any other Postgres, with TLS', () => {
+    const config = configOf({
+      KILN_DATABASE_URL: 'postgresql://postgres:AbC123dEf@ballast.proxy.rlwy.net:41234/railway',
+    })
+
+    expect(config.provider).toBe(DatabaseProvider.Postgres)
+    expect(config.tls).toBe(TlsMode.Verify)
+  })
+
+  it('does not read a host that only has railway.internal in its name', () => {
+    expect(
+      configOf({ KILN_DATABASE_URL: 'postgres://kiln@notrailway.internal/kiln' }).provider,
+    ).toBe(DatabaseProvider.Postgres)
+  })
+})
+
 describe('any other Postgres (DEC-16)', () => {
   it('connects to a local server with no TLS, and verifies a remote server', () => {
     const local = configOf({ KILN_DATABASE_URL: 'postgres://kiln@localhost:5432/kiln' })
