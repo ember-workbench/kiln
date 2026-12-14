@@ -144,12 +144,14 @@ module('Integration | the Kiln harnesses', function (hooks) {
         <nav aria-label='Kiln' data-test-kiln-sidebar style='color: #111; background: #fff'>
           <img data-test-kiln-logo alt='' src='data:image/png;base64,iVBORw0KGgo=' />
           <span>Acme Review</span>
+          <p data-test-kiln-built-on>Built on Kiln</p>
         </nav>
       </template>,
     )
     const sidebar = new SidebarHarness(ember())
 
     await sidebar.logo.should.equal('data:image/png;base64,iVBORw0KGgo=')
+    await sidebar.builtOn.should.equal('Built on Kiln')
     await a11yAuditChecked()
   })
 
@@ -163,6 +165,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
 
     await new SidebarHarness(ember()).logo.should.equal('')
+    await new SidebarHarness(ember()).builtOn.should.equal('')
     await a11yAuditChecked()
   })
 

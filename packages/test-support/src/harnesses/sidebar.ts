@@ -9,6 +9,12 @@ const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
  */
 @Harness({ host: testId('kiln-sidebar') })
 export class SidebarHarness extends ComponentHarness {
+  /** The note "Built on Kiln" at the bottom of the sidebar, or an empty text. */
+  async builtOn(): Promise<string> {
+    const note = this.elementBy(testId('kiln-built-on'))
+    return (await note.count()) === 0 ? '' : flat(await note.text())
+  }
+
   /** The source of the logo of the brand, or an empty text when the mark shows a letter. */
   async logo(): Promise<string> {
     const logo = this.elementBy(testId('kiln-logo'))

@@ -88,7 +88,7 @@ export interface KilnServerAnswer {
  */
 export interface KilnServerPort {
   /** Calls the server. A `body` goes as JSON. */
-  request(method: 'GET' | 'POST', path: string, body?: unknown): Promise<KilnServerAnswer>
+  request(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<KilnServerAnswer>
 }
 
 /**

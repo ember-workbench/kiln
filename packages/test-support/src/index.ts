@@ -71,3 +71,4 @@ export {
 export { PlanningHarness } from './harnesses/planning'
 export { EstimatesHarness } from './harnesses/estimates'
 export { TeamSettingsHarness } from './harnesses/settings'
+export { WhiteLabelHarness, WhiteLabelPreviewHarness } from './harnesses/white-label'

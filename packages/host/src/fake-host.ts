@@ -101,7 +101,7 @@ export class FakeHost implements Host {
   readonly #served = new Map<string, KilnServerAnswer>()
 
   /** Records the answer of the Kiln server to one method and path. */
-  serve(method: 'GET' | 'POST', path: string, status: number, body: unknown): this {
+  serve(method: 'GET' | 'POST' | 'PUT', path: string, status: number, body: unknown): this {
     this.#served.set(`${method} ${path}`, { status, body })
     this.kilnServer ??= {
       request: async (m, p, body) => {

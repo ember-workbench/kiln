@@ -14,6 +14,7 @@ import { plansOf, workItemsOf, type LinkedPlan, type RepoLinks } from '@kiln/sta
 import { Flag } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
+import type LiveryService from 'kiln/services/livery'
 import { OperateState, type default as OperateService } from 'kiln/services/operate'
 import type PreferencesService from 'kiln/services/preferences'
 import type ShellService from 'kiln/services/shell'
@@ -54,6 +55,7 @@ const STACK_ROUTES = new Set(['stack', 'pr', 'polish-report'])
  */
 export default class KilnSidebar extends Component {
   @service declare flags: FlagsService
+  @service declare livery: LiveryService
   @service declare host: HostService
   @service declare operate: OperateService
   @service declare preferences: PreferencesService
@@ -247,6 +249,11 @@ export default class KilnSidebar extends Component {
       .join(' · ')
   }
 
+  /** The note "Built on Kiln" under a livery of another name, when the team keeps it (TP-8). */
+  get builtOnKiln(): boolean {
+    return this.livery.builtOnKiln && this.livery.livery.name !== 'Kiln'
+  }
+
   get themeLabel(): string {
     return this.preferences.dark ? 'Use the light theme' : 'Use the dark theme'
   }
@@ -343,5 +350,8 @@ export default class KilnSidebar extends Component {
             @size={{17}}
           />{{/if}}</Button>
     </div>
+    {{#if this.builtOnKiln}}
+      <p class='kiln-built-on' data-test-kiln-built-on>Built on Kiln</p>
+    {{/if}}
   </template>
 }

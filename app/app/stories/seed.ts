@@ -251,6 +251,8 @@ export function siteDemo() {
     // The team of the demo has no livery on the server, and no repo has a livery block, so the
     // demo shows the Kiln look (TP-7). The White label screen sets one until a reload (TP-8).
     .serve('GET', LIVERY_PATH, 404, { error: 'The team has no livery.' })
+    // Save of the White label screen: the livery service keeps the livery in memory (TP-8).
+    .serve('PUT', LIVERY_PATH, 200, { ok: true })
   // The Operate board has one Waffle flag. The answers are fixed: Step goes to 50% and Halt halts
   // at 25% one time. A demo store that goes on from the new state is a work item of TP-9.
   const operate = (options: Parameters<typeof operateAnswer>[0]) =>

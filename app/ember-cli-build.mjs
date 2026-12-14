@@ -29,6 +29,8 @@ export default async function (defaults) {
       'cycles',
       'estimates',
       'operate',
+      // The White label settings (three-pane plan TP-8).
+      'white-label',
     ],
   })
 }

@@ -6539,3 +6539,498 @@ span.kiln-signal {
     margin: 16px;
   }
 }
+
+/*
+ * The White label settings (TP-8 of the three-pane plan, board Branding): the centre of 720 px at
+ * most, the inspector with the preview. The brand parts use the livery, so the page shows a draft
+ * as the rest of the app does.
+ */
+.kiln-page > .kiln-white-label-frame {
+  margin: 0;
+  padding: 28px 24px 48px;
+}
+
+.kiln-white-label-page .kiln-toolbar-title .jn-breadcrumb-list {
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--muted-foreground);
+}
+
+.kiln-white-label-page .kiln-toolbar-title .jn-breadcrumb-page {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.kiln-white-label {
+  --kiln-ink2: color-mix(in oklab, var(--foreground) 85%, var(--kiln-surface));
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 720px;
+  font-size: 14px;
+}
+
+.kiln-white-label-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kiln-white-label-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.kiln-white-label-head p {
+  max-width: 62ch;
+  margin: 0;
+  line-height: 1.55;
+  color: var(--kiln-ink2);
+}
+
+.kiln-white-label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kiln-white-label-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.kiln-white-label-h2,
+.kiln-white-label-label,
+.kiln-white-label-field label {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.kiln-white-label-aside {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.kiln-white-label-presets.jn-toggle-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kiln-white-label-preset.jn-toggle-group-item {
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--kiln-line2);
+  border-radius: 8px;
+  background: var(--kiln-surface);
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--foreground);
+}
+
+.kiln-white-label-preset.jn-toggle-group-item[aria-checked='true'] {
+  border: 2px solid var(--foreground);
+  background: var(--kiln-surface);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.kiln-white-label-dot {
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 6px;
+}
+
+.kiln-white-label-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.kiln-white-label-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kiln-white-label-field .jn-input,
+.kiln-white-label-hex.jn-input {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--kiln-line2);
+  border-radius: 8px;
+  background: var(--kiln-surface);
+  font-size: 14px;
+}
+
+.kiln-white-label-help {
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+
+.kiln-white-label-help[data-invalid='true'] {
+  font-weight: 600;
+  color: var(--destructive);
+}
+
+.kiln-white-label-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kiln-white-label-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 9px;
+  background: var(--kiln-accent);
+  object-fit: contain;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary-foreground);
+}
+
+img.kiln-white-label-mark {
+  background: transparent;
+}
+
+.kiln-white-label-upload {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--kiln-line2);
+  border-radius: 8px;
+  background: var(--kiln-surface);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kiln-white-label-upload:hover {
+  background: var(--kiln-hover);
+}
+
+.kiln-white-label-logo-row:has(input:focus-visible) .kiln-white-label-upload {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.kiln-white-label-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.kiln-white-label-swatch-group.jn-toggle-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kiln-white-label-swatch.jn-toggle-group-item {
+  inline-size: 36px;
+  min-inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px #a8a29e;
+}
+
+.kiln-white-label-swatch.jn-toggle-group-item[aria-checked='true'] {
+  box-shadow: 0 0 0 3px var(--foreground);
+}
+
+.kiln-white-label-hex.jn-input {
+  inline-size: 146px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+}
+
+.kiln-white-label-table {
+  overflow-x: auto;
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
+}
+
+.kiln-white-label-table table {
+  inline-size: 100%;
+  min-inline-size: 520px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.kiln-white-label-table th {
+  padding: 8px 12px;
+  background: var(--kiln-paper2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: start;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.kiln-white-label-table td {
+  padding: 10px 12px;
+  border-block-start: 1px solid var(--kiln-hair);
+}
+
+.kiln-white-label-table .kiln-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiln-white-label-table td.kiln-white-label-needs {
+  color: var(--muted-foreground);
+}
+
+.kiln-white-label-sample {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid #e6e3de;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.kiln-white-label-result {
+  font-weight: 700;
+  color: #15803d;
+}
+
+.kiln-white-label-result[data-pass='false'] {
+  color: #b91c1c;
+}
+
+.kiln-white-label-verdict {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f0f8f2;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #15803d;
+}
+
+.kiln-white-label-verdict[data-pass='false'] {
+  background: #fdf1f1;
+  color: #b91c1c;
+}
+
+.dark .kiln-white-label-result {
+  color: #86efac;
+}
+
+.dark .kiln-white-label-result[data-pass='false'] {
+  color: #fca5a5;
+}
+
+.dark .kiln-white-label-verdict {
+  background: color-mix(in oklab, #4ade80 12%, transparent);
+  color: #86efac;
+}
+
+.dark .kiln-white-label-verdict[data-pass='false'] {
+  background: color-mix(in oklab, #f87171 12%, transparent);
+  color: #fca5a5;
+}
+
+.kiln-white-label-config {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: #1c1917;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  color: #f5f4f1;
+  white-space: pre;
+}
+
+.kiln-white-label-note {
+  max-width: 64ch;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.kiln-white-label .kiln-white-label-note {
+  color: var(--kiln-ink2);
+}
+
+.kiln-white-label-inspector-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.kiln-white-label-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.kiln-white-label-check .jn-checkbox {
+  flex: none;
+  margin-block-start: 1px;
+}
+
+/* The mini app of the preview (board Branding). */
+.kiln-wl-preview {
+  display: flex;
+  min-height: 220px;
+  overflow: hidden;
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
+  background: var(--kiln-surface);
+}
+
+.kiln-wl-preview-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  inline-size: 128px;
+  box-sizing: border-box;
+  padding: 10px 8px;
+  border-inline-end: 1px solid var(--kiln-line);
+  background: var(--kiln-paper);
+  font-size: 11px;
+}
+
+.kiln-wl-preview-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.kiln-wl-preview-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 5px;
+  background: var(--kiln-accent);
+  font-size: 10px;
+  color: var(--primary-foreground);
+}
+
+.kiln-wl-preview-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kiln-wl-preview-current {
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: var(--kiln-soft);
+  font-weight: 600;
+  color: var(--kiln-ink);
+}
+
+.kiln-wl-preview-link {
+  padding: 4px 6px;
+  color: var(--kiln-ink2, var(--foreground));
+}
+
+.kiln-wl-preview-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  font-size: 11.5px;
+}
+
+.kiln-wl-preview-title {
+  font-size: 13px;
+}
+
+.kiln-wl-preview-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.kiln-wl-preview-tab {
+  padding: 1px 6px;
+  border-block-end: 2px solid var(--kiln-accent);
+  font-weight: 600;
+}
+
+.kiln-wl-preview-tab-off {
+  padding: 1px 6px;
+  color: var(--muted-foreground);
+}
+
+.kiln-wl-preview-row {
+  padding: 6px;
+  border-radius: 5px;
+  background: var(--kiln-soft2);
+  box-shadow: inset 2px 0 0 var(--kiln-accent);
+}
+
+.kiln-wl-preview-bars {
+  display: flex;
+  gap: 4px;
+}
+
+.kiln-wl-preview-bars > span {
+  block-size: 10px;
+  border: 1px solid #a8a29e;
+  border-radius: 2px;
+}
+
+.kiln-wl-preview-bar-mid {
+  inline-size: 40%;
+  background: var(--kiln-mid);
+}
+
+.kiln-wl-preview-bar-faint {
+  inline-size: 30%;
+  background: var(--kiln-faint);
+}
+
+.kiln-wl-preview-a {
+  font-weight: 600;
+  color: var(--kiln-accent);
+}
+
+.kiln-wl-preview-button {
+  align-self: flex-start;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--kiln-accent);
+  font-weight: 600;
+  color: var(--primary-foreground);
+}
+
+/* The note under a livery of another name (TP-8): the team can turn it off. */
+.kiln-built-on {
+  margin: 0;
+  padding: 0 16px 10px;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}

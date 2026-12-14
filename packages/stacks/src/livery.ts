@@ -30,6 +30,13 @@ export const KILN_LIVERY: Readonly<Livery> = Object.freeze({
   logo: null,
 })
 
+/** The presets of the White label screen (board Branding): the name, the accent and the paper. */
+export const LIVERY_PRESETS: readonly Readonly<Pick<Livery, 'name' | 'accent' | 'paper'>>[] = [
+  { name: 'Kiln', accent: '#b45309', paper: '#f5f4f1' },
+  { name: 'Acme Review', accent: '#2f5bd3', paper: '#f2f4f8' },
+  { name: 'Northwind', accent: '#0f766e', paper: '#eff5f3' },
+]
+
 interface LiveryWire {
   name?: string
   accent?: string
