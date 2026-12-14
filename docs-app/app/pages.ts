@@ -72,6 +72,6 @@ export const DEMO_INSIGHTS = `${DEMO}#/repo/joegaudet/harnessed/insights`
 /** The story stick of the plan Playwright driver, in the demo (Kiln Tracker WI-9). */
 export const DEMO_STICK = `${DEMO}#/stick/joegaudet/harnessed/2026-12-01-playwright-driver`
 export const DOCS = `${SITE}docs/`
-export const REPO = 'https://github.com/joegaudet/kiln'
+export const REPO = 'https://github.com/ember-workbench/kiln'
 /** The screens of the tracker plan: the mock-ups of the one-pager, in the knowledge base. */
 export const MOCKUPS = `${DOCS}one-pagers/2026-12-05-kiln-tracker/ui/`
