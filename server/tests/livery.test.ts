@@ -79,6 +79,11 @@ describe('/team/livery', () => {
     expect((await call('GET', 'ana')).status).toBe(404)
   })
 
+  it('checks the guard before the body limit: a member who is not an admin gets 403, not 413', async () => {
+    const response = await call('PUT', 'bo', { ...ACME, logo: `<svg>${'a'.repeat(160_000)}</svg>` })
+    expect(response.status).toBe(403)
+  })
+
   it('answers 403 to a member who is not an admin', async () => {
     const res = await call('PUT', 'bo', ACME)
     expect(res.status).toBe(403)
