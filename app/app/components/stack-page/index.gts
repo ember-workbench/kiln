@@ -4,7 +4,8 @@ import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
 import { on } from '@ember/modifier'
 import { htmlSafe } from '@ember/template'
-import { asBadge, asButton, Breadcrumb, Button, Card } from '@ember-joinery/ember'
+import { asBadge, asButton, Breadcrumb, Button, Card, ToggleGroup } from '@ember-joinery/ember'
+import { ago } from '@kiln/pr'
 import {
   cardStateOf,
   CardState,
@@ -27,6 +28,11 @@ import {
   TEAM_DEFAULT_ESTIMATE,
 } from '@kiln/tracker'
 import PrItem from 'kiln/components/stack-list/pr-item'
+import { reviewSteps } from 'kiln/components/stack-page/review-todo'
+import Graph from 'kiln/components/stack-list/graph'
+import Tree from 'kiln/components/stack-list/tree'
+import { Layout, StackView } from 'kiln/enums'
+import type ClockService from 'kiln/services/clock'
 import LinkOut from 'kiln/components/stack-list/link-out'
 import RailFoot from 'kiln/components/stack-list/rail-foot'
 import type StackListService from 'kiln/services/stack-list'
@@ -76,8 +82,7 @@ interface DecisionRow {
   prs: string
 }
 
-const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
-const timeOf = (ms: number) => TIME.format(ms)
+const is = (a: unknown, b: unknown) => a === b
 
 const progressOf = (member: Member | undefined): Progress =>
   member === undefined ? 'none' : member.pr.isDraft ? 'draft' : member.green ? 'ready' : 'review'
@@ -100,9 +105,66 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
  * else the work items. The plan panel shows each work item of the plan, the requirements with the
  * state of the pull request that covers them, and the decisions of the stack (DEC-12).
  */
-export default class StackPage extends Component<{ Args: { repo: string; number: number } }> {
+export default class StackPage extends Component<{
+  Args: {
+    repo: string
+    number: number
+    view?: StackView
+    onView?: (view: StackView) => void
+  }
+}> {
   @service('stack-list') declare stackList: StackListService
   @service('team-history') declare teamHistory: TeamHistoryService
+  @service declare clock: ClockService
+
+  views = StackView.values
+  wide = Layout.Wide
+
+  get view(): StackView {
+    return this.args.view ?? StackView.Ladders
+  }
+
+  /** A click on the selected item gives no value. The page always shows one view. */
+  changeView = (value: string | string[]): void => {
+    const view = typeof value === 'string' ? StackView.valueFor(value) : undefined
+    if (view !== undefined) this.args.onView?.(view)
+  }
+
+  /** The group of the stack, for the Graph and the Tree, which take a list of groups. */
+  get groups(): Group[] {
+    return this.group ? [this.group] : []
+  }
+
+  /** "Updated 20 s ago": the last read of the list (board Main). */
+  get updated(): string {
+    const at = this.stackList.updatedAt
+    return at === null ? '' : `Updated ${ago(new Date(at).toISOString(), this.clock.clock.now())}`
+  }
+
+  /**
+   * The pull request to review next: bottom first, the first that waits for its first review of
+   * the reader. The rail marks it in amber (board Main).
+   */
+  get nextReview(): Member | null {
+    const members = [...(this.group?.members ?? [])].reverse()
+    return members.find(m => !m.pr.isDraft && m.signals.review === ReviewSignal.Required) ?? null
+  }
+
+  /** The bottom pull request, when it is ready to merge: the header offers "Merge #n". */
+  get mergeable(): Member | null {
+    const bottom = this.group?.members.at(-1)
+    return bottom && cardStateOf(bottom) === CardState.ReadyToMerge ? bottom : null
+  }
+
+  /** The status, the owner and the last update of the PRD page, or null with no page. */
+  get prdMeta(): { status: string; byline: string } | null {
+    const meta = this.line
+      ? this.stackList.prdPageOf(this.args.repo, this.line.prd.key)?.cards?.meta
+      : null
+    if (!meta) return null
+    const byline = [meta.owner, meta.updated ? `updated ${meta.updated}` : ''].filter(Boolean)
+    return { status: meta.status, byline: byline.length ? `${byline.join(' · ')}.` : '' }
+  }
 
   get group(): Group | null {
     return this.stackList.stackOf(this.args.repo, this.args.number)
@@ -373,18 +435,8 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
   }
 
   get reviewTile(): Tile {
-    // The members are top first: the reviews go bottom first, in merge order. A pull request
-    // with a change request waits for a re-review.
-    const todo = [...(this.group?.members ?? [])]
-      .reverse()
-      .filter(
-        m =>
-          !m.pr.isDraft &&
-          (m.signals.review === ReviewSignal.Required || m.signals.review === ReviewSignal.Changes),
-      )
-    const step = (m: Member) =>
-      `${m.signals.review === ReviewSignal.Changes ? 're-review' : 'review'} #${m.pr.number}`
-    const text = todo.map(step).join(', then ')
+    const todo = reviewSteps(this.group?.members ?? [])
+    const text = todo.join(', then ')
     return {
       name: 'Review',
       value: todo.length ? `${todo.length} to do` : 'None to do',
@@ -402,11 +454,18 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
     const failing = [...members].reverse().filter(m => m.signals.checks === ChecksSignal.Fail)
     const pass = members.filter(m => m.signals.checks === ChecksSignal.Pass).length
     const tile = { name: 'Checks', accent: '', link: '' }
+    // The names of the failed checks, when Kiln read them all: "#142: e2e (webkit)." (board Main).
+    const named = failing.map(m => {
+      const names = this.stackList.failedChecks.get(m.pr.id)
+      return names?.length ? `#${m.pr.number}: ${names.join(', ')}` : null
+    })
     if (failing.length)
       return {
         ...tile,
         value: `${failing.length} failing`,
-        note: `Checks fail on ${failing.map(m => `#${m.pr.number}`).join(', ')}.`,
+        note: named.every(Boolean)
+          ? `${named.join('; ')}.`
+          : `Checks fail on ${failing.map(m => `#${m.pr.number}`).join(', ')}.`,
         alert: true,
       }
     return { ...tile, value: `${pass} of ${members.length} pass`, note: '', alert: false }
@@ -473,16 +532,35 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
             {{#if this.planModels}}
               <span>The name of the stack comes from its plan.</span>
             {{/if}}
-            {{#if this.stackList.updatedAt}}
+            {{#if this.updated}}
               <span aria-hidden='true'>·</span>
-              <span>Updated at {{timeOf this.stackList.updatedAt}}</span>
+              <span>{{this.updated}}</span>
             {{/if}}
           </div>
         </div>
         <div class='kiln-stack-actions'>
-          <Button @variant='outline' {{on 'click' this.stackList.refreshNow}}>Refresh</Button>
+          <Button
+            @variant='outline'
+            data-test-kiln-stack-action
+            {{on 'click' this.stackList.refreshNow}}
+          >Refresh</Button>
           {{#if this.topUrl}}
-            <LinkOut @url={{this.topUrl}} @text='Open on GitHub' {{asButton variant='outline'}} />
+            <LinkOut
+              @url={{this.topUrl}}
+              @text='Open on GitHub'
+              data-test-kiln-stack-action
+              {{asButton variant='outline'}}
+            />
+          {{/if}}
+          {{! Kiln has no merge write yet (Kiln plan WI-6): Merge opens the merge box of GitHub. }}
+          {{#if this.mergeable}}
+            <LinkOut
+              @url={{this.mergeable.pr.url}}
+              @text='Merge #{{this.mergeable.pr.number}}'
+              data-test-kiln-stack-action
+              data-test-kiln-stack-merge
+              {{asButton}}
+            />
           {{/if}}
         </div>
       </header>
@@ -517,15 +595,45 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
       </ul>
 
       <div class='kiln-stack-body'>
-        <section class='kiln-stack-main' aria-labelledby='kiln-stack-prs' data-test-kiln-stack-main>
-          <h2 id='kiln-stack-prs' class='kiln-stack-h2'>The stack, top first</h2>
-          {{#if this.group}}
-            <ol class='kiln-prs'>
-              {{#each this.group.members key='pr.id' as |member|}}
-                <PrItem @member={{member}} @group={{this.group}} />
+        <section
+          class='kiln-stack-main'
+          aria-labelledby='kiln-stack-prs'
+          data-view={{this.view.value}}
+          data-test-kiln-stack-main
+        >
+          <div class='kiln-stack-main-head'>
+            <h2 id='kiln-stack-prs' class='kiln-stack-h2'>The stack, top first</h2>
+            <ToggleGroup
+              @type='single'
+              @value={{this.view.value}}
+              @onValueChange={{this.changeView}}
+              @size='sm'
+              class='kiln-stack-view'
+              aria-label='View'
+              as |g|
+            >
+              {{#each this.views as |view|}}
+                <g.Item @value={{view.value}}>{{view.label}}</g.Item>
               {{/each}}
-            </ol>
-            <RailFoot @group={{this.group}} />
+            </ToggleGroup>
+          </div>
+          {{#if this.group}}
+            {{#if (is this.view StackView.Graph)}}
+              <Graph @groups={{this.groups}} />
+            {{else if (is this.view StackView.Tree)}}
+              <Tree @groups={{this.groups}} @label={{this.title}} @layout={{this.wide}} />
+            {{else}}
+              <ol class='kiln-prs'>
+                {{#each this.group.members key='pr.id' as |member|}}
+                  <PrItem
+                    @member={{member}}
+                    @group={{this.group}}
+                    @current={{is member this.nextReview}}
+                  />
+                {{/each}}
+              </ol>
+              <RailFoot @group={{this.group}} />
+            {{/if}}
           {{/if}}
         </section>
 
@@ -536,7 +644,16 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
           {{#if this.planModels}}
             <Card class='kiln-card kiln-stack-prd' as |c|>
               <c.Header>
-                <span class='kiln-stack-tile-name'>PRD</span>
+                <span class='kiln-stack-prd-kind'>
+                  <span class='kiln-stack-tile-name'>PRD</span>
+                  {{#if this.prdMeta.status}}
+                    <span
+                      class='kiln-stack-state'
+                      data-state='ready'
+                      data-test-kiln-stack-prd-status
+                    >{{this.prdMeta.status}}</span>
+                  {{/if}}
+                </span>
                 <c.Title>
                   <h2 class='kiln-stack-prd-title'>
                     <LinkTo
@@ -546,9 +663,10 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
                   </h2>
                 </c.Title>
                 {{#if this.pagePath}}
-                  <c.Description>From
+                  <c.Description data-test-kiln-stack-prd-source>From
                     <code>{{this.pagePath}}</code>
-                    at the head of the default branch.</c.Description>
+                    at the head of the default branch.
+                    {{this.prdMeta.byline}}</c.Description>
                 {{/if}}
               </c.Header>
               <c.Content class='kiln-stack-prd-body'>

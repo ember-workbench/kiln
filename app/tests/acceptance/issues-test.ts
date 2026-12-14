@@ -60,7 +60,7 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await startKiln(this.owner, host, new FakeClock(HAR_NOW))
     await visit('/')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights', 'Issues'])
+    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Issues', 'Insights'])
 
     await shell.openNav('Issues')
 

@@ -17,7 +17,7 @@ const inStack = (group: Group) => group.kind !== GroupKind.Single
  * The rail marker is a plain span: the Joinery Badge is a chip, and the board draws a box.
  */
 const PrItem: TOC<{
-  Args: { member: Member; group: Group; compact?: boolean }
+  Args: { member: Member; group: Group; compact?: boolean; current?: boolean }
   Element: HTMLLIElement
 }> = <template>
   <li
@@ -27,7 +27,11 @@ const PrItem: TOC<{
     ...attributes
   >
     {{#if (inStack @group)}}
-      <span class='kiln-pos'>{{positionOf @member @group}}</span>
+      {{! The stack page marks the pull request to review next in amber (board Main). }}
+      <span class='kiln-pos' data-current={{if @current 'true'}} data-test-kiln-pos>{{positionOf
+          @member
+          @group
+        }}</span>
     {{/if}}
     <article class='kiln-pr-card'>
       <div class='kiln-pr-head-row'>

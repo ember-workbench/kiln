@@ -95,6 +95,45 @@ function timeline226(): TimelineNode[] {
   ]
 }
 
+/**
+ * The 7 commits of #144 (board PullRequest). The head of each polish round is a commit of the
+ * branch, and the last one is the head of round 3.
+ */
+const COMMITS_144 = [
+  commit('14400a1', 'Add the Playwright driver', '2026-12-03T08:00:00Z', 'dokafor'),
+  commit('14400a2', 'Run Chromium, Firefox and WebKit', '2026-12-03T09:00:00Z', 'dokafor'),
+  commit('5c1d2aa', 'Start one browser for each worker', '2026-12-04T09:00:00Z', 'dokafor'),
+  commit('14400a4', 'Lower the complexity of launch', '2026-12-04T10:00:00Z', 'dokafor'),
+  commit('8e04b71', 'Check the trace path', '2026-12-05T09:00:00Z', 'dokafor'),
+  commit('14400a6', 'Name the default timeout', '2026-12-06T09:00:00Z', 'dokafor'),
+  commit('a1c9e02', 'Wait for the trace before close', '2026-12-06T10:00:00Z', 'dokafor'),
+]
+
+/** The 9 files of #144: the driver, its tests, and the report page of each polish round. */
+const FILES_144: Array<[string, DiffEntry['status'], number, number, boolean]> = [
+  ['packages/playwright/src/driver.ts', 'added', 164, 0, true],
+  ['packages/playwright/src/launch.ts', 'added', 58, 0, true],
+  ['packages/playwright/src/trace.ts', 'added', 41, 0, true],
+  ['packages/playwright/src/viewport.ts', 'added', 22, 0, true],
+  ['packages/playwright/tests/driver.test.ts', 'added', 71, 0, true],
+  ['packages/playwright/tests/trace.test.ts', 'added', 30, 0, true],
+  ['docs/quality/2026-12-04-feat-playwright-driver/index.html', 'added', 9, 0, true],
+  ['docs/quality/2026-12-05-feat-playwright-driver/index.html', 'added', 9, 0, true],
+  ['docs/quality/2026-12-06-feat-playwright-driver/index.html', 'added', 8, 38, true],
+]
+
+/** The comments of #144 between its polish rounds: with the 3 reviews of the rounds, 6 items. */
+const COMMENTS_144: TimelineNode[] = [
+  ['joegaudet', '2026-12-04T11:00:00Z', 'Does the driver start one browser for each worker now?'],
+  ['dokafor', '2026-12-04T11:30:00Z', 'Yes, round 2 checks it.'],
+  ['joegaudet', '2026-12-06T11:00:00Z', 'Ready for a review after round 3.'],
+].map(([login, createdAt, text]) => ({
+  __typename: 'IssueComment' as const,
+  author: { login: login! },
+  createdAt: createdAt!,
+  bodyHTML: `<p>${text}</p>`,
+}))
+
 function job(
   id: number,
   name: string,
@@ -134,7 +173,39 @@ function countsOf(nodes: ContextNode[]): CheckCounts {
   }
 }
 
+/** The 12 jobs of the CI of joegaudet/harnessed, in the order of the board PullRequest. */
+const HARNESSED_JOBS = [
+  'test / unit (node 24)',
+  'test / unit (node 22)',
+  'lint',
+  'typecheck',
+  'format',
+  'build',
+  'e2e (chromium)',
+  'e2e (firefox)',
+  'e2e (webkit)',
+  'guide',
+  'size',
+  'smoke',
+]
+
+/**
+ * The checks of Stack #5, as the list counts them (board Main): #141 has 11 green jobs, #142
+ * fails e2e (webkit) of 12, #144 has 12 green jobs, and the 4 jobs of #145 run.
+ */
+function harnessedContexts(number: number): ContextNode[] {
+  const count = number === 141 ? 11 : number === 145 ? 4 : 12
+  return HARNESSED_JOBS.slice(0, count).map((name, i) =>
+    job(
+      number * 100 + i,
+      name,
+      number === 145 ? null : number === 142 && name === 'e2e (webkit)' ? 'FAILURE' : 'SUCCESS',
+    ),
+  )
+}
+
 function contexts(number: number): ContextNode[] {
+  if ([141, 142, 144, 145].includes(number)) return harnessedContexts(number)
   const unit24 =
     number === 229
       ? job(FAILED_JOB, 'test / unit (node 24)', 'FAILURE', [
@@ -272,6 +343,18 @@ export function files226(): DiffEntry[] {
   }))
 }
 
+/** The REST answer of the files of #144 (pulls/list-files), at the head of round 3. */
+export function files144(): DiffEntry[] {
+  return FILES_144.map(([filename, status, additions, deletions]) => ({
+    filename,
+    status,
+    additions,
+    deletions,
+    patch: patchOf(filename, additions, deletions),
+    blob_url: `https://github.com/joegaudet/harnessed/blob/${oid('a1c9e02')}/${filename}`,
+  }))
+}
+
 /** The date, the record line and the test count of each polish round of #144. */
 const ROUNDS_144: Array<[string, string, number]> = [
   ['2026-12-04', '1 fixed, 3 not fixed', 198],
@@ -341,9 +424,12 @@ export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
   const is226 = number === 226
   const commits = is226
     ? COMMITS_226
-    : [commit(`${number}0000`.slice(0, 7), list.title, '2026-12-04T08:00:00Z')]
-  const files = is226
-    ? FILES_226.map(([path, status, additions, deletions]) => ({
+    : number === 144
+      ? COMMITS_144
+      : [commit(`${number}0000`.slice(0, 7), list.title, '2026-12-04T08:00:00Z')]
+  const fileRows = is226 ? FILES_226 : number === 144 ? FILES_144 : []
+  const files = fileRows.length
+    ? fileRows.map(([path, status, additions, deletions]) => ({
         path,
         additions,
         deletions,
@@ -403,10 +489,22 @@ export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
       ? { totalCount: 8, nodes: timeline226() }
       : number === 144
         ? {
-            totalCount: 4,
+            totalCount: 13,
             nodes: [
-              { __typename: 'PullRequestCommit', commit: commits[0]! },
-              ...[1, 2, 3].map(harnessedRoundReview),
+              ...commits
+                .slice(0, 3)
+                .map(c => ({ __typename: 'PullRequestCommit' as const, commit: c })),
+              harnessedRoundReview(1),
+              ...COMMENTS_144.slice(0, 2),
+              ...commits
+                .slice(3, 5)
+                .map(c => ({ __typename: 'PullRequestCommit' as const, commit: c })),
+              harnessedRoundReview(2),
+              ...commits
+                .slice(5)
+                .map(c => ({ __typename: 'PullRequestCommit' as const, commit: c })),
+              harnessedRoundReview(3),
+              COMMENTS_144[2]!,
             ],
           }
         : { totalCount: 1, nodes: [{ __typename: 'PullRequestCommit', commit: commits[0]! }] },
@@ -444,6 +542,7 @@ export function jobLog(lines = 250): string {
 export function prRest(): Array<[string, { data: unknown }]> {
   return [
     [`GET /repos/${REPO}/pulls/226/files?per_page=100&page=1`, { data: files226() }],
+    [`GET /repos/joegaudet/harnessed/pulls/144/files?per_page=100&page=1`, { data: files144() }],
     [`GET /repos/${REPO}/actions/jobs/${FAILED_JOB}/logs`, { data: jobLog() }],
   ]
 }

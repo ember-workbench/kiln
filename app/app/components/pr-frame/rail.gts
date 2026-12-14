@@ -9,6 +9,7 @@ import type StackListService from 'kiln/services/stack-list'
 import { positionOf, prModels } from 'kiln/components/stack-list/text'
 import { GroupKind, type Member, type PolishSignal } from '@kiln/stacks'
 import type { Tab } from 'kiln/enums'
+import { reviewSteps } from 'kiln/components/stack-page/review-todo'
 
 /** One pull request of the stack rail. */
 interface RailItem {
@@ -48,32 +49,45 @@ const MiniLadder: TOC<{ Args: { polish: PolishSignal } }> = <template>
   </span>
 </template>
 
+/** The base of the stack and its reviews to do (board PullRequest), or null. */
+interface RailTodo {
+  base: string
+  text: string
+}
+
 /** The list of the rail: a link for each pull request of the stack. */
-const RailNav: TOC<{ Args: { label: string; items: RailItem[] } }> = <template>
-  <nav class='kiln-rail' aria-label={{@label}} data-test-kiln-rail>
-    <h2 class='kiln-rail-title' data-test-kiln-rail-title>{{@label}}
-      <span class='kiln-muted'>· {{@items.length}} pull requests</span></h2>
-    <ol class='kiln-rail-list'>
-      {{#each @items key='number' as |item|}}
-        <li class='kiln-rail-item' data-test-kiln-rail-item>
-          <LinkTo
-            @route='pr'
-            @models={{item.models}}
-            class='kiln-rail-pr'
-            aria-current={{if item.current 'page'}}
-            data-test-kiln-rail-pr
-          >
-            <Badge @variant='secondary' class='kiln-pos'>{{item.position}}</Badge>
-            <span class='kiln-rail-text'>#{{item.number}} {{item.title}}</span>
-          </LinkTo>
-          {{#if item.member}}
-            <MiniLadder @polish={{item.member.signals.polish}} />
-          {{/if}}
-        </li>
-      {{/each}}
-    </ol>
-  </nav>
-</template>
+const RailNav: TOC<{ Args: { label: string; items: RailItem[]; todo?: RailTodo | null } }> =
+  <template>
+    <nav class='kiln-rail' aria-label={{@label}} data-test-kiln-rail>
+      <h2 class='kiln-rail-title' data-test-kiln-rail-title>{{@label}}
+        <span class='kiln-muted'>· {{@items.length}} pull requests</span></h2>
+      <ol class='kiln-rail-list'>
+        {{#each @items key='number' as |item|}}
+          <li class='kiln-rail-item' data-test-kiln-rail-item>
+            <LinkTo
+              @route='pr'
+              @models={{item.models}}
+              class='kiln-rail-pr'
+              aria-current={{if item.current 'page'}}
+              data-test-kiln-rail-pr
+            >
+              <Badge @variant='secondary' class='kiln-pos'>{{item.position}}</Badge>
+              <span class='kiln-rail-text'>#{{item.number}} {{item.title}}</span>
+            </LinkTo>
+            {{#if item.member}}
+              <MiniLadder @polish={{item.member.signals.polish}} />
+            {{/if}}
+          </li>
+        {{/each}}
+      </ol>
+      {{#if @todo}}
+        <p class='kiln-rail-todo' data-test-kiln-rail-todo>
+          <code>{{@todo.base}}</code>
+          <span>{{@todo.text}}</span>
+        </p>
+      {{/if}}
+    </nav>
+  </template>
 
 /**
  * The stack rail of the PR frame (FR-9): the pull requests of the stack, top first. A click
@@ -120,6 +134,16 @@ export default class StackRail extends Component<{
     }))
   }
 
+  /** "main" and "2 to do: re-review #142, then review #144." of the stack, or null. */
+  get todo(): RailTodo | null {
+    const { frame } = this.args
+    const found = this.stackList.memberOf(frame.pr.repo, frame.pr.number)
+    if (found === null || found.group.kind === GroupKind.Single) return null
+    const steps = reviewSteps(found.group.members)
+    if (steps.length === 0) return null
+    return { base: found.group.base, text: `${steps.length} to do: ${steps.join(', then ')}.` }
+  }
+
   /** The label and the place of the pull request, for example "Stack #12, 2 of 4". */
   get menuText(): string {
     const current = this.items.find(item => item.current)
@@ -136,11 +160,11 @@ export default class StackRail extends Component<{
             {{this.menuText}}
           </c.Trigger>
           <c.Content>
-            <RailNav @label={{this.label}} @items={{this.items}} />
+            <RailNav @label={{this.label}} @items={{this.items}} @todo={{this.todo}} />
           </c.Content>
         </Collapsible>
       {{else}}
-        <RailNav @label={{this.label}} @items={{this.items}} />
+        <RailNav @label={{this.label}} @items={{this.items}} @todo={{this.todo}} />
       {{/if}}
     {{/if}}
   </template>

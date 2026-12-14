@@ -35,6 +35,8 @@ export interface LoadedList {
   more: boolean
   /** The points of the last answer. */
   rateLimit: RateLimit | null
+  /** The count of the open review requests of the account. */
+  reviewRequests: number
 }
 
 /** The pull requests of one page. 50 keeps the cost of the list query low (NFR-6). */
@@ -43,6 +45,7 @@ export const PAGE_SIZE = 50
 export async function loadList(graphql: GraphQLCall, kind: ListKind): Promise<LoadedList> {
   const list = await graphql(LIST_QUERY, {
     search: listSearch(kind),
+    reviews: listSearch('review-requests'),
     first: PAGE_SIZE,
     after: null,
   })
@@ -69,6 +72,7 @@ export async function loadList(graphql: GraphQLCall, kind: ListKind): Promise<Lo
     unreadable,
     more: data.search.pageInfo.hasNextPage,
     rateLimit,
+    reviewRequests: data.reviews.issueCount,
   }
 }
 

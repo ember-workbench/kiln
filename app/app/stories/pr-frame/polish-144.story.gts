@@ -45,6 +45,21 @@ export const story = {
     await step('The plan panel shows the criteria of FR-3, FR-4, FR-6 and NFR-2', () =>
       frame.criteria.should.have.length(4),
     )
+    await step('Each criterion names its test, or says that it has none', () =>
+      frame.criteriaTests.should.eql([
+        'driver.test.ts',
+        'trace.test.ts',
+        'No test yet',
+        'No test yet',
+      ]),
+    )
+    await step(
+      'The head says the state, the branches and the checks of board PullRequest',
+      async () => {
+        await frame.state.should.equal('To review')
+        await frame.checksLine.should.equal('12 checks passed')
+      },
+    )
     await step('The report is in the knowledge base', () =>
       tab.reportNote.should.contain('docs/quality/2026-12-06-feat-playwright-driver'),
     )

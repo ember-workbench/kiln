@@ -9,6 +9,7 @@ import {
   ShellHarness,
   StackListHarness,
   StackPageHarness,
+  TreeHarness,
 } from '@kiln/test-support'
 import {
   atWidth,
@@ -212,7 +213,7 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
       '15 of 18 points are left. 4 of 5 work items have a pull request.',
       '3 of 4 polished in 6 rounds. One ladder is stale.',
       'Re-review #142, then review #144.',
-      'Checks fail on #142.',
+      '#142: e2e (webkit).',
     ])
     await a11yAuditChecked()
   })
@@ -226,7 +227,7 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
       'Draft Checks run +188 −4 dokafor · 40 min ago',
       'To review 12 checks +412 −38 dokafor · 2 h ago',
       'Re-review 1 failing +236 −71 dokafor · 19 h ago',
-      'Ready to merge 11 checks +164 −210 dokafor · 1 d ago',
+      'Ready to merge 11 checks +164 −210 You approved · 1 d ago',
     ])
     await page.railFoot.should.equal('main at 3e9f0c2 · the stack needs no restack')
     await a11yAuditChecked()
@@ -307,6 +308,69 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
       'ADR-0011 Drivers implement one interface. #142, #144',
       'DEC-2 The runner owns the browser, and the driver only drives it. #141, #142',
     ])
+    await a11yAuditChecked()
+  })
+  // Board Main: the bottom pull request is ready to merge, so the header offers "Merge #141". Kiln
+  // has no merge write yet (Kiln plan WI-6), so the button opens the merge box of GitHub.
+  test('the header of Stack #5 has Refresh, Open on GitHub and "Merge #141" (board Main)', async function () {
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+    const page = new StackPageHarness(ember())
+
+    await page.actions.should.eql(['Refresh', 'Open on GitHub', 'Merge #141'])
+    await page.mergeUrl.should.equal('https://github.com/joegaudet/harnessed/pull/141')
+    await a11yAuditChecked()
+  })
+
+  test('a stack with no pull request ready to merge has no Merge button', async function () {
+    // #300 at the bottom waits for a review.
+    const nodes = stack142().map(node =>
+      node.number === 300 ? { ...node, reviewDecision: 'REVIEW_REQUIRED' as const } : node,
+    )
+    await startKiln(this.owner, fakeHost(nodes))
+    await visit(`${STACK}/142`)
+
+    await new StackPageHarness(ember()).actions.should.eql(['Refresh', 'Open on GitHub'])
+  })
+
+  // Board Main: the rail marks the pull request that waits for its first review, in amber.
+  test('the rail of Stack #5 marks #144, the next pull request to review (board Main)', async function () {
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+
+    await new StackPageHarness(ember()).current.should.equal('3/4')
+    await a11yAuditChecked()
+  })
+
+  test('the PRD card of Stack #5 has the status, the owner and the last update of the PRD page (board Main)', async function () {
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+    const page = new StackPageHarness(ember())
+
+    await page.prdStatus.should.equal('Approved')
+    await page.prdSource.should.equal(
+      'From docs/prd/2026-12-01-playwright-driver/index.html at the head of the default branch. Joe Gaudet · updated 2026-12-03.',
+    )
+    await a11yAuditChecked()
+  })
+
+  // Board Main: the switch shows the stack as ladders, as a graph or as a tree. The view is in the URL.
+  test('the switch of Stack #5 shows the stack as ladders, as a graph or as a tree (board Main)', async function () {
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+    const page = new StackPageHarness(ember())
+    await page.views.should.eql(['Ladders', 'Graph', 'Tree'])
+    await page.view.should.equal('Ladders')
+    await page.shown.should.equal('ladders')
+
+    await page.chooseView('Tree')
+    await value(currentURL).should.equal(`${STACK5}?view=tree`)
+    await page.shown.should.equal('tree')
+    await new TreeHarness(ember()).should.not.be.absent()
+
+    await page.chooseView('Graph')
+    await page.shown.should.equal('graph')
+    await page.prs.should.eql(['#145', '#144', '#142', '#141'])
     await a11yAuditChecked()
   })
 })

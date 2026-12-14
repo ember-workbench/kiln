@@ -35,6 +35,7 @@ function ladder(...health: number[]): Ladder {
       author: 'Joe Gaudet (agent)',
       url: 'https://claude.ai/artifact/Round',
       findings: undefined,
+      level: undefined,
       head: `abc000${i}`,
       health: [null, after],
       open: {},
@@ -50,6 +51,17 @@ describe('polishOf', () => {
     expect(polish.word).toBe('Polish 81')
     expect(polish.rounds).toBe(2)
     expect(polish.roundsText).toBe('2 rounds')
+  })
+
+  // The joined design: "3 rounds · level medium". The level is the review level of polish-once.
+  it('names the level of the last round after the round count, when the rung has one', () => {
+    const rungs = ladder(72, 81).rungs.map((rung, i) => ({ ...rung, level: i ? 'medium' : 'low' }))
+
+    const polish = polishOf({ rungs }, 'identical')
+
+    expect(polish.level).toBe('medium')
+    expect(polish.aboutText).toBe('2 rounds · level medium')
+    expect(polishOf(ladder(72), 'identical').aboutText).toBe('1 round')
   })
 
   it('shows "No rounds" with no ladder (FR-14)', () => {

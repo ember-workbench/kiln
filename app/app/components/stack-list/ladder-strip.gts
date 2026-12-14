@@ -67,7 +67,7 @@ export default class LadderStrip extends Component<{ Args: { member: Member } }>
   }
 
   get roundsText(): string {
-    return this.ladder.roundsText
+    return this.ladder.aboutText
   }
 
   get openText(): string {

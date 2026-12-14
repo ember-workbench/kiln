@@ -79,6 +79,11 @@ const SHARED: FieldsOf<Omit<ListNode, 'stack' | 'stackEntry' | 'statusCheckRollu
   additions: num(),
   deletions: num(),
   reviewDecision: orNull(text()),
+  viewerLatestReview: orNull(
+    one(
+      defineValue<NonNullable<ListNode['viewerLatestReview']>>('viewer-review', { state: text() }),
+    ),
+  ),
   mergeable: text(),
   mergeStateStatus: text(),
 }
@@ -108,6 +113,7 @@ export const ListNodeValue = defineValue<ListNode>('list-node', {
 /** The answer of the list query. A pull request that Kiln cannot read is dropped (FR-8). */
 export const ListAnswerValue = defineValue<ListData>('list-answer', {
   viewer: one(LoginValue),
+  reviews: one(defineValue<ListData['reviews']>('review-count', { issueCount: num() })),
   search: one(
     defineValue<ListData['search']>('search', {
       issueCount: num(),

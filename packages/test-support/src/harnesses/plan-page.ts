@@ -144,6 +144,24 @@ export class PlanPageHarness extends ComponentHarness {
     return (await message.count()) === 0 ? '' : flat(await message.text())
   }
 
+  /** The crumbs, for example "Plans › joegaudet/harnessed › Playwright driver". */
+  async crumbs(): Promise<string> {
+    return (await this.elementBy(testId('kiln-plan-page-crumb')).texts()).map(flat).join(' › ')
+  }
+
+  /**
+   * The line over the title: the kind, the status chip and the owner with the date of the last
+   * update, for example "Product requirements Approved Joe Gaudet · updated 2026-12-03".
+   */
+  async overline(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-plan-page-overline')).text())
+  }
+
+  /** The paragraph under the title. */
+  async intro(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-plan-page-intro')).text())
+  }
+
   /** The line under the actions: the counts of the PRD and its epic, for example "9 FRs · 3 NFRs · 5 work items · epic HAR-58". */
   async meta(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-plan-page-meta')).text())

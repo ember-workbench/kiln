@@ -23,6 +23,7 @@ describe('loadList', () => {
     expect(host.calls.map(c => c.operation)).toEqual(['KilnList', 'KilnRestack'])
     expect(host.calls[0]!.variables).toEqual({
       search: 'is:pr is:open archived:false author:@me',
+      reviews: 'is:pr is:open archived:false review-requested:@me',
       first: 50,
       after: null,
     })
@@ -48,6 +49,17 @@ describe('loadList', () => {
       'is:pr is:open archived:false review-requested:@me',
     )
     expect(host.calls.every(c => c.account === 'jg-review')).toBe(true)
+  })
+
+  // The count of the review requests is the badge of Review requests in the bar (board Bar).
+  it('gives the count of the review requests of the account with each list', async () => {
+    const host = new FakeHost()
+      .respond('KilnList', listAnswer(stack12Nodes(), { reviews: 2 }))
+      .respond('KilnRestack', restackAnswer())
+
+    const list = await loadList(graphqlOf(host), 'created')
+
+    expect(list.reviewRequests).toBe(2)
   })
 
   it('asks the restack need of each pull request on its own repo, base and head', async () => {

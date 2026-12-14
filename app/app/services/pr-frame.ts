@@ -128,6 +128,13 @@ export default class PrFrameService extends Service {
     return waitFor(this.load, load => !load.matches(PrLoadState.Loading)).then(() => {})
   }
 
+  /** Reads the pull request of the frame again (Refresh). The frame stays until the answer. */
+  refresh(): Promise<void> {
+    if (!this.load.matches(PrLoadState.Shown)) return Promise.resolve()
+    this.load.refresh()
+    return waitFor(this.load, load => !load.matches(PrLoadState.Loading)).then(() => {})
+  }
+
   async #read(request: PrRequest, signal: AbortSignal): Promise<PrFrame> {
     const { ref } = request
     const repo = `${ref.owner}/${ref.repo}`

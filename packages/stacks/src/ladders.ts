@@ -41,6 +41,11 @@ export interface Rung {
   open: Record<string, number>
   /** A short copy of each finding of the round. An older rung has none: undefined, not []. */
   findings: RungFinding[] | undefined
+  /**
+   * The review level of the round (`low`, `medium` or `high`, the `level` of polish-once). The
+   * joined design shows it. shortcut: skillsaw does not write it yet; a rung with none shows no level.
+   */
+  level: string | undefined
 }
 
 /** One finding of a rung: RungFinding of packages/cli/src/tree/core.ts of skillsaw. */
@@ -87,6 +92,7 @@ const RungValue = defineValue<Rung>('rung', {
   open: entries(num()),
   // A bad finding drops, and the rung stays.
   findings: orMissing(nodes(one(RungFindingValue))),
+  level: orMissing(text()),
 })
 
 const LadderValue = defineValue<Ladder>('ladder', {

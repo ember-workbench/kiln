@@ -1,7 +1,7 @@
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
-import { asButton, Collapsible, Icon } from '@ember-joinery/ember'
+import { asButton, Breadcrumb, Collapsible, Icon } from '@ember-joinery/ember'
 import { ChevronRight } from 'lucide'
 import {
   cardStateOf,
@@ -213,6 +213,22 @@ export default class PlanPage extends Component<{
     return this.stackList.prdPageOf(this.args.repo, this.args.planKey)
   }
 
+  /** The status, the owner and the last update of the PRD page, or null with no page. */
+  get prdMeta() {
+    const meta = this.prd?.cards?.meta
+    if (!meta) return null
+    const byline = [meta.owner, meta.updated ? `updated ${meta.updated}` : ''].filter(Boolean)
+    return { status: meta.status, byline: byline.join(' · ') }
+  }
+
+  /** The paragraph under the title (board Plan): what the page shows, and its stack. */
+  get intro(): string {
+    const what =
+      'when what is left lands, how the work items line up, and the pull request and polish ladder of each work item.'
+    const number = this.stack?.models[2]
+    return number ? `The plan of Stack #${number}: ${what}` : `The plan: ${what}`
+  }
+
   /** Each requirement of the PRD page, with the work items that cover it and their pull requests. */
   get requirements(): ReqRow[] {
     const cards = this.prd?.cards
@@ -241,9 +257,13 @@ export default class PlanPage extends Component<{
         id: card.id,
         title: card.title,
         member,
-        about: `#${member.pr.number} · ${
-          member.signals.polish.rounds ? member.signals.polish.statusText : cardStateOf(member).word
-        }`,
+        about: [
+          `#${member.pr.number}`,
+          ...(member.signals.polish.level ? [`level ${member.signals.polish.level}`] : []),
+          member.signals.polish.rounds
+            ? member.signals.polish.statusText
+            : cardStateOf(member).word,
+        ].join(' · '),
       })),
     )
   }
@@ -336,13 +356,26 @@ export default class PlanPage extends Component<{
 
   <template>
     <article class='kiln-plan-page' data-test-kiln-plan-page>
-      <nav class='kiln-plan-page-crumbs kiln-muted' aria-label='Breadcrumbs'>
-        <LinkTo @route='plans'>Plans</LinkTo>
-        ›
-        {{@repo}}
-      </nav>
-      <p class='kiln-stack-overline'><span class='kiln-stack-overline-words'>Product requirements</span></p>
+      <Breadcrumb class='kiln-stack-crumbs' as |b|>
+        <b.List>
+          <b.Item data-test-kiln-plan-page-crumb>
+            <LinkTo @route='plans' {{b.link}}>Plans</LinkTo>
+          </b.Item>
+          <b.Separator />
+          <b.Item data-test-kiln-plan-page-crumb>{{@repo}}</b.Item>
+          <b.Separator />
+          <b.Item data-test-kiln-plan-page-crumb><b.Page>{{this.title}}</b.Page></b.Item>
+        </b.List>
+      </Breadcrumb>
+      <p class='kiln-plan-page-overline' data-test-kiln-plan-page-overline>
+        <span class='kiln-stack-overline-words'>Product requirements</span>
+        {{#if this.prdMeta.status}}
+          <span class='kiln-stack-state' data-state='ready'>{{this.prdMeta.status}}</span>
+        {{/if}}
+        {{#if this.prdMeta.byline}}<span class='kiln-muted'>{{this.prdMeta.byline}}</span>{{/if}}
+      </p>
       <h1 class='kiln-stack-title' data-test-kiln-plan-page-title>{{this.title}}</h1>
+      <p class='kiln-plan-page-intro' data-test-kiln-plan-page-intro>{{this.intro}}</p>
       <div class='kiln-plan-page-actions'>
         {{#if this.stack}}
           <LinkTo

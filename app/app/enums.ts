@@ -18,6 +18,8 @@ export class Tab extends Enum {
   static Commits = Tab.of('commits')
   static Checks = Tab.of('checks')
   static Files = Tab.of('files')
+  /** The pages of the pull request: its changed pages, the pages of its links and its reports. */
+  static Documents = Tab.of('documents')
   static Polish = Tab.of('polish')
 
   override get label(): string {
@@ -71,6 +73,13 @@ export class Flag extends Enum {
   static Linear = Flag.of('tracker.linear')
   /** Issue types, custom fields, templates and rules of the team (FR-29, step 10). */
   static Parity = Flag.of('tracker.parity')
+}
+
+/** The views of one stack on the stack page (board Main). Ladders is the first. */
+export class StackView extends Enum {
+  static Ladders = StackView.of('ladders')
+  static Graph = StackView.of('graph')
+  static Tree = StackView.of('tree')
 }
 
 /** What the story stick shows (FR-7): the whole plan, or only what is left. */

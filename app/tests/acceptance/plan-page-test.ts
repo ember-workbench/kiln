@@ -315,6 +315,24 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await a11yAuditChecked()
     })
 
+    // The joined design: the crumbs end in the plan, the overline has the status of the PRD page,
+    // its owner and its last update, and a paragraph says what the page shows.
+    test('the head of the plan of Stack #5 has the crumbs, the status of the PRD and the intro (board Plan)', async function () {
+      withHarHistory(this.owner)
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+      const page = new PlanPageHarness(ember())
+
+      await page.crumbs.should.equal('Plans › joegaudet/harnessed › Playwright driver')
+      await page.overline.should.equal(
+        'Product requirements Approved Joe Gaudet · updated 2026-12-03',
+      )
+      await page.intro.should.equal(
+        'The plan of Stack #5: when what is left lands, how the work items line up, and the pull request and polish ladder of each work item.',
+      )
+      await a11yAuditChecked()
+    })
+
     test('each section of the plan of Stack #5 gives its note, with the counts of the plan (board Plan)', async function () {
       withHarHistory(this.owner)
       await startKiln(this.owner, stack5Host())
@@ -361,17 +379,17 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await page.polishLadders.should.eql([
         {
           name: 'WI-1 The runner, on its own',
-          about: '#141 · Up to date at 7d20b1e',
+          about: '#141 · level low · Up to date at 7d20b1e',
           health: '71 → 86 +15 None open',
         },
         {
           name: 'WI-2 The driver interface',
-          about: '#142 · Stale: 2 commits after round 1',
+          about: '#142 · level medium · Stale: 2 commits after round 1',
           health: '79 → 84 +5 Stale · 1 open',
         },
         {
           name: 'WI-3 The Playwright driver',
-          about: '#144 · Up to date at a1c9e02',
+          about: '#144 · level medium · Up to date at a1c9e02',
           health: '36 → 100 +64 None open',
         },
         { name: 'WI-4 The fixtures', about: '#145 · Draft', health: 'Not polished yet No rounds' },

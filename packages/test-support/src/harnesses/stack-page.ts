@@ -1,4 +1,4 @@
-import { ComponentHarness, Harness, testId } from '@harnessed-ts/core'
+import { ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
@@ -116,6 +116,59 @@ export class StackPageHarness extends ComponentHarness {
   async planMessage(): Promise<string> {
     const message = this.elementBy(testId('kiln-stack-plan-message'))
     return (await message.count()) === 0 ? '' : flat(await message.text())
+  }
+
+  /** The buttons of the header, for example `['Refresh', 'Open on GitHub', 'Merge #141']`. */
+  async actions(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-stack-action')).texts()).map(flat)
+  }
+
+  /** The link of "Merge #n": the pull request on GitHub, where its merge box is. */
+  async mergeUrl(): Promise<string> {
+    return (await this.elementBy(testId('kiln-stack-merge')).attribute('href')) ?? ''
+  }
+
+  /** The place on the rail of the pull request to review next, for example "3/4", or an empty text. */
+  async current(): Promise<string> {
+    const marks = await this.elementBy(testId('kiln-pos')).filter(
+      async mark => (await mark.attribute('data-current')) === 'true',
+    )
+    return marks.length === 1 ? flat(await marks[0]!.text()) : ''
+  }
+
+  /** The status chip of the PRD card, for example "Approved", or an empty text. */
+  async prdStatus(): Promise<string> {
+    const chip = this.elementBy(testId('kiln-stack-prd-status'))
+    return (await chip.count()) === 0 ? '' : flat(await chip.text())
+  }
+
+  /** The line under the title of the PRD card. */
+  async prdSource(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-stack-prd-source')).text())
+  }
+
+  /** The items of the view switch of the stack, for example `['Ladders', 'Graph', 'Tree']`. */
+  async views(): Promise<string[]> {
+    // The view switch is the one radio group of the page.
+    return (await this.elementBy(role('radio')).texts()).map(flat)
+  }
+
+  /** The selected item of the view switch. */
+  async view(): Promise<string> {
+    const radios = await this.elementBy(role('radio')).filter(
+      async radio => (await radio.attribute('aria-checked')) === 'true',
+    )
+    return radios.length === 1 ? flat(await radios[0]!.text()) : ''
+  }
+
+  /** Selects a view of the stack with the switch. */
+  async chooseView(name: string): Promise<void> {
+    await this.elementBy(role('radio', { name })).click()
+  }
+
+  /** The view of the stack that shows now: `ladders`, `graph` or `tree`. */
+  async shown(): Promise<string> {
+    return (await this.elementBy(testId('kiln-stack-main')).attribute('data-view')) ?? ''
   }
 
   /** The count of columns: 2 when the plan panel is next to the stack, 1 when it is below. */

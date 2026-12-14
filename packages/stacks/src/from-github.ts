@@ -41,6 +41,7 @@ export function toPullRequest(node: Read<ListNode>, behindBy: number | null): Pu
     isCrossRepository: node.isCrossRepository,
     reviewDecision:
       node.reviewDecision === null ? null : (ReviewDecision.valueFor(node.reviewDecision) ?? null),
+    viewerApproved: node.viewerLatestReview?.state === 'APPROVED',
     checks:
       node.statusCheckRollup === null
         ? null

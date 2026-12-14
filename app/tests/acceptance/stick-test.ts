@@ -57,17 +57,15 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     await a11yAuditChecked()
   })
 
-  test('with the flag on, the bar links to the plans of the repos of the list', async function () {
+  // The joined design: the story stick is on the Plan page, so the bar has no link to it.
+  test('with the flag on, #/stick lists the plans of the repos of the list, and the bar has no Story stick', async function () {
     const { host } = await startStick(this.owner)
-    await visit('/')
+    await visit('/stick')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights', 'Story stick'])
-    await shell.navCurrent.should.equal('Stacks')
-
-    await shell.openNav('Story stick')
+    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights'])
 
     await value(currentURL).should.equal('/stick')
-    await shell.navCurrent.should.equal('Story stick')
+    await shell.navCurrent.should.equal('Plans')
     const plans = new StickPlansHarness(ember())
     await plans.plans.should.eql([
       'Lattice plan joegaudet/ember-lattice · 2 work items',

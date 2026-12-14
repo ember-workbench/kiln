@@ -1,6 +1,7 @@
 import Route from '@ember/routing/route'
 import { service } from '@ember/service'
 import type RouterService from '@ember/routing/router-service'
+import { ChecksSignal } from '@kiln/stacks'
 import type HostService from 'kiln/services/host'
 import type StackListService from 'kiln/services/stack-list'
 
@@ -37,7 +38,13 @@ export default class StackRoute extends Route<StackModel | null> {
     if (this.stackList.list === null) await this.stackList.load()
     await this.stackList.ensureLinks(repo)
     const group = this.stackList.stackOf(repo, number)
-    if (group) await this.stackList.readPlanPages(group)
+    if (group) {
+      // The names of the failed checks of the Checks tile: one PR query for each failing pull request.
+      for (const member of group.members)
+        if (member.signals.checks === ChecksSignal.Fail)
+          void this.stackList.readFailedChecks(member.pr)
+      await this.stackList.readPlanPages(group)
+    }
     return { repo, number }
   }
 }

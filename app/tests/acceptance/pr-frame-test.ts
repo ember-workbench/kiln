@@ -46,23 +46,21 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     const frame = new PrFrameHarness(ember())
     await frame.title.should.equal('Port the virtualizer test file')
     await frame.number.should.equal('#226')
-    await frame.position.should.equal('2 of 4 in stack #12')
+    await frame.position.should.equal('stack #12 · 2 of 4')
     await frame.branches.should.equal(
       'joegaudet wants to merge 4 commits into virtual/package from virtual/port-tests',
     )
-    // The same signals as the row of the list: #226 is two commits behind #224.
-    await frame.signals.should.eql([
-      'Approved',
-      'Checks pass',
-      'Needs restack',
-      'Ready',
-      'No rounds',
-    ])
+    // The state chip and the checks of board PullRequest. #226 is two commits behind #224, so
+    // the head keeps the restack signal, and the polish signal of FR-14.
+    await frame.state.should.equal('Approved')
+    await frame.checksLine.should.equal('4 checks passed')
+    await frame.signals.should.eql(['Needs restack', 'No rounds'])
     await frame.tabs.should.eql([
       'Conversation 2',
       'Commits 4',
       'Checks 4',
       'Files changed 7',
+      'Documents 2',
       'Polish 0',
     ])
     await frame.selectedTab.should.equal('Conversation 2')
@@ -73,13 +71,17 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
       '1/4 #224 Add the virtual package',
     ])
     await frame.railCurrent.should.equal('#226')
-    await frame.plan.should.eql([
-      ['Issue', 'LAT-42 from the description: "Fixes LAT-42"'],
-      ['Work item', 'WI-8 Port the virtualizer tests in the PRD Lattice plan'],
-      ['Covers', 'FR-3, NFR-1'],
-      ['Decisions', 'DEC-2'],
-      ['ADRs', 'ADR-0003 Port the tests first'],
-      ['Project', 'https://linear.app/workbench/project/lattice'],
+    // The plan card of board PullRequest: the work item, what it covers and its decisions.
+    await frame.planTitle.should.equal('Plan of #226')
+    await frame.workItem.should.equal('WI-8 Port the virtualizer tests')
+    await frame.workItemAbout.should.equal('PRD Lattice plan · after WI-7 (#224) · issue LAT-42')
+    await frame.covers.should.eql([
+      'FR-3 The tests of the old virtualizer pass on the new one.',
+      'NFR-1 A scroll of 10,000 rows keeps 60 frames a second.',
+    ])
+    await frame.decisions.should.eql([
+      'ADR-0003 Port the tests first.',
+      'DEC-2 Port the tests first.',
     ])
     await a11yAuditChecked()
     // One query for the frame (NFR-6), then the PRD page of its plan for the acceptance criteria

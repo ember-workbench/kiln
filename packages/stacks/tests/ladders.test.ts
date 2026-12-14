@@ -46,6 +46,15 @@ describe('ladderOf', () => {
     expect(ladder?.rungs[1]?.open).toEqual({ Important: 5, Nit: 9 })
   })
 
+  // The recorded tree has no level: skillsaw writes it with the round from a later release.
+  it('reads the review level of a rung when tree.json has one, and none when it has none', () => {
+    const tree = JSON.parse(treeOf('feat/a'))
+    tree.artifacts['polish/feat-a'].rungs[0].level = 'low'
+
+    expect(ladderOf(JSON.stringify(tree), 'feat/a')?.rungs[0]?.level).toBe('low')
+    expect(ladderOf(treeOf('feat/a'), 'feat/a')?.rungs[0]?.level).toBeUndefined()
+  })
+
   it('gives null with no tree.json, no ladder of the branch, or a file that is not a tree', () => {
     expect(ladderOf(null, 'feat/design-skill')).toBeNull()
     expect(ladderOf(JSON.stringify(skillsawTree()), 'main')).toBeNull()

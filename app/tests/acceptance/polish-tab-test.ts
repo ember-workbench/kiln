@@ -57,6 +57,7 @@ module('Acceptance | the Polish tab of the PR frame (FR-16, FR-24, NFR-8)', func
       'Commits 4',
       'Checks 4',
       'Files changed 7',
+      'Documents 2',
       'Polish 2',
     ])
     await frame.openTab('Polish')

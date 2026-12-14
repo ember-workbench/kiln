@@ -10,7 +10,7 @@ const model = {
 }
 
 /**
- * FR-9: #226 in the PR frame. The header says "2 of 4 in stack #12" and has the four signals.
+ * FR-9: #226 in the PR frame. The header says "stack #12 · 2 of 4", with its state and its checks.
  * The rail has the four pull requests of the stack, and the plan panel has the links of FR-7.
  */
 export const story = {
@@ -19,7 +19,7 @@ export const story = {
   play: async ({ env, step }: PlayContext) => {
     const frame = new PrFrameHarness(env)
     await step('The header has the place in the stack', () =>
-      frame.position.should.equal('2 of 4 in stack #12'),
+      frame.position.should.equal('stack #12 · 2 of 4'),
     )
     await step('The rail marks #226 as the current page', () =>
       frame.railCurrent.should.equal('#226'),

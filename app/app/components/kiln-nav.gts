@@ -20,6 +20,8 @@ interface NavLink {
   models: string[]
   query: Record<string, string>
   active: boolean
+  /** The count of the badge, for example the review requests. 0 shows no badge. */
+  count: number
 }
 
 const link = (
@@ -28,18 +30,21 @@ const link = (
   models: string[],
   query: Record<string, string>,
   active: boolean,
-): NavLink => ({ name, route, models, query, active })
+  count = 0,
+): NavLink => ({ name, route, models, query, active, count })
 
-const STICK_ROUTES = new Set(['stick', 'stick-plan'])
-const PLAN_ROUTES = new Set(['plans', 'plan'])
+// The story stick is on the Plan page in the joined design, so its routes are Plans.
+const PLAN_ROUTES = new Set(['plans', 'plan', 'stick', 'stick-plan'])
+const ISSUE_ROUTES = new Set(['issues', 'issue-stick', 'planning', 'team-settings'])
+const INSIGHT_ROUTES = new Set(['insights', 'cycles', 'estimates'])
 
 /**
- * The nav of Kiln in the bar, in the order of the design canvas: the stack list, the review
- * requests (FR-20), the plans (FR-19 of the ladders and insights PRD), the Coder insights of the
- * first repo of the list that has groups (FR-23), and the story stick, the issues, the cycles and
- * Operate, each when its flag is on (Kiln Tracker FR-2, FR-3, FR-7 and WI-13). With no account,
- * the bar has no nav. On a phone, a menu button opens
- * the same links in a sheet (FR-24).
+ * The nav of Kiln in the bar, in the order of the joined design (board Bar): the stack list, the
+ * review requests with their count (FR-20), the plans (FR-19 of the ladders and insights PRD),
+ * the issues, Insights and Operate. Issues and Operate show when their flag is on (Kiln Tracker
+ * FR-2, FR-3 and WI-13). Insights opens the feature cycles when their flag is on, else the Coder
+ * insights of the first repo of the list that has groups (FR-23). With no account, the bar has no
+ * nav. On a phone, a menu button opens the same links in a sheet (FR-24).
  */
 export default class KilnNav extends Component {
   @service declare flags: FlagsService
@@ -51,74 +56,54 @@ export default class KilnNav extends Component {
     return this.host.ready
   }
 
-  get stickShown(): boolean {
-    return this.flags.on(Flag.StoryStick)
-  }
-
-  get onCycles(): boolean {
-    return this.router.currentRouteName === 'cycles'
-  }
-
-  get onIssues(): boolean {
-    return this.router.currentRouteName === 'issues'
-  }
-
-  get onOperate(): boolean {
-    return this.router.currentRouteName === 'operate'
-  }
-
-  get onStick(): boolean {
-    return STICK_ROUTES.has(this.router.currentRouteName ?? '')
-  }
-
-  get onPlans(): boolean {
-    return PLAN_ROUTES.has(this.router.currentRouteName ?? '')
+  get routeName(): string {
+    return this.router.currentRouteName ?? ''
   }
 
   get onReviews(): boolean {
     return (
-      this.router.currentRouteName === 'index' &&
+      this.routeName === 'index' &&
       this.router.currentRoute?.queryParams['list'] === 'review-requests'
     )
   }
 
-  get onInsights(): boolean {
-    return this.router.currentRouteName === 'insights'
-  }
-
   /** The owner and name of the first repo of the list with Coder insights groups, or null. */
   get insightsModels(): string[] | null {
-    const repos = new Set(this.stackList.list?.groups.map(group => group.repo) ?? [])
+    // The repo of the repo picker first.
+    const picked = this.stackList.repo
+    const repos = new Set([
+      ...(picked ? [picked] : []),
+      ...(this.stackList.list?.groups.map(group => group.repo) ?? []),
+    ])
     for (const repo of repos) if (this.stackList.insightsOf(repo).length > 0) return repo.split('/')
     return null
   }
 
-  get onStacks(): boolean {
-    return (
-      !this.onStick &&
-      !this.onPlans &&
-      !this.onReviews &&
-      !this.onInsights &&
-      !this.onIssues &&
-      !this.onCycles &&
-      !this.onOperate
-    )
-  }
-
   /** The links of the nav, for the row of the bar and for the sheet of a phone. */
   get links(): NavLink[] {
+    const route = this.routeName
+    const onPlans = PLAN_ROUTES.has(route)
+    const onIssues = ISSUE_ROUTES.has(route)
+    const onInsights = INSIGHT_ROUTES.has(route)
+    const onOperate = route === 'operate'
+    const onStacks = !this.onReviews && !onPlans && !onIssues && !onInsights && !onOperate
     const links: NavLink[] = [
-      link('Stacks', 'index', [], { list: 'created' }, this.onStacks),
-      link('Review requests', 'index', [], { list: 'review-requests' }, this.onReviews),
-      link('Plans', 'plans', [], {}, this.onPlans),
+      link('Stacks', 'index', [], { list: 'created' }, onStacks),
+      link(
+        'Review requests',
+        'index',
+        [],
+        { list: 'review-requests' },
+        this.onReviews,
+        this.stackList.list?.reviewRequests ?? 0,
+      ),
+      link('Plans', 'plans', [], {}, onPlans),
     ]
+    if (this.flags.on(Flag.Issues)) links.push(link('Issues', 'issues', [], {}, onIssues))
     const insights = this.insightsModels
-    if (insights) links.push(link('Insights', 'insights', insights, {}, this.onInsights))
-    if (this.stickShown) links.push(link('Story stick', 'stick', [], {}, this.onStick))
-    if (this.flags.on(Flag.Issues)) links.push(link('Issues', 'issues', [], {}, this.onIssues))
-    // The Coder insights have the name Insights, so the feature cycles have the name Cycles.
-    if (this.flags.on(Flag.Cycles)) links.push(link('Cycles', 'cycles', [], {}, this.onCycles))
-    if (this.flags.on(Flag.Operate)) links.push(link('Operate', 'operate', [], {}, this.onOperate))
+    if (this.flags.on(Flag.Cycles)) links.push(link('Insights', 'cycles', [], {}, onInsights))
+    else if (insights) links.push(link('Insights', 'insights', insights, {}, onInsights))
+    if (this.flags.on(Flag.Operate)) links.push(link('Operate', 'operate', [], {}, onOperate))
     return links
   }
 
@@ -157,7 +142,8 @@ export default class KilnNav extends Component {
                 aria-current={{if item.active 'page'}}
                 data-test-kiln-nav-sheet-link
                 {{on 'click' this.closeMenu}}
-              >{{item.name}}</LinkTo>
+              >{{item.name}}
+                {{#if item.count}}<span class='kiln-nav-count'>{{item.count}}</span>{{/if}}</LinkTo>
             {{/each}}
           </nav>
         </s.Content>
@@ -173,7 +159,8 @@ export default class KilnNav extends Component {
                 class={{this.linkStyle}}
                 data-test-kiln-nav-link
                 {{n.link active=item.active}}
-              >{{item.name}}</LinkTo>
+              >{{item.name}}
+                {{#if item.count}}<span class='kiln-nav-count'>{{item.count}}</span>{{/if}}</LinkTo>
             </n.Item>
           {{/each}}
         </n.List>

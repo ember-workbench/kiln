@@ -2,6 +2,7 @@ import Component from '@glimmer/component'
 import type { TOC } from '@ember/component/template-only'
 import { htmlSafe, type SafeString } from '@ember/template'
 import { Alert, Badge, Card, Empty, Progress, Spinner } from '@ember-joinery/ember'
+import InsightsTabs from 'kiln/components/insights-tabs'
 import { LatticeGrid } from '@ember-lattice/ember'
 import type { CurrentWire, CycleRow, CyclesAnswer } from '@kiln/flags/cycles'
 import { CyclesState } from '@kiln/flags/cycles-load'
@@ -179,7 +180,8 @@ export default class Cycles extends Component<CyclesSignature> {
             <h1 class='kiln-title' data-test-kiln-title>Insights</h1>
             <span class='kiln-muted' data-test-kiln-cycles-scope>{{this.scope}}</span>
           </div>
-          <h2 class='kiln-cycles-h2'>Feature cycles</h2>
+          <InsightsTabs @current='cycles' />
+          <h2 class='kiln-sr-only'>Feature cycles</h2>
           <p class='kiln-muted kiln-cycles-lead'>
             Benchdog gives each step of a rollout, each halt and the Live event. A read-only flag
             source, such as Waffle, gives the steps only, and reports no halts. For a feature with

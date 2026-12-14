@@ -17,8 +17,14 @@ export default class AccountMenu extends Component {
   /** The dialog with the steps of Safari is open. */
   @tracked installSteps = false
 
+  /** The login of the app sign-in, or the account of the demo of the site. */
   get login(): string | null {
-    return this.host.appAccount
+    return this.host.appAccount ?? (this.host.demo ? this.host.account : null)
+  }
+
+  /** The first letter of the login: the avatar. Kiln loads no image from GitHub (no network). */
+  get initial(): string {
+    return (this.login ?? '').charAt(0).toUpperCase()
   }
 
   /** Safari has no install prompt, so iOS gets the steps. Chromium gets its own prompt. */
@@ -39,7 +45,10 @@ export default class AccountMenu extends Component {
     {{#if this.login}}
       <div class='kiln-account-menu' data-test-kiln-account-menu>
         <DropdownMenu @name='account' as |m|>
-          <Button @variant='outline' @size='sm' {{m.trigger}}>
+          <Button @variant='outline' @size='sm' class='kiln-account-button' {{m.trigger}}>
+            {{! A plain initial: the Joinery Avatar adds its image loader to the scripts of the page
+              (NFR-1), and the bar loads no image from GitHub. }}
+            <span class='kiln-account-avatar' aria-hidden='true'>{{this.initial}}</span>
             <span data-test-kiln-account-login>{{this.login}}</span>
           </Button>
           <m.Content>
@@ -48,7 +57,9 @@ export default class AccountMenu extends Component {
             {{#if this.pwa.installable}}
               <m.Item @onSelect={{this.install}}>Install Kiln</m.Item>
             {{/if}}
-            <m.Item @onSelect={{this.signOut}}>Sign out</m.Item>
+            {{#if this.host.appAccount}}
+              <m.Item @onSelect={{this.signOut}}>Sign out</m.Item>
+            {{/if}}
           </m.Content>
         </DropdownMenu>
         <Dialog

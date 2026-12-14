@@ -4,7 +4,7 @@ const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 /** What a ladder strip shows, as one value for one `should`. */
 export interface LadderStripSummary {
-  /** The count of rounds, for example "3 rounds". */
+  /** The count of rounds and the level, for example "3 rounds · level medium". */
   rounds: string
   /** "Up to date at a1c9e02", "Stale: 2 commits after round 1" or "Restacked after round 2". */
   status: string

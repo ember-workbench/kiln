@@ -8,7 +8,20 @@ import { Alert, Badge, Button, Empty, Icon, Skeleton, Tabs } from '@ember-joiner
 import { ArrowLeft } from 'lucide'
 import { lineParam, parseLine, unreadableText, type Place, type PrFrame } from '@kiln/pr'
 import { PullRequestState } from '@kiln/github'
-import { GroupKind, PolishSignal, isGreen, signalsOf, type Group, type Member } from '@kiln/stacks'
+import {
+  cardStateOf,
+  checksText,
+  GroupKind,
+  PolishSignal,
+  RestackSignal,
+  isGreen,
+  signalsOf,
+  type Group,
+  type Member,
+} from '@kiln/stacks'
+import { ago } from '@kiln/pr'
+import type ClockService from 'kiln/services/clock'
+import { toneOf } from 'kiln/components/stack-list/card-head'
 import type RouterService from '@ember/routing/router-service'
 import type HostService from 'kiln/services/host'
 import type NavigationService from 'kiln/services/navigation'
@@ -26,6 +39,7 @@ import { stackModels } from 'kiln/components/stack-list/group-head'
 import Checks from './checks.gts'
 import Commits from './commits.gts'
 import Conversation from './conversation.gts'
+import Documents, { documentsOf } from './documents.gts'
 import Files from './files.gts'
 import PlanPanel from './plan-panel.gts'
 import PolishTab from './polish.gts'
@@ -41,13 +55,17 @@ interface TabItem {
 
 const isTab = (item: TabItem, tab: Tab) => item.tab === tab
 
-/** The count in the label of a tab, for example the 3 of "Checks 3". Polish counts the rounds. */
-const countOf = (counts: PrFrame['counts'], rounds: number, tab: Tab): number =>
+/**
+ * The count in the label of a tab, for example the 3 of "Checks 3". Documents counts the pages,
+ * and Polish the rounds.
+ */
+const countOf = (counts: PrFrame['counts'], pages: number, rounds: number, tab: Tab): number =>
   Tab.match(tab)
     .when([Tab.Conversation], () => counts.conversation)
     .when([Tab.Commits], () => counts.commits)
     .when([Tab.Checks], () => counts.checks)
     .when([Tab.Files], () => counts.files)
+    .when([Tab.Documents], () => pages)
     .when([Tab.Polish], () => rounds)
     .exhaustive()
 const commitsText = (count: number) => `${count} ${count === 1 ? 'commit' : 'commits'}`
@@ -81,6 +99,7 @@ export default class PrFrameView extends Component<{
   @service declare host: HostService
   @service declare navigation: NavigationService
   @service declare router: RouterService
+  @service declare clock: ClockService
 
   @tracked layout: FrameLayout = FrameLayout.Desktop
 
@@ -163,12 +182,60 @@ export default class PrFrameView extends Component<{
     const frame = this.frame
     if (frame === null) return []
     const rounds = this.stackList.ladderOf(frame.pr)?.rungs.length ?? 0
+    const pages = documentsOf(frame, this.stackList).length
     return Tab.values.map(tab => ({
       tab,
       id: tab.value,
-      count: countOf(frame.counts, rounds, tab),
+      count: countOf(frame.counts, pages, rounds, tab),
       models: prModels(frame.pr, tab),
     }))
+  }
+
+  /** The desktop app has no Back of a browser, so it keeps Back. Else the stack link goes back. */
+  get showBack(): boolean {
+    return this.host.host?.capabilities().build === 'desktop' || this.stackLink === null
+  }
+
+  /** "Updated 20 s ago": the last read of the list (board PullRequest). */
+  get updated(): string {
+    const at = this.stackList.updatedAt
+    return at === null ? '' : `Updated ${ago(new Date(at).toISOString(), this.clock.clock.now())}`
+  }
+
+  /** Reads the list and the pull request again. */
+  refresh = (): void => {
+    this.stackList.refreshNow()
+    void this.prFrame.refresh()
+  }
+
+  /** The place in the stack, for example "stack #5 · 3 of 4", or an empty text. */
+  get stackPlace(): string {
+    const stack = this.frame?.pr.stack
+    return stack ? `stack #${stack.number} · ${stack.position} of ${stack.size}` : ''
+  }
+
+  /** The state of the head as a chip, as on the card of the stack page: "To review". */
+  get chip(): { word: string; tone: string } | null {
+    const member = this.member
+    if (member === null) return null
+    const state = cardStateOf(member)
+    return { word: state.word, tone: toneOf(state) }
+  }
+
+  /** The checks of the head (board PullRequest): "12 checks passed", "1 failing" or "Checks run". */
+  get checksLine(): { text: string; tone: string } | null {
+    const pr = this.frame?.pr
+    const text = pr ? checksText(pr) : ''
+    if (!text) return null
+    if (text === 'Checks run') return { text, tone: 'running' }
+    return text.endsWith('failing')
+      ? { text, tone: 'fail' }
+      : { text: `${text} passed`, tone: 'pass' }
+  }
+
+  /** The head keeps the restack signal only when the branch needs a restack. */
+  get needsRestack(): boolean {
+    return this.member !== null && this.member.signals.restack !== RestackSignal.Ok
   }
 
   get problemText(): string {
@@ -217,13 +284,14 @@ export default class PrFrameView extends Component<{
       {{watchWidth this.setWidth}}
     >
       <div class='kiln-pr-top'>
-        <Button
-          @variant='ghost'
-          @size='sm'
-          data-test-kiln-pr-frame-back
-          {{on 'click' this.navigation.back}}
-        ><Icon @icon={{ArrowLeft}} />Back</Button>
-        {{! Back stays: the desktop app has no back button of a browser. }}
+        {{#if this.showBack}}
+          <Button
+            @variant='ghost'
+            @size='sm'
+            data-test-kiln-pr-frame-back
+            {{on 'click' this.navigation.back}}
+          ><Icon @icon={{ArrowLeft}} />Back</Button>
+        {{/if}}
         {{#if this.stackLink}}
           <LinkTo
             @route='stack'
@@ -232,6 +300,12 @@ export default class PrFrameView extends Component<{
             data-test-kiln-pr-frame-stack
           ><Icon @icon={{ArrowLeft}} />{{this.stackLink.text}}</LinkTo>
         {{/if}}
+        <span class='kiln-pr-top-end'>
+          {{#if this.updated}}
+            <span class='kiln-muted' data-test-kiln-pr-frame-updated>{{this.updated}}</span>
+          {{/if}}
+          <Button @variant='outline' @size='sm' {{on 'click' this.refresh}}>Refresh</Button>
+        </span>
       </div>
       {{#if this.frame}}
         {{#unless this.showRail}}
@@ -276,11 +350,11 @@ export default class PrFrameView extends Component<{
           {{/if}}
           <div class='kiln-pr-main'>
             <header class='kiln-pr-head'>
-              <p class='kiln-muted kiln-pr-crumb'>
+              <p class='kiln-muted kiln-pr-crumb' data-test-kiln-pr-frame-overline>
                 <span>{{this.frame.pr.repo}}</span>
-                {{#if this.frame.positionText}}
+                {{#if this.stackPlace}}
                   ·
-                  <span data-test-kiln-pr-frame-position>{{this.frame.positionText}}</span>
+                  <span data-test-kiln-pr-frame-position>{{this.stackPlace}}</span>
                 {{/if}}
               </p>
               <h1 id='kiln-pr-frame-heading' class='kiln-pr-heading'>
@@ -290,19 +364,28 @@ export default class PrFrameView extends Component<{
                   data-test-kiln-pr-frame-number
                 >#{{this.frame.pr.number}}</span>
               </h1>
-              <p class='kiln-pr-sub' data-test-kiln-pr-frame-branches>
-                {{#if (stateWord this.frame)}}
-                  <Badge @variant='secondary' data-test-kiln-pr-frame-state>{{stateWord
-                      this.frame
-                    }}</Badge>
+              <p class='kiln-pr-sub'>
+                {{#if this.chip}}
+                  <span
+                    class='kiln-stack-state'
+                    data-state={{this.chip.tone}}
+                    data-test-kiln-pr-frame-state-chip
+                  >{{this.chip.word}}</span>
                 {{/if}}
-                {{this.frame.pr.author}}
-                wants to merge
-                {{commitsText this.frame.counts.commits}}
-                into
-                <code>{{this.frame.pr.base}}</code>
-                from
-                <code>{{this.frame.pr.head}}</code>
+                <span data-test-kiln-pr-frame-branches>
+                  {{#if (stateWord this.frame)}}
+                    <Badge @variant='secondary' data-test-kiln-pr-frame-state>{{stateWord
+                        this.frame
+                      }}</Badge>
+                  {{/if}}
+                  {{this.frame.pr.author}}
+                  wants to merge
+                  {{commitsText this.frame.counts.commits}}
+                  into
+                  <code>{{this.frame.pr.base}}</code>
+                  from
+                  <code>{{this.frame.pr.head}}</code>
+                </span>
               </p>
               {{#let (unreadableText this.frame.unreadable) as |notice|}}
                 {{#if notice}}
@@ -312,13 +395,23 @@ export default class PrFrameView extends Component<{
                 {{/if}}
               {{/let}}
               {{#if this.member}}
-                <span class='kiln-signals' data-test-kiln-pr-frame-signals>
-                  <Signal @member={{this.member}} @kind='review' />
-                  <Signal @member={{this.member}} @kind='checks' />
-                  <Signal @member={{this.member}} @kind='restack' />
-                  <Signal @member={{this.member}} @kind='state' />
-                  <Signal @member={{this.member}} @kind='polish' />
-                </span>
+                {{! Board PullRequest: the checks line. The review and the state are the chip. The
+                  restack signal shows when the branch needs one, and the polish signal stays (FR-14). }}
+                <p class='kiln-pr-checks-line'>
+                  {{#if this.checksLine}}
+                    <span
+                      class='kiln-card-checks'
+                      data-tone={{this.checksLine.tone}}
+                      data-test-kiln-pr-frame-checks
+                    >{{this.checksLine.text}}</span>
+                  {{/if}}
+                  <span class='kiln-signals' data-test-kiln-pr-frame-signals>
+                    {{#if this.needsRestack}}
+                      <Signal @member={{this.member}} @kind='restack' />
+                    {{/if}}
+                    <Signal @member={{this.member}} @kind='polish' />
+                  </span>
+                </p>
                 {{#if this.group}}
                   {{#unless this.showPlan}}
                     <LinksChips @member={{this.member}} @group={{this.group}} />
@@ -350,6 +443,8 @@ export default class PrFrameView extends Component<{
                     <Checks @frame={{this.frame}} />
                   {{else if (isTab tab Tab.Polish)}}
                     <PolishTab @frame={{this.frame}} />
+                  {{else if (isTab tab Tab.Documents)}}
+                    <Documents @frame={{this.frame}} />
                   {{else}}
                     <Files
                       @frame={{this.frame}}

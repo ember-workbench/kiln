@@ -194,7 +194,101 @@ export class PrFrameHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-plan-criterion')).texts()).map(flat)
   }
 
-  /** The link to the stack page over the frame, for example "Stack #5 · Playwright driver", or ''. */
+  /** The time of the last read over the frame, for example "Updated 20 s ago". */
+  async updated(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-pr-frame-updated')).text())
+  }
+
+  /** The line over the title, for example "joegaudet/harnessed · stack #5 · 3 of 4". */
+  async overline(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-pr-frame-overline')).text())
+  }
+
+  /** The state chip of the head, for example "To review". */
+  async state(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-pr-frame-state-chip')).text())
+  }
+
+  /** The checks of the head, for example "12 checks passed". */
+  async checksLine(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-pr-frame-checks')).text())
+  }
+
+  /** The line under the rail: the base and the reviews to do, for example "main 2 to do: …". */
+  async railTodo(): Promise<string> {
+    const todo = this.elementBy(testId('kiln-rail-todo'))
+    return (await todo.count()) === 0 ? '' : flat(await todo.text())
+  }
+
+  /** The tabs of the right column, for example `['Plan', 'Claude']`. */
+  async planTabs(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-tab')).texts()).map(flat)
+  }
+
+  /** Opens a tab of the right column. */
+  async openPlanTab(name: string): Promise<void> {
+    const tabs = await this.elementBy(testId('kiln-plan-tab')).filter(
+      async tab => flat(await tab.text()) === name,
+    )
+    if (tabs.length !== 1) throw new Error(`There are ${tabs.length} plan tabs "${name}"`)
+    await tabs[0]!.click()
+  }
+
+  /** The title of the plan card, for example "Plan of #144". */
+  async planTitle(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-plan-title')).text())
+  }
+
+  /** The work item of the plan card, for example "WI-3 The Playwright driver". */
+  async workItem(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-plan-work-item')).text())
+  }
+
+  /** The line under the work item: its PRD, its points, its blockers and its issue. */
+  async workItemAbout(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-plan-work-about')).text())
+  }
+
+  /** Each requirement that the work item covers, for example "FR-3 A suite runs …". */
+  async covers(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-cover')).texts()).map(flat)
+  }
+
+  /** The test of each acceptance criterion: its file, or "No test yet". */
+  async criteriaTests(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-criterion-test')).texts()).map(flat)
+  }
+
+  /** Each decision of the plan card, for example "ADR-0011 Drivers implement one interface.". */
+  async decisions(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-decision')).texts()).map(flat)
+  }
+
+  /** The text of the Claude tab of the right column. */
+  async claudeNote(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-claude-note')).text())
+  }
+
+  /** Each page of the Documents tab, with its group: "Polish reports Round 1 docs/…". */
+  async documents(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-document')).texts()).map(flat)
+  }
+
+  /** Opens a page of the Documents tab by its title. */
+  async openDocument(title: string): Promise<void> {
+    const found = await this.elementBy(testId('kiln-document-link')).filter(
+      async link => flat(await link.text()) === title,
+    )
+    if (found.length !== 1) throw new Error(`There are ${found.length} documents "${title}"`)
+    await found[0]!.click()
+  }
+
+  /** True when the frame has the Back button: the desktop app, which has no Back of a browser. */
+  async hasBack(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-pr-frame-back')).count()) > 0
+  }
+
+  /** The link to the stack page over the frame  /** The link to the stack page over the frame, for example "Stack #5 · Playwright driver", or ''. */
   async stackLink(): Promise<string> {
     const link = this.elementBy(testId('kiln-pr-frame-stack'))
     return (await link.count()) === 0 ? '' : flat(await link.text())

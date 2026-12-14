@@ -1,16 +1,21 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { visit } from '@ember/test-helpers'
+import { currentURL, visit } from '@ember/test-helpers'
 import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
 import { DiffView } from '@kiln/pr'
 import { TimelineHarness } from '@ember-lattice/test-support'
 import {
+  AccountMenuHarness,
+  CyclesHarness,
   DemoNoticeHarness,
+  IssuesHarness,
+  OperateHarness,
   PlanPageHarness,
   ShellHarness,
   SignInHarness,
   StackListHarness,
+  StackPageHarness,
   StickPlansHarness,
   StoryStickHarness,
   TreeHarness,
@@ -70,10 +75,29 @@ module('Acceptance | the demo of the site', function (hooks) {
     await a11yAuditChecked()
   })
 
+  // The demo opens on board Main: the stack page of Stack #5. The app keeps its list.
+  test('the demo opens on the stack page of Stack #5, with the notice of the demo', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/')
+
+    await value(currentURL).should.equal('/stack/joegaudet/harnessed/5')
+    await new StackPageHarness(ember()).title.should.equal('Playwright driver')
+    await new DemoNoticeHarness(ember()).title.should.equal('This is a demo of Kiln')
+    await a11yAuditChecked()
+  })
+
+  test('the Stacks list of the demo stays on the list', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/?list=created')
+
+    await value(currentURL).should.equal('/?list=created')
+    await new StackListHarness(ember()).should.not.be.absent()
+  })
+
   // A stack row of the Tree has the one row height of the grid: its plan line must not wrap.
   test('at 1440 CSS px, each row of the Tree of the demo holds its text', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
-    await visit('/')
+    await visit('/?list=created')
     await atWidth(1440)
 
     await value(() => new TreeHarness(ember()).overflowingRows()).should.eql([])
@@ -90,14 +114,56 @@ module('Acceptance | the demo of the site', function (hooks) {
     await a11yAuditChecked()
   })
 
+  // The bar of the joined design (board Bar): the nav with the count of the review requests, the
+  // repo, the search and the account.
+  test('the bar of the demo has the nav of the joined design, the repo, the search and the account', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/')
+    const shell = new ShellHarness(ember())
+
+    await shell.nav.should.eql([
+      'Stacks',
+      'Review requests 2',
+      'Plans',
+      'Issues',
+      'Insights',
+      'Operate',
+    ])
+    await shell.navCurrent.should.equal('Stacks')
+    await shell.repo.should.equal('joegaudet/harnessed')
+    await shell.searchLabel.should.equal('Search pull requests, plans and pages')
+    await new AccountMenuHarness(ember()).login.should.equal('joegaudet')
+    await a11yAuditChecked()
+  })
+
+  test('the demo opens Issues, Insights and Operate from the bar', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/')
+    const shell = new ShellHarness(ember())
+
+    await shell.openNav('Issues')
+    await value(currentURL).should.equal('/issues')
+    await new IssuesHarness(ember()).should.not.be.absent()
+
+    await shell.openNav('Insights')
+    await value(currentURL).should.equal('/insights/cycles')
+    const cycles = new CyclesHarness(ember())
+    await cycles.scope.should.equal('Team HAR · the last 22 weeks')
+    await cycles.tabs.should.eql(['Feature cycles', 'Coder insights 4'])
+    await cycles.currentTab.should.equal('Feature cycles')
+
+    await shell.openNav('Operate')
+    await value(currentURL).should.equal('/operate')
+    await new OperateHarness(ember()).empty.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  // The joined design: the story stick is on the Plan page.
   test('the demo turns the story stick on, and draws the plan of Stack #5', async function () {
     const demo = siteDemo()
     await hostOf(this.owner).startDemo(demo)
-    await visit('/')
-    const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights', 'Story stick'])
+    await visit('/stick')
 
-    await shell.openNav('Story stick')
     await new StickPlansHarness(ember()).open('Playwright driver')
 
     await new StoryStickHarness(ember()).stats.should.eql([

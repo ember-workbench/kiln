@@ -41,6 +41,7 @@ import {
   type PrState,
   type Read,
 } from '@kiln/github'
+import { JobState, loadPr } from '@kiln/pr'
 import { parsePrdPage, type PrdCards } from 'kiln/prd-page'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
@@ -74,6 +75,9 @@ export default class StackListService extends Service {
   @tracked error: string | null = null
   /** The time of the last read that worked, in ms. */
   @tracked updatedAt: number | null = null
+
+  /** The repo that the repo picker of the bar picked (owner/name), or null. */
+  @tracked repo: string | null = null
 
   /** The links of each repo of the list, by owner/name. */
   @tracked repoLinks: Map<string, RepoLinks> = new Map()
@@ -295,6 +299,29 @@ export default class StackListService extends Service {
     const links = this.repoLinks.get(repo)
     return links?.state === 'ok' ? (links.docs.links.pages[prd]?.path ?? null) : null
   }
+
+  /** The names of the failed checks of each pull request that the stack page read, by id. */
+  @tracked failedChecks: Map<string, string[]> = new Map()
+
+  /**
+   * Reads the names of the failed checks of a pull request with the PR query, once in the session
+   * (board Main: "#142: e2e (webkit)."). The list query counts the checks, but has no names. A
+   * read that fails leaves no names, and the Checks tile gives only the numbers.
+   */
+  readFailedChecks = (pr: PullRequest): Promise<void> =>
+    waitForPromise(
+      (async () => {
+        if (this.failedChecks.has(pr.id)) return
+        const { frame } = await loadPr(this.host.graphql, pr.repo, pr.number, {
+          heads: this.headsOf(pr.repo),
+          behindBy: pr.behindBy,
+        })
+        const names = frame.checks.groups.flatMap(group =>
+          group.jobs.filter(job => job.state === JobState.Failed).map(job => job.name),
+        )
+        this.failedChecks = new Map(this.failedChecks).set(pr.id, names)
+      })().catch(() => undefined),
+    )
 
   /** The read of the PRD page of a plan in the repo, or null while it is not read (FR-18). */
   prdPageOf = (repo: string, prd: string): PrdRead | null => {

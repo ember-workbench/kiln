@@ -36,6 +36,8 @@ export interface KilnDemo {
   appUrl: string
   /** The URL of the page of the site. */
   siteUrl: string
+  /** The route that the demo opens on when its URL has no route, for example a stack page. */
+  home?: string
   /** The values of the Benchdog flags in the demo, by flag key. A flag not in the list is off. */
   flags?: Readonly<Record<string, boolean>>
   /** The history of each team in the demo, by team key, for the forecast of a plan. */

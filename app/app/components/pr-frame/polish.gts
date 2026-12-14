@@ -85,15 +85,17 @@ export default class PolishTab extends Component<{ Args: { frame: PrFrame } }> {
     return `No rounds yet. Run polish-once on ${this.args.frame.pr.head}.`
   }
 
-  /** "3 rounds · Up to date at a1c9e02 · posted by kiln[bot]". */
+  /** "3 rounds · level medium · up to date at a1c9e02 · posted by kiln[bot]" (board PullRequest). */
   get summary(): string {
     const count = this.rungs.length
     const { pr } = this.args.frame
     const status = this.stackList.memberOf(pr.repo, pr.number)?.member.signals.polish.statusText
+    const level = this.rungs[0]?.level
     const author = this.rungs[0]?.author
     return [
       `${count} ${count === 1 ? 'round' : 'rounds'}`,
-      status,
+      level ? `level ${level}` : '',
+      status ? `${status.charAt(0).toLowerCase()}${status.slice(1)}` : '',
       author ? `posted by ${author}` : '',
     ]
       .filter(Boolean)
@@ -289,7 +291,10 @@ export default class PolishTab extends Component<{ Args: { frame: PrFrame } }> {
                 <h3 class='kiln-round-title' data-test-kiln-round-heading>{{this.roundsOf
                     rung
                   }}</h3>
-                <span class='kiln-muted'>{{rung.author}}
+                <span class='kiln-muted'>{{#if rung.level}}level
+                    {{rung.level}}
+                    ·
+                  {{/if}}{{rung.author}}
                   ·
                   {{rung.date}}
                   · commit

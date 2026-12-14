@@ -5,6 +5,7 @@ export { AccountMenuHarness, SignInHarness } from './harnesses/sign-in'
 export { OfflineHarness, UpdatePromptHarness } from './harnesses/pwa'
 export {
   NavSheetHarness,
+  SearchHarness,
   ShellHarness,
   WorkbenchFooterHarness,
   type BrandColors,

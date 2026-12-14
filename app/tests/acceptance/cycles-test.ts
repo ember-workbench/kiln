@@ -44,16 +44,17 @@ module('Acceptance | Feature cycles (Kiln Tracker WI-32)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('a person opens Cycles from the bar, and sees the board of the feature cycles', async function () {
+  // The joined design: Insights opens the Feature cycles tab, and Coder insights is the other tab.
+  test('a person opens Insights from the bar, and sees the board of the feature cycles', async function () {
     await startKiln(this.owner, cyclesHost())
     await visit('/')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights', 'Cycles'])
+    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights'])
 
-    await shell.openNav('Cycles')
+    await shell.openNav('Insights')
 
     await value(currentURL).should.equal('/insights/cycles')
-    await shell.navCurrent.should.equal('Cycles')
+    await shell.navCurrent.should.equal('Insights')
     const page = new CyclesHarness(ember())
     await page.scope.should.equal('Team HAR · the last 22 weeks')
     await page.metrics.should.eql([

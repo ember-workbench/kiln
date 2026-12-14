@@ -20,6 +20,8 @@ export interface LadderDetail {
   ahead?: number
   /** True when the head of the pull request is the head of the last round. */
   current?: boolean
+  /** The review level of the last round, for example `medium`. */
+  level?: string
 }
 
 /** "+1.9", "−9": the change of the health, to one decimal. */
@@ -45,6 +47,8 @@ export class PolishSignal {
   readonly ahead: number
   /** True when the head of the pull request is the head of the last round. */
   readonly current: boolean
+  /** The review level of the last round, or an empty text. */
+  readonly level: string
 
   // No parameter property: the scripts load this file with the type stripping of Node.
   constructor(
@@ -60,6 +64,7 @@ export class PolishSignal {
     this.head = detail.head ?? ''
     this.ahead = detail.ahead ?? 0
     this.current = detail.current ?? false
+    this.level = detail.level ?? ''
   }
 
   /** The health after the last round, or null when the rung has none. */
@@ -186,6 +191,11 @@ export class PolishSignal {
     return this.mark ? `${this.mark} · ${open}` : open
   }
 
+  /** The rounds and the level of the last round (joined design): "3 rounds · level medium". */
+  get aboutText(): string {
+    return this.level ? `${this.roundsText} · level ${this.level}` : this.roundsText
+  }
+
   /** The count of rounds, for the accessible name: "2 rounds". */
   get roundsText(): string {
     return `${this.rounds} ${this.rounds === 1 ? 'round' : 'rounds'}`
@@ -230,6 +240,7 @@ export function polishOf(
     head: rungs.at(-1)!.head,
     ahead: value === 'stale' ? ahead : 0,
     current: compare === 'identical',
+    ...(rungs.at(-1)!.level ? { level: rungs.at(-1)!.level } : {}),
   })
 }
 

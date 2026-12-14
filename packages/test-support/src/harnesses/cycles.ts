@@ -24,6 +24,19 @@ export class CyclesHarness extends ComponentHarness {
     return this.#text('kiln-cycles-scope')
   }
 
+  /** The tabs of the Insights area, for example `['Feature cycles', 'Coder insights 4']`. */
+  async tabs(): Promise<string[]> {
+    return this.#texts('kiln-insights-tab')
+  }
+
+  /** The tab of the page now, for example "Feature cycles". */
+  async currentTab(): Promise<string> {
+    const current = await this.elementBy(testId('kiln-insights-tab')).filter(
+      async tab => (await tab.attribute('aria-current')) === 'page',
+    )
+    return current.length === 1 ? flat(await current[0]!.text()) : ''
+  }
+
   /** The title of the page with no answer, such as "No team", or an empty text. */
   async empty(): Promise<string> {
     return this.#text('kiln-cycles-empty')

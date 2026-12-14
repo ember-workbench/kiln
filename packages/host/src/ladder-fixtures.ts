@@ -230,10 +230,11 @@ function harnessedRung(
   head: string,
   health: [number, number],
   open: Record<string, number>,
-  report: { date?: string; url?: string; findings?: unknown[] } = {},
+  report: { date?: string; url?: string; findings?: unknown[]; level?: string } = {},
 ) {
   return {
     ...(report.findings === undefined ? {} : { findings: report.findings }),
+    ...(report.level === undefined ? {} : { level: report.level }),
     round,
     rounds,
     date: report.date ?? '2026-12-03',
@@ -380,23 +381,30 @@ export function harnessedPolishTree() {
     place: {},
     artifacts: {
       'polish/feat-extract-runner': ladder('Extract the runner', 'feat/extract-runner', 141, [
-        harnessedRung(1, 2, 'e141a01', [71, 80], { Important: 1 }),
-        harnessedRung(2, 2, '7d20b1e', [80, 86], {}),
+        harnessedRung(1, 2, 'e141a01', [71, 80], { Important: 1 }, { level: 'low' }),
+        harnessedRung(2, 2, '7d20b1e', [80, 86], {}, { level: 'low' }),
       ]),
       'polish/feat-driver-interface': ladder(
         'Add the driver interface',
         'feat/driver-interface',
         142,
-        [harnessedRung(1, 1, 'c142a01', [79, 84], { Important: 1 })],
+        [harnessedRung(1, 1, 'c142a01', [79, 84], { Important: 1 }, { level: 'medium' })],
       ),
       'polish/feat-playwright-driver': ladder(
         'Add the Playwright driver',
         'feat/playwright-driver',
         144,
         [
-          harnessedRung(1, 3, '5c1d2aa', [36, 52], { Important: 2, Nit: 1 }, ROUNDS[0]),
-          harnessedRung(2, 3, '8e04b71', [52, 89], { Nit: 1 }, ROUNDS[1]),
-          harnessedRung(3, 3, 'a1c9e02', [89, 100], {}, ROUNDS[2]),
+          harnessedRung(
+            1,
+            3,
+            '5c1d2aa',
+            [36, 52],
+            { Important: 2, Nit: 1 },
+            { ...ROUNDS[0], level: 'medium' },
+          ),
+          harnessedRung(2, 3, '8e04b71', [52, 89], { Nit: 1 }, { ...ROUNDS[1], level: 'medium' }),
+          harnessedRung(3, 3, 'a1c9e02', [89, 100], {}, { ...ROUNDS[2], level: 'medium' }),
         ],
       ),
     },

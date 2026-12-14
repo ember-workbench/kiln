@@ -50,6 +50,7 @@ export function listNode(fields: Partial<ListNode> & { number: number }): ListNo
     additions: 10,
     deletions: 2,
     reviewDecision: 'APPROVED',
+    viewerLatestReview: null,
     mergeable: 'MERGEABLE',
     mergeStateStatus: 'CLEAN',
     stack: null,
@@ -133,6 +134,8 @@ export function stack5Nodes(): ListNode[] {
         body: 'Fixes HAR-60',
         additions: 164,
         deletions: 210,
+        // Board Main: "You approved · 1 d ago".
+        viewerLatestReview: { state: 'APPROVED' },
         statusCheckRollup: rollup('SUCCESS', 11),
         updatedAt: '2026-12-03T14:02:00Z',
       },
@@ -201,11 +204,12 @@ export function stack5Nodes(): ListNode[] {
 /** The answer of the list query (KilnList) for these nodes. */
 export function listAnswer(
   nodes: ListNode[],
-  options: { login?: string; hasNextPage?: boolean; remaining?: number } = {},
+  options: { login?: string; hasNextPage?: boolean; remaining?: number; reviews?: number } = {},
 ): GraphQLAnswer<ListData> {
   return {
     data: {
       viewer: { login: options.login ?? 'joegaudet' },
+      reviews: { issueCount: options.reviews ?? 0 },
       search: {
         issueCount: nodes.length,
         pageInfo: { hasNextPage: options.hasNextPage ?? false, endCursor: null },
@@ -678,17 +682,17 @@ export function latticePlanPage(): string {
  * canvas: FR-1 to FR-9, NFR-1 to NFR-3, WI-1 to WI-5, and the decisions DEC-1 and DEC-2.
  */
 export function harnessedPlanPage(): string {
-  // The criteria of skillsaw prd build: a `ul.ac` item for each criterion, with a <br> after each part.
-  const ac = (...criteria: string[][]) =>
-    criteria.length === 0
-      ? ''
-      : `\n    <ul class="ac">${criteria
-          .map(
-            parts =>
-              `<li>${parts.map(part => part.replace(/^(\w+)/, '<b>$1</b>')).join('<br>')}<br></li>`,
-          )
-          .join('')}</ul>`
-  const req = (id: string, title: string, text: string, ...criteria: string[][]) =>
+  // The criteria of skillsaw prd build: a `ul.ac` item for each criterion, with a <br> after each
+  // part. A criterion with a test names it with data-test="<path>#<scenario>".
+  type Criterion = string[] | { test: string; parts: string[] }
+  const item = (criterion: Criterion) => {
+    const { test, parts } = Array.isArray(criterion) ? { test: '', parts: criterion } : criterion
+    const attr = test ? ` data-test="${test}"` : ''
+    return `<li${attr}>${parts.map(part => part.replace(/^(\w+)/, '<b>$1</b>')).join('<br>')}<br></li>`
+  }
+  const ac = (...criteria: Criterion[]) =>
+    criteria.length === 0 ? '' : `\n    <ul class="ac">${criteria.map(item).join('')}</ul>`
+  const req = (id: string, title: string, text: string, ...criteria: Criterion[]) =>
     `  <article class="req" id="${id}">\n    <h3><span class="req-id">${id}</span>${title}</h3>\n    <p>${text}</p>${ac(...criteria)}\n  </article>`
   const work = (id: string, reqs: string, title: string) =>
     `  <article class="work" id="${id}" data-reqs="${reqs}" data-team="HAR">\n    <h3><span class="work-id">${id}</span>${title}</h3>\n    <p>The work of ${id}.</p>\n  </article>`
@@ -696,6 +700,13 @@ export function harnessedPlanPage(): string {
     `  <article class="decision" id="${id}" data-reqs="${reqs}">\n    <h3><span class="decision-id">${id}</span>${title}</h3>\n    <p>${text}</p>\n  </article>`
   return [
     '<!doctype html><html><head><title>Playwright driver</title></head><body>',
+    // The meta of skillsaw prd build.
+    '<header><div class="overline">Product requirements</div><h1>Playwright driver</h1>',
+    '<dl class="meta">',
+    '<div><dt>Status</dt><dd data-meta="status" data-status="approved"><span class="tag">Approved</span></dd></div>',
+    '<div><dt>Owner</dt><dd data-meta="owner">Joe Gaudet</dd></div>',
+    '<div><dt>Updated</dt><dd data-meta="updated"><time>2026-12-03</time></dd></div>',
+    '</dl></header>',
     '<section id="requirements">',
     req(
       'FR-1',
@@ -711,21 +722,27 @@ export function harnessedPlanPage(): string {
       'FR-3',
       'Three browsers',
       'A suite runs in Chromium, Firefox and WebKit with no change to its tests.',
-      [
-        'Given a suite',
-        'When it runs',
-        'Then it runs in Chromium, Firefox and WebKit with the same tests',
-      ],
+      {
+        test: 'packages/playwright/tests/driver.test.ts#three browsers run the same suite',
+        parts: [
+          'Given a suite',
+          'When it runs',
+          'Then it runs in Chromium, Firefox and WebKit with the same tests',
+        ],
+      },
     ),
     req(
       'FR-4',
       'A trace for a failed test',
       'A failed test keeps its Playwright trace and a screenshot.',
-      [
-        'Given a test that fails',
-        'When the suite ends',
-        'Then the output folder has its trace and a screenshot',
-      ],
+      {
+        test: 'packages/playwright/tests/trace.test.ts#a failed test writes its trace',
+        parts: [
+          'Given a test that fails',
+          'When the suite ends',
+          'Then the output folder has its trace and a screenshot',
+        ],
+      },
     ),
     req('FR-5', 'No Playwright type', 'The driver interface has no Playwright type in it.'),
     req(

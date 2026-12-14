@@ -193,12 +193,13 @@ body {
   margin: 0;
 }
 
+/* The main of the boards: 1,440 px at most with 32 px at the sides, so the content is 1,376 px. */
 .kiln-main {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1376px;
+  max-width: calc(var(--wb-max) + 2 * var(--wb-gutter));
   margin-inline: auto;
-  padding: 24px 32px 48px;
+  padding: 20px var(--wb-gutter) 48px;
 }
 
 /* Under 600 CSS px of the shell (the phone layout, FR-24), the sides are 16 px. */
@@ -1358,13 +1359,17 @@ span.kiln-signal {
  * the line variant.
  */
 .kiln-pr-tabs {
+  justify-content: flex-start;
   gap: 6px;
 }
 
 .kiln-pr-tabs .jn-tabs-trigger {
   flex: none;
+  gap: 6px;
   height: auto;
-  padding: 6px 12px;
+  min-block-size: 38px;
+  padding: 0 12px;
+  font-size: 13px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--card);
@@ -1382,6 +1387,8 @@ span.kiln-signal {
 }
 
 .kiln-pr-tabs .kiln-count {
+  min-inline-size: 0;
+  margin: 0;
   padding: 0;
   background: none;
   color: var(--muted-foreground);
@@ -1393,9 +1400,7 @@ span.kiln-signal {
 }
 
 .kiln-plan-panel {
-  border: 1px solid var(--border);
-  border-radius: var(--radius, 0.5rem);
-  padding: 0.75rem;
+  min-inline-size: 0;
 }
 
 .kiln-plan-panel .kiln-links-dl {
@@ -2966,15 +2971,27 @@ span.kiln-signal {
 
 /* The Plan page (FR-19 of the ladders and insights PRD): one card for each work item, in a grid
    that has one column on a phone. */
-.kiln-plan-page-crumbs {
-  margin: 0 0 0.5rem;
-  font-size: 0.875rem;
+/* The head of the Plan page (board Plan): the kind, the status chip and the byline of the PRD. */
+.kiln-plan-page-overline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 20px 0 10px;
+  font-size: 13px;
 }
 
-.kiln-plan-page-crumbs a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.kiln-plan-page-overline .kiln-stack-overline-words {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.kiln-plan-page-intro {
+  max-inline-size: 920px;
+  margin: 10px 0 14px;
+  font-size: 16px;
 }
 
 .kiln-plan-page-actions {
@@ -5391,4 +5408,365 @@ span.kiln-signal {
 .kiln-issue-fields {
   display: grid;
   gap: 0.5rem;
+}
+
+/*
+ * The tools of board Bar at the end of the bar: the repo picker, the search and the account. They
+ * are light parts on the dark bar: a 6% white ground and a 12% white line.
+ */
+.kiln-bar-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.kiln-bar-tools .kiln-account-menu {
+  margin-inline-start: 0;
+}
+
+.kiln-bar-tools .jn-button,
+.kiln-title-bar .kiln-repo-picker,
+.kiln-title-bar .kiln-bar-search {
+  min-block-size: 36px;
+  border-color: var(--kiln-bar-line);
+  background: rgb(255 255 255 / 0.06);
+  color: var(--kiln-bar-ink);
+}
+
+.kiln-bar-tools .jn-button:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: var(--kiln-bar-ink);
+}
+
+.kiln-repo-picker {
+  gap: 8px;
+  font: 500 13px var(--font-mono);
+}
+
+.kiln-bar-search {
+  inline-size: 36px;
+}
+
+.kiln-account-button {
+  gap: 8px;
+  border-radius: 999px;
+  padding-inline: 4px 10px;
+  font-weight: 600;
+}
+
+.kiln-account-avatar {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: linear-gradient(#d97706, #78350f);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* The count of Review requests in the bar (board Bar): white on the amber of the brand. */
+.kiln-nav-count {
+  min-inline-size: 18px;
+  margin-inline-start: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #b45309;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+/* The search of the bar: the results of the list under the field. */
+.kiln-search-results {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-search-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-block-size: 44px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.kiln-search-result:is(:hover, :focus-visible) {
+  background: var(--accent);
+}
+
+.kiln-search-number {
+  font: 600 13px var(--font-mono);
+}
+
+/* The tabs of the Insights area (boards InsightsCycles and InsightsCoder): links on one line. */
+.kiln-insights-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-block-end: 1px solid var(--border);
+}
+
+.kiln-insights-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  margin-block-end: -1px;
+  padding: 0 14px;
+  border-block-end: 2px solid transparent;
+  color: var(--muted-foreground);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.kiln-insights-tabs a[aria-current='page'] {
+  border-block-end-color: var(--primary);
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+/* On a phone the bar keeps the search and the avatar: the repo picker and the login go. */
+@container kiln-shell (width < 768px) {
+  .kiln-bar .kiln-repo-picker {
+    display: none;
+  }
+
+  .kiln-bar .kiln-account-button [data-test-kiln-account-login] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .kiln-bar .kiln-account-button {
+    padding-inline: 4px;
+  }
+}
+
+/* The stack page (board Main): the heading of the stack with the switch of its views. */
+.kiln-stack-main-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 12px;
+}
+
+.kiln-stack-main-head .kiln-stack-h2 {
+  margin: 0;
+}
+
+/* The segmented switch of board Main: the selected view is a white pill on a warm track. */
+.kiln-stack-view {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--muted);
+}
+
+.kiln-stack-view [role='radio'] {
+  min-block-size: 34px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.kiln-stack-view [role='radio'][aria-checked='true'] {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px rgb(28 25 23 / 0.12);
+}
+
+/* The pull request to review next: its place on the rail is amber (board Main). */
+.kiln-pos[data-current='true'] {
+  border-color: var(--kiln-amber);
+  background: #fdf2e3;
+  color: #92400e;
+}
+
+.kiln-stack-prd-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The PR frame of board PullRequest: the link of the stack, then the time and Refresh at the end. */
+.kiln-pr-top-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+
+/* The line over the title: the repo and the place in the stack, in mono, as the board shows it. */
+.kiln-pr-crumb {
+  font: 500 12px/1.4 var(--font-mono);
+}
+
+.kiln-pr-sub .kiln-stack-state {
+  margin-inline-end: 8px;
+}
+
+.kiln-pr-checks-line {
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+/* The line under the stack rail: the base, and the reviews to do of the stack in amber. */
+.kiln-rail-todo {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding-block-start: 12px;
+  border-block-start: 1px dashed var(--border);
+  font-size: 13px;
+}
+
+.kiln-rail-todo span {
+  color: var(--kiln-amber-hover);
+  font-weight: 600;
+}
+
+/* The right column: the tabs Plan and Claude over the card of the plan. */
+.kiln-plan-tabs {
+  inline-size: 100%;
+  margin-block-end: 12px;
+}
+
+.kiln-plan-card {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.kiln-plan-card .kiln-plan-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.kiln-plan-section {
+  display: grid;
+  gap: 6px;
+}
+
+.kiln-plan-section .kiln-plan-subtitle {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kiln-plan-section p {
+  margin: 0;
+}
+
+.kiln-plan-section code {
+  color: var(--kiln-amber-hover);
+  font: 600 12px var(--font-mono);
+}
+
+.kiln-plan-list,
+.kiln-plan-card .kiln-plan-criteria {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.kiln-plan-card .kiln-plan-criteria li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.kiln-plan-mark {
+  margin-block-start: 3px;
+  color: var(--kiln-amber-hover);
+}
+
+.kiln-plan-criteria li[data-tested='true'] .kiln-plan-mark {
+  color: #15803d;
+}
+
+.kiln-plan-test {
+  display: block;
+  color: var(--muted-foreground);
+}
+
+.kiln-plan-criteria li[data-tested='false'] .kiln-plan-test {
+  color: var(--kiln-amber-hover);
+  font-weight: 600;
+}
+
+.kiln-plan-open {
+  justify-self: stretch;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--foreground);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* The Documents tab: one row for each page, with its group and its path. */
+.kiln-documents-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-document {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.kiln-document code {
+  font: 500 12px var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* The titles of Insights and Operate (boards InsightsCycles, Operate): 32 px and 800. */
+.kiln-cycles-head .kiln-title,
+.kiln-operate .kiln-title {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }

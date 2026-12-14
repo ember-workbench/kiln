@@ -214,16 +214,37 @@ export function withStack5() {
  * with the clock at START. The app and the page of the site are next to the demo on the site.
  */
 export function siteDemo() {
+  // The team HAR of the design data set, for the issues of the demo (Kiln Tracker WI-13).
+  const team = new MemoryTeamSource(harTeam(yjsEngine({ now: () => HAR_NOW })).doc, 'joegaudet')
+  // The data set of the design canvas: Stack #5 of joegaudet/harnessed, its plan, its polish
+  // rounds, the Coder insights and the history of the team HAR. The Kiln server gives the
+  // feature cycles and the Operate board, so the demo shows each screen of the joined design.
+  const host = harnessedInsightsHost(PWA)
+    .respond('KilnList', listAnswer(harnessedInsightNodes(), { reviews: 2 }))
+    .withTeam(team)
+    .serve('GET', '/cycles', 200, cyclesAnswer({ scenario: 'running' }))
+    .serve('GET', '/operate', 200, operateAnswer({ scenario: 'running' }))
   return {
-    // The data set of the design canvas: Stack #5 of joegaudet/harnessed, its plan, its polish
-    // rounds, the Coder insights and the history of the team HAR.
-    host: harnessedInsightsHost(PWA),
+    host,
     teams: { HAR: { history: HAR_HISTORY, live: HAR_LIVE } },
     clock: new FakeClock(START),
     appUrl: '../app/',
     siteUrl: '../',
-    // WI-9 comes before WI-6 for the demo: the story stick is on, and Kiln has no flags server.
-    flags: { [Flag.StoryStick.value]: true },
+    // Board Main: the demo opens on the stack page of Stack #5.
+    home: '/stack/joegaudet/harnessed/5',
+    // Kiln has no flags server in the demo: the demo turns on each screen of the joined nav.
+    flags: Object.fromEntries(
+      [
+        Flag.StoryStick,
+        Flag.Issues,
+        Flag.Operate,
+        Flag.Cycles,
+        Flag.Forecast,
+        Flag.Palette,
+        Flag.Planning,
+        Flag.IssueStick,
+      ].map(flag => [flag.value, true]),
+    ),
   }
 }
 
