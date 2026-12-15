@@ -146,6 +146,14 @@ export default class StackListService extends Service {
     await waitForPromise(this.#readPolish(account))
   }
 
+  /**
+   * True while Kiln reads the list for the first time: an account, no list and no error yet. The
+   * three panes then show skeleton bars (board Loading A).
+   */
+  get firstRead(): boolean {
+    return this.host.ready && this.list === null && this.error === null
+  }
+
   /** The stacks of the user: the list of the sidebar tree on each list (board Sidebar). */
   get created(): LoadedList | null {
     return this.kind === 'created' ? this.list : this.createdList

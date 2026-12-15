@@ -2,10 +2,12 @@ import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
-import { Alert, Button, Empty, Spinner } from '@ember-joinery/ember'
+import { Alert, Button, Empty } from '@ember-joinery/ember'
 import { GroupKind, type Group } from '@kiln/stacks'
 import ShellInspector from 'kiln/components/shell/inspector'
 import StackInspector from './inspector.gts'
+import InspectorSkeleton from 'kiln/components/shell/inspector-skeleton'
+import ListSkeleton from './skeleton.gts'
 import type StackListService from 'kiln/services/stack-list'
 import Cards from './cards.gts'
 import Graph from './graph.gts'
@@ -120,13 +122,19 @@ export default class StackList extends Component<StackListSignature> {
               GitHub points are low: refresh by hand
             </span>
           {{/if}}
-          <Button @variant='outline' {{on 'click' @state.refreshNow}}>Refresh</Button>
+          <Button
+            @variant='outline'
+            disabled={{@state.firstRead}}
+            {{on 'click' @state.refreshNow}}
+          >Refresh</Button>
         </:actions>
       </ShellToolbar>
       <section
         class='kiln-list'
         data-view={{this.view.value}}
         data-layout={{this.layout.value}}
+        aria-busy={{if @state.firstRead 'true' 'false'}}
+        data-test-kiln-list-section
         {{watchWidth this.setWidth}}
       >
         {{#if @state.error}}
@@ -178,17 +186,18 @@ export default class StackList extends Component<StackListSignature> {
               </e.Header>
             </Empty>
           {{/if}}
-        {{else}}{{#unless @state.error}}
-            <p class='kiln-loading'>
-              <Spinner @label='Kiln reads the list' />
-              <span aria-hidden='true'>Kiln reads the list.</span>
-            </p>
-          {{/unless}}{{/if}}
+        {{else if @state.firstRead}}
+          <ListSkeleton />
+        {{/if}}
         <LinksDialog />
       </section>
       {{#if this.selected}}
         <ShellInspector @label='Inspector' data-test-kiln-stack-inspector>
           <StackInspector @group={{this.selected.group}} />
+        </ShellInspector>
+      {{else if @state.firstRead}}
+        <ShellInspector @label='Inspector' aria-busy='true'>
+          <InspectorSkeleton />
         </ShellInspector>
       {{/if}}
     </div>

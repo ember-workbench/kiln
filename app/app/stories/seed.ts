@@ -386,6 +386,18 @@ export function withList(host: () => FakeHost = () => storyHost()) {
   }
 }
 
+/**
+ * A story setup of board Loading A: an account, and no list yet. The story does not read the
+ * list, so the three panes keep their skeleton bars.
+ */
+export function withFirstRead(host: () => FakeHost = () => storyHost()) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    await lookup<HostService>(owner, 'service:host').use(host())
+  }
+}
+
 /** The recorded team livery of Acme Review on the Kiln server (board AcmeExample). */
 export const ACME_LIVERY = { name: 'Acme Review', accent: '#2f5bd3', paper: '#f2f4f8' }
 

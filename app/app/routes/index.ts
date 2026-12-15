@@ -13,7 +13,11 @@ export default class IndexRoute extends Route {
 
   queryParams = { list: { refreshModel: true } }
 
-  async model(params: { list?: string }): Promise<StackListService | null> {
+  /**
+   * Starts the read of the list and returns at once: the three panes show skeleton bars until
+   * GitHub answers (board Loading A).
+   */
+  model(params: { list?: string }): StackListService | null {
     const kind =
       params.list === 'review-requests' || params.list === 'inbox' ? params.list : 'created'
     this.stackList.useKind(kind)
@@ -22,7 +26,7 @@ export default class IndexRoute extends Route {
       this.stackList.clear()
       return null
     }
-    if (this.stackList.list === null) await this.stackList.load()
+    if (this.stackList.list === null) void this.stackList.load()
     this.stackList.start()
     return this.stackList
   }

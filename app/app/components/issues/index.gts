@@ -1,5 +1,6 @@
 import ShellInspector from 'kiln/components/shell/inspector'
 import ShellToolbar from 'kiln/components/shell/toolbar'
+import RowsSkeleton from 'kiln/components/shell/rows-skeleton'
 import Component from '@glimmer/component'
 import type Owner from '@ember/owner'
 import { cached } from '@glimmer/tracking'
@@ -810,6 +811,8 @@ export default class IssuesPage extends Component {
               {{/each}}
             {{/if}}
           </div>
+        {{else if this.tracker.opening}}
+          <RowsSkeleton @status='Kiln opens the issues of your team.' />
         {{else if this.tracker.unreachable}}
           <Empty class='kiln-empty' data-test-kiln-issues-empty as |e|>
             <e.Header>

@@ -5,7 +5,8 @@ import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { modifier } from 'ember-modifier'
 import { Moon, PanelLeft, Settings, Sun } from 'lucide'
-import { Button, Icon } from '@ember-joinery/ember'
+import { htmlSafe } from '@ember/template'
+import { Button, Icon, Skeleton } from '@ember-joinery/ember'
 import type RouterService from '@ember/routing/router-service'
 import SidebarAccount from 'kiln/components/sidebar/account'
 import SidebarSearch from 'kiln/components/sidebar/search'
@@ -37,6 +38,24 @@ interface NavLink {
 
 /** The models of a link to a page with no dynamic segment. */
 const NO_MODELS: string[] = []
+
+/**
+ * The bars in the place of the tree while Kiln reads the list for the first time (board Sidebar,
+ * the loading mode): a repo head, then the lines of its stacks, each line 14 px from the start.
+ */
+const TREE_SKELETON = (
+  [
+    ['62%', 12, 0],
+    ['40%', 10, 14],
+    ['86%', 14, 14],
+    ['78%', 14, 14],
+    ['82%', 14, 14],
+    ['56%', 12, 0],
+    ['74%', 14, 14],
+  ] as const
+).map(([width, height, indent]) =>
+  htmlSafe(`width: ${width}; height: ${height}px; margin-inline-start: ${indent}px`),
+)
 
 const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 const COUNT = new Intl.NumberFormat('en')
@@ -249,8 +268,12 @@ export default class KilnSidebar extends Component {
       .join('')
   }
 
-  /** "Updated 9:02 AM · 4,988 points": the time of the list and the GitHub points left. */
+  /**
+   * "Updated 9:02 AM · 4,988 points": the time of the list and the GitHub points left. While Kiln
+   * reads the list for the first time: "Kiln reads GitHub…" (board Loading A).
+   */
   get updated(): string {
+    if (this.stackList.firstRead) return 'Kiln reads GitHub…'
     const at = this.stackList.updatedAt
     const points = this.host.pointsLeft
     return [
@@ -335,7 +358,15 @@ export default class KilnSidebar extends Component {
             </ul>
           </div>
         {{/if}}
-        <SidebarTree />
+        {{#if this.stackList.firstRead}}
+          <div class='kiln-side-tree-skeleton' aria-hidden='true'>
+            {{#each TREE_SKELETON as |style|}}
+              <Skeleton class='kiln-skeleton' style={{style}} data-test-kiln-tree-skeleton />
+            {{/each}}
+          </div>
+        {{else}}
+          <SidebarTree />
+        {{/if}}
       {{else}}
         <div class='kiln-sidebar-fill'></div>
       {{/if}}

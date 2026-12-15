@@ -22,6 +22,12 @@ export {
   TreeHarness,
   type ViewName,
 } from './harnesses/stack-list'
+export {
+  InspectorSkeletonHarness,
+  ListSkeletonHarness,
+  ListStateHarness,
+  RowsSkeletonHarness,
+} from './harnesses/loading'
 export { PrFrameHarness, PrInspectorHarness } from './harnesses/pr-frame'
 export { PolishHarness } from './harnesses/polish'
 export { PolishTabHarness } from './harnesses/polish-tab'

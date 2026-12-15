@@ -52,6 +52,11 @@ export class SidebarHarness extends ComponentHarness {
     return Promise.all(shown.map(async line => flat(await line.text())))
   }
 
+  /** The number of skeleton bars in the place of the tree: the first read of the list runs. */
+  async treeSkeleton(): Promise<number> {
+    return this.elementBy(testId('kiln-tree-skeleton')).count()
+  }
+
   /** The pull request that the tree marks as the current page, or an empty text. */
   async currentPr(): Promise<string> {
     const current = await this.elementBy(testId('kiln-tree-pr')).filter(
