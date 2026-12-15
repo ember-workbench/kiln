@@ -107,6 +107,28 @@ describe('the Connections routes', () => {
       expect(await res.json()).toEqual({ remove: false, disconnect: false })
     })
 
+    it('reads a private key with \\n in the place of each new line, as a one-line variable', async () => {
+      const { call } = setup([json(USER), install(7, USER.login, 'User'), empty(204)], {
+        ...KEYS,
+        KILN_APP_PRIVATE_KEY: PEM.replace(/\n/g, '\\n'),
+      })
+      expect(await (await call('GET', '/github/connections')).json()).toEqual({
+        remove: true,
+        disconnect: true,
+      })
+      expect((await call('POST', '/github/installations/7/remove')).status).toBe(200)
+    })
+
+    it('has no remove when the private key is not a key, and says so in the log', async () => {
+      const { call, logs } = setup([], { ...KEYS, KILN_APP_PRIVATE_KEY: 'not a key' })
+      expect(await (await call('GET', '/github/connections')).json()).toEqual({
+        remove: false,
+        disconnect: true,
+      })
+      expect(logs).toContain('KILN_APP_PRIVATE_KEY is not a private key: Remove is off')
+      expect(logs.join('\n')).not.toContain('not a key')
+    })
+
     it('says that the server can remove and disconnect with the keys', async () => {
       const { call } = setup([])
       expect(await (await call('GET', '/github/connections')).json()).toEqual({
@@ -183,11 +205,12 @@ describe('the Connections routes', () => {
       expect(calls.map(c => c.method)).toEqual(['GET'])
     })
 
-    it('answers 403 for an install on the account of another user', async () => {
+    // A 403 that names the owner would let a user list who installed Kiln: one answer, 404.
+    it('answers 404 for an install on the account of another user, and names nobody', async () => {
       const { call, calls } = setup([json(USER), install(7, 'mallory', 'User')])
       const res = await call('POST', '/github/installations/7/remove')
-      expect(res.status).toBe(403)
-      expect(await res.json()).toEqual({ error: 'Only mallory can remove this connection' })
+      expect(res.status).toBe(404)
+      expect(await res.json()).toEqual({ error: 'Kiln has no such connection' })
       expect(calls.some(c => c.method === 'DELETE')).toBe(false)
     })
 
@@ -214,13 +237,11 @@ describe('the Connections routes', () => {
       ['a pending admin', membership('admin', 'pending')],
       ['a user with no membership', json({ message: 'Not Found' }, 404)],
     ] as const)
-      it(`answers 403 to ${what} of the organization`, async () => {
+      it(`answers 404 to ${what} of the organization, and names nobody`, async () => {
         const { call, calls } = setup([json(USER), install(8, 'github', 'Organization'), answer])
         const res = await call('POST', '/github/installations/8/remove')
-        expect(res.status).toBe(403)
-        expect(await res.json()).toEqual({
-          error: 'Only an admin of github can remove this connection',
-        })
+        expect(res.status).toBe(404)
+        expect(await res.json()).toEqual({ error: 'Kiln has no such connection' })
         expect(calls.some(c => c.method === 'DELETE')).toBe(false)
       })
 

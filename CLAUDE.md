@@ -341,6 +341,14 @@ The Electron binary downloads when it starts for the first time.
     `kiln.livery.write` (the owners and the admins of the team). ADR-0012 gives the source order.
     PUT reads the body with `LiveryValue` and `readLivery` of `@kiln/stacks`, and answers 422 for a
     bad value. The row keeps `accentDark` and `builtOnKiln`.
+  - The Connections settings (`src/connections.ts`): `GET /github/connections` says if the server
+    can remove an install (`KILN_APP_ID` and `KILN_APP_PRIVATE_KEY`) and disconnect
+    (`KILN_CLIENT_ID` and `KILN_CLIENT_SECRET`). `POST /github/installations/:id/remove` and
+    `POST /github/disconnect` need a session and the GitHub token of the same user in the body.
+    GitHub decides who may remove an install: the user of a personal account, or an active admin
+    of the organization. An install of another user answers 404, so the answer names no owner. A
+    user has 10 writes in one hour. The app lists the installs with the user token
+    (`GET /user/installations`), and `ConnectionsFlow` of `@kiln/host` is the statechart.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
     group `owners` is the logins with an `owner` grant. With no Benchdog, the payload is empty.
   - Access (plan `docs/plans/benchdog-iam.md`, ADR 0009): Benchdog Authz (`@benchdog-ts/authz`)

@@ -117,7 +117,7 @@ module('Acceptance | Connections', function (hooks) {
     const confirm = new ConnectionConfirmHarness(ember())
     await confirm.title.should.equal('Disconnect Kiln from GitHub?')
     await confirm.description.should.equal(
-      'GitHub removes the permission of Kiln to act for your account joegaudet. Kiln signs you out, and stops each list, review and merge for you until you sign in again.',
+      'GitHub removes the permission of Kiln to act for your account joegaudet. Kiln signs you out of each Kiln app, also the desktop app, and stops each list, review and merge for you until you sign in again.',
     )
     await confirm.confirm()
     await value(() => host.serverCalls.at(-1)).should.equal('POST /github/disconnect')

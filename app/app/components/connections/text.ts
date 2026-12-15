@@ -50,7 +50,7 @@ export const confirmTitle = (target: ConnectionTarget): string =>
 /** What stops working after the remove. */
 export function confirmText(target: ConnectionTarget, login: string | null): string {
   if (target.kind === 'disconnect')
-    return `GitHub removes the permission of Kiln to act for your account ${login ?? ''}. Kiln signs you out, and stops each list, review and merge for you until you sign in again.`
+    return `GitHub removes the permission of Kiln to act for your account ${login ?? ''}. Kiln signs you out of each Kiln app, also the desktop app, and stops each list, review and merge for you until you sign in again.`
   const { connection } = target
   const name = connection.login
   return connection.kind === 'user'

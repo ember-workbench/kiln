@@ -16,7 +16,7 @@
 //   https://docs.github.com/rest/orgs/members#get-an-organization-membership-for-the-authenticated-user
 // - DELETE /applications/{client_id}/grant (basic auth, `access_token` in the body, 204):
 //   https://docs.github.com/rest/apps/oauth-applications#delete-an-app-authorization
-import { createSign } from 'node:crypto'
+import { createPrivateKey, createSign } from 'node:crypto'
 import type { Hono, MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
@@ -39,6 +39,23 @@ export function appJwt(appId: string, privateKey: string, nowMs: number): string
   const t = Math.floor(nowMs / 1000)
   const data = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iat: t - 60, exp: t + 540, iss: appId })}`
   return `${data}.${createSign('RSA-SHA256').update(data).sign(privateKey, 'base64url')}`
+}
+
+/**
+ * The private key of the app, or undefined. A one-line variable can hold `\n` in the place of each
+ * new line, as the auth worker reads it (worker/src/config.ts). A value that is not a private key
+ * turns Remove off, and the log says so with no part of the value.
+ */
+function keyOf(raw: string | undefined, log: (line: string) => void): string | undefined {
+  if (!raw) return undefined
+  const key = raw.replace(/\\n/g, '\n')
+  try {
+    createPrivateKey(key)
+    return key
+  } catch {
+    log('KILN_APP_PRIVATE_KEY is not a private key: Remove is off')
+    return undefined
+  }
 }
 
 const TokenBodyValue = defineValue<{ token: string }>('connections-body', { token: text() })
@@ -71,7 +88,7 @@ export function connectionRoutes(
 ): void {
   const api = deps.env.KILN_GITHUB_API_URL.replace(/\/$/, '')
   const appId = deps.env.KILN_APP_ID
-  const privateKey = deps.env.KILN_APP_PRIVATE_KEY
+  const privateKey = keyOf(deps.env.KILN_APP_PRIVATE_KEY, deps.log)
   const clientId = deps.env.KILN_CLIENT_ID
   const clientSecret = deps.env.KILN_CLIENT_SECRET
   const canRemove = Boolean(appId && privateKey)
@@ -176,28 +193,26 @@ export function connectionRoutes(
     await checkToken(login, token)
 
     const jwt = { authorization: `Bearer ${appJwt(appId!, privateKey!, deps.now())}` }
+    // One answer for an install that is not there and an install that is not of the user, so the
+    // answer names no owner, and a user cannot list who installed Kiln.
+    const none = () => new HTTPException(404, { message: 'Kiln has no such connection' })
     const found = await github(`/app/installations/${id}`, { headers: jwt })
-    if (found.status === 404)
-      throw new HTTPException(404, { message: 'Kiln has no such connection' })
+    if (found.status === 404) throw none()
     if (!found.ok) throw new HTTPException(502, { message: `GitHub answered ${found.status}` })
     const installation = await readJson(found, InstallationValue)
     const owner = installation.account.login
-    if (owner === undefined)
-      throw new HTTPException(403, { message: 'Kiln cannot remove a connection of an enterprise' })
+    // An install on an enterprise has no login: Kiln does not remove it.
+    if (owner === undefined) throw none()
 
     if (installation.target_type === 'User') {
-      if (owner.toLowerCase() !== login.toLowerCase())
-        throw new HTTPException(403, { message: `Only ${owner} can remove this connection` })
+      if (owner.toLowerCase() !== login.toLowerCase()) throw none()
     } else {
       // An organization: the user must be an active admin, as GitHub says to the token of the user.
       const res = await github(`/user/memberships/orgs/${encodeURIComponent(owner)}`, {
         headers: { authorization: `Bearer ${token}` },
       })
       const member = res.ok ? await readJson(res, MembershipValue) : null
-      if (member?.role !== 'admin' || member.state !== 'active')
-        throw new HTTPException(403, {
-          message: `Only an admin of ${owner} can remove this connection`,
-        })
+      if (member?.role !== 'admin' || member.state !== 'active') throw none()
     }
 
     const deleted = await github(`/app/installations/${id}`, { method: 'DELETE', headers: jwt })
