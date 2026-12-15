@@ -34,7 +34,7 @@ if (what !== 'demo') {
   const boards = [
     ['Main', ''], ['Main-commits', 'board=Main&startTab=commits'], ['Main-checks', 'board=Main&startTab=checks'],
     ['Main-files', 'board=Main&startTab=files'], ['Stacks', ''], ['GraphA', ''], ['GraphB', ''], ['GraphC', ''], ['Issues', ''], ['Stick', ''],
-    ['Operate', ''], ['Branding', ''], ['AcmeExample', ''], ['NorthwindExample', ''],
+    ['Operate', ''], ['Branding', ''], ['Connections', ''], ['AcmeExample', ''], ['NorthwindExample', ''],
   ]
   for (const [name, query] of boards) {
     if (filter && !name.includes(filter)) continue
