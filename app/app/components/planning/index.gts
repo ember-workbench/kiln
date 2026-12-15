@@ -338,8 +338,8 @@ export default class PlanningPage extends Component {
             <div class='kiln-issues-intro'>
               <p class='kiln-operate-eyebrow'>TEAM {{this.teamKey}}</p>
               <h1 class='kiln-title'>Projects and cycles</h1>
-              <p class='kiln-muted'>Projects group issues by name. A cycle compares the medians of
-                its issues with its capacity in points.</p>
+              <p class='kiln-muted'>Projects group issues by name. A cycle compares the likely days
+                of its issues with its capacity in days.</p>
             </div>
           </header>
 
@@ -580,7 +580,7 @@ export default class PlanningPage extends Component {
                   />
                 </div>
                 <div class='kiln-planning-field'>
-                  <Label for='kiln-cycle-capacity'>Capacity in points</Label>
+                  <Label for='kiln-cycle-capacity'>Capacity in days</Label>
                   <Input
                     id='kiln-cycle-capacity'
                     type='number'

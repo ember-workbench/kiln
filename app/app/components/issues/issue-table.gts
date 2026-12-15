@@ -18,7 +18,7 @@ import {
 } from '@kiln/tracker-docs'
 import { StateCategory } from '@kiln/tracker'
 import type TrackerService from 'kiln/services/tracker'
-import { bulkWords, keyLabel, points, PRIORITY } from './text.ts'
+import { bulkWords, keyLabel, PRIORITY, times } from './text.ts'
 
 interface Signature {
   Args: {
@@ -45,7 +45,7 @@ const rowId = (row: IssueRow) => row.id
 const issueText = (row: IssueRow) => `${row.display} ${row.title}`
 const priorityText = (row: IssueRow) => PRIORITY.get(row.priority)?.name ?? 'No priority'
 const estimateText = (row: IssueRow) => {
-  const { median, range } = points(row.estimate)
+  const { median, range } = times(row.estimate)
   return range ? `${median} ${range}` : median
 }
 const assigneeText = (row: IssueRow) => row.assignee ?? 'No assignee'

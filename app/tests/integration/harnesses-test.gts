@@ -498,7 +498,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
             <span data-test-kiln-stack-chip>HAR-58</span>
             <p><span data-test-kiln-stack-tile-name>Plan</span>
               <b data-test-kiln-stack-tile-value>1 to 3 weeks</b>
-              <span data-test-kiln-stack-tile-note>15 of 18 points are left.</span></p>
+              <span data-test-kiln-stack-tile-note>15 of 18 days are left.</span></p>
             <span data-test-kiln-pr-number>#141</span>
             <p data-test-kiln-pr-head><span>Ready to merge</span>
               <span>11 checks</span></p>
@@ -522,7 +522,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.overline.should.equal('Stack #5 · 4 pull requests')
     await page.chips.should.eql(['HAR-58'])
     await page.tiles.should.eql(['Plan 1 to 3 weeks'])
-    await page.notes.should.eql(['15 of 18 points are left.'])
+    await page.notes.should.eql(['15 of 18 days are left.'])
     await page.prs.should.eql(['#141'])
     await page.heads.should.eql(['Ready to merge 11 checks'])
     await page.railFoot.should.equal('main at 3e9f0c2 · no restack')
@@ -607,7 +607,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('PlanPageHarness reads the meta line, the sections, the points, the forecast, the runs, the chances and the driver (FR-19)', async function () {
+  test('PlanPageHarness reads the meta line, the sections, the estimates, the forecast, the runs, the chances and the driver (FR-19)', async function () {
     await render(
       <template>
         <article data-test-kiln-plan-page style='color: #111; background: #fff'>
@@ -624,7 +624,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
           <span data-test-kiln-plan-runs-bin></span>
           <p data-test-kiln-plan-chance>Within 1 week 9%</p>
           <p data-test-kiln-plan-driver>WI-3 sets the span.</p>
-          <p data-test-kiln-plan-page-item-points>3 to 13 points, median 5</p>
+          <p data-test-kiln-plan-page-item-points>3 to 13 days, likely 5</p>
         </article>
       </template>,
     )
@@ -638,7 +638,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.runBins.should.equal(2)
     await page.chances.should.eql(['Within 1 week 9%'])
     await page.driver.should.equal('WI-3 sets the span.')
-    await page.points.should.eql(['3 to 13 points, median 5'])
+    await page.points.should.eql(['3 to 13 days, likely 5'])
     await a11yAuditChecked()
   })
 
@@ -665,12 +665,12 @@ module('Integration | the Kiln harnesses', function (hooks) {
           <span data-test-kiln-stick-place>WI-7 · Data and UI</span>
           <h2 data-test-kiln-stick-name>Grid API for the chrome</h2>
           <span data-test-kiln-stick-state>To do</span>
-          <span data-test-kiln-stick-estimate><b>3</b> minimum</span>
-          <span data-test-kiln-stick-estimate><b>5</b> median</span>
-          <p data-test-kiln-stick-line>It starts at 8 points, after WI-4 (Engine options).</p>
+          <span data-test-kiln-stick-estimate><b>3</b> optimistic</span>
+          <span data-test-kiln-stick-estimate><b>5</b> likely</span>
+          <p data-test-kiln-stick-line>It starts at 8 days, after WI-4 (Engine options).</p>
           <span data-test-kiln-stick-blocked-by>WI-4</span>
           <span data-test-kiln-stick-blocks>WI-9, WI-10</span>
-          <p data-test-kiln-stick-plan-ends>Between 30 and 53 points, median 38.</p>
+          <p data-test-kiln-stick-plan-ends>Between 30 and 53 days, median 38.</p>
           <a href='https://linear.app/workbench/issue/HAR-62' data-test-kiln-stick-issue>Open HAR-62</a>
         </div>
       </template>,
@@ -680,11 +680,11 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await panel.place.should.equal('WI-7 · Data and UI')
     await panel.name.should.equal('Grid API for the chrome')
     await panel.state.should.equal('To do')
-    await panel.estimates.should.eql(['3 minimum', '5 median'])
-    await panel.lines.should.eql(['It starts at 8 points, after WI-4 (Engine options).'])
+    await panel.estimates.should.eql(['3 optimistic', '5 likely'])
+    await panel.lines.should.eql(['It starts at 8 days, after WI-4 (Engine options).'])
     await panel.blockedBy.should.equal('WI-4')
     await panel.blocks.should.equal('WI-9, WI-10')
-    await panel.planEnds.should.equal('Between 30 and 53 points, median 38.')
+    await panel.planEnds.should.equal('Between 30 and 53 days, median 38.')
     await panel.issueLink.should.equal('Open HAR-62')
     await a11yAuditChecked()
   })
@@ -1171,7 +1171,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
       <template>
         <section data-test-kiln-issues style='color: #111; background: #fff'>
           <span data-test-kiln-issues-title>HAR · Harnessed</span>
-          <h2 data-test-kiln-issues-group>Todo <span>1 · median 2 points</span></h2>
+          <h2 data-test-kiln-issues-group>Todo <span>1 · likely 2 days</span></h2>
           <div data-test-kiln-issue-row>
             <span>!</span>
             <span>Medium</span>
@@ -1183,7 +1183,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
 
     const page = new IssuesHarness(ember())
     await page.title.should.equal('HAR · Harnessed')
-    await page.groups.should.eql(['Todo 1 · median 2 points'])
+    await page.groups.should.eql(['Todo 1 · likely 2 days'])
     await page.rows.should.eql(['! Medium HAR-64 The guide'])
     await page.offline.should.equal('')
     await page.error.should.equal('')
@@ -1366,12 +1366,12 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await render(
       <template>
         <section data-test-kiln-issue-panel style='color: #111; background: #fff'>
-          <label for='min'>Minimum</label>
-          <select id='min'><option value='' selected>–</option><option value='2'>2</option></select>
-          <label for='med'>Median</label>
-          <select id='med'><option value=''>–</option><option value='3' selected>3</option></select>
-          <label for='max'>Maximum</label>
-          <select id='max'><option value=''>–</option><option value='8' selected>8</option></select>
+          <label for='min'>Optimistic</label>
+          <input id='min' value='' />
+          <label for='med'>Likely</label>
+          <input id='med' value='3' />
+          <label for='max'>Pessimistic</label>
+          <input id='max' value='8' />
           <span data-test-kiln-issue-stage data-state='now'>In review
             <span>2 days so far</span></span>
           <dl>

@@ -32,19 +32,19 @@ export const HEALTH_TONES: ReadonlyMap<ProjectHealth, string> = new Map<ProjectH
 const issues = (count: number) =>
   count === 0 ? 'No issues' : count === 1 ? '1 issue' : `${count} issues`
 
-/** "5 issues · medians 18 points", or "No issues". */
+/** "5 issues · likely 18 days", or "No issues". */
 export function projectLoad(count: number, medians: number): string {
-  return count === 0 ? 'No issues' : `${issues(count)} · medians ${medians} points`
+  return count === 0 ? 'No issues' : `${issues(count)} · likely ${medians} days`
 }
 
-/** "medians 18 of 24 points", "medians 34 of 30 points · 4 points over" or "medians 12 points". */
+/** "likely 18 of 24 days", "likely 34 of 30 days · 4 days over" or "likely 12 days". */
 export function medianWords(load: Load): string {
-  if (load.capacity === null) return `medians ${load.medians} points`
-  const over = load.over > 0 ? ` · ${load.over} points over` : ''
-  return `medians ${load.medians} of ${load.capacity} points${over}`
+  if (load.capacity === null) return `likely ${load.medians} days`
+  const over = load.over > 0 ? ` · ${load.over} days over` : ''
+  return `likely ${load.medians} of ${load.capacity} days${over}`
 }
 
-/** The line of a cycle: "2026-12-01 to 2026-12-14 · 5 issues · medians 18 of 24 points". */
+/** The line of a cycle: "2026-12-01 to 2026-12-14 · 5 issues · likely 18 of 24 days". */
 export function cycleLine(cycle: Cycle, load: Load): string {
   return `${cycle.start} to ${cycle.end} · ${issues(load.issues)} · ${medianWords(load)}`
 }

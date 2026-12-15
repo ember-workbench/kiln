@@ -15,8 +15,8 @@ export const story = {
     await step('The range check is under its target', () =>
       page.check.should.contain('22 of 28 Live issues of HAR landed inside their range: 79%.'),
     )
-    await step('Each project shows its points done and left', () =>
-      page.projects.should.contain('Playwright driver 0 of 18 points done · 18 left · 5 issues'),
+    await step('Each project shows its days done and left', () =>
+      page.projects.should.contain('Playwright driver 0 of 18 days done · 18 left · 5 issues'),
     )
     await step('The flow counts the issues in each state', () =>
       page.flow.should.contain('Live 28'),

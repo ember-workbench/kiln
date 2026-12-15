@@ -1,7 +1,7 @@
 // Makes the history of 40 Live features of spec/vectors/feature-cycles.json, with a seed:
 // node packages/tracker/spec/gen-feature-cycles.mjs history.json
 // The vector file adds the new feature and the expected numbers of the engine to this history.
-// The numbers are made up, with the shape of a real team: a feature with more points and more
+// The numbers are made up, with the shape of a real team: a feature with more likely days and more
 // teams builds longer, an approval waits longer, and a halt adds days to the rollout.
 import { writeFileSync } from 'node:fs'
 
@@ -100,7 +100,7 @@ for (let i = 0; i < 40; i++) {
     events.push({ kind: 'merged', day: r2(m), issue: issue.key })
   })
   let t = start + build + logn(approval ? 2.2 : 0.4, 0.5)
-  // Rollout: 5%, 25%, then 100%. A halt is more likely with more points and fewer guards.
+  // Rollout: 5%, 25%, then 100%. A halt is more likely with more days and fewer guards.
   const haltChance = Math.min(0.6, 0.08 + points / 60 - guards * 0.05)
   let halted = false
   for (const exposure of [0.05, 0.25, 1]) {

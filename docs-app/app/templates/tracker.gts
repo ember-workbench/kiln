@@ -67,7 +67,7 @@ const PARTS = [
       <li>
         Move an issue to In release and to Live from the rollout of its Benchdog flag.
       </li>
-      <li>Show the plan on the story stick, in points, with a range for each item.</li>
+      <li>Show the plan on the story stick, in estimated days, with a range for each item.</li>
       <li>Give a forecast in days or weeks from the history of the team, and no date.</li>
       <li>Predict each feature from the 10 most similar features of the team.</li>
     </ul>

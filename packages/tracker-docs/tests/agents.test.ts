@@ -30,7 +30,7 @@ function team() {
   doc.giveTeamKey('KLN')
   const issue = (title: string, state: string, estimate = FULL) => {
     const id = doc.createIssue({ title }, ana)
-    doc.set(id, 'estimate', estimate, ana)
+    doc.set(id, 'time', estimate, ana)
     if (state !== 'triage') doc.move(id, state, ana)
     doc.giveKey(id, `KLN-${doc.issues().issues.length}`)
     return id

@@ -5520,7 +5520,7 @@ span.kiln-signal {
   --lt-board-lane-inline-size: 13rem;
 }
 
-/* A row of the list: 44 px, the priority, the key, the title, the points and the assignee. */
+/* A row of the list: 44 px, the priority, the key, the title, the estimate in days and the assignee. */
 .kiln-issue-row {
   display: flex;
   align-items: center;
@@ -5759,11 +5759,11 @@ span.kiln-signal {
   color: var(--muted-foreground);
 }
 
-.kiln-issue-point-field :is(.jn-native-select-wrapper, select) {
+.kiln-issue-point-field :is(.jn-native-select-wrapper, select, input) {
   inline-size: 100%;
 }
 
-.kiln-issue-point-field select {
+.kiln-issue-point-field :is(select, input) {
   min-block-size: 34px;
   font-size: 13.5px;
   color: var(--foreground);

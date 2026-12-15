@@ -10,10 +10,10 @@ export const story = {
   play: async ({ env, step }: PlayContext) => {
     const page = new PlanningHarness(env)
     const panel = new IssuePanelHarness(env)
-    await step('Cycle 4 has medians of 18 of 24 points', async () => {
+    await step('Cycle 4 has 18 of 24 likely days', async () => {
       await page.chooseTab('Cycles')
       await page.cycles.should.contain(
-        'Cycle 4 2026-12-01 to 2026-12-14 · 5 issues · medians 18 of 24 points',
+        'Cycle 4 2026-12-01 to 2026-12-14 · 5 issues · likely 18 of 24 days',
       )
     })
     await step('HAR-67 waits in triage', async () => {

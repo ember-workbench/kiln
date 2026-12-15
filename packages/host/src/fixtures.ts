@@ -373,8 +373,8 @@ const TEMPLATE = 'prd/2026-12-04-template-configuration'
 const ADR_TEMPLATE = 'adr/0028-template-is-the-configuration'
 const ADR_ANCHORS = 'adr/0029-cell-blocks-render-into-anchors'
 
-/** One work item of the version 2: the item of version 1 with its estimates, team and state. */
-function itemV2(
+/** One work item of the version 3: the item of version 1 with its estimates, team and state. */
+function itemV3(
   title: string,
   [min, median, max]: [number | null, number, number | null],
   team: string,
@@ -398,22 +398,22 @@ function itemV2(
 }
 
 /**
- * links.json of joegaudet/ember-lattice in version 2 (Kiln Tracker FR-7): the items of
+ * links.json of joegaudet/ember-lattice in version 3 (Kiln Tracker FR-7): the items of
  * `latticeLinks()`, and the work items of the Lattice plan "The template is the configuration".
  * Their titles, medians, teams, requirements and blockers are the cards of
  * docs/prd/2026-12-04-template-configuration as skillsaw tree build writes them. The cards have
  * no range and no state, so the minimum, the maximum and the state of each item are samples for
  * the stories and the demo.
  */
-export function latticeLinksV2() {
+export function latticeLinksV3() {
   const v1 = latticeLinks()
   const plan = `${PRD}#`
   const template = `${TEMPLATE}#`
   return {
     ...v1,
-    version: 2,
+    version: 3,
     items: {
-      [`${plan}WI-7`]: itemV2(
+      [`${plan}WI-7`]: itemV3(
         'Add the virtual package',
         [null, 5, null],
         'Lattice',
@@ -421,7 +421,7 @@ export function latticeLinksV2() {
         { reqs: ['FR-1'] },
         'https://linear.app/workbench/issue/LAT-41/add-the-virtual-package',
       ),
-      [`${plan}WI-8`]: itemV2(
+      [`${plan}WI-8`]: itemV3(
         'Port the virtualizer tests',
         [null, 8, null],
         'Lattice',
@@ -429,46 +429,46 @@ export function latticeLinksV2() {
         { depends: ['WI-7'], reqs: ['FR-3', 'NFR-1'], decisions: ['DEC-2'], adrs: [ADR] },
         'https://linear.app/workbench/issue/LAT-42/port-the-tests',
       ),
-      [`${template}WI-1`]: itemV2('Column registry and g.Column', [3, 5, 8], 'Render', 'done', {
+      [`${template}WI-1`]: itemV3('Column registry and g.Column', [3, 5, 8], 'Render', 'done', {
         reqs: ['FR-1', 'FR-3', 'NFR-1'],
         decisions: ['DEC-1', 'DEC-6', 'DEC-2'],
         adrs: [ADR_TEMPLATE],
       }),
-      [`${template}WI-2`]: itemV2(
+      [`${template}WI-2`]: itemV3(
         'Column args, the equivalence suite and Glint types',
         [3, 5, 8],
         'Render',
         'done',
         { depends: ['WI-1'], reqs: ['FR-6', 'NFR-4'], decisions: ['DEC-1'], adrs: [ADR_TEMPLATE] },
       ),
-      [`${template}WI-3`]: itemV2('Cell and header blocks', [5, 8, 13], 'Render', 'done', {
+      [`${template}WI-3`]: itemV3('Cell and header blocks', [5, 8, 13], 'Render', 'done', {
         depends: ['WI-1'],
         reqs: ['FR-2', 'NFR-2', 'NFR-5'],
         decisions: ['DEC-6', 'DEC-3'],
         adrs: [ADR_ANCHORS],
       }),
-      [`${template}WI-4`]: itemV2(
+      [`${template}WI-4`]: itemV3(
         'Engine options and features as grid args',
         [2, 3, 5],
         'Render',
         'review',
         { depends: ['WI-1'], reqs: ['FR-5', 'NFR-3'], decisions: ['DEC-4'] },
       ),
-      [`${template}WI-5`]: itemV2(
+      [`${template}WI-5`]: itemV3(
         'Column groups and built-in columns',
         [2, 3, 8],
         'Render',
         'started',
         { depends: ['WI-2'], reqs: ['FR-4', 'FR-7'] },
       ),
-      [`${template}WI-6`]: itemV2(
+      [`${template}WI-6`]: itemV3(
         'Column args of editing, ui, column types and charts',
         [3, 5, 13],
         'Editing and UI',
         'started',
         { depends: ['WI-2', 'WI-3'], reqs: ['FR-8'] },
       ),
-      [`${template}WI-7`]: itemV2(
+      [`${template}WI-7`]: itemV3(
         'Grid API for the chrome, the state host and the server row model',
         [3, 5, 8],
         'Data and UI',
@@ -480,14 +480,14 @@ export function latticeLinksV2() {
           adrs: [ADR_TEMPLATE],
         },
       ),
-      [`${template}WI-8`]: itemV2('Board lanes in the template', [2, 3, 5], 'Render', 'review', {
+      [`${template}WI-8`]: itemV3('Board lanes in the template', [2, 3, 5], 'Render', 'review', {
         reqs: ['FR-10'],
       }),
-      [`${template}WI-9`]: itemV2('Chart series in the template', [1, 2, 5], 'UI', 'todo', {
+      [`${template}WI-9`]: itemV3('Chart series in the template', [1, 2, 5], 'UI', 'todo', {
         depends: ['WI-7'],
         reqs: ['FR-11'],
       }),
-      [`${template}WI-10`]: itemV2(
+      [`${template}WI-10`]: itemV3(
         'Test fixtures in the template form',
         [5, 8, 13],
         'Render',
@@ -499,7 +499,7 @@ export function latticeLinksV2() {
           adrs: [ADR_TEMPLATE, ADR_ANCHORS],
         },
       ),
-      [`${template}WI-11`]: itemV2(
+      [`${template}WI-11`]: itemV3(
         'Guide, site, llms.txt, READMEs and stories',
         [5, 8, 21],
         'Docs',
@@ -520,16 +520,16 @@ export function latticeLinksV2() {
   }
 }
 
-/** A work item of links.json version 2. */
-export type LinksItemV2 = ReturnType<typeof itemV2>
+/** A work item of links.json version 3. */
+export type LinksItemV3 = ReturnType<typeof itemV3>
 
 /**
- * `latticeLinksV2()` with changes to work items of the template plan, by ID. For example
+ * `latticeLinksV3()` with changes to work items of the template plan, by ID. For example
  * `{ 'WI-9': { min: null, median: 0, max: null } }` takes the estimate of WI-9 away.
  */
-export function latticeLinksV2With(changes: Readonly<Record<string, Partial<LinksItemV2>>>) {
-  const links = latticeLinksV2()
-  const items: Record<string, LinksItemV2> = links.items
+export function latticeLinksV3With(changes: Readonly<Record<string, Partial<LinksItemV3>>>) {
+  const links = latticeLinksV3()
+  const items: Record<string, LinksItemV3> = links.items
   for (const [id, change] of Object.entries(changes)) {
     const item = items[`${TEMPLATE}#${id}`]
     if (item === undefined) throw new Error(`The template plan has no ${id}`)
@@ -561,7 +561,7 @@ const HAR_PRD = 'prd/2026-12-01-playwright-driver'
 const HAR_ADR = 'adr/0011-drivers-implement-one-interface'
 
 /**
- * links.json of joegaudet/harnessed (version 2), the data set of the design canvas: HAR-60 to
+ * links.json of joegaudet/harnessed (version 3), the data set of the design canvas: HAR-60 to
  * HAR-64 are WI-1 to WI-5 of the plan "Playwright driver" of the team HAR, with the estimates and
  * the states of the design spec. WI-2 and WI-3 have ADR-0011, and WI-1 and WI-2 have DEC-2.
  */
@@ -574,7 +574,7 @@ export function harnessedLinks() {
     reqs: string[],
     links: { adrs?: string[]; decisions?: string[] } = {},
   ) => ({
-    ...itemV2(
+    ...itemV3(
       title,
       estimate,
       'HAR',
@@ -585,7 +585,7 @@ export function harnessedLinks() {
     depends: n === 1 ? [] : [`WI-${n === 5 ? 3 : n - 1}`],
   })
   return {
-    version: 2,
+    version: 3,
     tracker: { kind: 'linear', space: 'HAR', issueUrl: 'https://linear.app/workbench/issue/{id}' },
     issues: Object.fromEntries([1, 2, 3, 4, 5].map(n => [`HAR-${59 + n}`, [`${HAR_PRD}#WI-${n}`]])),
     items: {

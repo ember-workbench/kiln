@@ -26,12 +26,12 @@ import type { PullRequest } from './model.ts'
 import { Gap, IssueSource } from './enums.ts'
 
 /** The versions of links.json that Kiln reads (Kiln Tracker FR-7). */
-export const LINKS_VERSIONS = [1, 2] as const
+export const LINKS_VERSIONS = [1, 2, 3] as const
 export type LinksVersion = (typeof LINKS_VERSIONS)[number]
 
 /**
- * The three estimates of a work item in points (Kiln Tracker FR-5). A card with no range has
- * no minimum and no maximum.
+ * The three estimates of a work item in days to Live (Kiln Tracker FR-5, links.json version 3).
+ * A card with no range has no minimum and no maximum.
  */
 export interface LinkedEstimate {
   min: number | null
@@ -115,7 +115,7 @@ export interface LinkedInsight {
   dismissed: InsightDismissal | null
 }
 
-/** links.json of a knowledge base, as Kiln reads it: version 1 or version 2. */
+/** links.json of a knowledge base, as Kiln reads it: version 1, 2 or 3. */
 export interface LinksFile {
   version: LinksVersion
   tracker: { kind?: string; space?: string; issueUrl?: string } | null
@@ -136,7 +136,10 @@ interface ItemWire {
   depends: string[]
 }
 
-/** A work item on the wire, version 2: skillsaw adds the estimates, the team and the state. */
+/**
+ * A work item on the wire, version 2 or 3: skillsaw adds the estimates, the team and the state.
+ * The estimates of version 2 are in points, and of version 3 in days.
+ */
 interface ItemWireV2 extends ItemWire {
   min: number | null
   median: number
@@ -257,7 +260,7 @@ export const LinksFileValue = fileValue<ItemWire>(
   defineValue<ItemWire>('linked-item', itemFields),
 )
 
-/** The value of links.json version 2 (Kiln Tracker FR-7). */
+/** The value of links.json version 2 or 3 (Kiln Tracker FR-7). */
 export const LinksFileV2Value = fileValue<ItemWireV2>(
   'links-file-v2',
   defineValue<ItemWireV2>('linked-item-v2', {
@@ -311,12 +314,17 @@ const readItem = (item: Read<ItemWire>): Read<LinkedItem> => ({
   state: null,
 })
 
-/** A median of 0 is a card with no estimate: skillsaw writes 0 for it. */
+/** Version 2: the estimates are in points, so Kiln does not read them as days. */
 const readItemV2 = (item: Read<ItemWireV2>): Read<LinkedItem> => ({
   ...readItem(item),
-  estimate: item.median > 0 ? { min: item.min, median: item.median, max: item.max } : null,
   team: item.team,
   state: item.state,
+})
+
+/** Version 3: a median of 0 is a card with no estimate, because skillsaw writes 0 for it. */
+const readItemV3 = (item: Read<ItemWireV2>): Read<LinkedItem> => ({
+  ...readItemV2(item),
+  estimate: item.median > 0 ? { min: item.min, median: item.median, max: item.max } : null,
 })
 
 /** The file of a version, read, with its items in the form of Kiln. */
@@ -360,7 +368,7 @@ function readFile<Item>(
   return { version, tracker: file.tracker, issues: file.issues, items, pages: file.pages, insights }
 }
 
-/** Reads links.json, version 1 or 2. It refuses a file of another version (FR-7). */
+/** Reads links.json, version 1, 2 or 3. It refuses a file of another version (FR-7). */
 export function parseLinks(text: string): Read<LinksFile> {
   let value: unknown
   try {
@@ -369,14 +377,14 @@ export function parseLinks(text: string): Read<LinksFile> {
     throw new Error('links.json is not valid JSON.')
   }
   const version = isObject(value) ? value.version : undefined
-  if (version !== 1 && version !== 2)
+  if (version !== 1 && version !== 2 && version !== 3)
     throw new Error(
-      `links.json has the version ${version === undefined ? 'none' : String(version)}. Kiln reads the versions ${LINKS_VERSIONS.join(' and ')}.`,
+      `links.json has the version ${version === undefined ? 'none' : String(version)}. Kiln reads the versions ${LINKS_VERSIONS.join(', ')}.`,
     )
   try {
     return version === 1
       ? readFile(LinksFileValue, 1, value, readItem)
-      : readFile(LinksFileV2Value, 2, value, readItemV2)
+      : readFile(LinksFileV2Value, version, value, version === 2 ? readItemV2 : readItemV3)
   } catch (error) {
     if (error instanceof UnreadableAnswer)
       throw new Error(`Kiln cannot read links.json: ${error.reason}.`, { cause: error })

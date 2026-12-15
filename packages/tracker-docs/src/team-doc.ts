@@ -1,7 +1,7 @@
 // The typed readers and writers of a team document (Kiln Tracker WI-11). They use only the
 // DocEngine interface of Dovetail, so a change of the engine is a setting (DEC-12).
 import type { DocHandle, JsonValue } from '@dovetail-ts/crdt'
-import { DEFAULT_SCALE, displayKey, StateCategory, type EstimateInput } from '@kiln/tracker'
+import { displayKey, StateCategory, type EstimateInput } from '@kiln/tracker'
 import {
   ActorKind,
   Backing,
@@ -27,7 +27,6 @@ import {
   MAPS,
   readEstimate,
   readOr,
-  readScale,
   readWorkflow,
   RelationValue,
   SERVER_ACTOR,
@@ -72,7 +71,6 @@ export interface Team {
   /** The key that the server gave, for example KLN. Null until then. */
   key: string | null
   name: string
-  scale: readonly number[]
   workflow: readonly WorkflowState[]
   /** The source of the issues: Kiln, or Linear only (FR-27). */
   backing: Backing
@@ -200,7 +198,6 @@ export class TeamDoc {
     return {
       key: typeof key === 'string' ? key : null,
       name: typeof name === 'string' ? name : '',
-      scale: readScale(team.get('scale')),
       workflow: readWorkflow(team.get('workflow')) ?? DEFAULT_WORKFLOW,
       backing: Backing.valueFor(String(team.get('backing'))) ?? Backing.Kiln,
     }
@@ -215,17 +212,16 @@ export class TeamDoc {
     let dropped = 0
     for (const [key, raw] of this.doc.map('issues').entries()) {
       const [id = '', field = ''] = key.split('/')
+      // The old estimate in points (before 2026-12-14) is not a time: Kiln does not read it.
+      if (field === 'estimate') continue
       if (!(Object.hasOwn(FIELDS, field) && FIELDS[field as IssueField](raw))) {
         dropped++
         continue
       }
       const issue: Record<string, unknown> = fields.get(id) ?? { id }
-      issue[field] =
-        field === 'priority'
-          ? Priority.valueFor(raw as string)
-          : field === 'estimate'
-            ? readEstimate(raw)
-            : raw
+      // The field `time` is the `estimate` of an issue, in days.
+      if (field === 'time') issue['estimate'] = readEstimate(raw)
+      else issue[field] = field === 'priority' ? Priority.valueFor(raw as string) : raw
       fields.set(id, issue)
     }
     const issues = [...fields.values()]
@@ -296,11 +292,10 @@ export class TeamDoc {
 
   /* The writers of people and agents ------------------------------------------------------- */
 
-  /** A new team with the default scale and workflow (FR-8). The server gives the key. */
+  /** A new team with the default workflow (FR-8). The server gives the key. */
   createTeam(input: { name: string }, author: Author): void {
     this.#write(author, [
       ['team', 'name', input.name, author.origin],
-      ['team', 'scale', [...DEFAULT_SCALE], author.origin],
       ['team', 'workflow', workflowWire(DEFAULT_WORKFLOW), author.origin],
     ])
   }
@@ -327,7 +322,7 @@ export class TeamDoc {
       field('createdAt', author.at),
       field('createdBy', author.actor.id),
     ]
-    if (input.estimate) writes.push(field('estimate', estimateWire(input.estimate)))
+    if (input.estimate) writes.push(field('time', estimateWire(input.estimate)))
     // The state goes last: the check of the state on the server reads the estimate.
     writes.push(field('state', input.state ?? DEFAULT_WORKFLOW[0]!.id))
     this.#write(author, writes)
@@ -354,7 +349,7 @@ export class TeamDoc {
    */
   accept(id: string, estimate: EstimateInput, state: string, author: Author): void {
     this.#write(author, [
-      ['issues', `${id}/estimate`, estimateWire(estimate), author.origin],
+      ['issues', `${id}/time`, estimateWire(estimate), author.origin],
       ...this.#moveWrites(id, state, author),
     ])
   }

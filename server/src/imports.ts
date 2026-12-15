@@ -68,7 +68,6 @@ const jiraIssue = (issue: JiraIssueWire): ExternalIssue => ({
   category: JIRA_CATEGORY[issue.fields.status.statusCategory.key] ?? StateCategory.Backlog,
   state: null,
   priority: JIRA_PRIORITY[issue.fields.priority?.name ?? ''] ?? Priority.None,
-  estimate: null,
   assignee: issue.fields.assignee?.displayName ?? null,
   createdAt: Date.parse(issue.fields.created),
 })
@@ -113,7 +112,6 @@ const githubIssue = (issue: GitHubIssueWire): ExternalIssue => {
         : StateCategory.Done,
     state: null,
     priority: Priority.None,
-    estimate: null,
     // A GitHub login is the name of a person in Kiln.
     assignee: issue.assignee?.login ?? null,
     createdAt: Date.parse(issue.created_at),

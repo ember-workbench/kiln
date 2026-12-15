@@ -18,7 +18,7 @@ import {
   harnessedDocs,
   kilnStack3Nodes,
   latticeDocs,
-  latticeLinksV2,
+  latticeLinksV3,
   rollup,
   stack12Nodes,
   stack5Nodes,
@@ -693,7 +693,7 @@ export function kilnLinks() {
     state: 'review',
   })
   return {
-    version: 2,
+    version: 3,
     tracker: {
       kind: 'kiln',
       space: 'KLN',
@@ -728,7 +728,7 @@ export function kilnLinks() {
 /** The knowledge base of each repo of the demo, by path. */
 export function demoDocs(): Record<string, Record<string, string>> {
   return {
-    [LATTICE]: latticeDocs(latticeLinksV2()),
+    [LATTICE]: latticeDocs(latticeLinksV3()),
     [HARNESSED]: {
       ...harnessedDocs(),
       'docs/links.json': JSON.stringify(harnessedLinksWithInsights()),

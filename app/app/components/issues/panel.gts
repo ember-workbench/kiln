@@ -7,7 +7,13 @@ import { LinkTo } from '@ember/routing'
 import { service } from '@ember/service'
 import { Avatar, Badge, Button, Input, Label, NativeSelect } from '@ember-joinery/ember'
 import { ago } from '@kiln/pr'
-import { checkEstimate, EstimateProblem, StateCategory, type EstimateInput } from '@kiln/tracker'
+import {
+  checkEstimate,
+  EstimateProblem,
+  parseDays,
+  StateCategory,
+  type EstimateInput,
+} from '@kiln/tracker'
 import {
   attachments,
   issueRows,
@@ -30,9 +36,9 @@ import { followers } from '../planning/text.ts'
 type Field = 'min' | 'median' | 'max'
 
 const FIELDS: readonly { field: Field; label: string }[] = [
-  { field: 'min', label: 'Minimum' },
-  { field: 'median', label: 'Median' },
-  { field: 'max', label: 'Maximum' },
+  { field: 'min', label: 'Optimistic' },
+  { field: 'median', label: 'Likely' },
+  { field: 'max', label: 'Pessimistic' },
 ]
 
 /** The tone of the chip of each category, as the Issues board colours it. */
@@ -207,7 +213,13 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
   }
 
   /** An estimate that the form refuses stays here, with its problem, and not in the document. */
-  @tracked draft: { id: string; estimate: EstimateInput; problem: string } | null = null
+  /** An estimate that the document did not get: a wrong order, or text that is not a time. */
+  @tracked draft: {
+    id: string
+    estimate: EstimateInput
+    problem: string
+    texts?: Partial<Record<Field, string>>
+  } | null = null
   /** The issue that shows its empty estimate fields after "Set an estimate". */
   @tracked editing: string | null = null
 
@@ -234,18 +246,31 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     return min != null || median != null || max != null || this.editing === this.row.id
   }
 
-  get scale(): string[] {
-    return this.team.team().scale.map(String)
+  /** The text of the field that the person types in now: the Input is controlled. */
+  @tracked typing: { id: string; field: Field; text: string } | null = null
+
+  typeTime = (field: Field, text: string) => {
+    this.typing = { id: this.row.id, field, text }
+  }
+
+  /** The field shows the estimate again: the Input can set the typed text after the change. */
+  endTyping = () => {
+    this.typing = null
   }
 
   get fields() {
+    const texts = this.draft?.id === this.row.id ? this.draft.texts : undefined
+    const typing = this.typing?.id === this.row.id ? this.typing : null
     return FIELDS.map(({ field, label }) => {
-      const points = this.estimate[field]
+      const days = this.estimate[field]
       return {
         field,
         label,
         id: `kiln-issue-${field}`,
-        value: points == null ? '' : String(points),
+        value:
+          (typing?.field === field ? typing.text : undefined) ??
+          texts?.[field] ??
+          (days == null ? '' : String(days)),
       }
     })
   }
@@ -324,9 +349,28 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     this.editing = this.row.id
   }
 
-  /** A new number in one field: the form checks the order, then writes the estimate (FR-5). */
-  setPoints = (field: Field, value: string) => {
-    const estimate = { ...this.estimate, [field]: value === '' ? null : Number(value) }
+  /**
+   * A new time in one field, in days or as 6h, 2d or 1w (D2): the form checks the order, then
+   * writes the estimate in days (FR-5).
+   */
+  setTime = (field: Field, event: Event) => {
+    const text = (event.target as HTMLInputElement).value.trim()
+    this.typing = null
+    const days = text === '' ? null : parseDays(text)
+    if (days === null && text !== '') {
+      this.draft = {
+        id: this.row.id,
+        estimate: this.estimate,
+        problem: 'Give a time: a number of days, or 6h, 2d or 1w.',
+        texts: { [field]: text },
+      }
+      return
+    }
+    // A blur can send a second change with the same time before the next render: write it one
+    // time only. The row is old until that render, so read the document.
+    const now = this.team.issue(this.row.id)?.estimate ?? this.row.estimate
+    if (days === (now[field] ?? null) && this.draft?.id !== this.row.id) return
+    const estimate = { ...this.estimate, [field]: days }
     // A field with no number takes a number of its neighbours, so the check finds only the order
     // problems of the numbers that the person gave. The form asks for all three later (FR-9).
     const { min, median, max } = estimate
@@ -335,9 +379,7 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
       median: median ?? min ?? max,
       max: max ?? median ?? min,
     }
-    const problems = checkEstimate(filled, this.team.team().scale).filter(
-      problem => problem !== EstimateProblem.Missing,
-    )
+    const problems = checkEstimate(filled).filter(problem => problem !== EstimateProblem.Missing)
     if (problems[0]) {
       this.draft = { id: this.row.id, estimate, problem: problems[0].word }
       return
@@ -391,20 +433,18 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
           <dd class='kiln-issue-estimate'>
             {{#if this.hasEstimate}}
               <div class='kiln-issue-points-fields'>
-                {{#each this.fields as |f|}}
+                {{#each this.fields key='field' as |f|}}
                   <div class='kiln-issue-point-field'>
                     <Label for={{f.id}}>{{f.label}}</Label>
-                    <NativeSelect
+                    <Input
                       id={{f.id}}
+                      inputmode='decimal'
+                      placeholder='days'
                       @value={{f.value}}
-                      @onValueChange={{fn this.setPoints f.field}}
-                      as |s|
-                    >
-                      <s.Option @value=''>–</s.Option>
-                      {{#each this.scale as |points|}}
-                        <s.Option @value={{points}}>{{points}}</s.Option>
-                      {{/each}}
-                    </NativeSelect>
+                      @onValueChange={{fn this.typeTime f.field}}
+                      {{on 'change' (fn this.setTime f.field)}}
+                      {{on 'blur' this.endTyping}}
+                    />
                   </div>
                 {{/each}}
               </div>

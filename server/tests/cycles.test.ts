@@ -43,7 +43,6 @@ describe('GET /cycles', () => {
         team: 'HAR',
         key: 'HAR',
         name: 'Harnessed',
-        scale: JSON.stringify([1, 2, 3, 5, 8]),
         workflow: JSON.stringify(workflowWire(DEFAULT_WORKFLOW)),
         projected_at: new Date(T0),
       })

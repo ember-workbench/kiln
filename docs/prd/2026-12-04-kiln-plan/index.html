@@ -95,6 +95,15 @@ body{margin:0;background:var(--paper);color:var(--text);font:400 16px/1.5 var(--
 .sk-group-title{font:600 12px/1.6 var(--font-mono);color:var(--muted);padding:2px var(--space-3)}
 .toc .sk-tree a{display:block;padding:4px var(--space-3);font-size:14px;overflow-wrap:anywhere}
 .toc .sk-tree a.sk-project-link{font-weight:600}
+/* each plan folds: the twist is in the left padding of the plan row (base.js) */
+.toc .sk-project{position:relative}
+.toc .sk-project>a.sk-project-link{padding-left:24px}
+.sk-twist{all:unset;box-sizing:border-box;position:absolute;left:1px;top:3px;width:22px;height:24px;display:grid;place-items:center;color:var(--muted);cursor:pointer;border-radius:var(--radius-sm)}
+.sk-twist:hover{color:var(--ink);background:var(--accent-soft)}
+.sk-twist:focus-visible{box-shadow:var(--focus-ring)}
+.sk-twist::before{content:"";width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.sk-twist[aria-expanded="true"]::before{transform:rotate(45deg)}
+@media (prefers-reduced-motion:reduce){.sk-twist::before{transition:none}}
 .sk-project>ul{margin:2px 0 var(--space-2) var(--space-3);padding-left:var(--space-2);border-left:1px solid var(--line)}
 .toc .sk-doc>a{font-size:13px;color:var(--muted)}
 .sk-doc b{font:500 11px/1.4 var(--font-mono);color:var(--accent-ink);margin-right:6px}
@@ -378,6 +387,17 @@ pre.shiki .line.sk-should{border-left-color:var(--ok);background:var(--ok-bg)}
 .sheet details.more>summary:hover{text-decoration:underline}
 .sheet details.more[open]>:not(summary){animation:sk-in var(--motion) ease-out}
 .sheet details.more>.more-body{padding-top:var(--space-3)}
+/* the hover card of an element with data-tip (base.js) */
+[data-tip]{cursor:help}
+.sk-tip{position:fixed;z-index:60;width:min(340px,calc(100vw - 24px));padding:var(--space-4);border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-pop);font:400 14px/1.5 var(--font-sans);pointer-events:none}
+.sk-tip[hidden]{display:none}
+.sk-tip h4{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;margin:0 0 var(--space-2);font:600 14px/1.4 var(--font-sans)}
+.sk-tip p{margin:0 0 var(--space-2)}
+.sk-tip>:last-child{margin-bottom:0}
+.sk-tip dl{display:grid;grid-template-columns:auto 1fr;gap:2px var(--space-3);margin:var(--space-3) 0 0;padding-top:var(--space-3);border-top:1px solid var(--line)}
+.sk-tip dl:empty{display:none}
+.sk-tip dt{font:600 11px/1.9 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sk-tip dd{margin:0}
 /* a section fold: a soft pill opens an inset that is carved into the page (paper is darker than surface in both themes) */
 .sheet details.more:not(h3+*)>summary{gap:var(--space-2);padding:6px var(--space-3) 6px var(--space-4);border-radius:var(--radius-pill);background:color-mix(in oklab,var(--accent) 9%,var(--surface));color:var(--accent-strong);font:500 14px/20px var(--font-sans);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent) 16%,var(--surface));transition:background-color var(--motion),color var(--motion),box-shadow var(--motion)}
 .sheet details.more:not(h3+*)>summary::after{width:14px;height:14px;-webkit-mask-size:14px;mask-size:14px;opacity:.8}
@@ -3845,39 +3865,39 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
   <h2>Work items</h2>
   <p>Proposed issues for the tracker. Each item is one pull request in <code>joegaudet/kiln</code> and one release step. One item or more covers each requirement. The chart below comes from the cards. Click an item for its scope.</p>
   <figure class="work-graph" id="fig-work-items" data-title="Work item dependencies"></figure>
-  <article class="work" id="WI-1" data-depends="" data-reqs="FR-1 FR-2 FR-3 FR-4 FR-5 FR-6 FR-24 NFR-1 NFR-3 NFR-4 NFR-7 NFR-8" data-estimate="21" data-team="kiln" data-issue="">
+  <article class="work" id="WI-1" data-depends="" data-reqs="FR-1 FR-2 FR-3 FR-4 FR-5 FR-6 FR-24 NFR-1 NFR-3 NFR-4 NFR-7 NFR-8" data-team="kiln" data-issue="">
     <h3><span class="work-id">WI-1</span>The Kiln shell and the stack list, read only</h3>
     <p>The repo with its skillsaw knowledge base and the up link to Ember Workbench. The Ember app with the <code>Host</code> interface, the Electron build and the PWA build (manifest, service worker, GitHub Pages). Sign-in: gh on the desktop, the Kiln GitHub App and the auth worker in the PWA. The list in three views, the signals, the merge line and the phone layout. Tests with Harnessed harnesses and axe, and Jig stories for each component. FW-1 and FW-8 come first.</p>
   </article>
-  <article class="work" id="WI-2" data-depends="WI-1" data-reqs="FR-7" data-estimate="5" data-team="kiln" data-issue="">
+  <article class="work" id="WI-2" data-depends="WI-1" data-reqs="FR-7" data-team="kiln" data-issue="">
     <h3><span class="work-id">WI-2</span>Links to the issues and the plan</h3>
     <p>The issue ID by the rules of Linear, and the read of <code>links.json</code> from the default branch. The chips, the plan line, the links dialog and the three gap marks. Needs the <code>links.json</code> work item of the skillsaw PRD. Until the Documents tab of WI-5, a work item opens its published page at <code>#WI-n</code>.</p>
   </article>
-  <article class="work" id="WI-3" data-depends="WI-2" data-reqs="FR-9 FR-10 FR-11 FR-12 FR-25 NFR-5 NFR-6" data-estimate="13" data-team="kiln" data-issue="">
+  <article class="work" id="WI-3" data-depends="WI-2" data-reqs="FR-9 FR-10 FR-11 FR-12 FR-25 NFR-5 NFR-6" data-team="kiln" data-issue="">
     <h3><span class="work-id">WI-3</span>The pull request pages, read only</h3>
     <p>The PR frame with the swap in place, the stack rail and the plan panel. Conversation, Commits, Checks with logs, and Files changed with the range menu and Unified and Split. The two panes of the inner screen, and the fold that keeps the place. The performance test of NFR-5 and the count of points of NFR-6. FW-7 comes first.</p>
   </article>
-  <article class="work" id="WI-4" data-depends="WI-3" data-reqs="FR-8 FR-13 FR-14 FR-15 FR-16" data-estimate="13" data-team="kiln" data-issue="">
+  <article class="work" id="WI-4" data-depends="WI-3" data-reqs="FR-8 FR-13 FR-14 FR-15 FR-16" data-team="kiln" data-issue="">
     <h3><span class="work-id">WI-4</span>Review</h3>
     <p>Comments on a line or a range, suggestions, the pending review and the submit, threads, Viewed marks and Since your last review. Your part and the to-do line in Review requests. A test reviews a stack of 4 pull requests on recorded answers, with the keyboard only, at 390 and 1,280 CSS px. FW-2 comes first.</p>
   </article>
-  <article class="work" id="WI-5" data-depends="WI-4" data-reqs="FR-17 FR-18 FR-19 NFR-2" data-estimate="13" data-team="kiln" data-issue="">
+  <article class="work" id="WI-5" data-depends="WI-4" data-reqs="FR-17 FR-18 FR-19 NFR-2" data-team="kiln" data-issue="">
     <h3><span class="work-id">WI-5</span>Documents in situ and the polish reports</h3>
     <p>The <code>kiln-doc</code> origin on the desktop, and the <code>srcdoc</code> frame with the files as data URLs in the PWA. The page diff and the comment on a part. The Polish tab from the markers. A test runs a hostile page in the frame of each build. Needs the polish work item of the skillsaw PRD. FW-3 comes first.</p>
   </article>
-  <article class="work" id="WI-6" data-depends="WI-4" data-reqs="FR-20 FR-21 FR-22 FR-23" data-estimate="13" data-team="kiln" data-issue="">
+  <article class="work" id="WI-6" data-depends="WI-4" data-reqs="FR-20 FR-21 FR-22 FR-23" data-team="kiln" data-issue="">
     <h3><span class="work-id">WI-6</span>The writes: merge, collapse and restack</h3>
     <p>The comment box, Re-request review, Re-run failed jobs, and the merge box with Merge up to here, Update branch and auto-merge. Collapse stack in the three views, the stack rail and the merge box. Restack in a checkout on the desktop, and the commands to copy in the PWA. FW-4 and FW-5 come first.</p>
   </article>
-  <article class="work" id="WI-7" data-depends="WI-4" data-reqs="FR-26 FR-27 NFR-9" data-estimate="8" data-team="kiln" data-issue="">
+  <article class="work" id="WI-7" data-depends="WI-4" data-reqs="FR-26 FR-27 NFR-9" data-team="kiln" data-issue="">
     <h3><span class="work-id">WI-7</span>Claude and agents, on the desktop</h3>
     <p>The Claude runner with the fixed flags, and the Claude panel and its drafts. The MCP endpoint with the Kiln tools and the command to copy. The test of NFR-9 reads the argument list. FW-6 comes first, and the release waits for the answer of Anthropic on the terms.</p>
   </article>
-  <article class="work" id="WI-8" data-depends="WI-5" data-reqs="FR-28" data-estimate="5" data-team="kiln" data-issue="">
+  <article class="work" id="WI-8" data-depends="WI-5" data-reqs="FR-28" data-team="kiln" data-issue="">
     <h3><span class="work-id">WI-8</span>Kiln as the review app of skillsaw</h3>
     <p>The route <code>POST /skillsaw/installation-token</code> of the auth worker, with its checks and the narrow token. A test on a test repo posts a polish review as <code>kiln[bot]</code>. The Kiln option of <code>polish app</code> is a work item of the skillsaw PRD.</p>
   </article>
-  <article class="work" id="WI-9" data-depends="WI-8" data-reqs="FR-29" data-estimate="8" data-team="kiln" data-issue="">
+  <article class="work" id="WI-9" data-depends="WI-8" data-reqs="FR-29" data-team="kiln" data-issue="">
     <h3><span class="work-id">WI-9</span>Deploy your own server on Vercel</h3>
     <p>The Deploy on Vercel button in the README and in the settings, and the four keys with their descriptions. <code>GET /health</code>, and the setting Server: Hosted (Kiln) or Your own (URL). The README gives the steps of the team's GitHub App. FW-9 comes first.</p>
   </article>
@@ -4926,11 +4946,52 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     }, true);
     document.addEventListener('click', (e) => {
       const h = e.target.closest && e.target.closest('main.sheet article > h3');
-      if (!h || e.target.closest('a, button, summary')) return;
+      if (!h || e.target.closest('a, button, summary, [data-tip]')) return;
       const d = h.parentElement.querySelector(':scope > h3 + details.more');
       if (d) d.open = !d.open;
     });
     for (const d of document.querySelectorAll('main.sheet details.more[open]')) label(d);
+  }
+
+  // The hover card. An element with data-tip="<id>" shows a copy of the hidden element with that
+  // id: on hover, on focus and on a tap. The card is on the right of the element, or below it
+  // when the right has no space. Escape, or a tap out of the element, closes it.
+  function tips() {
+    let card = null, shown = null;
+    const place = () => {
+      const r = shown.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
+      const right = r.right + 8 + w <= innerWidth - 8;
+      card.style.left = (right ? r.right + 8 : Math.max(8, Math.min(r.left, innerWidth - w - 8))) + 'px';
+      card.style.top = Math.max(8, Math.min(right ? r.top : r.bottom + 6, innerHeight - h - 8)) + 'px';
+    };
+    const show = (t) => {
+      const from = document.getElementById(t.dataset.tip);
+      if (!from) return;
+      if (!card) {
+        card = make('div', 'sk-tip');
+        card.id = 'sk-tip';
+        card.setAttribute('role', 'tooltip');
+        document.body.append(card);
+      }
+      card.replaceChildren(...from.cloneNode(true).childNodes);
+      card.hidden = false;
+      shown = t;
+      t.setAttribute('aria-describedby', 'sk-tip');
+      place();
+    };
+    const hide = () => { if (card) card.hidden = true; shown = null; };
+    const target = (e) => e.target.closest && e.target.closest('[data-tip]');
+    const enter = (e) => { const t = target(e); if (t && t !== shown) show(t); };
+    const leave = (e) => { const t = target(e); if (t && !(e.relatedTarget && t.contains(e.relatedTarget))) hide(); };
+    document.addEventListener('mouseover', enter);
+    document.addEventListener('mouseout', leave);
+    document.addEventListener('focusin', enter);
+    document.addEventListener('focusout', leave);
+    document.addEventListener('click', (e) => { const t = target(e); if (!t) hide(); else if (t !== shown) show(t); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+    // The card stays beside its element while the page moves.
+    addEventListener('scroll', () => { if (shown) place(); }, true);
+    addEventListener('resize', hide);
   }
 
   // The layout modes of the page: one group of icon buttons in the top bar. Each choice is on the
@@ -4959,7 +5020,8 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     root.dataset[attr] = v;
     for (const b of document.querySelectorAll('.sk-modes [data-attr="' + attr + '"] button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
     if (attr === 'density') {
-      for (const f of document.querySelectorAll('main.sheet details.more')) {
+      // A page with data-folds="keep" (a report) keeps each optional part closed in Compact too.
+      for (const f of document.querySelectorAll('main.sheet:not([data-folds="keep"]) details.more')) {
         if (v === 'compact' && !f.open) { f.open = true; f.dataset.skOpened = '1'; }
         if (v === 'airy' && f.dataset.skOpened) { f.open = false; delete f.dataset.skOpened; }
       }
@@ -5028,6 +5090,9 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     const onKb = navData.here === 'tree';
     const pairs = onKb ? [] : sectionLinks();
     const list = make('ul', 'sk-tree');
+    // Each plan folds. Only the plan of the page is open, so the page is near the top of a long
+    // tree. A search shows the matches of a closed plan; an empty search closes the plan again.
+    const folds = [];
     for (const g of navData.groups) {
       const gi = make('li', 'sk-group');
       const head = make('div', 'sk-group-title', g.title);
@@ -5061,7 +5126,19 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
             docs.append(di);
           }
         }
-        pi.append(pa, docs);
+        const twist = make('button', 'sk-twist');
+        twist.type = 'button';
+        docs.id = 'sk-plan-' + (folds.length + 1);
+        twist.setAttribute('aria-controls', docs.id);
+        twist.setAttribute('aria-label', 'Pages of ' + p.title);
+        const set = (open) => {
+          docs.hidden = !open;
+          twist.setAttribute('aria-expanded', String(open));
+        };
+        set(p.docs.some((d) => d.key === navData.here));
+        twist.addEventListener('click', () => set(twist.getAttribute('aria-expanded') !== 'true'));
+        folds.push({ twist, docs });
+        pi.append(twist, pa, docs);
         projects.append(pi);
       }
       gi.append(head, projects);
@@ -5071,12 +5148,24 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     const feed = make('a', 'sk-project-link', "What's new");
     feed.href = (onKb ? '' : navData.kb) + '#whats-new';
     more.append(feed);
+    if (navData.techTree) {
+      const tech = make('a', 'sk-project-link', 'Tech tree');
+      tech.href = (onKb ? '' : navData.kb) + '#tech-tree';
+      more.append(tech);
+    }
     list.append(more);
     nav.append(list);
     railSpy(pairs);
+    // The rail scrolls, not the page: show the page when its row is under the fold of the rail.
+    const here = nav.querySelector('a[aria-current="page"]');
+    if (here) {
+      const below = here.getBoundingClientRect().bottom - nav.getBoundingClientRect().bottom;
+      if (below > 0) nav.scrollTop += below + nav.clientHeight / 3;
+    }
     if (!search) return;
     search.addEventListener('input', () => {
       const t = search.value.trim().toLowerCase();
+      for (const f of folds) f.docs.hidden = !t && f.twist.getAttribute('aria-expanded') !== 'true';
       for (const p of nav.querySelectorAll('li.sk-project')) {
         let any = false;
         for (const d of p.querySelectorAll('li.sk-doc')) {
@@ -5235,6 +5324,7 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     featureBar();
     onPage();
     folds();
+    tips();
     modes();
     showcase();
     scrollRegions();
@@ -5879,13 +5969,13 @@ return { textOf, escapeText, dedent, toMarkdown };
     return out;
   }
 
-  // Work items as a Mermaid gantt: one section per team, each bar as long as its points, starting after
+  // Work items as a Mermaid gantt: one section per team, each bar as long as its days, starting after
   // the items it depends on. The dates are arbitrary; the page hides the axis because a PRD has no schedule.
   function workGantt(items) {
     const gid = (id) => id.toLowerCase().replace(/[^a-z0-9]/g, '');
     const label = (t) => t.replace(/[:;#]/g, ' -').replace(/\s+/g, ' ').trim();
     const teams = [...new Set(items.map((i) => i.team || 'Unassigned'))];
-    // Bars are as long as their points, too short for titles: label them by id; hover and the cards carry the rest.
+    // Bars are as long as their days, too short for titles: label them by id; hover and the cards carry the rest.
     const lines = [
       '---', 'config:', '  gantt:', '    barHeight: 22', '    barGap: 6', '    fontSize: 13', '    sectionFontSize: 13',
       '    leftPadding: 110', '    rightPadding: 40', '    topPadding: 36', '    useWidth: 1100', '---',
@@ -6450,7 +6540,8 @@ return { textOf, escapeText, dedent, toMarkdown };
     // src/markdown/page.ts has the same two functions.
     const estimateText = (el) => {
       const { estimateMin: min, estimateMax: max } = el.dataset;
-      return `${el.dataset.estimate || '?'} pts${min && max ? ` (range ${min} to ${max})` : ''}`;
+      if (!el.dataset.estimate) return 'No estimate';
+      return `${el.dataset.estimate} days${min && max ? ` (range ${min} to ${max})` : ''}`;
     };
     const stateText = (state) => {
       const text = state.replace(/-/g, ' ');
@@ -6488,7 +6579,7 @@ return { textOf, escapeText, dedent, toMarkdown };
           const own = data.filter((d) => d.team.replace(/[:;#]/g, ' -') === team);
           details[team] = {
             title: `${team}`,
-            summary: `${own.length} item${own.length === 1 ? '' : 's'} · ${own.reduce((n, d) => n + d.estimate, 0)} pts`,
+            summary: `${own.length} item${own.length === 1 ? '' : 's'} · ${own.reduce((n, d) => n + d.estimate, 0)} days`,
             body: own.map((d) => `${d.id} ${d.title}`).join('\n\n'),
           };
         }
@@ -6498,14 +6589,14 @@ return { textOf, escapeText, dedent, toMarkdown };
         const deps = words(el, 'depends');
         details[task[1]] = {
           title: `${el.id} · ${title(el)}`,
-          summary: `${el.dataset.estimate || '?'} pts · ${el.dataset.team || ''}${deps.length ? ` · after ${deps.join(', ')}` : ''}`,
+          summary: `${el.dataset.estimate ? `${el.dataset.estimate} days` : 'No estimate'} · ${el.dataset.team || ''}${deps.length ? ` · after ${deps.join(', ')}` : ''}`,
           body: [...el.querySelectorAll(':scope > p')].map((p) => p.textContent.trim()).join('\n\n') +
             (reqs.length ? `\n\nCovers: ${reqs.map((r) => `${r} ${reqName(r)}`.trim()).join('; ')}` : ''),
           reqs,
         };
       });
       fig.classList.add('uml');
-      fig.dataset.title = `${fig.dataset.title || 'Work items'} · ${items.length} items · ${points} pts · bar length is points`;
+      fig.dataset.title = `${fig.dataset.title || 'Work items'} · ${items.length} items · ${points} days · bar length is days`;
       const src = document.createElement('script');
       src.type = 'text/x-mermaid';
       src.textContent = code;

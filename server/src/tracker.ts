@@ -320,13 +320,9 @@ export class Tracker {
   }
 
   /** Writes a Linear issue into its team, as Linear. Gives its key. */
-  async mirrorLinear(
-    team: string,
-    issue: ExternalIssue,
-    kiln?: { min: number | null; median: number | null; max: number | null },
-  ): Promise<string> {
+  async mirrorLinear(team: string, issue: ExternalIssue): Promise<string> {
     const at = this.#options.now()
-    await this.#change(team, doc => mirrorIssue(doc, issue, linearAuthor(at), kiln))
+    await this.#change(team, doc => mirrorIssue(doc, issue, linearAuthor(at)))
     return issue.key
   }
 
@@ -658,7 +654,6 @@ export class Tracker {
           team,
           key: settings.key,
           name: settings.name,
-          scale: JSON.stringify(settings.scale),
           workflow: JSON.stringify(workflowWire(settings.workflow)),
           projected_at: at(this.#options.now()),
         }

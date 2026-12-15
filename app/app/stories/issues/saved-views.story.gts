@@ -14,10 +14,10 @@ export const story = {
       await page.saveView('Work of dokafor', 'The team')
       await page.savedViews.should.eql(['All issues', 'Work of dokafor (team)'])
       await page.groups.should.eql([
-        'In progress 1 · median 3 points',
-        'In review 1 · median 3 points',
-        'In release 1 · median 3 points',
-        'Live 1 · median 5 points',
+        'In progress 1 · likely 3 days',
+        'In review 1 · likely 3 days',
+        'In release 1 · likely 3 days',
+        'Live 1 · likely 5 days',
       ])
     })
   },

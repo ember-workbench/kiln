@@ -21,7 +21,7 @@ export function axisEndOf(bars: ReadonlyArray<Bar>, band: Band | null, step: num
   return Math.max(step, Math.ceil(Math.max(...ends) / step) * step)
 }
 
-/** The px of one point: the track (the frame less the column of titles) over the axis. */
+/** The px of one day: the track (the frame less the column of titles) over the axis. */
 export function fitScale({
   frame,
   header,

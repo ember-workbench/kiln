@@ -167,8 +167,8 @@ export default class KilnSidebar extends Component {
     return issues.filter(issue => !finished.has(issue.state))
   }
 
-  /** The points of the open issues: their medians, as the stick places them. */
-  get openPoints(): number | null {
+  /** The likely days of the open issues, as the stick places them. */
+  get openDays(): number | null {
     return this.openIssues?.reduce((sum, issue) => sum + (issue.estimate.median ?? 0), 0) ?? null
   }
 
@@ -177,7 +177,7 @@ export default class KilnSidebar extends Component {
    * estimates in the knowledge bases of the repos. The folder of a plan starts with its date. Null
    * with no such plan.
    */
-  get firstPlan(): { models: string[]; points: number | null } | null {
+  get firstPlan(): { models: string[]; days: number | null } | null {
     let found: {
       repo: string
       plan: LinkedPlan
@@ -197,7 +197,7 @@ export default class KilnSidebar extends Component {
     const range = this.stickRange.of({ items, mode: 'blockers', remaining: false })
     return {
       models: [owner, name, found.plan.folder],
-      points: range ? Math.round(range.p50) : null,
+      days: range ? Math.round(range.p50) : null,
     }
   }
 
@@ -229,17 +229,17 @@ export default class KilnSidebar extends Component {
         this.tracker.listedCount === null ? '' : `${this.tracker.listedCount}`,
       )
     if (this.flags.on(Flag.StoryStick) || this.flags.on(Flag.IssueStick)) {
-      // The board counts the median of the plan end of the plan that the link opens (38 pt). With
-      // no plan, the link opens the issues stick or the plans, and counts the open issues.
+      // The median of the plan end of the plan that the link opens, in days (38 d). With no plan,
+      // the link opens the issues stick or the plans, and counts the open issues.
       const plan = this.flags.on(Flag.StoryStick) ? this.firstPlan : null
-      const points = plan ? plan.points : this.openPoints
+      const days = plan ? plan.days : this.openDays
       const route = plan ? 'stick-plan' : this.flags.on(Flag.IssueStick) ? 'issue-stick' : 'stick'
       link(
         'Story stick',
         '▬',
         route,
         STICK_ROUTES.has(this.route),
-        points === null ? '' : `${points} pt`,
+        days === null ? '' : `${days} d`,
         plan?.models,
       )
     }

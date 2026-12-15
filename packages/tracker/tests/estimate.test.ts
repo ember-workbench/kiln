@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEFAULT_SCALE,
   EstimateProblem,
   checkEstimate,
   createRandom,
   drawEstimate,
+  formatDays,
+  parseDays,
 } from '@kiln/tracker'
 import { vectors } from './vectors.ts'
 
@@ -18,7 +19,7 @@ describe('the three estimates of an item (Kiln Tracker FR-5 and FR-9)', () => {
     const problems = checkEstimate({ min: 8, median: 5, max: 13 })
 
     expect(problems).toEqual([EstimateProblem.MinOverMedian])
-    expect(problems[0]?.word).toBe('The minimum must not be over the median.')
+    expect(problems[0]?.word).toBe('The optimistic time must not be over the likely time.')
   })
 
   it('refuses a median over the maximum', () => {
@@ -37,12 +38,34 @@ describe('the three estimates of an item (Kiln Tracker FR-5 and FR-9)', () => {
     ])
   })
 
-  it('refuses a number that is not on the scale of the team', () => {
-    expect(DEFAULT_SCALE).toEqual([1, 2, 3, 5, 8, 13, 21])
-    expect(checkEstimate({ min: 3, median: 4, max: 8 }, DEFAULT_SCALE)).toEqual([
-      EstimateProblem.OffScale,
-    ])
-    expect(checkEstimate({ min: 3, median: 4, max: 8 })).toEqual([])
+  it('accepts any time more than 0: there is no scale', () => {
+    expect(checkEstimate({ min: 0.5, median: 1.5, max: 4 })).toEqual([])
+    expect(Object.keys(EstimateProblem)).not.toContain('OffScale')
+  })
+})
+
+describe('the time of an estimate in days (D2)', () => {
+  it('reads a number of days, and the units h, d and w', () => {
+    expect(parseDays('2')).toBe(2)
+    expect(parseDays('1.5')).toBe(1.5)
+    expect(parseDays('2d')).toBe(2)
+    expect(parseDays('6h')).toBe(0.25)
+    expect(parseDays('1w')).toBe(7)
+    expect(parseDays(' 3 d ')).toBe(3)
+    expect(parseDays('2W')).toBe(14)
+  })
+
+  it('reads an empty field or text that is not a time as no time', () => {
+    expect(parseDays('')).toBeNull()
+    expect(parseDays('soon')).toBeNull()
+    expect(parseDays('2x')).toBeNull()
+  })
+
+  it('writes days: whole above 10, else to the half day, and hours under 1 day', () => {
+    expect(formatDays(12.4)).toBe('12 d')
+    expect(formatDays(2.3)).toBe('2.5 d')
+    expect(formatDays(0.25)).toBe('6 h')
+    expect(formatDays(0)).toBe('0 d')
   })
 })
 

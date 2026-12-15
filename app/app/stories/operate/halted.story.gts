@@ -24,7 +24,7 @@ export const story = {
     await step('Benchdog filed the halt in the team OPS (FR-19)', () =>
       page.filed.should.eql([
         'OPS-7 The rollout of driver.playwright halted: flake rate 3.1% Team OPS · priority Urgent · filed 10 min ago Triage',
-        'OPS-4 Remove the flag reporter.html Team OPS · 1 point · filed by the stale-flag report Backlog',
+        'OPS-4 Remove the flag reporter.html Team OPS · 1 day · filed by the stale-flag report Backlog',
       ]),
     )
   },

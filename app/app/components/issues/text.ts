@@ -27,11 +27,11 @@ export const PRIORITY: ReadonlyMap<Priority, { mark: string; name: string }> = n
   [Priority.Low, { mark: '·', name: 'Low' }],
 ])
 
-/** The median and the range of a row, or "No estimate". */
-export function points(estimate: EstimateInput): { median: string; range: string } {
+/** The likely time and the range of a row in days, or "No estimate". */
+export function times(estimate: EstimateInput): { median: string; range: string } {
   const { min, median, max } = estimate
   if (median == null) return { median: 'No estimate', range: '' }
-  return { median: `${median} pt`, range: min != null && max != null ? `${min}–${max}` : '' }
+  return { median: `${median} d`, range: min != null && max != null ? `${min}–${max}` : '' }
 }
 
 /** The note of a group: the count and the sum of the medians. */
@@ -39,7 +39,7 @@ export function groupNote(rows: readonly IssueRow[]): string {
   const medians = rows.flatMap(row => (row.estimate.median == null ? [] : [row.estimate.median]))
   if (medians.length === 0) return `${rows.length}, with no estimate`
   const sum = medians.reduce((a, b) => a + b, 0)
-  return `${rows.length} · ${rows.length === 1 ? 'median' : 'medians'} ${sum} points`
+  return `${rows.length} · likely ${plural(sum, 'day', 'days')}`
 }
 
 export function inFlightNote(medians: number, unestimated: number): string {
@@ -47,7 +47,7 @@ export function inFlightNote(medians: number, unestimated: number): string {
     unestimated === 0
       ? 'No issue waits in triage with no estimate.'
       : `${plural(unestimated, 'issue waits', 'issues wait')} in triage with no estimate.`
-  return `Medians ${medians} points. ${waits}`
+  return `Likely ${plural(medians, 'day', 'days')} in total. ${waits}`
 }
 
 export function rangeNote(tally: RangeTally, target: number): string {
@@ -57,14 +57,15 @@ export function rangeNote(tally: RangeTally, target: number): string {
   return `${tally.inside} of ${tally.count} Live issues landed inside their range, ${then}.`
 }
 
-/** The hint under the estimate fields, from the Live issues of that size (FR-25). */
+/** The hint under the estimate fields, from the Live issues of that likely time (FR-25). */
 export function hint(
   team: string,
   median: number | null | undefined,
   size: { count: number; over: number; p10: number; p50: number; p90: number } | null,
 ): string {
   if (median == null) return 'Set an estimate to put this issue in the forecast.'
-  if (!size) return `No Live issue of ${team} has a median of ${median} points yet.`
+  if (!size)
+    return `No Live issue of ${team} has a likely time of ${plural(median, 'day', 'days')} yet.`
   // The words of the Issues board: "10 of the 13 landed inside their range."
   const inside = size.count - size.over
   const range =
@@ -74,14 +75,15 @@ export function hint(
         : `All ${size.count} landed inside their range.`
       : `${inside} of the ${size.count} landed inside their range.`
   return (
-    `${median}-point issues of ${team} took ${size.p10} to ${size.p90} days to merge, most ` +
+    `Issues of ${team} with a likely time of ${plural(median, 'day', 'days')} took ${size.p10} to ` +
+    `${size.p90} days to Live, most ` +
     `likely ${size.p50} (${plural(size.count, 'Live issue', 'Live issues')}). ${range}`
   )
 }
 
 /**
  * The Plan card of the Issues board (FR-24): "1 to 3 weeks" and "Playwright driver: 15 of 18
- * points are left, most likely 1.5 weeks." With too little history, the card says so.
+ * days are left, most likely 1.5 weeks." With too little history, the card says so.
  */
 export function planCard(
   name: string,
@@ -89,11 +91,11 @@ export function planCard(
   forecast: Forecast | null,
   live: number,
 ): { big: string; note: string } {
-  const left = `${name}: ${progress.left} of ${progress.done + progress.left} points are left`
+  const left = `${name}: ${progress.left} of ${progress.done + progress.left} days are left`
   if (!forecast) return { big: 'The forecast runs', note: `${left}.` }
   if (!forecast.ready)
     return {
-      big: `${progress.left} points`,
+      big: `${progress.left} days`,
       note: `${left}. A forecast needs ${forecast.need} Live issues, and the team has ${live}.`,
     }
   const d = describeDuration(forecast.days)
@@ -104,10 +106,10 @@ export function planCard(
 }
 
 export function effectText(effect: PlanEffect): string {
-  const moves = `This range moves the plan end by 0 to ${effect.upTo} points.`
+  const moves = `This range moves the plan end by 0 to ${plural(effect.upTo, 'day', 'days')}.`
   return effect.critical
     ? `${moves} It is on the critical path.`
-    : `${moves} It has ${plural(effect.slack, 'point', 'points')} of slack.`
+    : `${moves} It has ${plural(effect.slack, 'day', 'days')} of slack.`
 }
 
 export function stageDays(days: number | null, now: boolean): string {

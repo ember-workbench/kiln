@@ -220,18 +220,18 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       ])
       await page.forecast.should.equal('What is left lands in 1 to 3 weeks, most likely 1.5.')
       await page.forecastNotes.should.eql([
-        '2,000 seeded runs of the ranges, by blockers only. Build time 0.4 to 1.6 days for each point, most likely 0.8, from 28 Live issues of HAR. Ship time from merge to Live 1.1 to 4 days.',
+        '2,000 seeded runs of the ranges, by blockers only. HAR takes 0.6 to 1.8 times its likely time to Live, most likely 1.2, from 28 Live issues.',
         '22 of 28 Live issues of HAR landed inside their range (79%). The target is 80%, so the range hints get wider.',
       ])
       await page.chances.should.eql([
-        'Within 1 week 10%',
-        'Within 2 weeks 67%',
-        'Within 3 weeks 90%',
+        'Within 1 week 20%',
+        'Within 2 weeks 75%',
+        'Within 3 weeks 92%',
       ])
-      await page.runMarks.should.eql(['P10 13', 'Median 18', 'P90 28'])
+      await page.runMarks.should.eql(['P10 13 d', 'Median 18 d', 'P90 28 d'])
       await page.runBins.should.equal(15)
       await page.driver.should.equal(
-        'WI-3 sets the span in 100% of the runs: its range is 3 to 13 points. A smaller range for WI-3 makes the forecast shorter.',
+        'WI-3 sets the span in 100% of the runs: its range is 3 to 13 days. A smaller range for WI-3 makes the forecast shorter.',
       )
       await a11yAuditChecked()
     })
@@ -243,23 +243,23 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
 
       await page.forecast.should.equal('')
       await page.forecastNotes.should.eql([
-        'Kiln has no history of HAR, so it gives no forecast. The story stick shows the points.',
+        'Kiln has no history of HAR, so it gives no forecast. The story stick shows the estimated days.',
       ])
       await page.chances.should.eql([])
       await a11yAuditChecked()
     })
 
-    test('each work item card gives its points from the three estimates (FR-19)', async function () {
+    test('each work item card gives its days from the three estimates (FR-19)', async function () {
       withHarHistory(this.owner)
       await startKiln(this.owner, stack5Host())
       await visit(HAR_PLAN)
 
       await new PlanPageHarness(ember()).points.should.eql([
-        '2 to 5 points, median 3',
-        '3 to 8 points, median 5',
-        '3 to 13 points, median 5',
-        '2 to 8 points, median 3',
-        '1 to 5 points, median 2',
+        '2 to 5 days, likely 3',
+        '3 to 8 days, likely 5',
+        '3 to 13 days, likely 5',
+        '2 to 8 days, likely 3',
+        '1 to 5 days, likely 2',
       ])
       await a11yAuditChecked()
     })
@@ -270,7 +270,7 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await visit(`${HAR_PLAN}?item=WI-3`)
       const panel = new StickInspectorHarness(ember())
 
-      await panel.estimates.should.eql(['3 minimum', '5 median', '13 maximum'])
+      await panel.estimates.should.eql(['3 optimistic', '5 likely', '13 pessimistic'])
       await panel.issueLink.should.equal('Open HAR-62')
       await panel.name.should.equal('The Playwright driver')
       await a11yAuditChecked()
@@ -420,9 +420,9 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
 
       await page.forecast.should.equal('What is left lands in 1 to 3 weeks, most likely 1.5.')
       await page.chances.should.eql([
-        'Within 1 week 10%',
-        'Within 2 weeks 67%',
-        'Within 3 weeks 90%',
+        'Within 1 week 20%',
+        'Within 2 weeks 75%',
+        'Within 3 weeks 92%',
       ])
       await a11yAuditChecked()
     })

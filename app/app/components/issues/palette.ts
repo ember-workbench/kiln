@@ -8,7 +8,7 @@ import { postgres } from '@scribe-ts/postgres'
 import type { Doc, Hit, SearchProvider, SearchQuery, SearchResult } from '@scribe-ts/core'
 import { defineValue, list, num, one, readValue, text } from '@kiln/github'
 import type { KilnServerPort } from '@kiln/host'
-import { StateCategory } from '@kiln/tracker'
+import { parseDays, StateCategory } from '@kiln/tracker'
 import { issueRows, Priority, type IssueRow, type WorkflowState } from '@kiln/tracker-docs'
 import type TrackerService from 'kiln/services/tracker'
 import { PRIORITY } from './text.ts'
@@ -36,12 +36,12 @@ const matching = (options: Option[], q: string): Option[] => {
 
 const page = (options: Option[]) => Promise.resolve({ options, next: null })
 
-/** Three numbers in the typed text, as the minimum, the median and the maximum. */
+/** Three times in the typed text, for example "1 2d 1w": optimistic, likely and pessimistic. */
 function estimateOption(q: string): Option[] {
-  const numbers = q.match(/\d+(\.\d+)?/g)?.map(Number) ?? []
-  if (numbers.length !== 3) return []
-  const [min, median, max] = numbers as [number, number, number]
-  return [{ label: `${min}, ${median} and ${max} points`, value: `${min} ${median} ${max}` }]
+  const days = q.trim().split(/\s+/).map(parseDays)
+  if (days.length !== 3 || days.some(day => day === null)) return []
+  const [min, median, max] = days as [number, number, number]
+  return [{ label: `${min}, ${median} and ${max} days`, value: `${min} ${median} ${max}` }]
 }
 
 /**
@@ -65,11 +65,11 @@ export function issueCommands(
       id: 'issue.estimate',
       title: `Set the estimates of ${key}`,
       section: 'page',
-      aliases: ['estimate', 'points'],
+      aliases: ['estimate', 'time'],
       steps: [
         {
           name: 'estimate',
-          title: 'Type three points',
+          title: 'Type three times',
           options: q => page(estimateOption(q)),
         },
       ],

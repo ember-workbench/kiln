@@ -242,16 +242,20 @@ export class IssueStickHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-forecast-histogram')).attribute('aria-label')) ?? ''
   }
 
-  /** The median, the lane and the blocker choices of the panel of the selected bar. */
+  /** The likely days, the lane and the blocker choices of the panel of the selected bar. */
   async edits(): Promise<{ median: string; lane: string; blockers: string[] }> {
     const chosen = async (name: string) =>
       (await this.elementBy(label(name)).selectedOptions())[0] ?? ''
     const blockers = (await this.elementBy(testId('kiln-stick-blocker-option')).texts()).map(flat)
-    return { median: await chosen('Median'), lane: await chosen('Lane'), blockers }
+    const median = await this.elementBy(label('Likely')).inputValue()
+    return { median, lane: await chosen('Lane'), blockers }
   }
 
-  async setMedian(points: number): Promise<void> {
-    await this.elementBy(label('Median')).selectOption(String(points))
+  /** Types the likely time of the selected bar, for example 3 or "2d", and leaves the field. */
+  async setMedian(time: number | string): Promise<void> {
+    const input = this.elementBy(label('Likely'))
+    await input.fill(String(time))
+    await input.blur()
   }
 
   async setLane(lane: string): Promise<void> {

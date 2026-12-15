@@ -23,9 +23,9 @@ export const story = {
     await step('The forecast says when what is left lands', async () => {
       await page.forecast.should.equal('What is left lands in 1 to 3 weeks, most likely 1.5.')
       await page.chances.should.eql([
-        'Within 1 week 10%',
-        'Within 2 weeks 67%',
-        'Within 3 weeks 90%',
+        'Within 1 week 20%',
+        'Within 2 weeks 75%',
+        'Within 3 weeks 92%',
       ])
     })
     await step('The selected bar links to its issue', async () => {

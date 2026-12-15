@@ -11,7 +11,7 @@ export const story = {
     const page = new PlanningHarness(env)
     await step('The project Playwright driver is on track', () =>
       page.projects.should.contain(
-        'Browsers Playwright driver Started · Lead joegaudet · 5 issues · medians 18 points On track HAR-60 is ready to merge. HAR-61 and HAR-62 wait for review.',
+        'Browsers Playwright driver Started · Lead joegaudet · 5 issues · likely 18 days On track HAR-60 is ready to merge. HAR-61 and HAR-62 wait for review.',
       ),
     )
     await step('The project shows its milestones', async () => {

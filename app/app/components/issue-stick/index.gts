@@ -1,14 +1,15 @@
 import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
-import { cached } from '@glimmer/tracking'
+import { cached, tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { service } from '@ember/service'
-import { Breadcrumb, Button, Empty, Label, NativeSelect } from '@ember-joinery/ember'
+import { Breadcrumb, Button, Empty, Input, Label, NativeSelect } from '@ember-joinery/ember'
 import {
   blockerChoices,
-  nearestOnScale,
+  parseDays,
+  snapDays,
   withMedian,
   type PlaceMode,
   type StickItem,
@@ -104,11 +105,6 @@ export default class IssueStick extends Component<IssueStickSignature> {
     return `The story stick of ${this.title}`
   }
 
-  get scale(): readonly number[] {
-    void this.tracker.revision
-    return this.tracker.team?.team().scale ?? []
-  }
-
   /** The lanes that the panel offers: each assignee of the team, the person, and no one. */
   @cached
   get lanes(): string[] {
@@ -131,11 +127,33 @@ export default class IssueStick extends Component<IssueStickSignature> {
     const issue = id ? this.tracker.team?.issue(id) : null
     if (!id || !issue || !Number.isFinite(median) || median <= 0) return false
     if (issue.estimate.median === median) return true
-    return this.tracker.setEstimate(id, withMedian(issue.estimate, median), `the median of ${key}`)
+    return this.tracker.setEstimate(
+      id,
+      withMedian(issue.estimate, median),
+      `the likely time of ${key}`,
+    )
   }
 
-  pickMedian = (key: string, value: string): void => {
-    this.setMedian(key, Number(value))
+  /** The text of the Likely field while the person types: the Input is controlled. */
+  @tracked typing: { key: string; text: string } | null = null
+
+  typeText = (key: string, text: string): void => {
+    this.typing = { key, text }
+  }
+
+  endTyping = (): void => {
+    this.typing = null
+  }
+
+  /** The likely time in the field of a bar: the typed text, else its days. */
+  medianText = (key: string, median: number | null | undefined): string =>
+    this.typing?.key === key ? this.typing.text : median == null ? '' : String(median)
+
+  /** A typed likely time: days, or 6h, 2d or 1w (D2). Text that is not a time changes nothing. */
+  typeMedian = (key: string, event: Event): void => {
+    const days = parseDays((event.target as HTMLInputElement).value)
+    this.typing = null
+    if (days !== null) this.setMedian(key, days)
   }
 
   pickLane = (key: string, lane: string): void => {
@@ -156,14 +174,11 @@ export default class IssueStick extends Component<IssueStickSignature> {
     if (value) this.addBlocker(key, value)
   }
 
-  /** The next number of the scale up or down from the median of the bar. */
+  /** A half day more or less than the likely time of the bar. */
   step = (key: string, by: 1 | -1): void => {
     const median = this.itemOf(key)?.estimate?.median
-    const scale = this.scale
-    if (median == null || scale.length === 0) return
-    const at = scale.indexOf(nearestOnScale(scale, median))
-    const next = scale[Math.min(scale.length - 1, Math.max(0, at + by))]!
-    this.setMedian(key, next)
+    if (median == null) return
+    this.setMedian(key, snapDays(median + by / 2))
   }
 
   /** Shift+Arrow on a bar steps its median; Mod+Z and Mod+Shift+Z: undo and redo (FR-31). */
@@ -185,7 +200,7 @@ export default class IssueStick extends Component<IssueStickSignature> {
   /**
    * The drag of the end of a bar (FR-16). LatticeTimeline has no drag, so the page reads the
    * pointer on the bar that Lattice draws: a press near its end, then a release. The px of the
-   * move over the px of a point give the new length, on the scale of the team.
+   * move over the px of a day give the new length, on the nearest half day.
    */
   grab = (event: PointerEvent): void => {
     const bar = event.target instanceof Element ? event.target.closest('.lt-timeline-bar') : null
@@ -203,7 +218,7 @@ export default class IssueStick extends Component<IssueStickSignature> {
       stop()
       const moved = up.clientX - from
       if (Math.abs(moved) < DRAG_MIN) return
-      this.setMedian(key, nearestOnScale(this.scale, median + moved / SCALE))
+      this.setMedian(key, snapDays(median + moved / SCALE))
     }
     // A cancelled drag (a scroll, or a touch that the browser takes) changes nothing.
     document.addEventListener('pointerup', release)
@@ -295,7 +310,7 @@ export default class IssueStick extends Component<IssueStickSignature> {
                 <div class='kiln-forecast-head'>
                   <h2 class='kiln-section-title'>Story stick</h2>
                   <span class='kiln-muted'>Drag the end of a bar, or press Shift and an arrow key on
-                    a bar, to change its median.</span>
+                    a bar, to change its likely time.</span>
                 </div>
               </:before>
               <:panel as |key|>
@@ -303,17 +318,16 @@ export default class IssueStick extends Component<IssueStickSignature> {
                   {{#if item}}
                     <div class='kiln-stick-edits' data-test-kiln-stick-edits>
                       <div class='kiln-issue-point-field'>
-                        <Label for='kiln-stick-median'>Median</Label>
-                        <NativeSelect
+                        <Label for='kiln-stick-median'>Likely</Label>
+                        <Input
                           id='kiln-stick-median'
-                          @value={{text item.estimate.median}}
-                          @onValueChange={{fn this.pickMedian item.id}}
-                          as |s|
-                        >
-                          {{#each this.scale as |points|}}
-                            <s.Option @value={{text points}}>{{points}}</s.Option>
-                          {{/each}}
-                        </NativeSelect>
+                          inputmode='decimal'
+                          placeholder='days'
+                          @value={{this.medianText item.id item.estimate.median}}
+                          @onValueChange={{fn this.typeText item.id}}
+                          {{on 'change' (fn this.typeMedian item.id)}}
+                          {{on 'blur' this.endTyping}}
+                        />
                       </div>
                       <div class='kiln-issue-point-field'>
                         <Label for='kiln-stick-lane'>Lane</Label>

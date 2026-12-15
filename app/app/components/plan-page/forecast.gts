@@ -10,7 +10,7 @@ import {
   chanceWithin,
   describeDuration,
   forecast,
-  formatPoints,
+  formatDays,
   mainTeamOf,
   PlaceMode,
   planItems,
@@ -91,16 +91,16 @@ export default class PlanForecast extends Component<{ Args: { items: PlanWorkIte
     const result = this.result
     if (history === null || result === null)
       return [
-        `Kiln has no history of ${team}, so it gives no forecast. The story stick shows the points.`,
+        `Kiln has no history of ${team}, so it gives no forecast. The story stick shows the estimated days.`,
       ]
     if (!result.ready)
       return [
         `${team} has ${result.live} Live issues. A forecast needs ${result.need}, so Kiln gives none yet.`,
       ]
-    const { perPoint, ship } = history
+    const { bias } = history
     const check = this.teamHistory.checkOf(team)
     return [
-      `${RUNS} seeded runs of the ranges, by blockers only. Build time ${day(perPoint.min)} to ${day(perPoint.max)} days for each point, most likely ${day(perPoint.median)}, from ${history.live} Live issues of ${team}. Ship time from merge to Live ${day(ship.min)} to ${day(ship.max)} days.`,
+      `${RUNS} seeded runs of the ranges, by blockers only. ${team} takes ${day(bias.min)} to ${day(bias.max)} times its likely time to Live, most likely ${day(bias.median)}, from ${history.live} Live issues.`,
       ...(check === null ? [] : [sayRangeCheck(team, check)]),
     ]
   }
@@ -115,7 +115,7 @@ export default class PlanForecast extends Component<{ Args: { items: PlanWorkIte
     })
   }
 
-  /** The runs of the whole plan in points. The story stick asks the same, so the worker runs once. */
+  /** The runs of the whole plan in days. The story stick asks the same, so the worker runs once. */
   @cached
   get request(): StickRequest {
     return { items: this.args.items, mode: PlaceMode.Blockers.value }
@@ -134,7 +134,7 @@ export default class PlanForecast extends Component<{ Args: { items: PlanWorkIte
     const from = bins[0]!.from
     const width = bins.at(-1)!.to - from
     const top = Math.max(...bins.map(bin => bin.count))
-    const at = (points: number) => `${((points - from) / width) * 100}%`
+    const at = (days: number) => `${((days - from) / width) * 100}%`
     return {
       bins: bins.map(bin => ({
         style: htmlSafe(`block-size: ${(bin.count / top) * 100}%`),
@@ -142,28 +142,28 @@ export default class PlanForecast extends Component<{ Args: { items: PlanWorkIte
       })),
       marks: [
         {
-          label: `P10 ${formatPoints(range.p10)}`,
+          label: `P10 ${formatDays(range.p10)}`,
           style: htmlSafe(`inset-inline-start: ${at(range.p10)}`),
           median: false,
         },
         {
-          label: `Median ${formatPoints(range.p50)}`,
+          label: `Median ${formatDays(range.p50)}`,
           style: htmlSafe(`inset-inline-start: ${at(range.p50)}`),
           median: true,
         },
         {
-          label: `P90 ${formatPoints(range.p90)}`,
+          label: `P90 ${formatDays(range.p90)}`,
           style: htmlSafe(`inset-inline-start: ${at(range.p90)}`),
           median: false,
         },
       ],
-      axis: [from, from + width / 2, from + width].map(formatPoints),
+      axis: [from, from + width / 2, from + width].map(formatDays),
     }
   }
 
   get chartLabel(): string {
     const marks = this.chart?.marks.map(mark => mark.label).join(', ') ?? ''
-    return `Where the plan ends in ${RUNS} runs, in points of difficulty: ${marks}.`
+    return `Where the plan ends in ${RUNS} runs, in estimated days: ${marks}.`
   }
 
   get driver(): string {
@@ -171,10 +171,10 @@ export default class PlanForecast extends Component<{ Args: { items: PlanWorkIte
     if (range === null) return ''
     const driver = spanDriver(planItems(this.args.items), range.share)
     if (driver === null) return ''
-    return `${driver.id} sets the span in ${percent(driver.share)}% of the runs: its range is ${driver.min} to ${driver.max} points. A smaller range for ${driver.id} makes the forecast shorter.`
+    return `${driver.id} sets the span in ${percent(driver.share)}% of the runs: its range is ${driver.min} to ${driver.max} days. A smaller range for ${driver.id} makes the forecast shorter.`
   }
 
-  binPoints = formatPoints(BIN_POINTS)
+  binDays = formatDays(BIN_POINTS)
 
   <template>
     <div class='kiln-forecast' data-test-kiln-plan-forecast>
@@ -195,9 +195,8 @@ export default class PlanForecast extends Component<{ Args: { items: PlanWorkIte
               <h3 class='kiln-stack-tile-name' id='kiln-forecast-runs'>Where the plan ends in
                 {{RUNS}}
                 runs</h3>
-              <c.Description>Points of difficulty · one bar for each
-                {{this.binPoints}}
-                points</c.Description>
+              <c.Description>Estimated days · one bar for each
+                {{this.binDays}}</c.Description>
             </c.Header>
             <c.Content>
               {{#if this.chart}}
