@@ -2,7 +2,7 @@ import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
-import { Alert, Button, Empty } from '@ember-joinery/ember'
+import { Alert, Button, Empty, Spinner } from '@ember-joinery/ember'
 import { GroupKind, type Group } from '@kiln/stacks'
 import ShellInspector from 'kiln/components/shell/inspector'
 import StackInspector from './inspector.gts'
@@ -22,6 +22,18 @@ interface StackListSignature {
 }
 
 const is = (a: View, b: View) => a === b
+
+const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
+
+/**
+ * The state of the list in the toolbar (board Loading B): while Kiln updates a list that shows,
+ * "From 9:02 AM · Kiln updates the list"; after the update, "Updated just now"; else nothing.
+ */
+function stateText(state: StackListService): string {
+  if (state.updating && state.updatedAt !== null)
+    return `From ${TIME.format(state.updatedAt)} · Kiln updates the list`
+  return state.justUpdated ? 'Updated just now' : ''
+}
 
 /** A read that failed: with no list, Kiln could not read it; with a list, it did not refresh. */
 const errorText = (state: StackListService) =>
@@ -122,6 +134,22 @@ export default class StackList extends Component<StackListSignature> {
               GitHub points are low: refresh by hand
             </span>
           {{/if}}
+          {{#let (stateText @state) as |text|}}
+            {{#if text}}
+              <span class='kiln-list-state' data-test-kiln-list-state>
+                <span role='status' class='kiln-list-status'>
+                  {{#if @state.updating}}
+                    <Spinner
+                      class='kiln-list-spinner'
+                      aria-hidden='true'
+                      data-test-kiln-list-spinner
+                    />
+                  {{/if}}
+                  <span>{{text}}</span>
+                </span>
+              </span>
+            {{/if}}
+          {{/let}}
           <Button
             @variant='outline'
             disabled={{@state.firstRead}}
@@ -129,6 +157,13 @@ export default class StackList extends Component<StackListSignature> {
           >Refresh</Button>
         </:actions>
       </ShellToolbar>
+      {{#if @state.updating}}
+        {{! The bar of 2 px of board Loading B. Joinery Progress shows a value, and this bar runs
+          with no value, so it is markup. }}
+        <div class='kiln-list-track' aria-hidden='true'>
+          <div class='kiln-list-run' data-test-kiln-list-progress></div>
+        </div>
+      {{/if}}
       <section
         class='kiln-list'
         data-view={{this.view.value}}

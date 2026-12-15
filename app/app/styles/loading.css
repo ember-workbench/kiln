@@ -188,3 +188,67 @@
   padding: 12px;
   border-block-end: 1px solid var(--kiln-hair);
 }
+
+/* The state of the list in the toolbar (board Loading B). */
+.kiln-list-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.kiln-list-spinner {
+  inline-size: 12px;
+  block-size: 12px;
+  color: var(--kiln-accent);
+}
+
+/*
+ * The bar of 2 px under the toolbar while Kiln updates the list (board Loading B). It overlaps
+ * the top of the content, so the list does not move when the update starts or ends.
+ */
+.kiln-list-track {
+  position: relative;
+  z-index: 1;
+  block-size: 2px;
+  margin-block-end: -2px;
+  overflow: hidden;
+  background: var(--kiln-soft2);
+}
+
+.kiln-list-run {
+  inline-size: 40%;
+  block-size: 2px;
+  background: var(--kiln-accent);
+  animation: kiln-run 1.2s ease-in-out infinite;
+}
+
+@keyframes kiln-run {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiln-list-run,
+  .kiln-list-spinner {
+    animation: none;
+  }
+}
+
+/* Under 600 CSS px (FR-24) the skeleton has one column: the pull requests, as the phone list. */
+@container kiln-frame (width < 600px) {
+  .kiln-list-skeleton {
+    padding: 16px 0;
+  }
+
+  .kiln-skeleton-table thead,
+  .kiln-skeleton-table td + td {
+    display: none;
+  }
+}

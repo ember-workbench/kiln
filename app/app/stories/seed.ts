@@ -51,8 +51,9 @@ import {
   type Capabilities,
   type NetworkProfile,
 } from '@kiln/host'
-import { listSearch, REST, type ListNode } from '@kiln/github'
-import { LIVERY_PATH } from '@kiln/stacks'
+import { listSearch, REST, type ListKind, type ListNode } from '@kiln/github'
+import { ListCache, MemoryKeyStore, type CachedAnswer, type CachedList } from '@kiln/web'
+import { LIVERY_PATH, loadList } from '@kiln/stacks'
 import type { LiveRecord, TeamHistory } from '@kiln/tracker'
 import { Flag } from 'kiln/enums'
 import type ClipboardService from 'kiln/services/clipboard'
@@ -242,7 +243,42 @@ function nodesOf(search: string, nodes: ListNode[]): ListNode[] {
   return nodes
 }
 
-export function siteDemo() {
+/**
+ * The loading screens of the demo (boards Loading A and Loading B): `?loading=first` or
+ * `?loading=repeat` in the address of the demo page (demo/main.ts).
+ */
+export type DemoLoading = 'first' | 'repeat'
+
+/** The loading screen of the demo in the query of the page, or null. */
+export function demoLoadingOf(search: string): DemoLoading | null {
+  const loading = new URLSearchParams(search).get('loading')
+  return loading === 'first' || loading === 'repeat' ? loading : null
+}
+
+/**
+ * The cache of the last list in the demo (board Loading B), in memory. The list of the account
+ * goes in at the start, so each read of the cache waits for it.
+ */
+class DemoListCache extends ListCache {
+  readonly #ready: Promise<void>
+
+  constructor(host: FakeHost) {
+    super(new MemoryKeyStore())
+    const answers: CachedAnswer[] = []
+    this.#ready = loadList(async (query, variables) => {
+      const answer = await host.github.graphql(query, variables, 'joegaudet')
+      answers.push({ query, variables, answer })
+      return answer
+    }, 'created').then(() => this.put('joegaudet', 'created', { at: LAST_LIST_AT, answers }))
+  }
+
+  override async get(login: string, kind: ListKind, now: number): Promise<CachedList | null> {
+    await this.#ready
+    return super.get(login, kind, now)
+  }
+}
+
+export function siteDemo(loading: DemoLoading | null = null) {
   // The team HAR of the design data set, for the issues of the demo (Kiln Tracker WI-13).
   // The demo has one clock (START): the history of HAR ends at it, as the Issues board draws it.
   const team = new MemoryTeamSource(
@@ -293,6 +329,12 @@ export function siteDemo() {
     .serve('GET', LIVERY_PATH, () => store.livery('GET', undefined))
     .serve('PUT', LIVERY_PATH, body => store.livery('PUT', body))
   for (const [operation, answer] of demoPrRest()) host.respond(operation, answer)
+  // Board Loading A: GitHub does not answer the list, so the three panes keep their skeleton
+  // bars. Board Loading B: the last list shows from the cache, and the first update does not end.
+  // Refresh reads the list again, and that read ends.
+  let reads = 0
+  if (loading === 'first') host.hold('KilnList')
+  if (loading === 'repeat') host.hold('KilnList', () => ++reads === 1)
   // Merge on the stack page: GitHub merges the pull request, and the list has it no more.
   for (const node of nodes) {
     const repo = node.repository.nameWithOwner
@@ -318,6 +360,7 @@ export function siteDemo() {
   }
   return {
     host,
+    ...(loading === 'repeat' ? { listCache: new DemoListCache(host) } : {}),
     teams: { HAR: { history: HAR_HISTORY, live: HAR_LIVE } },
     clock: new FakeClock(START),
     appUrl: '../app/',
@@ -387,14 +430,41 @@ export function withList(host: () => FakeHost = () => storyHost()) {
 }
 
 /**
- * A story setup of board Loading A: an account, and no list yet. The story does not read the
- * list, so the three panes keep their skeleton bars.
+ * A story setup of board Loading A: an account, and the first read of the list. The story calls
+ * no network, so the three panes keep their skeleton bars.
  */
 export function withFirstRead(host: () => FakeHost = () => storyHost()) {
   return async ({ owner }: StorySetupContext): Promise<void> => {
     lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
     lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
     await lookup<HostService>(owner, 'service:host').use(host())
+    // The first read starts and does not end: the load is in Loading with no list.
+    lookup<StackListService>(owner, 'service:stack-list').loading.read()
+  }
+}
+
+/** 8:02 AM in New York: the time of the last list of the account, one hour before START. */
+export const LAST_LIST_AT = START - 60 * 60 * 1000
+
+/**
+ * A story setup of board Loading B: the last list of the account shows from the cache, and Kiln
+ * updates it (`updating`), or the update ended (`updated`). The story calls no network: the list
+ * comes from the recorded answers, and the load moves through its states with no read.
+ */
+export function withLastList(
+  stage: 'updating' | 'updated',
+  host: () => FakeHost = () => storyHost(),
+) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const service = lookup<HostService>(owner, 'service:host')
+    await service.use(host())
+    const list = await loadList(service.graphql, 'created')
+    const { loading } = lookup<StackListService>(owner, 'service:stack-list')
+    loading.fromCache(list, LAST_LIST_AT)
+    loading.read()
+    if (stage === 'updated') loading.done(list, START)
   }
 }
 

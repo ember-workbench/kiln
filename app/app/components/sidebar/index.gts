@@ -270,14 +270,17 @@ export default class KilnSidebar extends Component {
 
   /**
    * "Updated 9:02 AM · 4,988 points": the time of the list and the GitHub points left. While Kiln
-   * reads the list for the first time: "Kiln reads GitHub…" (board Loading A).
+   * reads the list for the first time: "Kiln reads GitHub…" (board Loading A). While it updates
+   * the last list: "Showing 9:02 AM · updating…", then "Updated just now" (board Loading B).
    */
   get updated(): string {
-    if (this.stackList.firstRead) return 'Kiln reads GitHub…'
-    const at = this.stackList.updatedAt
+    const list = this.stackList
+    if (list.firstRead) return 'Kiln reads GitHub…'
+    const at = list.updatedAt
+    if (list.updating && at !== null) return `Showing ${TIME.format(at)} · updating…`
     const points = this.host.pointsLeft
     return [
-      at === null ? null : `Updated ${TIME.format(at)}`,
+      list.justUpdated ? 'Updated just now' : at === null ? null : `Updated ${TIME.format(at)}`,
       points === null || points === undefined ? null : `${COUNT.format(points)} points`,
     ]
       .filter(Boolean)

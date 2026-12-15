@@ -9,6 +9,7 @@ import {
   LaddersCache,
   createRefresher,
   GroupKind,
+  type GraphQLCall,
   knownKeys,
   LinksCache,
   loadLinks,
@@ -48,6 +49,7 @@ import {
 } from '@kiln/github'
 import { JobState, loadPr } from '@kiln/pr'
 import { ListLoad, LoadState } from '@kiln/host'
+import type { CachedAnswer, CachedList } from '@kiln/web'
 import { machine } from '@switchyard-ts/ember'
 import { parsePrdPage, type PrdCards } from 'kiln/prd-page'
 import type ClockService from 'kiln/services/clock'
@@ -159,13 +161,19 @@ export default class StackListService extends Service {
     const kind = this.kind
     const forceLinks = this.#forceLinks
     this.#forceLinks = false
+    // A repeat visit: the last list of the account shows at once (board Loading B).
+    if (this.loadState === LoadState.Empty) await waitForPromise(this.#restore(account, kind))
+    if (account !== this.host.account || kind !== this.kind) return
     if (this.loading.can.read) this.loading.read()
     else this.loading.refresh()
     try {
-      const list = await waitForPromise(loadList(this.host.graphql, kind))
+      const answers: CachedAnswer[] = []
+      const list = await waitForPromise(loadList(this.#recorded(answers), kind))
       if (account !== this.host.account || kind !== this.kind) return
+      const at = this.#now()
       // The last polish signals stay on the rows until the next read of the ladders.
-      this.loading.done({ ...list, groups: withPolish(list.groups, this.#polish) }, this.#now())
+      this.loading.done({ ...list, groups: withPolish(list.groups, this.#polish) }, at)
+      await waitForPromise(this.#keep(account, kind, { at, answers }))
     } catch (error) {
       if (account !== this.host.account || kind !== this.kind) return
       this.loading.fail(error instanceof Error ? error.message : String(error))
@@ -197,6 +205,52 @@ export default class StackListService extends Service {
 
   #now(): number {
     return this.clock.clock.now()
+  }
+
+  /** The GraphQL call of the account, which keeps each answer for the cache. */
+  #recorded(answers: CachedAnswer[]): GraphQLCall {
+    return async (query, variables) => {
+      const answer = await this.host.graphql(query, variables)
+      answers.push({ query, variables, answer })
+      return answer
+    }
+  }
+
+  /**
+   * Shows the last list of the account from the cache (board Loading B). The cached answers read
+   * through the same strict values as an answer of GitHub, so a bad list shows nothing.
+   */
+  async #restore(account: string | null, kind: ListKind): Promise<void> {
+    const cache = this.host.listCache
+    if (cache === null || account === null) return
+    try {
+      const cached = await cache.get(account, kind, this.#now())
+      if (cached === null) return
+      const replay: GraphQLCall = async (query, variables) => {
+        const key = JSON.stringify(variables)
+        const hit = cached.answers.find(
+          a => a.query === query && JSON.stringify(a.variables) === key,
+        )
+        if (hit === undefined) throw new Error('The cache has no answer for this query.')
+        return hit.answer
+      }
+      const list = await loadList(replay, kind)
+      if (account !== this.host.account || kind !== this.kind || list.login !== account) return
+      this.loading.fromCache({ ...list, groups: withPolish(list.groups, this.#polish) }, cached.at)
+    } catch {
+      // A list that does not read shows nothing: the read of GitHub follows.
+    }
+  }
+
+  /** Keeps the answers of the list for the next visit. A cache that fails changes nothing. */
+  async #keep(account: string | null, kind: ListKind, list: CachedList): Promise<void> {
+    const cache = this.host.listCache
+    if (cache === null || account === null) return
+    try {
+      await cache.put(account, kind, list)
+    } catch {
+      // IndexedDB is blocked or full: the next visit reads GitHub first.
+    }
   }
 
   /** The stacks of the user: the list of the sidebar tree on each list (board Sidebar). */

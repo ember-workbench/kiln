@@ -1,9 +1,14 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { visit } from '@ember/test-helpers'
+import { settled, visit } from '@ember/test-helpers'
 import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
+import { DropdownMenuHarness } from '@ember-joinery/test-support'
+import { GitHubError, GitHubErrorKind } from '@kiln/github'
+import { loadList } from '@kiln/stacks'
+import { ListCache, MemoryKeyStore, type CachedAnswer } from '@kiln/web'
 import {
+  AccountSwitchHarness,
   InspectorSkeletonHarness,
   RowsSkeletonHarness,
   ShellHarness,
@@ -13,11 +18,12 @@ import {
   TreeHarness,
 } from '@kiln/test-support'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
-import { MemoryTeamSource, operateAnswer } from '@kiln/host'
+import { MemoryTeamSource, listNode, operateAnswer, stack12Nodes } from '@kiln/host'
 import { HAR_NOW, harTeam } from '@kiln/tracker-docs/testing'
 import { Flag } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
-import { callsOf, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
+import type HostService from 'kiln/services/host'
+import { START, callsOf, fakeHost, startDesktop, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
@@ -166,3 +172,127 @@ const flagsOn = (flag: string) => ({
 async function useFlag(owner: Owner, flag: Flag): Promise<void> {
   ;(owner.lookup('service:flags') as FlagsService).use({ [flag.value]: true })
 }
+
+/** 8:02 AM in New York: the time of the last list in the cache, one hour before the clock. */
+const CACHED_AT = START - 60 * 60 * 1000
+
+/** The cache of the host service, with the last list of joegaudet: stack #12 at 8:02 AM. */
+async function cacheWithLastList(owner: Owner): Promise<ListCache> {
+  const service = owner.lookup('service:host') as HostService
+  const cache = new ListCache(new MemoryKeyStore())
+  const answers: CachedAnswer[] = []
+  await loadList(async (query, variables) => {
+    const answer = await fakeHost().github.graphql(query, variables, 'joegaudet')
+    answers.push({ query, variables, answer })
+    return answer
+  }, 'created')
+  await cache.put('joegaudet', 'created', { at: CACHED_AT, answers })
+  service.listCache = cache
+  return cache
+}
+
+const withNewPr = () => [...stack12Nodes(), listNode({ number: 41, title: 'Add the docs' })]
+
+// Board Loading B (the loading state, chosen by the owner on 2026-12-14): on a repeat visit, the
+// last list of the account shows at once from the cache, then Kiln updates it in place.
+module('Acceptance | a repeat visit: the last list first (board Loading B)', function (hooks) {
+  setupApplicationTest(hooks)
+
+  test('the last list shows at once, with the time of the list, while Kiln updates it', async function () {
+    const cache = await cacheWithLastList(this.owner)
+    const host = fakeHost(withNewPr())
+    const release = host.hold('KilnList')
+    await startKiln(this.owner, host)
+
+    const visiting = visit('/?view=cards')
+    await value(listAsked(host)).should.be.true()
+    const list = new StackListHarness(ember())
+    const sidebar = new SidebarHarness(ember())
+
+    await list.skeleton.should.be.absent()
+    await list.prs.count.should.equal(4)
+    await list.state.status.should.equal('From 8:02 AM · Kiln updates the list')
+    await list.state.running.should.be.true()
+    await list.progress.should.be.true()
+    await list.refreshDisabled.should.be.false()
+    await sidebar.foot.should.equal('J joegaudet Showing 8:02 AM · updating…')
+    await a11yAuditChecked()
+
+    release()
+    await visiting
+    await list.state.status.should.equal('Updated just now')
+    await list.state.running.should.be.false()
+    await list.progress.should.be.false()
+    await list.cards.count.should.equal(2)
+    await sidebar.foot.should.match(/^J joegaudet Updated just now · [\d,]+ points$/)
+    // The cache has the new list now, with the time of the clock.
+    await value(async () => (await cache.get('joegaudet', 'created', START))?.at).should.equal(
+      START,
+    )
+  })
+
+  test('the first visit has no status in the toolbar: board Loading A, then board Stacks', async function () {
+    await startKiln(this.owner)
+    await visit('/')
+
+    await new StackListHarness(ember()).state.should.be.absent()
+    await new ShellHarness(ember()).toolbar.should.equal('Stacks Tree Cards Graph Refresh')
+  })
+
+  test('a cached list of another account does not show', async function () {
+    await cacheWithLastList(this.owner)
+    const host = fakeHost(undefined, ['octocat'])
+    const release = host.hold('KilnList')
+    await startKiln(this.owner, host)
+
+    const visiting = visit('/')
+    await value(listAsked(host)).should.be.true()
+    const list = new StackListHarness(ember())
+
+    await list.skeleton.rows.should.eql([4, 2])
+
+    release()
+    await visiting
+  })
+
+  test('a failed update keeps the last list and says why', async function () {
+    await cacheWithLastList(this.owner)
+    const host = fakeHost().respond(
+      'KilnList',
+      new GitHubError(GitHubErrorKind.Network, 'GitHub did not answer'),
+    )
+    await startKiln(this.owner, host)
+
+    await visit('/?view=cards')
+    const list = new StackListHarness(ember())
+
+    await list.error.should.equal('The list did not refresh: GitHub did not answer')
+    await list.cards.label.should.equal('Stack #12')
+    await list.state.should.be.absent()
+    await a11yAuditChecked()
+  })
+
+  test('Sign out deletes the last lists of that account, and keeps the lists of others', async function () {
+    const cache = await cacheWithLastList(this.owner)
+    const host = fakeHost()
+    host.addAccount({ login: 'octo-app', source: 'app' })
+    await startDesktop(this.owner, host)
+    await visit('/')
+    const switcher = new AccountSwitchHarness(ember())
+    const menu = new DropdownMenuHarness('account')
+    await menu.open()
+    await switcher.select('octo-app')
+    await value(
+      async () => (await cache.get('octo-app', 'created', START)) !== null,
+    ).should.be.true()
+
+    await menu.open()
+    await menu.select('Sign out')
+    await settled()
+
+    await value(async () => await cache.get('octo-app', 'created', START)).should.equal(null)
+    await value(
+      async () => (await cache.get('joegaudet', 'created', START)) !== null,
+    ).should.be.true()
+  })
+})
