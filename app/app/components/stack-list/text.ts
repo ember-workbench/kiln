@@ -67,20 +67,79 @@ export function stackNumbers(group: Group): { count: number; word: string; tone:
   ]
 }
 
+/** A part of the next step: plain text, a pull request number, or the name of a check. */
+export interface StepPart {
+  kind: 'text' | 'pr' | 'check'
+  text: string
+}
+
+const prParts = (text: string): StepPart[] =>
+  text
+    .split(/(#\d+)/)
+    .filter(Boolean)
+    .map(part => ({ kind: /^#\d+$/.test(part) ? 'pr' : 'text', text: part }))
+
+/** "test (chrome)", "a and b" or "a, b and c", with each name as a check part. */
+function checkParts(names: string[]): StepPart[] {
+  return names.flatMap((name, i) => {
+    const join = i === 0 ? '' : i === names.length - 1 ? ' and ' : ', '
+    const check: StepPart = { kind: 'check', text: name }
+    return join ? [{ kind: 'text', text: join } as StepPart, check] : [check]
+  })
+}
+
 /**
- * The next step of a group (board Stacks): "Merge #224, then restack #226 on main. #229 waits
- * for a fix to its checks." With no merge and no restack, the reviews to do.
+ * The parts of the next step of a group (board Stacks): "Merge #224, then restack #226 on main.
+ * #229 waits for a fix to test (chrome)." `failedChecks` has the names of the failed checks of
+ * each pull request that Kiln read, by id. A failing pull request with no names waits "for a fix
+ * to its checks". With no merge and no restack, the reviews to do.
  */
-export function nextStepText(group: Group): string {
+export function nextStepParts(
+  group: Group,
+  failedChecks: ReadonlyMap<string, string[]> = new Map(),
+): StepPart[] {
   const steps: string[] = []
   if (group.mergeLine !== null) steps.push(`merge #${group.mergeLine}`)
   const restack = restackText(group)
   if (restack) steps.push(`restack ${restack}`)
   if (steps.length === 0) steps.push(...reviewSteps(group.members))
   const first = steps.join(', then ')
-  const parts = first ? [`${first.charAt(0).toUpperCase()}${first.slice(1)}.`] : []
+  const parts: StepPart[] = first
+    ? prParts(`${first.charAt(0).toUpperCase()}${first.slice(1)}.`)
+    : []
+  const space = () => {
+    if (parts.length) parts.push({ kind: 'text', text: ' ' })
+  }
   const fail = failing(group)
-  if (fail.length)
-    parts.push(`${numbers(fail)} ${fail.length === 1 ? 'waits' : 'wait'} for a fix to its checks.`)
-  return parts.join(' ') || 'Nothing waits: each pull request is ready.'
+  const named = fail.filter(member => (failedChecks.get(member.pr.id) ?? []).length > 0)
+  const unnamed = fail.filter(member => !named.includes(member))
+  for (const member of named) {
+    space()
+    parts.push(
+      ...prParts(`#${member.pr.number} waits for a fix to `),
+      ...checkParts(failedChecks.get(member.pr.id) ?? []),
+      { kind: 'text', text: '.' },
+    )
+  }
+  if (unnamed.length) {
+    space()
+    parts.push(
+      ...prParts(
+        `${numbers(unnamed)} ${unnamed.length === 1 ? 'waits' : 'wait'} for a fix to its checks.`,
+      ),
+    )
+  }
+  return parts.length
+    ? parts
+    : [{ kind: 'text', text: 'Nothing waits: each pull request is ready.' }]
+}
+
+/** The next step of a group as one text (see nextStepParts). */
+export function nextStepText(
+  group: Group,
+  failedChecks: ReadonlyMap<string, string[]> = new Map(),
+): string {
+  return nextStepParts(group, failedChecks)
+    .map(part => part.text)
+    .join('')
 }

@@ -31,11 +31,22 @@ Ember tests of the guide (`docs-app`). CI runs
 The gate step `controls` (`scripts/demo-controls.mjs`, three-pane plan TP-9) is the click test of
 the demo. It serves `dist-site` of the site step on 127.0.0.1, opens each screen of `SCREENS` in
 Chromium (`channel: 'chrome'`), and activates each control: button, link, tab, switch, menu item,
-select and input. Each control must have a visible effect. A link to another site must open a new
-tab with `noopener`. The step fails on a console error, an uncaught error, or a request that leaves
+select, input and the separator of a side bar (ArrowRight, TP-13). Each control must have a
+visible effect. A button, a link, a summary, a tab, a toggle, a radio, a checkbox, a switch, a
+tree item and a select must show the pointer cursor, not the arrow (`arrowCursor`). Kiln gives
+them the pointer in `app/app/styles/cursor.css`. A link to another site must open a new tab with
+`noopener`. The step fails on a console error, an uncaught error, or a request that leaves
 127.0.0.1. `--screen <name>`, `--match <text>` and `--verbose` help while you work. The writes of
 the demo go to `DemoStore` of `@kiln/host` (`siteDemo()` in `app/app/stories/seed.ts`): Merge,
 the controls of Operate and the team livery change the answers until a reload.
+
+The gate step `screens` (`scripts/demo-screens.mjs`, three-pane plan TP-11) opens each screen of
+`SCREENS` and the page of each pull request of the demo (`DEMO_PRS`) at 1440 and 2560 px. It fails
+on an empty main section, an empty state, a PR page with an empty description, a tab bar with
+each count at 0, no commit, check or changed file, or a plan that names no issue. It also fails
+when the content uses less than 85% of the width of the centre pane, or leaves an empty block
+wider than 120 px (`LAYOUT`). Only the form of White label (`FORMS`) keeps a narrow column. The
+recorded data of each pull request of the demo is in `packages/host/src/demo-fixtures.ts`.
 
 `pages.yml` deploys the site of Kiln to GitHub Pages under `/kiln/` (`https://ember-workbench.dev/kiln/`).
 `pnpm site` (`scripts/site.mjs`) copies the parts into `dist-site` and checks the links:
@@ -208,6 +219,11 @@ The Electron binary downloads when it starts for the first time.
   `KILN_TRACKER_SERVER`. `FakeHost.serve` records its answers. `DesktopHost` has none yet.
   The optional `tracker` port opens the team room as a `TeamSource` (Tracker WI-13).
   `FakeHost.withTeam` gives a `MemoryTeamSource`, which a test can take offline.
+  - `ShellBars` (three-pane plan TP-13) is the statechart of the side bars, with a region for
+    the sidebar and one for the inspector: Shown, Resizing and Stowed. The sidebar is 314 px
+    (240 to 480) from 1024 px, and 272 px with no separator from 600 to 1023 px (open owner
+    decision 3). The inspector keeps the width of its page (280 to 560). The app compiles
+    the package with the legacy decorators, so `region` is a call after the class, not `accessor`.
 - `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on
   IndexedDB, the server check, and the page side of the service worker. Its `./build` entry has
   the build parts: the policy, the manifest, the shell list and the service worker itself
@@ -328,9 +344,18 @@ The Electron binary downloads when it starts for the first time.
     `@kiln/tracker-docs` has `readyIssues`, `findIssueByKey`, `agentIssue` and `takeIssue`.
   - `GET /team/livery` and `PUT /team/livery` (`src/livery.ts`, three-pane plan TP-9): the team
     livery of the White label screen, in `kiln_team_liveries`. The team is `?team=KEY`, or the
-    first team of the user. GET is for the members, PUT for the owners and the admins of the team.
+    first team of the user. GET needs `kiln.livery.read` (each role of the team). PUT needs
+    `kiln.livery.write` (the owners and the admins of the team). ADR-0012 gives the source order.
     PUT reads the body with `LiveryValue` and `readLivery` of `@kiln/stacks`, and answers 422 for a
     bad value. The row keeps `accentDark` and `builtOnKiln`.
+  - The Connections settings (`src/connections.ts`): `GET /github/connections` says if the server
+    can remove an install (`KILN_APP_ID` and `KILN_APP_PRIVATE_KEY`) and disconnect
+    (`KILN_CLIENT_ID` and `KILN_CLIENT_SECRET`). `POST /github/installations/:id/remove` and
+    `POST /github/disconnect` need a session and the GitHub token of the same user in the body.
+    GitHub decides who may remove an install: the user of a personal account, or an active admin
+    of the organization. An install of another user answers 404, so the answer names no owner. A
+    user has 10 writes in one hour. The app lists the installs with the user token
+    (`GET /user/installations`), and `ConnectionsFlow` of `@kiln/host` is the statechart.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
     group `owners` is the logins with an `owner` grant. With no Benchdog, the payload is empty.
   - Access (plan `docs/plans/benchdog-iam.md`, ADR 0009): Benchdog Authz (`@benchdog-ts/authz`)

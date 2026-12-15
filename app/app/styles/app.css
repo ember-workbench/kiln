@@ -22,7 +22,7 @@ body {
 }
 
 /*
- * The livery (D3 of the three-pane plan, ADR-0009): two values, the accent and the paper. Each
+ * The livery (D3 of the three-pane plan, ADR-0012): two values, the accent and the paper. Each
  * brand colour of each screen comes from them, with color-mix in oklab, as the livery() of the
  * boards does. The livery service sets --livery-accent and --livery-paper on <html>; with no
  * livery, Kiln has its own look. The state colours (pass, fail, waiting) do not use them.
@@ -534,7 +534,7 @@ body {
 }
 
 /*
- * The three panes (board Main): the sidebar on the paper, 272 px with a line at its end; the centre
+ * The three panes (board Main): the sidebar on the paper, 314 px with a line at its end; the centre
  * on white with its slim toolbar; the inspector of the page on a lighter paper. The page scrolls,
  * and the sidebar and the toolbar stay at the top. No top bar and no footer (D2 of the plan).
  */
@@ -551,7 +551,8 @@ body {
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  inline-size: 272px;
+  /* 314 px (owner decision 19). The separator of the sidebar changes it (TP-13). */
+  inline-size: var(--kiln-sidebar-width, 314px);
   max-height: none;
   overflow: visible;
   background: var(--kiln-paper);
@@ -682,6 +683,7 @@ body {
 }
 
 .kiln-inspector {
+  position: relative;
   grid-area: aside;
   box-sizing: border-box;
   inline-size: var(--kiln-inspector-width, 320px);
@@ -689,8 +691,67 @@ body {
   border-inline-start: 1px solid var(--kiln-line);
 }
 
+/*
+ * The separator of a side bar (TP-13): a strip of 9 px on the line of the bar, over both panes.
+ * It shows the accent while a pointer is on it, while it has the focus and during a drag.
+ */
+.kiln-bar-separator {
+  position: absolute;
+  inset-block: 0;
+  z-index: 31;
+  inline-size: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.kiln-bar-separator[data-bar='sidebar'] {
+  inset-inline-end: -5px;
+}
+
+.kiln-bar-separator[data-bar='inspector'] {
+  inset-inline-start: -5px;
+}
+
+.kiln-bar-separator::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 3px;
+  inline-size: 3px;
+  background: transparent;
+  transition: background-color 0.12s;
+}
+
+.kiln-bar-separator:is(:hover, :focus-visible, [data-resizing='true'])::after {
+  background: var(--kiln-accent);
+}
+
+.kiln-bar-separator:focus-visible {
+  outline: 2px solid var(--kiln-accent);
+  outline-offset: -2px;
+}
+
+/*
+ * From 600 to 1023 CSS px the sidebar stays 272 px, so the page keeps its room (open owner
+ * decision 3), and its separator does not show. From 1024 px it is 314 px, and the user resizes
+ * it (owner decision 19, TP-13).
+ */
+@container kiln-frame (600px <= width < 1024px) {
+  .kiln-sidebar {
+    inline-size: 272px;
+  }
+
+  .kiln-bar-separator[data-bar='sidebar'] {
+    display: none;
+  }
+}
+
 /* Under 600 CSS px (FR-24) the three panes stack, one above the other, and the sides are 16 px. */
 @container kiln-frame (width < 600px) {
+  .kiln-bar-separator {
+    display: none;
+  }
+
   .kiln-shell {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'sidebar' 'main' 'aside';
@@ -935,18 +996,287 @@ span.kiln-signal {
   text-overflow: ellipsis;
 }
 
-/* Cards */
-/* One group in each row: a card of a pull request needs the width for its ladder (board Main). */
-.kiln-cards {
+/*
+ * Cards and Graph (TP-11). No board draws them, so they use the parts of board Stacks: one block
+ * for each repo with one header, the group band of the Stacks table (13.5 px, the paper tint),
+ * then a row for each pull request with a line under it. The signals follow the title.
+ */
+.kiln-cards,
+.kiln-graph {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: 20px;
+}
+
+.kiln-repo-block {
+  min-width: 0;
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.kiln-repo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border-block-end: 1px solid var(--kiln-line);
+  font-size: 12px;
+}
+
+.kiln-repo-name {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.kiln-repo-name .kiln-repo {
+  font: inherit;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.kiln-stack-block + .kiln-stack-block {
+  border-block-start: 1px solid var(--kiln-line);
 }
 
 .kiln-group-head {
   display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  padding: 10px 12px;
+  border-block-end: 1px solid var(--kiln-line);
+  background: var(--kiln-paper2);
+  font-size: 13.5px;
+}
+
+.kiln-group-head .kiln-group-label {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.kiln-group-head .kiln-group-label a {
+  color: inherit;
+}
+
+.kiln-group-head .kiln-merge-line {
+  font-weight: 700;
+}
+
+.kiln-group-head .kiln-plan-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  color: var(--muted-foreground);
+}
+
+.kiln-stack-block > :is(.kiln-rail-foot, .kiln-base) {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 12.5px;
+}
+
+/* A row of a pull request: the position, then the title with its signals, then its links. */
+:is(.kiln-cards, .kiln-graph) .kiln-pr {
+  gap: 0 10px;
+  padding: 10px 12px;
+  border-block-end: 1px solid var(--kiln-line);
+}
+
+:is(.kiln-cards, .kiln-graph) .kiln-pr::before {
+  display: none;
+}
+
+:is(.kiln-cards, .kiln-graph) .kiln-pos {
+  inline-size: auto;
+  block-size: auto;
+  padding: 1px 6px;
+  border-color: var(--kiln-line);
+  border-radius: 4px;
+  font: 11px/1.5 var(--font-mono, ui-monospace, monospace);
+  justify-self: start;
+}
+
+.kiln-cards .kiln-pr-card {
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+:is(.kiln-cards, .kiln-graph) .kiln-pr-head-row {
+  justify-content: flex-start;
+  gap: 4px 12px;
+}
+
+:is(.kiln-cards, .kiln-graph) .kiln-pr-heading-text {
+  flex: 0 1 auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:is(.kiln-cards, .kiln-graph) .kiln-pr-heading-text .kiln-pr-title {
+  font-weight: 600;
+}
+
+/*
+ * A row of a Graph lane (board Graph A, TP-12): the lane, the position, then the title with its
+ * signals over the branch and the link words. The row grows with its text, and draws its part of
+ * the lane: a line of 2 px from its node down into the next row, and a node of 14 px.
+ */
+.kiln-graph .kiln-lane .kiln-pr {
+  position: relative;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0 12px;
+  padding: 10px 12px 10px 48px;
+}
+
+.kiln-graph .kiln-lane .kiln-pr-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kiln-graph .kiln-lane .kiln-pr-card {
   flex-direction: column;
-  gap: 0.25rem;
+  align-items: stretch;
+  min-width: 0;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.kiln-graph .kiln-lane .kiln-pr-head-row {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+.kiln-graph .kiln-lane .kiln-pr-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+
+.kiln-lane-branch {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+}
+
+.kiln-lane-mark {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 12px;
+  width: 24px;
+}
+
+.kiln-lane-mark::before {
+  content: '';
+  position: absolute;
+  inset-block: 24px -24px;
+  inset-inline-start: 11px;
+  width: 2px;
+  background: var(--kiln-line2);
+}
+
+/* The line of the last row ends at the trunk of the base. */
+.kiln-lane .kiln-pr:last-child .kiln-lane-mark::before {
+  inset-block-end: -8px;
+}
+
+.kiln-lane-mark::after,
+.kiln-lane-dot {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--muted-foreground);
+  border-radius: 7px;
+  background: var(--kiln-surface);
+}
+
+.kiln-lane-mark::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 17px;
+  inset-inline-start: 5px;
+}
+
+.kiln-lane-dot {
+  display: inline-block;
+  flex: none;
+}
+
+:is(.kiln-lane-mark, .kiln-lane-dot)[data-node='ready'] {
+  --kiln-node: var(--kiln-ok);
+}
+
+:is(.kiln-lane-mark, .kiln-lane-dot)[data-node='fail'] {
+  --kiln-node: var(--destructive);
+}
+
+:is(.kiln-lane-mark, .kiln-lane-dot)[data-node='restack'] {
+  --kiln-node: var(--kiln-warn);
+}
+
+.kiln-lane-mark[data-node]::after,
+.kiln-lane-dot[data-node] {
+  border-color: var(--kiln-node, var(--muted-foreground));
+}
+
+.kiln-lane-mark:is([data-node='ready'], [data-node='fail'])::after,
+.kiln-lane-dot:is([data-node='ready'], [data-node='fail']) {
+  background: var(--kiln-node);
+}
+
+.kiln-lane-mark[data-node='restack']::after,
+.kiln-lane-dot[data-node='restack'] {
+  background: var(--kiln-soft);
+}
+
+/* The trunk of the base under the lane: a bar of 24 by 8 px, and the name of the branch. */
+.kiln-graph .kiln-lane-trunk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 12px;
+  color: var(--muted-foreground);
+}
+
+.kiln-trunk {
+  flex: none;
+  width: 24px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--foreground);
+  opacity: 0.8;
+}
+
+/* The key of the Graph: the name of each kind of node (board Graph A). */
+.kiln-graph-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+
+.kiln-graph-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The link to the Coder insights of a repo: a small link in the header of the repo. */
+.kiln-repo-head .kiln-insights-link {
+  font-size: 12px;
 }
 
 .kiln-prs {
@@ -1034,79 +1364,8 @@ span.kiln-signal {
   gap: 0.25rem 0.75rem;
 }
 
-/* Graph: one row of a lane is 56 px, as ROW in graph.gts. */
-.kiln-graph {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.kiln-lane {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.kiln-lane .kiln-prs {
-  flex: 1;
-  min-width: 0;
-}
-
-.kiln-lane .kiln-pr {
-  height: 56px;
-  box-sizing: border-box;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  border-top: 0;
-  padding: 0;
-}
-
-/* A lane row of 56 px has no room for the card box: the row is plain, on the line of the lane. */
-.kiln-lane .kiln-pr::before {
-  display: none;
-}
-
-.kiln-lane .kiln-pr-card {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.kiln-lane .kiln-pr-head-row {
-  flex: 1;
-  flex-wrap: nowrap;
-}
-
-.kiln-edge {
-  stroke: var(--border);
-  stroke-width: 2;
-  fill: none;
-}
-
-.kiln-trunk {
-  fill: var(--muted-foreground);
-}
-
-.kiln-node {
-  fill: var(--background);
-  stroke: var(--muted-foreground);
-  stroke-width: 2;
-}
-
-.kiln-node-green {
-  fill: var(--kiln-ok);
-  stroke: var(--kiln-ok);
-}
-
 .kiln-pr-single {
   grid-template-columns: 1fr;
-}
-
-.kiln-lane .kiln-pr-single {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 /* The notice of NFR-6: the text keeps the colour of the page, and a mark in the warning hue. */
@@ -1246,6 +1505,11 @@ span.kiln-signal {
   inset-inline-start: 13px;
 }
 
+/* On a phone, a row of the Cards or the Graph has narrow sides, so its signals keep to one line. */
+.kiln-list[data-layout='phone'] :is(.kiln-cards, .kiln-graph) .kiln-pr {
+  padding-inline: 6px;
+}
+
 /* On a phone, the links row keeps to one line: the covers text does not show. */
 .kiln-list[data-layout='phone'] .kiln-covers {
   display: none;
@@ -1294,47 +1558,7 @@ span.kiln-signal {
   white-space: normal;
 }
 
-/*
- * The Graph on a phone: the rows grow with their text, so the lane is drawn with CSS beside each
- * row, and the drawing of the wide layout does not show.
- */
-.kiln-list[data-layout='phone'] .kiln-lane-svg {
-  display: none;
-}
-
-.kiln-list[data-layout='phone'] .kiln-lane .kiln-pr {
-  position: relative;
-  height: auto;
-  padding: 0.5rem 0 0.5rem 1.75rem;
-}
-
-.kiln-list[data-layout='phone'] .kiln-lane .kiln-pr::before {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 11px;
-  width: 2px;
-  background: var(--border);
-}
-
-.kiln-list[data-layout='phone'] .kiln-lane .kiln-pr::after {
-  content: '';
-  position: absolute;
-  inset-block-start: 0.875rem;
-  inset-inline-start: 5px;
-  width: 10px;
-  height: 10px;
-  box-sizing: content-box;
-  border: 2px solid var(--muted-foreground);
-  border-radius: 50%;
-  background: var(--background);
-}
-
-.kiln-list[data-layout='phone'] .kiln-lane .kiln-pr[data-green='true']::after {
-  border-color: var(--kiln-ok);
-  background: var(--kiln-ok);
-}
-
+/* The Graph on a phone: the signals take the second line, under the title (FR-24). */
 .kiln-list[data-layout='phone'] .kiln-lane .kiln-signals {
   grid-column: 1 / -1;
 }
@@ -1571,21 +1795,27 @@ span.kiln-signal {
 }
 
 /*
- * The PR frame (FR-9) in the three panes (board Main): the article of the pull request is 760 px
- * at most, in the middle of the centre, with the padding of the board.
+ * The PR frame (FR-9) in the three panes (board Main). The width rule (TP-11): the article fills
+ * the centre pane, 44 px from each side. That is the 32 px padding of the board and the 12 px that
+ * its 760 px column leaves in a pane of 1440 px, so at 1440 the column is 760 px, as board Main
+ * draws it. In a wider pane the boxes, the tab bar, the tables and the diff grow with the pane,
+ * and only the lines of prose stop at 80ch, so no empty block stays at the sides.
  */
 .kiln-pr-frame[aria-busy='true'] .kiln-pr-article {
   opacity: 0.6;
 }
 
 .kiln-page > .kiln-pr-article {
-  box-sizing: content-box;
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 40px 32px 64px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 40px 44px 64px;
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.kiln-pr-article :is(.kiln-prose, .kiln-pr-sub, .kiln-timeline-line) {
+  max-width: 80ch;
 }
 
 /* The crumbs of the PR frame (board Main): muted links, a slash between them, the page in bold. */
@@ -1922,6 +2152,12 @@ span.kiln-signal {
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
+}
+
+/* The name of a failed check in the next step: mono, as on board Stacks. */
+.kiln-step-check {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
 }
 
 .kiln-inspector-action {
@@ -2808,6 +3044,16 @@ span.kiln-signal {
 .kiln-stick .lt-timeline-band + .lt-timeline-mark + .lt-timeline-mark .lt-timeline-mark-label {
   color: var(--kiln-ink);
   font-weight: 700;
+}
+
+/* The label of the maximum ends at its mark, so it stays in the frame at the end of the chart. */
+.kiln-stick
+  .lt-timeline-band
+  + .lt-timeline-mark
+  + .lt-timeline-mark
+  + .lt-timeline-mark
+  .lt-timeline-mark-label {
+  transform: translateX(-100%);
 }
 
 /* An item with no estimate: the team default, with a dashed edge. */
@@ -3730,23 +3976,9 @@ span.kiln-signal {
   margin-top: 1.5rem;
 }
 
-/* The requirements table scrolls by itself on a phone, so the page does not scroll to the side. */
+/* The requirements grid scrolls inside its frame on a phone, so the page does not scroll. */
 .kiln-plan-page-table {
-  overflow-x: auto;
-}
-
-.kiln-plan-page-table table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-.kiln-plan-page-table th,
-.kiln-plan-page-table td {
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--border);
-  text-align: start;
-  vertical-align: top;
+  contain: inline-size;
 }
 
 /* The Plan page of the board Plan: the list "On this page" at the side, then the forecast, the
@@ -3884,9 +4116,11 @@ span.kiln-signal {
   white-space: nowrap;
 }
 
-.kiln-plan-page-req-pr + .kiln-plan-page-req-pr,
-.kiln-plan-page-req-health + .kiln-plan-page-req-health {
-  margin-block-start: 0.25rem;
+/* A Lattice cell lays out its content in a row: the pull requests of a requirement stack. */
+.kiln-plan-page-req-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .kiln-plan-page-head {
@@ -4654,8 +4888,6 @@ span.kiln-signal {
   display: grid;
   gap: 1rem;
   padding: 1.5rem 1rem 3rem;
-  max-inline-size: 86rem;
-  margin-inline: auto;
   min-inline-size: 0;
 }
 
@@ -5288,7 +5520,7 @@ span.kiln-signal {
   --lt-board-lane-inline-size: 13rem;
 }
 
-/* A row of the list: 44 px, the priority, the key, the title, the points and the assignee. */
+/* A row of the list: 44 px, the priority, the key, the title, the estimate in days and the assignee. */
 .kiln-issue-row {
   display: flex;
   align-items: center;
@@ -5696,8 +5928,6 @@ span.kiln-signal {
   display: grid;
   gap: 1.25rem;
   padding: 1.5rem 1rem 3rem;
-  max-inline-size: 86rem;
-  margin-inline: auto;
   min-inline-size: 0;
 }
 
@@ -6138,15 +6368,17 @@ span.kiln-signal {
 }
 
 /* Projects, cycles, triage and the inbox (Tracker WI-22) */
+/* The groups of projects side by side, so the cards use the width of the pane (TP-11). */
 .kiln-planning-cards {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 0.75rem;
   margin-block: 1rem;
 }
 
 .kiln-planning-group {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 0.75rem;
 }
 
@@ -6588,6 +6820,8 @@ span.kiln-signal {
 .kiln-tree-branch {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 12px;
+  /* A long branch name breaks, so it stays in its cell (TP-11). */
+  overflow-wrap: anywhere;
 }
 
 .kiln-page .kiln-tree .kiln-links {
@@ -6651,6 +6885,19 @@ span.kiln-signal {
 /* Board Stacks draws no chevron: the arrow keys of the treegrid still collapse a group. */
 .kiln-page .kiln-tree .lt-group-toggle {
   display: none;
+}
+
+/*
+ * The band of a group keeps to one line in the wide grid (TP-13): with the sidebar of 314 px, a
+ * long plan line wraps, and the second line goes over the next row. An ellipsis cuts it.
+ */
+.kiln-page .kiln-list[data-layout='wide'] .kiln-cell-group {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.kiln-page .kiln-list[data-layout='wide'] .kiln-cell-group .kiln-plan-line {
+  flex: 0 1 auto;
 }
 
 /* The rows of the wide grid have the height of their content: the padding is in the cell. */
@@ -6891,35 +7138,12 @@ img.kiln-white-label-mark {
   border-radius: 10px;
 }
 
-.kiln-white-label-table table {
-  inline-size: 100%;
-  min-inline-size: 520px;
-  border-collapse: collapse;
-  font-size: 13.5px;
-}
-
-.kiln-white-label-table th {
-  padding: 8px 12px;
-  background: var(--kiln-paper2);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-align: start;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-.kiln-white-label-table td {
-  padding: 10px 12px;
-  border-block-start: 1px solid var(--kiln-hair);
-}
-
 .kiln-white-label-table .kiln-num {
-  text-align: end;
+  margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
 }
 
-.kiln-white-label-table td.kiln-white-label-needs {
+.kiln-white-label-table .kiln-white-label-needs {
   color: var(--muted-foreground);
 }
 
@@ -7159,4 +7383,271 @@ img.kiln-white-label-mark {
   padding: 0 16px 10px;
   font-size: 11.5px;
   color: var(--muted-foreground);
+}
+
+/*
+ * The Connections settings (board Connections): the installs of the Kiln GitHub App. The list and
+ * the disconnect section fill the centre pane; the text keeps short lines.
+ */
+.kiln-page > .kiln-connections-frame {
+  margin: 0;
+  padding: 28px 24px 48px;
+}
+
+.kiln-connections-page .kiln-toolbar-title .jn-breadcrumb-list {
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--muted-foreground);
+}
+
+.kiln-connections-page .kiln-toolbar-title .jn-breadcrumb-page {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.kiln-connections {
+  --kiln-ink2: color-mix(in oklab, var(--foreground) 85%, var(--kiln-surface));
+  --kiln-danger: #b91c1c;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  font-size: 14px;
+}
+
+.dark .kiln-connections {
+  --kiln-danger: #fca5a5;
+}
+
+.kiln-connections-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kiln-connections-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.kiln-connections-head p {
+  max-width: 62ch;
+  margin: 0;
+  line-height: 1.55;
+  color: var(--kiln-ink2);
+}
+
+.kiln-connections-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kiln-connections-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.kiln-connections-list.jn-item-group {
+  gap: 0;
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
+}
+
+.kiln-connections-list .kiln-connection {
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 0;
+}
+
+.kiln-connections-list .kiln-connection + .kiln-connection {
+  border-top: 1px solid var(--kiln-line);
+}
+
+.kiln-connection-avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.kiln-connection-avatar [data-slot='avatar-fallback'] {
+  background: #57534e;
+  color: #fff;
+}
+
+.kiln-connection-avatar[data-kind='org'],
+.kiln-connection-avatar[data-kind='org'] [data-slot='avatar-fallback'] {
+  border-radius: 9px;
+}
+
+.kiln-connection-avatar[data-kind='org'] [data-slot='avatar-fallback'] {
+  background: #1c1917;
+}
+
+.kiln-connection-content {
+  flex: 1 1 220px;
+  min-width: 0;
+  gap: 4px;
+}
+
+.kiln-connection-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+}
+
+.kiln-connection-repos {
+  background: var(--kiln-paper2);
+  border-color: var(--kiln-line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--kiln-ink2);
+}
+
+.kiln-connection-meta {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.kiln-connection-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kiln-connection-actions > * {
+  min-height: 36px;
+}
+
+.kiln-connection-actions > .jn-button,
+.kiln-connection-actions > a {
+  background: var(--kiln-surface);
+}
+
+.kiln-connection-remove.kiln-connection-remove {
+  border-color: color-mix(in oklab, var(--kiln-danger) 28%, transparent);
+  color: var(--kiln-danger);
+}
+
+/* The solid red buttons of board Connections: Disconnect Kiln and the action of a confirm. */
+.kiln-connections-danger.kiln-connections-danger {
+  background: #b91c1c;
+  color: #fff;
+}
+
+.kiln-connections-danger.kiln-connections-danger:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.kiln-connections-note {
+  max-width: 76ch;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--kiln-soft2);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--kiln-ink);
+}
+
+.kiln-connections-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f0f8f2;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #15803d;
+}
+
+.dark .kiln-connections-notice {
+  background: color-mix(in oklab, #4ade80 12%, transparent);
+  color: #86efac;
+}
+
+.kiln-connections-help,
+.kiln-connections-none {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.kiln-connections-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.kiln-connections-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in oklab, var(--kiln-danger) 28%, transparent);
+  border-radius: 10px;
+}
+
+.kiln-connections-error p {
+  flex: 1 1 320px;
+  margin: 0;
+  color: var(--kiln-danger);
+}
+
+.kiln-connections-disconnect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px;
+  border: 1px solid color-mix(in oklab, var(--kiln-danger) 24%, transparent);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--kiln-danger) 3%, var(--kiln-surface));
+}
+
+.kiln-connections-disconnect-words {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kiln-connections-disconnect h2 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.kiln-connections-disconnect p {
+  max-width: 64ch;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--kiln-ink2);
+}
+
+.kiln-connection-confirm-error {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.dark .kiln-connection-confirm-error {
+  color: #fca5a5;
+}
+
+.dark .kiln-connection-avatar[data-kind='org'] [data-slot='avatar-fallback'] {
+  background: #44403c;
 }

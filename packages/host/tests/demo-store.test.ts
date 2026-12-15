@@ -117,3 +117,18 @@ describe('DemoStore: the team livery', () => {
     })
   })
 })
+
+describe('DemoStore: Connections', () => {
+  it('lists the two installs of the demo, and drops a removed one until a reload', () => {
+    const demo = new DemoStore()
+    const logins = () =>
+      (demo.installations()['installations'] as { account: { login: string } }[]).map(
+        i => i.account.login,
+      )
+    expect(logins()).toEqual(['joegaudet', 'ember-workbench'])
+    expect(demo.removeInstallation(61002)).toEqual({ status: 200, body: { removed: 61002 } })
+    expect(logins()).toEqual(['joegaudet'])
+    expect(demo.installations()['total_count']).toBe(1)
+    expect(demo.removeInstallation(61002).status).toBe(404)
+  })
+})

@@ -13,8 +13,9 @@
 // - A link to another site must open in a new tab: `target="_blank"` and `rel` with noopener.
 // - A link to another page of the site (for example "About Kiln") must go to a file of the site.
 //
-// A control fails when it has no effect, and the run fails on a console error, an uncaught error,
-// or a request that leaves 127.0.0.1.
+// A control fails when it has no effect, or when a click acts on it and it shows the arrow cursor
+// (`arrowCursor`). The run fails on a console error, an uncaught error, or a request that leaves
+// 127.0.0.1.
 import { existsSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -32,7 +33,10 @@ const HARNESSED_STACK = '/stack/joegaudet/harnessed/5'
 const PR = '/pr/joegaudet/harnessed/144'
 const HARNESSED_PLAN = '/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver'
 
-/** The screens of the demo that the sidebar reaches, as [name, the route in the hash]. */
+/**
+ * The screens of the demo that the sidebar reaches, as [name, the route in the hash]. A loading
+ * screen has a query of the demo page before its hash.
+ */
 export const SCREENS = Object.freeze([
   ['Stacks, Tree', '/'],
   ['Stacks, Cards', '/?view=cards'],
@@ -54,6 +58,13 @@ export const SCREENS = Object.freeze([
   ['PR, Documents', `${PR}/documents`],
   ['PR, Polish', `${PR}/polish`],
   ['Polish report', `${PR}/polish/3`],
+  // TP-11: the recorded data of the other pull requests: a failed job with its log, threads, a
+  // removed file, and the single pull request #147.
+  ['PR #142, Checks', '/pr/joegaudet/harnessed/142/checks'],
+  ['PR #142, Files changed', '/pr/joegaudet/harnessed/142/files'],
+  ['PR #18, Conversation', '/pr/joegaudet/kiln/18/conversation'],
+  ['PR #17, Files changed', '/pr/joegaudet/kiln/17/files'],
+  ['PR #147, Conversation', '/pr/joegaudet/harnessed/147/conversation'],
   ['Issues', '/issues'],
   ['Story stick, plans', '/stick'],
   ['Story stick', '/stick/joegaudet/ember-lattice/2026-12-04-template-configuration'],
@@ -61,7 +72,20 @@ export const SCREENS = Object.freeze([
   ['Issues, planning', '/issues/planning'],
   ['Operate, production', '/operate'],
   ['White label', '/settings/white-label'],
+  // The loading state (boards Loading A and Loading B): the query of the demo page holds the read
+  // of the list, so the screen keeps its skeleton bars, or its last list from the cache.
+  ['Loading A, first visit', '?loading=first#/'],
+  ['Loading B, repeat visit', '?loading=repeat#/'],
+  ['Connections', '/settings/connections'],
 ])
+
+/**
+ * The address of a screen of the demo: the route in the hash, or a query of the demo page and a
+ * hash (`?loading=first#/`).
+ */
+export function demoUrl(demo, route) {
+  return route.startsWith('?') ? `${demo}${route}` : `${demo}#${route}`
+}
 
 /**
  * The keys of the sidebar (board Sidebar): the search, the collapse of the sidebar, and the search
@@ -84,6 +108,45 @@ const CHOICES = new Set(['radio', 'input:radio', 'tab', 'option', 'menuitemradio
 export function keepsChoice({ role, checked, selected, pressed }) {
   if (pressed) return true
   return CHOICES.has(role) && [checked, selected].some(value => value === 'true')
+}
+
+/**
+ * The roles that show the pointer: a click acts on them. A text field shows the text cursor, and a
+ * menu item or an option shows the arrow, as in a native menu.
+ */
+const POINTER = new Set([
+  'button',
+  'link',
+  'summary',
+  'select',
+  'tab',
+  'switch',
+  'checkbox',
+  'radio',
+  'treeitem',
+  'input:checkbox',
+  'input:radio',
+  'input:button',
+  'input:submit',
+  'input:reset',
+])
+
+/** The problem of a control that a click acts on and that shows the arrow, or null. */
+export function arrowCursor({ role, cursor }) {
+  return POINTER.has(role) && (cursor === 'default' || cursor === 'auto')
+    ? 'shows the arrow cursor, not the pointer'
+    : null
+}
+
+/** The result of a control, with the problem of its cursor. The controls that it opened stay. */
+export function withCursor(result, control) {
+  const arrow = arrowCursor(control)
+  if (!arrow) return result
+  return {
+    ...result,
+    pass: false,
+    reason: result.pass ? arrow : `${result.reason}; ${arrow}`,
+  }
 }
 
 /** A control that a click toggles: the script clicks it again, so the next control sees no change. */
@@ -184,6 +247,8 @@ const CONTROLS = [
   'textarea',
   'summary',
   '[contenteditable="true"]',
+  // The window splitter of a side bar (TP-13): a focusable separator.
+  '[role="separator"][tabindex="0"]',
   ...[
     'button',
     'link',
@@ -243,7 +308,10 @@ function findControls({ selector, fresh }) {
     if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: false })) continue
     // A control inside a control (a button in a link) is one control.
     if (el.parentElement?.closest(selector)?.matches('a[href], button, [role="button"]')) continue
-    const disabled = el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true'
+    // As the cursor rule of Kiln (app/app/styles/cursor.css): data-disabled="false" is enabled.
+    const disabled = el.matches(
+      ':disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])',
+    )
     if (fresh && el.dataset.kilnCtl !== undefined) continue
     if (el.dataset.kilnCtl === undefined) el.dataset.kilnCtl = String(next++)
     found.push({
@@ -251,6 +319,7 @@ function findControls({ selector, fresh }) {
       role: roleOf(el),
       name: nameOf(el),
       disabled,
+      cursor: globalThis.getComputedStyle(el).cursor,
       href: el.tagName === 'A' ? el.href : null,
       target: el.getAttribute('target'),
       rel: el.getAttribute('rel'),
@@ -381,7 +450,7 @@ const SETTLE = { quietMs: 200, maxMs: 4000 }
 /** Opens the screen in a new page load, so that the state of a control does not stay. */
 async function load(tab, demo, route) {
   await tab.page.goto('about:blank')
-  await tab.page.goto(`${demo}#${route}`)
+  await tab.page.goto(demoUrl(demo, route))
   await tab.page.waitForSelector('[data-test-kiln-shell]', { timeout: 20_000 })
   // The screen has read its data when no spinner shows, and the DOM is still.
   await tab.page
@@ -485,6 +554,12 @@ async function activate(tab, control) {
     if (values.length > 0) await element.selectOption(values[0])
     return
   }
+  // A window splitter moves with the keys (TP-13): ArrowRight changes the width of its bar.
+  if (control.role === 'separator') {
+    await element.focus({ timeout: 10_000 })
+    await tab.page.keyboard.press('ArrowRight')
+    return
+  }
   // A control that shows only with the focus (a skip link) gets the keys, as a user gives them.
   const box = await element.boundingBox()
   if (box === null || box.width <= 1 || box.height <= 1) {
@@ -518,6 +593,11 @@ async function check(tab, demo, task) {
     return { pass: effects.length > 0, reason: effects.length ? effects.join(', ') : 'no effect' }
   }
   const control = await reach(tab, task.path)
+  return withCursor(await act(tab, demo, control, task), control)
+}
+
+/** Activates one control that `reach` found, and gives its result and the controls it opened. */
+async function act(tab, demo, control, task) {
   if (control.href) {
     const out = leaving(control.href, control.target, control.rel, demo)
     if (out?.kind === 'external')

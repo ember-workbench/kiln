@@ -29,6 +29,13 @@ interface MessageLike extends Event {
   data: unknown
 }
 
+/** The base path of the page for `<base>index.html` when the shell has the base, else null. */
+function pageOf(path: string, files: ReadonlySet<string>): string | null {
+  if (!path.endsWith('/index.html')) return null
+  const base = path.slice(0, -'index.html'.length)
+  return files.has(base) ? base : null
+}
+
 export function installServiceWorker(
   scope: WorkerScope,
   { version, shell }: { version: string; shell: string[] },
@@ -60,11 +67,14 @@ export function installServiceWorker(
     const { request } = event as FetchLike
     const url = new URL(request.url)
     if (request.method !== 'GET' || url.origin !== scope.location.origin) return
-    if (!files.has(url.pathname)) return
+    // The page of the shell has two paths: the base, and index.html under it. It holds the static
+    // shell of board Loading A, so a start with no network shows the three panes.
+    const path = pageOf(url.pathname, files) ?? url.pathname
+    if (!files.has(path)) return
     ;(event as FetchLike).respondWith(
       (async () => {
         const cache = await scope.caches.open(name)
-        const cached = await cache.match(new Request(`${url.origin}${url.pathname}`))
+        const cached = await cache.match(new Request(`${url.origin}${path}`))
         return cached ?? fetch(request)
       })(),
     )

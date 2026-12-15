@@ -1,4 +1,5 @@
 import Route from '@ember/routing/route'
+import { waitForPromise } from '@ember/test-waiters'
 import { service } from '@ember/service'
 import type RouterService from '@ember/routing/router-service'
 import { Flag } from 'kiln/enums'
@@ -30,10 +31,12 @@ export default class IssuesRoute extends Route<IssuesModel | null> {
       void this.router.replaceWith('index')
       return null
     }
-    const [{ default: Page }] = await Promise.all([
-      import('kiln/components/issues/index'),
-      this.tracker.open(port),
-    ])
+    // The page shows skeleton rows until the team room opens (board Loading A).
+    void waitForPromise(this.tracker.open(port)).catch(() => {
+      // The page says that the server does not answer.
+      this.tracker.unreachable = true
+    })
+    const { default: Page } = await import('kiln/components/issues/index')
     return { Page }
   }
 }

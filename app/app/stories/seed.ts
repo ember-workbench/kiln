@@ -3,12 +3,18 @@
 // modules of the app: only the Jig page and the story tests (jig/stories.ts) load it. The check of
 // the PWA build refuses a build with the code of FakeHost.
 import type Owner from '@ember/owner'
+import type ConnectionsService from 'kiln/services/connections'
 import {
   OPERATE_NOW,
   cyclesAnswer,
+  demoDocs,
+  demoListNodes,
+  demoPrAnswer,
+  demoPrRest,
   operateAnswer,
   DemoStore,
   DESKTOP,
+  serveConnections,
   FakeClock,
   FakeHost,
   fakeMainProcess,
@@ -41,15 +47,15 @@ import {
   prRest,
   restackAnswer,
   PWA,
-  kilnStack3Nodes,
   stack12Nodes,
   stack5Nodes,
   type Account,
   type Capabilities,
   type NetworkProfile,
 } from '@kiln/host'
-import { listSearch, REST, type ListNode } from '@kiln/github'
-import { LIVERY_PATH } from '@kiln/stacks'
+import { listSearch, REST, type ListKind, type ListNode } from '@kiln/github'
+import { ListCache, MemoryKeyStore, type CachedAnswer, type CachedList } from '@kiln/web'
+import { LIVERY_PATH, loadList } from '@kiln/stacks'
 import type { LiveRecord, TeamHistory } from '@kiln/tracker'
 import { Flag } from 'kiln/enums'
 import type ClipboardService from 'kiln/services/clipboard'
@@ -236,7 +242,48 @@ function nodesOf(search: string, nodes: ListNode[]): ListNode[] {
   return nodes
 }
 
-export function siteDemo() {
+/**
+ * The loading screens of the demo (boards Loading A and Loading B): `?loading=first` or
+ * `?loading=repeat` in the address of the demo page (demo/main.ts).
+ */
+export type DemoLoading = 'first' | 'repeat'
+
+/** The loading screen of the demo in the query of the page, or null. */
+export function demoLoadingOf(search: string): DemoLoading | null {
+  const loading = new URLSearchParams(search).get('loading')
+  return loading === 'first' || loading === 'repeat' ? loading : null
+}
+
+/**
+ * The cache of the last list in the demo (board Loading B), in memory. The list of the account
+ * goes in at the start, so each read of the cache waits for it.
+ */
+class DemoListCache extends ListCache {
+  readonly #ready: Promise<void>
+  /** True when the list of the account is in the cache. */
+  seeded = false
+
+  constructor(host: FakeHost) {
+    super(new MemoryKeyStore())
+    const answers: CachedAnswer[] = []
+    this.#ready = loadList(async (query, variables) => {
+      const answer = await host.github.graphql(query, variables, 'joegaudet')
+      answers.push({ query, variables, answer })
+      return answer
+    }, 'created')
+      .then(() => this.put('joegaudet', 'created', { at: LAST_LIST_AT, answers }))
+      .then(() => {
+        this.seeded = true
+      })
+  }
+
+  override async get(login: string, kind: ListKind, now: number): Promise<CachedList | null> {
+    await this.#ready
+    return super.get(login, kind, now)
+  }
+}
+
+export function siteDemo(loading: DemoLoading | null = null) {
   // The team HAR of the design data set, for the issues of the demo (Kiln Tracker WI-13).
   // The demo has one clock (START): the history of HAR ends at it, as the Issues board draws it.
   const team = new MemoryTeamSource(
@@ -255,8 +302,10 @@ export function siteDemo() {
   const store = new DemoStore({
     operate: environment => operateAnswer({ waffle: 'one', environment }),
   })
-  const nodes = [...stack12Nodes(), ...kilnStack3Nodes(), ...harnessedInsightNodes()]
-  const pr = prAnswer()
+  // TP-11: each pull request of the demo has its description, commits, checks, files, reviews and
+  // the issue of a plan (demo-fixtures.ts of @kiln/host).
+  const nodes = demoListNodes()
+  const pr = demoPrAnswer()
   // Board Sidebar: the avatar of the account has the initials "JG".
   // The demo merges in its store (TP-9). The PWA and the desktop open the merge box of GitHub.
   const host = harnessedInsightsHost({ ...PWA, merge: true }, [
@@ -276,22 +325,26 @@ export function siteDemo() {
       return answer
     })
     .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
-    .respond(
-      'KilnLinks',
-      linksAnswer({
-        // The template plan of the Story stick board, and the plans of harnessed.
-        'joegaudet/ember-lattice': latticeDocs(latticeLinksV3()),
-        'joegaudet/harnessed': {
-          ...harnessedDocs(),
-          'docs/links.json': JSON.stringify(harnessedLinksWithInsights()),
-        },
-      }),
-    )
+    // The template plan of the Story stick board, the plans of harnessed and the three-pane plan
+    // of kiln.
+    .respond('KilnLinks', linksAnswer(demoDocs()))
     .withTeam(team)
     .serve('GET', '/cycles', 200, cyclesAnswer({ scenario: 'running' }))
     // The team of the demo has no livery on the server until a save of the White label screen.
     .serve('GET', LIVERY_PATH, () => store.livery('GET', undefined))
     .serve('PUT', LIVERY_PATH, body => store.livery('PUT', body))
+  for (const [operation, answer] of demoPrRest()) host.respond(operation, answer)
+  // Board Loading A: GitHub does not answer the list, so the three panes keep their skeleton
+  // bars. Board Loading B: the last list shows from the cache, and the first update does not end.
+  // Refresh reads the list again, and that read ends.
+  // The cache records its list first, so the hold counts only the reads of the app.
+  let reads = 0
+  let cache: DemoListCache | null = null
+  if (loading === 'first') host.hold('KilnList')
+  if (loading === 'repeat') {
+    cache = new DemoListCache(host)
+    host.hold('KilnList', () => cache!.seeded && ++reads === 1)
+  }
   // Merge on the stack page: GitHub merges the pull request, and the list has it no more.
   for (const node of nodes) {
     const repo = node.repository.nameWithOwner
@@ -303,6 +356,9 @@ export function siteDemo() {
       }
     })
   }
+  // Connections: the two installs of the Kiln GitHub App of board Connections. Remove removes
+  // an install from the store until a reload.
+  serveConnections(host, store)
   // Operate: the Waffle flag of the board, and Step, Halt and Restart on each Benchdog flag.
   host.serve('GET', '/operate', () => ({ status: 200, body: store.answer('production') }))
   for (const environment of ['development', 'beta', 'production']) {
@@ -317,6 +373,7 @@ export function siteDemo() {
   }
   return {
     host,
+    ...(cache === null ? {} : { listCache: cache }),
     teams: { HAR: { history: HAR_HISTORY, live: HAR_LIVE } },
     clock: new FakeClock(START),
     appUrl: '../app/',
@@ -382,6 +439,45 @@ export function withList(host: () => FakeHost = () => storyHost()) {
     lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
     await lookup<HostService>(owner, 'service:host').use(host())
     await lookup<StackListService>(owner, 'service:stack-list').load()
+  }
+}
+
+/**
+ * A story setup of board Loading A: an account, and the first read of the list. The story calls
+ * no network, so the three panes keep their skeleton bars.
+ */
+export function withFirstRead(host: () => FakeHost = () => storyHost()) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    await lookup<HostService>(owner, 'service:host').use(host())
+    // The first read starts and does not end: the load is in Loading with no list.
+    lookup<StackListService>(owner, 'service:stack-list').loading.read()
+  }
+}
+
+/** The time of the last list of the account: 9:02 AM in New York, as board Loading B draws it. */
+export const LAST_LIST_AT = START
+
+/**
+ * A story setup of board Loading B: the last list of the account shows from the cache, and Kiln
+ * updates it (`updating`), or the update ended (`updated`). The story calls no network: the list
+ * comes from the recorded answers, and the load moves through its states with no read.
+ */
+export function withLastList(
+  stage: 'updating' | 'updated',
+  host: () => FakeHost = () => storyHost(),
+) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const service = lookup<HostService>(owner, 'service:host')
+    await service.use(host())
+    const list = await loadList(service.graphql, 'created')
+    const { loading } = lookup<StackListService>(owner, 'service:stack-list')
+    loading.fromCache(list, LAST_LIST_AT)
+    loading.read()
+    if (stage === 'updated') loading.done(list, START)
   }
 }
 
@@ -537,6 +633,20 @@ export function withOperate(scenario: 'running' | 'halted' | 'not-owner' = 'runn
       )
     await lookup<HostService>(owner, 'service:host').use(host)
     await lookup<OperateService>(owner, 'service:operate').load()
+  }
+}
+
+/**
+ * The Connections settings (board Connections): the two installs of the Kiln GitHub App. With
+ * `remove: false`, the Kiln server has no private key of the app.
+ */
+export function withConnections(options: { remove?: boolean; server?: boolean } = {}) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const host = serveConnections(storyHost(), new DemoStore(), options)
+    await lookup<HostService>(owner, 'service:host').use(host)
+    await lookup<ConnectionsService>(owner, 'service:connections').load()
   }
 }
 

@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  arrowCursor,
+  demoUrl,
+  withCursor,
   effectsOf,
   keepsChoice,
   KEYS,
@@ -34,10 +37,25 @@ test('the screens are the screens that the sidebar reaches, each with its own ro
     'Issues, planning',
     'Operate, production',
     'White label',
+    'Connections',
   ])
     assert.ok(names.includes(name), name)
   assert.equal(new Set(SCREENS.map(([, route]) => route)).size, SCREENS.length)
   for (const [screen] of KEYS) assert.ok(names.includes(screen))
+})
+
+// The loading state (work item 6): the loading screens of boards Loading A and Loading B, with
+// the query of the demo page that holds the read of the list.
+test('the loading screens have the query of the demo page before the route', () => {
+  assert.deepEqual(
+    SCREENS.filter(([name]) => name.startsWith('Loading')),
+    [
+      ['Loading A, first visit', '?loading=first#/'],
+      ['Loading B, repeat visit', '?loading=repeat#/'],
+    ],
+  )
+  assert.equal(demoUrl(DEMO, '/?view=cards'), `${DEMO}#/?view=cards`)
+  assert.equal(demoUrl(DEMO, '?loading=first#/'), `${DEMO}?loading=first#/`)
 })
 
 test('a control has an effect when a part of the snapshot changes', () => {
@@ -148,4 +166,49 @@ test('the keys of the sidebar: ⌘K, ⌘B, and ⌘K after ⌘B hides the sidebar
     KEYS.map(([, keys]) => [keys].flat().join(' then ')),
     ['ControlOrMeta+k', 'ControlOrMeta+b', 'ControlOrMeta+b then ControlOrMeta+k'],
   )
+})
+
+test('a control that a click acts on must not show the arrow cursor', () => {
+  for (const role of ['button', 'link', 'tab', 'switch', 'checkbox', 'radio', 'summary', 'select'])
+    assert.equal(
+      arrowCursor({ role, cursor: 'default' }),
+      'shows the arrow cursor, not the pointer',
+      role,
+    )
+  assert.equal(
+    arrowCursor({ role: 'input:checkbox', cursor: 'auto' }),
+    'shows the arrow cursor, not the pointer',
+  )
+  for (const role of ['treeitem', 'input:radio', 'input:button', 'input:submit', 'input:reset'])
+    assert.equal(
+      arrowCursor({ role, cursor: 'default' }),
+      'shows the arrow cursor, not the pointer',
+    )
+  assert.equal(arrowCursor({ role: 'button', cursor: 'pointer' }), null)
+  // A control with its own cursor keeps it: a grab handle, a resize handle.
+  assert.equal(arrowCursor({ role: 'button', cursor: 'grab' }), null)
+  // A text field shows the text cursor, and a menu item the arrow, as in a native menu.
+  assert.equal(arrowCursor({ role: 'input:text', cursor: 'auto' }), null)
+  assert.equal(arrowCursor({ role: 'menuitem', cursor: 'default' }), null)
+  assert.equal(arrowCursor({ role: 'option', cursor: 'default' }), null)
+})
+
+test('the cursor problem joins the result of the click, and keeps the controls that it opened', () => {
+  const opened = [{ nth: 0, role: 'menuitem', name: 'Copy' }]
+  const arrow = { role: 'button', cursor: 'default' }
+  const pointer = { role: 'button', cursor: 'pointer' }
+  assert.deepEqual(withCursor({ pass: true, reason: 'menu', opened }, arrow), {
+    pass: false,
+    reason: 'shows the arrow cursor, not the pointer',
+    opened,
+  })
+  assert.deepEqual(withCursor({ pass: false, reason: 'no visible effect' }, arrow), {
+    pass: false,
+    reason: 'no visible effect; shows the arrow cursor, not the pointer',
+  })
+  assert.deepEqual(withCursor({ pass: true, reason: 'menu', opened }, pointer), {
+    pass: true,
+    reason: 'menu',
+    opened,
+  })
 })

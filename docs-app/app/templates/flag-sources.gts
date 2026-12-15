@@ -1,5 +1,81 @@
 import { LinkTo } from '@ember/routing'
 import GuideStatus from 'docs-app/components/guide-status'
+import { LatticeGrid } from '@ember-lattice/ember'
+
+/** The three levels of a flag source. */
+const LEVELS = [
+  {
+    level: 'No flag provider',
+    sources: 'GitHub deployments',
+    gets: 'Live is the first good production deployment after the merge.',
+  },
+  {
+    level: 'Read only',
+    sources: 'Waffle, LaunchDarkly, Unleash, GrowthBook, Statsig, Vercel Flags',
+    gets: 'The steps of each flag. Kiln adds Live after 24 hours at 100%.',
+  },
+  {
+    level: 'Control',
+    sources: 'Benchdog',
+    gets: 'The full audit log with the halts. Kiln can step and halt a rollout.',
+  },
+]
+
+/** Each flag provider, its level and the state of its adapter. */
+const PROVIDERS = [
+  { source: 'Benchdog', level: 'Control', halts: 'Yes', adapter: 'Built' },
+  { source: 'Waffle', level: 'Read only, polled', halts: 'No', adapter: 'Built' },
+  { source: 'LaunchDarkly', level: 'Read only', halts: 'No', adapter: 'In review' },
+  { source: 'Unleash', level: 'Read only', halts: 'No', adapter: 'In review' },
+  { source: 'GrowthBook', level: 'Read only', halts: 'No', adapter: 'In review' },
+  { source: 'Statsig', level: 'Read only', halts: 'No', adapter: 'In review' },
+  { source: 'Vercel Flags', level: 'Read only', halts: 'No', adapter: 'In review' },
+  { source: 'GitHub deployments', level: 'No flag provider', halts: 'No', adapter: 'Built' },
+]
+
+/** The settings of the flag sources, as Till reads them. */
+const SETTINGS = [
+  {
+    name: 'KILN_FLAGS_ENVIRONMENT',
+    kind: 'Server',
+    use: 'The environment of the provider that users see. The default is production.',
+  },
+  { name: 'KILN_BENCHDOG_URL', kind: 'Server', use: 'The URL of the Benchdog admin API.' },
+  { name: 'KILN_BENCHDOG_TOKEN', kind: 'Secret', use: 'The token of the Benchdog admin API.' },
+  {
+    name: 'KILN_WAFFLE_DATABASE_URL',
+    kind: 'Secret',
+    use: 'The read-only Postgres role on the database of the Django app.',
+  },
+  {
+    name: 'KILN_WAFFLE_URL',
+    kind: 'Server',
+    use: 'Or the URL of the Kiln JSON view in the Django app.',
+  },
+  { name: 'KILN_WAFFLE_TOKEN', kind: 'Secret', use: 'The token of that JSON view.' },
+  { name: 'KILN_LAUNCHDARKLY_TOKEN', kind: 'Secret', use: 'The LaunchDarkly API access token.' },
+  {
+    name: 'KILN_LAUNCHDARKLY_PROJECT',
+    kind: 'Server',
+    use: 'The key of the LaunchDarkly project.',
+  },
+  { name: 'KILN_UNLEASH_URL', kind: 'Server', use: 'The URL of the Unleash server.' },
+  { name: 'KILN_UNLEASH_TOKEN', kind: 'Secret', use: 'The Unleash admin API token.' },
+  {
+    name: 'KILN_GROWTHBOOK_URL',
+    kind: 'Server',
+    use: 'The URL of the GrowthBook API. The default is https://api.growthbook.io.',
+  },
+  { name: 'KILN_GROWTHBOOK_TOKEN', kind: 'Secret', use: 'The GrowthBook API key.' },
+  { name: 'KILN_STATSIG_TOKEN', kind: 'Secret', use: 'The Statsig Console API key.' },
+  { name: 'KILN_VERCEL_TOKEN', kind: 'Secret', use: 'The Vercel access token.' },
+  { name: 'KILN_VERCEL_PROJECT', kind: 'Server', use: 'The Vercel project of the flags.' },
+  {
+    name: 'KILN_VERCEL_TEAM',
+    kind: 'Server',
+    use: 'The Vercel team of the project, if it has one.',
+  },
+]
 
 /** The read-only role for `wafflePostgres`. */
 const SQL = `-- https://www.postgresql.org/docs/current/sql-grant.html
@@ -48,26 +124,13 @@ def kiln_waffle(request):
     </p>
 
     <h2>Three levels</h2>
-    <table>
-      <thead><tr><th>Level</th><th>Sources</th><th>What Kiln gets</th></tr></thead>
-      <tbody>
-        <tr>
-          <td>No flag provider</td>
-          <td>GitHub deployments</td>
-          <td>Live is the first good production deployment after the merge.</td>
-        </tr>
-        <tr>
-          <td>Read only</td>
-          <td>Waffle, LaunchDarkly, Unleash, GrowthBook, Statsig, Vercel Flags</td>
-          <td>The steps of each flag. Kiln adds Live after 24 hours at 100%.</td>
-        </tr>
-        <tr>
-          <td>Control</td>
-          <td>Benchdog</td>
-          <td>The full audit log with the halts. Kiln can step and halt a rollout.</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class='guide-grid'>
+      <LatticeGrid @data={{LEVELS}} @label='The levels of a flag source' @rowHeight='auto' as |g|>
+        <g.Column @id='level' @label='Level' @size={{150}} />
+        <g.Column @id='sources' @label='Sources' @size={{220}} @flex={{1}} />
+        <g.Column @id='gets' @label='What Kiln gets' @size={{260}} @flex={{1}} />
+      </LatticeGrid>
+    </div>
     <p>
       For a read-only provider, Operate will show the flags read only, with a link to the provider.
       For Benchdog, Operate will show the step controls.
@@ -131,21 +194,14 @@ def kiln_waffle(request):
     </p>
 
     <h2>The providers</h2>
-    <table>
-      <thead>
-        <tr><th>Source</th><th>Level</th><th>Halts</th><th>Adapter</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>Benchdog</td><td>Control</td><td>Yes</td><td>Built</td></tr>
-        <tr><td>Waffle</td><td>Read only, polled</td><td>No</td><td>Built</td></tr>
-        <tr><td>LaunchDarkly</td><td>Read only</td><td>No</td><td>In review</td></tr>
-        <tr><td>Unleash</td><td>Read only</td><td>No</td><td>In review</td></tr>
-        <tr><td>GrowthBook</td><td>Read only</td><td>No</td><td>In review</td></tr>
-        <tr><td>Statsig</td><td>Read only</td><td>No</td><td>In review</td></tr>
-        <tr><td>Vercel Flags</td><td>Read only</td><td>No</td><td>In review</td></tr>
-        <tr><td>GitHub deployments</td><td>No flag provider</td><td>No</td><td>Built</td></tr>
-      </tbody>
-    </table>
+    <div class='guide-grid'>
+      <LatticeGrid @data={{PROVIDERS}} @label='The flag providers' @rowHeight='auto' as |g|>
+        <g.Column @id='source' @label='Source' @size={{180}} @flex={{1}} />
+        <g.Column @id='level' @label='Level' @size={{170}} @flex={{1}} />
+        <g.Column @id='halts' @label='Halts' @size={{70}} />
+        <g.Column @id='adapter' @label='Adapter' @size={{100}} />
+      </LatticeGrid>
+    </div>
 
     <h2>Settings</h2>
     <p>
@@ -153,37 +209,15 @@ def kiln_waffle(request):
       <a href='https://joegaudet.com/till/'>Till</a>. A secret stays on the Kiln server, and the app
       never gets it. Kiln reads a source only when all of its keys are set.
     </p>
-    <table>
-      <thead><tr><th>Name</th><th>Kind</th><th>What it is for</th></tr></thead>
-      <tbody>
-        <tr><td><code>KILN_FLAGS_ENVIRONMENT</code></td><td>Server</td><td>The environment of the
-            provider that users see. The default is production.</td></tr>
-        <tr><td><code>KILN_BENCHDOG_URL</code></td><td>Server</td><td>The URL of the Benchdog admin
-            API.</td></tr>
-        <tr><td><code>KILN_BENCHDOG_TOKEN</code></td><td>Secret</td><td>The token of the Benchdog
-            admin API.</td></tr>
-        <tr><td><code>KILN_WAFFLE_DATABASE_URL</code></td><td>Secret</td><td>The read-only Postgres
-            role on the database of the Django app.</td></tr>
-        <tr><td><code>KILN_WAFFLE_URL</code></td><td>Server</td><td>Or the URL of the Kiln JSON view
-            in the Django app.</td></tr>
-        <tr><td><code>KILN_WAFFLE_TOKEN</code></td><td>Secret</td><td>The token of that JSON view.</td></tr>
-        <tr><td><code>KILN_LAUNCHDARKLY_TOKEN</code></td><td>Secret</td><td>The LaunchDarkly API
-            access token.</td></tr>
-        <tr><td><code>KILN_LAUNCHDARKLY_PROJECT</code></td><td>Server</td><td>The key of the
-            LaunchDarkly project.</td></tr>
-        <tr><td><code>KILN_UNLEASH_URL</code></td><td>Server</td><td>The URL of the Unleash server.</td></tr>
-        <tr><td><code>KILN_UNLEASH_TOKEN</code></td><td>Secret</td><td>The Unleash admin API token.</td></tr>
-        <tr><td><code>KILN_GROWTHBOOK_URL</code></td><td>Server</td><td>The URL of the GrowthBook
-            API. The default is https://api.growthbook.io.</td></tr>
-        <tr><td><code>KILN_GROWTHBOOK_TOKEN</code></td><td>Secret</td><td>The GrowthBook API key.</td></tr>
-        <tr><td><code>KILN_STATSIG_TOKEN</code></td><td>Secret</td><td>The Statsig Console API key.</td></tr>
-        <tr><td><code>KILN_VERCEL_TOKEN</code></td><td>Secret</td><td>The Vercel access token.</td></tr>
-        <tr><td><code>KILN_VERCEL_PROJECT</code></td><td>Server</td><td>The Vercel project of the
-            flags.</td></tr>
-        <tr><td><code>KILN_VERCEL_TEAM</code></td><td>Server</td><td>The Vercel team of the project,
-            if it has one.</td></tr>
-      </tbody>
-    </table>
+    <div class='guide-grid'>
+      <LatticeGrid @data={{SETTINGS}} @label='The flag source settings' @rowHeight='auto' as |g|>
+        <g.Column @id='name' @label='Name' @size={{280}}>
+          <:cell as |c|><code>{{c.data.name}}</code></:cell>
+        </g.Column>
+        <g.Column @id='kind' @label='Kind' @size={{80}} />
+        <g.Column @id='use' @label='What it is for' @size={{260}} @flex={{1}} />
+      </LatticeGrid>
+    </div>
     <p>
       Kiln reads each answer of a provider as a
       <a href='https://joegaudet.com/millwork/'>Millwork</a>

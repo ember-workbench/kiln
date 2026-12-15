@@ -13,6 +13,11 @@ export class StickPlansHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-stick-plan')).texts()).map(flat)
   }
 
+  /** True when skeleton items show: Kiln reads the list and the links (board Loading A). */
+  async loading(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-stick-plans-skeleton')).count()) > 0
+  }
+
   /** The text of the page with no plan, or an empty text. */
   async empty(): Promise<string> {
     const empty = this.elementBy(testId('kiln-stick-plans-empty'))

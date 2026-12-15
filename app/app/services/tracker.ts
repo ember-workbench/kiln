@@ -65,11 +65,30 @@ export default class TrackerService extends Service {
   readonly #origin = Symbol('kiln:person')
   #stops: (() => void)[] = []
 
+  /** The open of the team room that runs now, or null. The issues show skeleton rows meanwhile. */
+  @tracked opening: Promise<void> | null = null
+
   /**
    * Opens the team of the user from the tracker port. A failed open is not "no team": the page
-   * says that the server does not answer.
+   * says that the server does not answer. A second call while the room opens waits for that open.
    */
-  async open(port: TrackerPort): Promise<void> {
+  open(port: TrackerPort): Promise<void> {
+    if (this.opening !== null && this.#openingPort === port) return this.opening
+    const opening = this.#open(port).finally(() => {
+      if (this.opening === opening) {
+        this.opening = null
+        this.#openingPort = null
+      }
+    })
+    this.opening = opening
+    this.#openingPort = port
+    return opening
+  }
+
+  /** The port of the open that runs now: an open of another port (another user) starts anew. */
+  #openingPort: TrackerPort | null = null
+
+  async #open(port: TrackerPort): Promise<void> {
     const team = await port.openTeam().then(
       team => {
         this.unreachable = false

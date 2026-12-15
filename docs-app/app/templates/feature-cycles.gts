@@ -11,6 +11,34 @@ const STAGES = [
   { stage: 'Cleanup', from: 'Live', to: 'The flag is deleted' },
 ]
 
+/** The flag sources, in the order that Kiln reads them. `event` is the audit event of Live. */
+const SOURCES = [
+  {
+    source: 'Benchdog',
+    steps: 'From the audit log',
+    halts: 'Yes',
+    live: '',
+    event: 'rollout.completed',
+  },
+  {
+    source: 'Waffle and the other read-only sources',
+    steps: 'From the poll, every 5 minutes',
+    halts: 'No',
+    live: '24 hours at 100%',
+    event: '',
+  },
+  {
+    source: 'GitHub deployments (no flag)',
+    steps: 'None',
+    halts: 'No',
+    live: 'The first good production deployment after the last merge',
+    event: '',
+  },
+]
+
+const liveText = (row: (typeof SOURCES)[number]) =>
+  row.event ? `The ${row.event} event` : row.live
+
 /** The cycle of a feature and its prediction (FR-32 to FR-36). */
 <template>
   <article class='guide-prose'>
@@ -34,18 +62,23 @@ const STAGES = [
       The Kiln server reads each flag source that you configure. When two sources have the same key,
       Kiln uses the first: Benchdog, then the read-only sources.
     </p>
-    <table>
-      <thead><tr><th>Source</th><th>Steps</th><th>Halts</th><th>Live</th></tr></thead>
-      <tbody>
-        <tr><td>Benchdog</td><td>From the audit log</td><td>Yes</td><td>The
-            <code>rollout.completed</code>
-            event</td></tr>
-        <tr><td>Waffle and the other read-only sources</td><td>From the poll, every 5 minutes</td><td
-          >No</td><td>24 hours at 100%</td></tr>
-        <tr><td>GitHub deployments (no flag)</td><td>None</td><td>No</td><td>The first good
-            production deployment after the last merge</td></tr>
-      </tbody>
-    </table>
+    <div class='guide-grid'>
+      <LatticeGrid
+        @data={{SOURCES}}
+        @label='The flag sources of a feature cycle'
+        @rowHeight='auto'
+        as |g|
+      >
+        <g.Column @id='source' @label='Source' @size={{200}} @flex={{1}} />
+        <g.Column @id='steps' @label='Steps' @size={{180}} @flex={{1}} />
+        <g.Column @id='halts' @label='Halts' @size={{70}} />
+        <g.Column @id='live' @label='Live' @size={{220}} @flex={{1}} @value={{liveText}}>
+          <:cell as |c|><span>{{#if c.data.event}}The
+                <code>{{c.data.event}}</code>
+                event{{else}}{{c.data.live}}{{/if}}</span></:cell>
+        </g.Column>
+      </LatticeGrid>
+    </div>
     <p>
       A source that reports no halts makes the halt rate too low. So Insights says how many Live
       features have a source that reports halts, for example "Halts from 26 of 31 Live features".

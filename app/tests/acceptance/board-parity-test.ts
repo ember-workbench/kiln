@@ -1,6 +1,7 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { visit } from '@ember/test-helpers'
+import { GridHarness } from '@ember-lattice/test-support'
 import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
 import {
@@ -16,6 +17,8 @@ import {
 import type HostService from 'kiln/services/host'
 import { siteDemo } from 'kiln/stories/seed'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { atWidth, resetWidth } from 'kiln/tests/helpers/kiln'
+import { value } from 'kiln/tests/helpers/value'
 
 const hostOf = (owner: Owner) => owner.lookup('service:host') as HostService
 
@@ -28,6 +31,7 @@ module('Acceptance | the screens of the demo match their boards (TP-10)', functi
   hooks.beforeEach(async function () {
     await hostOf(this.owner).startDemo(siteDemo())
   })
+  hooks.afterEach(() => resetWidth())
 
   // Board Sidebar: the avatar has the initials of the name of the account.
   test('the foot of the sidebar shows the initials of the name of the account', async function () {
@@ -75,6 +79,29 @@ module('Acceptance | the screens of the demo match their boards (TP-10)', functi
     await visit('/pr/joegaudet/ember-lattice/224/conversation')
     await visit('/')
     await tree.selectedRow.should.match(/^1\/4 Add the virtual package #224/)
+    await a11yAuditChecked()
+  })
+
+  // Board Stacks with the sidebar of 314 px (TP-13): the columns of the Tree at 1440 px, and no
+  // title that its row cuts.
+  test('at 1440 px the columns of the Tree have the widths of board Stacks, and each title fits (TP-13)', async function () {
+    await visit('/')
+    await atWidth(1440)
+    const grid = GridHarness.named(ember(), 'Created pull requests', [], 'treegrid')
+    const widths = async () =>
+      Promise.all(
+        ['Pull request', 'Review', 'Checks', 'Restack', 'State'].map(name =>
+          grid.header(name).width(),
+        ),
+      )
+
+    const tree = new TreeHarness(ember())
+    await value(async () => (await widths()).slice(1)).should.eql([166, 146, 157, 96])
+    // The pull request takes the room that is left: the width of the Tree less the four columns
+    // of the signals, and less the scrollbar of the grid (15 px in headless Chrome, 0 on a Mac).
+    const rest = async () => Math.abs((await tree.width()) - 565 - (await widths())[0]!)
+    await value(rest).should.be.below(16)
+    await tree.overflowingRows.should.eql([])
     await a11yAuditChecked()
   })
 

@@ -3,11 +3,21 @@ import { setupRenderingTest } from 'ember-qunit'
 import { render } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { Button, DropdownMenu } from '@ember-joinery/ember'
+import { LatticeGrid } from '@ember-lattice/ember'
 import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
+import ListSkeleton from 'kiln/components/stack-list/skeleton'
+import InspectorSkeleton from 'kiln/components/shell/inspector-skeleton'
+import RowsSkeleton from 'kiln/components/shell/rows-skeleton'
 import {
   AccountMenuContentHarness,
+  InspectorSkeletonHarness,
+  ListSkeletonHarness,
+  ListStateHarness,
+  RowsSkeletonHarness,
   CoderInsightsHarness,
+  ConnectionConfirmHarness,
+  ConnectionsHarness,
   LadderStripHarness,
   PolishHarness,
   PolishReportHarness,
@@ -40,9 +50,13 @@ import {
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
+/** One row of the requirements grid of the Plan page fixture. */
+const REQS = [{ id: 'FR-1', title: 'The job', items: 'WI-1', prs: '#401' }]
+
 // The reads of the Kiln harnesses that the other tests cannot show alone (rebuild WI-4). Each test
 // renders the markup that the harness reads, so a change of the markup breaks it here first. The
 // markup has no Kiln styles, so it gives its own colours to the contrast check of axe.
+
 module('Integration | the Kiln harnesses', function (hooks) {
   setupRenderingTest(hooks)
 
@@ -547,16 +561,12 @@ module('Integration | the Kiln harnesses', function (hooks) {
             </li>
           </ul>
           <p data-test-kiln-plan-page-prd-message>The PRD page is too large to read.</p>
-          <table>
-            <tbody>
-              <tr data-test-kiln-plan-page-req>
-                <th scope='row'>FR-1</th>
-                <td>The job</td>
-                <td>WI-1</td>
-                <td>#401</td>
-              </tr>
-            </tbody>
-          </table>
+          <LatticeGrid @data={{REQS}} @label='Requirements' @rowHeight='auto' as |g|>
+            <g.Column @id='id' @label='ID' @size={{80}} />
+            <g.Column @id='title' @label='Requirement' @size={{160}} />
+            <g.Column @id='items' @label='Work item' @size={{100}} />
+            <g.Column @id='prs' @label='Pull request' @size={{100}} />
+          </LatticeGrid>
           <ul>
             <li data-test-kiln-plan-page-polish-row>
               <p data-test-kiln-plan-page-polish-name>WI-1 The export job</p>
@@ -1543,6 +1553,60 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('ShellHarness reads the separator of a side bar, and presses, drags and double clicks it (TP-13)', async function () {
+    const keys: string[] = []
+    const pointer: string[] = []
+    let restored = 0
+    const key = (event: KeyboardEvent) => keys.push(event.key)
+    const point = (event: PointerEvent) => pointer.push(event.type)
+    const restore = () => restored++
+    await render(
+      <template>
+        <div data-test-kiln-shell style='display: flex; color: #111; background: #fff'>
+          <nav aria-label='Kiln' data-test-kiln-sidebar style='width: 314px'>Kiln</nav>
+          {{! template-lint-disable no-invalid-interactive }}
+          <div
+            role='separator'
+            aria-label='Resize the sidebar'
+            aria-orientation='vertical'
+            aria-valuenow='314'
+            aria-valuemin='240'
+            aria-valuemax='480'
+            tabindex='0'
+            style='width: 8px; height: 40px'
+            {{on 'keydown' key}}
+            {{on 'pointerdown' point}}
+            {{on 'pointermove' point}}
+            {{on 'pointerup' point}}
+            {{on 'dblclick' restore}}
+          ></div>
+          <main data-test-kiln-main style='width: 300px'>Stacks</main>
+        </div>
+      </template>,
+    )
+    const shell = new ShellHarness(ember())
+
+    await shell.separator('sidebar').should.eql({
+      label: 'Resize the sidebar',
+      value: 314,
+      min: 240,
+      max: 480,
+    })
+    await shell.separator('inspector').should.equal(null)
+    await shell.pressSeparator('sidebar', 'ArrowRight')
+    await value(() => keys).should.eql(['ArrowRight'])
+    await shell.dragSeparator('sidebar', 40)
+    await value(() => pointer).should.eql([
+      'pointerdown',
+      'pointermove',
+      'pointermove',
+      'pointerup',
+    ])
+    await shell.restoreSeparator('sidebar')
+    await value(() => restored).should.equal(1)
+    await a11yAuditChecked()
+  })
+
   test('ShellHarness reads the panes, their colours, the toolbar and the buttons of the panes', async function () {
     let hidden = 0
     let pressed = 0
@@ -1554,7 +1618,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
           <nav
             aria-label='Kiln'
             data-test-kiln-sidebar
-            style='width: 272px; background: rgb(245, 244, 241)'
+            style='width: 314px; background: rgb(245, 244, 241)'
           >
             <button type='button' aria-label='Hide the sidebar (⌘B)' {{on 'click' hide}}>H</button>
           </nav>
@@ -1592,7 +1656,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await shell.inspectorLabel.should.equal('Inspector')
     await shell.inspectorPressed.should.equal('true')
     await shell.toolbar.should.equal('Stacks S I Go')
-    await value(async () => (await shell.panes()).sidebar.width).should.equal(272)
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(314)
     await value(async () => (await shell.panes()).inspector.width).should.equal(320)
     await value(() => shell.colors()).should.eql({
       sidebar: 'rgb(245, 244, 241)',
@@ -1817,6 +1881,249 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await list.insightLinksInTabOrder.should.eql([true, false])
     await list.openInsights()
     await value(() => opened).should.equal(1)
+    await a11yAuditChecked()
+  })
+
+  test('StackListHarness reads the nodes, the trunk, the second line and the key of the Graph view (TP-12)', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <section data-test-kiln-stack-lane>
+            <ol>
+              <li data-test-kiln-pr>
+                <span aria-hidden='true' data-test-kiln-lane-node data-node='fail'></span>
+                <span data-test-kiln-pr-number>#229</span>
+                <div data-test-kiln-pr-meta><code>virtual/measure</code>
+                  <span>· LAT-42</span></div>
+              </li>
+              <li data-test-kiln-pr>
+                <span aria-hidden='true' data-test-kiln-lane-node data-node='ready'></span>
+                <span data-test-kiln-pr-number>#224</span>
+              </li>
+            </ol>
+            <p data-test-kiln-lane-trunk><code>main</code></p>
+          </section>
+          <ul>
+            <li data-test-kiln-graph-key-item>Ready to merge</li>
+            <li data-test-kiln-graph-key-item>Checks fail</li>
+          </ul>
+        </div>
+      </template>,
+    )
+
+    const list = new StackListHarness(ember())
+    await list.lanes.nodes.should.eql(['fail', 'ready'])
+    await list.lanes.trunk.should.equal('main')
+    await list.lanes.meta(229).should.equal('virtual/measure · LAT-42')
+    await list.graphKey.should.eql(['Ready to merge', 'Checks fail'])
+    await a11yAuditChecked()
+  })
+
+  test('StackListHarness reads the header of each repo of the Cards and the Graph views (TP-11)', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <div data-test-kiln-repo-head><code>joegaudet/harnessed</code>
+            <span>5 pull requests</span></div>
+          <div data-test-kiln-repo-head><code>joegaudet/kiln</code>
+            <span>2 pull requests</span></div>
+        </div>
+      </template>,
+    )
+
+    await new StackListHarness(ember()).repoHeads.should.eql([
+      'joegaudet/harnessed 5 pull requests',
+      'joegaudet/kiln 2 pull requests',
+    ])
+    await a11yAuditChecked()
+  })
+
+  // The loading state (boards Loading A and Loading B).
+  test('ListSkeletonHarness reads the columns, the rows of each group, the status and the shimmer', async function () {
+    await render(
+      <template>
+        <div style='color: #111; background: #fff'><ListSkeleton /></div>
+      </template>,
+    )
+    const skeleton = new ListSkeletonHarness(ember())
+
+    await skeleton.columns.should.eql(['Pull request', 'Review', 'Checks', 'Restack', 'State'])
+    await skeleton.rows.should.eql([4, 2])
+    await skeleton.status.should.equal('Kiln reads your pull requests from GitHub.')
+    await skeleton.shimmers.should.equal(true)
+    await a11yAuditChecked()
+  })
+
+  test('InspectorSkeletonHarness counts the cards, and RowsSkeletonHarness reads the status', async function () {
+    await render(
+      <template>
+        <InspectorSkeleton />
+        <RowsSkeleton @status='Kiln reads the flags.' />
+      </template>,
+    )
+
+    await new InspectorSkeletonHarness(ember()).cards.should.equal(3)
+    await new RowsSkeletonHarness(ember()).status.should.equal('Kiln reads the flags.')
+  })
+
+  test('ListStateHarness reads the status and the spinner, and StackListHarness the busy parts', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <button type='button' disabled>Refresh</button>
+          <span data-test-kiln-list-state><span role='status'><span
+                data-test-kiln-list-spinner
+              ></span>From 9:02 AM · Kiln updates the list</span></span>
+          <div data-test-kiln-list-progress></div>
+          <section data-test-kiln-list-section aria-busy='true'></section>
+        </div>
+      </template>,
+    )
+    const list = new StackListHarness(ember())
+
+    await list.state.status.should.equal('From 9:02 AM · Kiln updates the list')
+    await list.state.running.should.equal(true)
+    await list.refreshDisabled.should.equal(true)
+    await list.progress.should.equal(true)
+    await list.busy.should.equal(true)
+    await new ListStateHarness(ember()).status.should.equal('From 9:02 AM · Kiln updates the list')
+  })
+
+  test('SidebarHarness counts the bars of the tree skeleton, and StickPlansHarness sees its skeleton', async function () {
+    await render(
+      <template>
+        <nav data-test-kiln-sidebar aria-label='Kiln' style='color: #111; background: #fff'>
+          <div data-test-kiln-tree-skeleton></div>
+          <div data-test-kiln-tree-skeleton></div>
+        </nav>
+        <section data-test-kiln-stick-plans style='color: #111; background: #fff'>
+          <ul data-test-kiln-stick-plans-skeleton><li>plan</li></ul>
+        </section>
+      </template>,
+    )
+
+    await new SidebarHarness(ember()).treeSkeleton.should.equal(2)
+    await new StickPlansHarness(ember()).loading.should.equal(true)
+  })
+
+  test('ConnectionsHarness reads the list, the links and the notes, and clicks the actions', async function () {
+    const clicks: string[] = []
+    const click = (name: string) => () => clicks.push(name)
+    await render(
+      <template>
+        <div data-test-kiln-connections style='color: #111; background: #fff'>
+          <a href='https://github.com/apps/kiln-github/installations/new'>Add a connection ↗</a>
+          <h2 data-test-kiln-connections-count>2 connections</h2>
+          <p data-test-kiln-connections-note>No key.</p>
+          <ul>
+            <li data-test-kiln-connection data-login='joegaudet'><span
+                data-test-kiln-connection-text
+              >joegaudet</span>
+              <a href='https://github.com/settings/installations/61001'>Change repositories on
+                GitHub</a>
+              <button type='button' {{on 'click' (click 'remove joegaudet')}}>Remove</button></li>
+            <li data-test-kiln-connection data-login='acme'><span
+                data-test-kiln-connection-text
+              >acme</span>
+              <a href='https://github.com/organizations/acme/settings/installations/2'>Change
+                repositories on GitHub</a></li>
+          </ul>
+          <p role='status' data-test-kiln-connections-notice>Removed the connection to x.</p>
+          <button type='button' {{on 'click' (click 'disconnect')}}>Disconnect Kiln</button>
+        </div>
+      </template>,
+    )
+    const page = new ConnectionsHarness(ember())
+
+    await page.heading.should.equal('2 connections')
+    await page.connections.should.eql(['joegaudet', 'acme'])
+    await page.addUrl.should.equal('https://github.com/apps/kiln-github/installations/new')
+    await page
+      .settingsUrl('acme')
+      .should.equal('https://github.com/organizations/acme/settings/installations/2')
+    await page.canRemove('joegaudet').should.equal(true)
+    await page.canRemove('acme').should.equal(false)
+    await page.note.should.equal('No key.')
+    await page.notice.should.equal('Removed the connection to x.')
+    await page.error.should.equal('')
+    await page.loading.should.equal(false)
+    await page.canDisconnect.should.equal(true)
+    await page.remove('joegaudet')
+    await page.disconnect()
+    await value(() => clicks).should.eql(['remove joegaudet', 'disconnect'])
+    await a11yAuditChecked()
+  })
+
+  test('ConnectionsHarness reads a failed read, and clicks Try again', async function () {
+    let tries = 0
+    const again = () => tries++
+    await render(
+      <template>
+        <div data-test-kiln-connections style='color: #111; background: #fff'>
+          <p data-test-kiln-connections-error>Kiln cannot read the connections.</p>
+          <button type='button' {{on 'click' again}}>Try again</button>
+        </div>
+      </template>,
+    )
+    const page = new ConnectionsHarness(ember())
+
+    await page.error.should.equal('Kiln cannot read the connections.')
+    await page.connections.should.eql([])
+    await page.canDisconnect.should.equal(false)
+    await page.tryAgain()
+    await value(() => tries).should.equal(1)
+    await a11yAuditChecked()
+  })
+
+  test('ConnectionConfirmHarness reads the confirm, and confirms or cancels', async function () {
+    const clicks: string[] = []
+    const click = (name: string) => () => clicks.push(name)
+    await render(
+      <template>
+        <div
+          role='alertdialog'
+          aria-labelledby='c-title'
+          data-test-kiln-connection-confirm
+          style='color: #111; background: #fff'
+        >
+          <h2 id='c-title'>Remove the connection to acme?</h2>
+          <p data-test-kiln-connection-confirm-text>Kiln can no longer read acme.</p>
+          <p data-test-kiln-connection-confirm-error>The server failed.</p>
+          <button type='button' {{on 'click' (click 'cancel')}}>Cancel</button>
+          <button
+            type='button'
+            aria-busy='true'
+            data-test-kiln-connection-confirm-action
+            {{on 'click' (click 'confirm')}}
+          >Try again</button>
+        </div>
+      </template>,
+    )
+    const confirm = new ConnectionConfirmHarness(ember())
+
+    await confirm.title.should.equal('Remove the connection to acme?')
+    await confirm.description.should.equal('Kiln can no longer read acme.')
+    await confirm.error.should.equal('The server failed.')
+    await confirm.action.should.equal('Try again')
+    await confirm.busy.should.equal(true)
+    await confirm.confirm()
+    await confirm.cancel()
+    await value(() => clicks).should.eql(['confirm', 'cancel'])
+    await a11yAuditChecked()
+  })
+
+  test('AccountMenuContentHarness chooses an item of the open menu', async function () {
+    const chosen: string[] = []
+    const choose = () => chosen.push('Connections')
+    await render(
+      <template>
+        <div role='menu' data-test-kiln-account-content style='color: #111; background: #fff'>
+          <div role='menuitem' tabindex='-1' {{on 'click' choose}}>Connections</div>
+        </div>
+      </template>,
+    )
+    await new AccountMenuContentHarness(ember()).choose('Connections')
+    await value(() => chosen).should.eql(['Connections'])
     await a11yAuditChecked()
   })
 })

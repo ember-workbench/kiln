@@ -3,6 +3,7 @@ import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
 import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
+import { GridHarness } from '@ember-lattice/test-support'
 import {
   laddersAnswer,
   latticeDocs,
@@ -307,6 +308,7 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
         'NFR-2 No two tests share a browser context. WI-3 #144 To review 100 · none open',
         'NFR-3 The fixtures add no runtime dependency to the harness. WI-4 #145 Draft No rounds',
       ])
+      await GridHarness.named(ember(), 'Requirements').rowCount().should.equal(12)
       await a11yAuditChecked()
     })
 
