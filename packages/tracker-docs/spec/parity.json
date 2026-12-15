@@ -56,7 +56,7 @@
       "tests": [
         {
           "file": "packages/tracker-docs/tests/team-doc.test.ts",
-          "title": "gives a new team the default scale and the default workflow"
+          "title": "gives a new team the default workflow, and no scale: an estimate is in days"
         },
         {
           "file": "packages/tracker-docs/tests/pull-requests.test.ts",
@@ -190,7 +190,7 @@
       "tests": [
         {
           "file": "app/tests/acceptance/planning-test.ts",
-          "title": "a cycle of 30 points with medians of 34 points shows 4 points over (FR-23)"
+          "title": "a cycle of 30 days with likely days of 34 shows 4 days over (FR-23)"
         }
       ]
     },
@@ -262,7 +262,7 @@
       "tests": [
         {
           "file": "packages/tracker-docs/tests/external.test.ts",
-          "title": "mirrors a Linear issue with its key, state and estimate, and each later move"
+          "title": "mirrors a Linear issue with its key and state, and each later move"
         },
         {
           "file": "server/tests/linear-routes.test.ts",

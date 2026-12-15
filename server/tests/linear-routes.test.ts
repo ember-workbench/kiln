@@ -165,17 +165,31 @@ describe('Linear-backed teams and imports', () => {
   })
 
   describe('POST /teams/:team/linear/issues/:id', () => {
-    it('sends the estimate to Linear first, then writes it into the team document', async () => {
+    it('sends the title to Linear first, then writes it into the team document', async () => {
       await link()
       await addMembers(db, [{ team: 'ENG', login: 'ana' }])
       const { call, sent } = await server([answer('linear/issue-update.json')], 'ana')
       const res = await call('POST', `/teams/ENG/linear/issues/${ENG_1}`, {
-        field: 'estimate',
-        value: { min: 5, median: 8, max: 13 },
+        field: 'title',
+        value: 'Mirror the team',
       })
       expect(res.status).toBe(200)
       expect(sent.length).toBe(1)
-      expect((await stored()).issue(ENG_1)!.estimate).toEqual({ min: 5, median: 8, max: 13 })
+    })
+
+    it('refuses an estimate: Linear keeps points, and Kiln estimates in days (D3)', async () => {
+      await link()
+      await addMembers(db, [{ team: 'ENG', login: 'ana' }])
+      const { call, sent } = await server([], 'ana')
+      const res = await call('POST', `/teams/ENG/linear/issues/${ENG_1}`, {
+        field: 'estimate',
+        value: { min: 5, median: 8, max: 13 },
+      })
+      expect([res.status, await res.json()]).toEqual([
+        400,
+        { error: 'Kiln sends only the title, the state and the priority to Linear' },
+      ])
+      expect(sent).toEqual([])
     })
 
     it('refuses a user who is not in the team', async () => {

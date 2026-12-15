@@ -39,7 +39,7 @@ const is = (a: unknown, b: unknown) => a === b
 const rowId = (row: CycleRow) => row.flag
 const flagOf = (row: CycleRow) => row.flag
 const sourceOf = (row: CycleRow) => sourceWord(row.source)
-const pointsOf = (row: CycleRow) => String(row.points)
+const likelyDaysOf = (row: CycleRow) => String(row.likelyDays)
 const haltsOf = (row: CycleRow) => (row.halts === null ? 'n/a' : String(row.halts))
 const rolloutOf = (row: CycleRow) => tenth(row.rollout ?? 0)
 const liveOf = (row: CycleRow) => tenth(row.total ?? 0)
@@ -343,7 +343,12 @@ export default class Cycles extends Component<CyclesSignature> {
                     <g.Column @id='source' @label='Source' @size={{120}} @value={{sourceOf}}>
                       <:cell as |cell|><SourceChip @source={{cell.data.source}} /></:cell>
                     </g.Column>
-                    <g.Column @id='points' @label='Points' @size={{64}} @value={{pointsOf}} />
+                    <g.Column
+                      @id='likely'
+                      @label='Likely days'
+                      @size={{88}}
+                      @value={{likelyDaysOf}}
+                    />
                     <g.Column @id='halts' @label='Halts' @size={{64}} @value={{haltsOf}} />
                     <g.Column
                       @id='rollout'
@@ -360,7 +365,7 @@ export default class Cycles extends Component<CyclesSignature> {
                   </LatticeGrid>
                 </div>
               {{/if}}
-              <p class='kiln-muted kiln-cycles-small'>Kiln compares the points, the spread, the
+              <p class='kiln-muted kiln-cycles-small'>Kiln compares the likely days, the spread, the
                 issues, the teams, the guards and the approval. From the first step, it also
                 compares the halts. A source that reports no halts shows n/a.</p>
             </c.Content>
@@ -401,7 +406,7 @@ export default class Cycles extends Component<CyclesSignature> {
                     <span class='kiln-cycles-row-name'>
                       <code class='kiln-cycles-flag'>{{item.row.flag}}</code>
                       <SourceChip @source={{item.row.source}} />
-                      <span class='kiln-muted kiln-cycles-small'>{{item.row.points}} pts</span>
+                      <span class='kiln-muted kiln-cycles-small'>{{item.row.likelyDays}} d</span>
                     </span>
                     <div class='kiln-cycles-track'>
                       {{#each item.parts as |part|}}

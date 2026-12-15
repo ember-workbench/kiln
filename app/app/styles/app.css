@@ -5527,11 +5527,11 @@ span.kiln-signal {
   color: var(--muted-foreground);
 }
 
-.kiln-issue-point-field :is(.jn-native-select-wrapper, select) {
+.kiln-issue-point-field :is(.jn-native-select-wrapper, select, input) {
   inline-size: 100%;
 }
 
-.kiln-issue-point-field select {
+.kiln-issue-point-field :is(select, input) {
   min-block-size: 34px;
   font-size: 13.5px;
   color: var(--foreground);

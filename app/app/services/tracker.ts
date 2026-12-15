@@ -25,8 +25,11 @@ import type HostService from 'kiln/services/host'
 /** The schema of the team document. It loads with the issues, so the start of Kiln does not. */
 type Docs = typeof TrackerDocs
 
-/** The fields of an issue that Kiln sends to Linear for a Linear-backed team (FR-27). */
-const LINEAR_FIELDS: readonly string[] = ['title', 'state', 'priority', 'estimate']
+/**
+ * The fields of an issue that Kiln sends to Linear for a Linear-backed team (FR-27). Not the
+ * estimate: Linear keeps points, and Kiln estimates in days (time-estimates plan, D3).
+ */
+const LINEAR_FIELDS: readonly string[] = ['title', 'state', 'priority']
 
 /** The answer of the server to a refused edit. */
 const ServerErrorValue = defineValue<{ error: string }>('server-error', { error: text() })
@@ -165,7 +168,7 @@ export default class TrackerService extends Service {
   setEstimate = (id: string, estimate: EstimateInput, words: string): boolean =>
     this.setField(
       id,
-      'estimate',
+      'time',
       { min: estimate.min ?? null, median: estimate.median ?? null, max: estimate.max ?? null },
       words,
     )

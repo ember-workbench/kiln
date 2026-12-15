@@ -79,8 +79,8 @@ const STAGES = [
     <h2>The prediction</h2>
     <p>
       Kiln finds the 10 Live features of the team with the signals most like the new feature: its
-      points, the spread of its estimates, its issues, its teams, its guards, its approval and its
-      halts. Each of 2,000 runs takes one of the 10 features, and draws each stage from it. For
+      likely days, the spread of its estimates, its issues, its teams, its guards, its approval and
+      its halts. Each of 2,000 runs takes one of the 10 features, and draws each stage from it. For
       example: "Live in 1.5 to 3 weeks, most likely 2". A team needs 10 Live features. With fewer,
       Kiln shows the forecast.
     </p>

@@ -91,7 +91,7 @@ interface PlanCard {
   title: string
   reqs: string
   after: string
-  /** The three estimates in words, for example "3 to 13 points, median 5", or an empty text. */
+  /** The three estimates in words, for example "3 to 13 days, likely 5", or an empty text. */
   points: string
   members: Member[]
 }
@@ -106,9 +106,7 @@ const pointsOf = (item: PlanWorkItem): string => {
   const estimate = item.estimate
   if (!estimate) return ''
   const { min, median, max } = estimate
-  return min != null && max != null
-    ? `${min} to ${max} points, median ${median}`
-    : `${median} points`
+  return min != null && max != null ? `${min} to ${max} days, likely ${median}` : `${median} days`
 }
 
 /** The sections of the list "On this page", by the id of their heading. */

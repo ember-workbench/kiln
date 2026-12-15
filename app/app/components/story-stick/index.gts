@@ -38,7 +38,7 @@ interface Notice {
 }
 
 /**
- * The story stick of one plan (Kiln Tracker FR-7): its work items on an axis of points, read
+ * The story stick of one plan (Kiln Tracker FR-7): its work items on an axis of days, read
  * only. The schedule engine places the bars with the medians, and a Web Worker gives the range of
  * the span (FR-6, NFR-1). The toolbar sets the mode, the lanes of the main team and the view;
  * the URL keeps them. A selected bar gives its reasons in the panel.
@@ -86,8 +86,8 @@ export default class StoryStick extends Component<StoryStickSignature> {
       return {
         title: 'This plan has no estimates',
         text:
-          links.docs.links.version === 1
-            ? `The links.json of ${repo} is version 1. Build the knowledge base with a skillsaw that writes version 2: it gives each work item its three estimates, its team and its state.`
+          links.docs.links.version < 3
+            ? `The links.json of ${repo} is version ${links.docs.links.version}. Build the knowledge base with a skillsaw that writes version 3: it gives each work item its three estimates in days, its team and its state.`
             : 'No work item of this plan has an estimate. Give each work item its three estimates in the plan.',
       }
     return null

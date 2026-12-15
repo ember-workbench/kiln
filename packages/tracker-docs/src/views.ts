@@ -1,7 +1,7 @@
 // The views of the issue list and the issue panel (Kiln Tracker WI-13): pure reads of a team
 // document. The app gives the words; these functions give the numbers.
 import {
-  buildTimes,
+  liveTimes,
   checkEstimate,
   PlaceMode,
   compareIds,
@@ -180,8 +180,7 @@ export function liveRecords(doc: TeamDoc, scope: StickScope = {}): LiveRecord[] 
   })
 }
 
-const checkOf = (records: readonly LiveRecord[]) =>
-  rangeCheck(records, teamHistory(records).perPoint.median)
+const checkOf = (records: readonly LiveRecord[]) => rangeCheck(records)
 
 /** How many Live issues landed inside their range (FR-25). */
 export function rangeTally(doc: TeamDoc): RangeTally {
@@ -191,33 +190,30 @@ export function rangeTally(doc: TeamDoc): RangeTally {
   return { count, inside, rate }
 }
 
-/** The build days of a Live record. */
-export const buildDays = (record: LiveRecord): number => (record.mergedAt - record.startedAt) / DAY
+/** The days from the start to Live of a Live record: the real time of its estimate. */
+export const liveDays = (record: LiveRecord): number => (record.liveAt - record.startedAt) / DAY
 
-/** The records that took longer than their maximum, at `daysPerPoint` days for each point. */
-export const overMax = (records: readonly LiveRecord[], daysPerPoint: number): number =>
-  records.filter(record => buildDays(record) > record.estimate.max * daysPerPoint).length
+/** The records that took longer than their pessimistic time. */
+export const overMax = (records: readonly LiveRecord[]): number =>
+  records.filter(record => liveDays(record) > record.estimate.max).length
 
 /**
- * The build days of the Live issues with this median, how many landed inside their range, and
- * how many went over their maximum.
+ * The days to Live of the Live issues with this likely time, how many landed inside their range,
+ * and how many went over their pessimistic time.
  */
 export function sizeHint(
   doc: TeamDoc,
   median: number,
 ): { count: number; inside: number; over: number; p10: number; p50: number; p90: number } | null {
   const records = liveRecords(doc)
-  const times = buildTimes(records, median)
+  const times = liveTimes(records, median)
   const size = times && checkOf(records).sizes.find(s => s.median === median)
   if (!times || !size) return null
   const round = (days: number) => Math.round(days * 2) / 2
   return {
     count: size.count,
     inside: size.inside,
-    over: overMax(
-      records.filter(record => record.estimate.median === median),
-      teamHistory(records).perPoint.median,
-    ),
+    over: overMax(records.filter(record => record.estimate.median === median)),
     p10: round(times.p10),
     p50: round(times.p50),
     p90: round(times.p90),

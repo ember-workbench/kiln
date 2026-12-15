@@ -147,15 +147,19 @@ The Electron binary downloads when it starts for the first time.
   a links file count. `LinksFileValue` reads `links.json`: each link is https, and Kiln drops an
   item or a page with another link.
 - `packages/tracker`: the engine of the tracker (Kiln Tracker PRD,
-  `docs/prd/2026-12-06-kiln-tracker/index.html`). `schedule.ts` places the bars of the story
-  stick in points, `simulate.ts` gives the range of a plan, and `forecast.ts` gives the forecast
-  in calendar days and the check of the ranges. `cycles.ts` makes the cycle of a feature (one
+  `docs/prd/2026-12-06-kiln-tracker/index.html`). An estimate is in calendar days from the
+  start to Live: optimistic, likely and pessimistic (`min`, `median` and `max`). Kiln has no
+  points and no scale. `schedule.ts` places the bars of the story stick in estimated days,
+  `simulate.ts` gives the range of a plan, and `forecast.ts` gives the forecast in calendar days
+  and the check of the ranges. The bias of a team (the real days to Live over the likely days of
+  its Live issues) corrects each forecast. `cycles.ts` makes the cycle of a feature (one
   Benchdog flag and its issues) from the changes of state, the merges and the Benchdog audit
   log. `predict.ts` predicts a feature from the 10 most similar Live features. `keys.ts` has the
   rules of issue keys: `MemoryKeyLedger` is the reference. Each key ledger runs the tests of
   `src/testing.ts` (the export `@kiln/tracker/testing`, for tests only). Pure functions
   with a seed. The vectors of the plan in `spec/vectors` come from the engine of the one-pager
-  mock-up. `spec/gen-feature-cycles.mjs` makes the history of the feature vectors. Each project
+  mock-up. `spec/gen-rebuild-forecast.mjs` writes their forecast days (Node 24), and
+  `spec/gen-feature-cycles.mjs` makes the history of the feature vectors. Each project
   with the engine runs them (NFR-2 and NFR-9).
 - `packages/tracker-docs`: the schema of the team document of the tracker (Tracker WI-11). It
   uses only the `DocEngine` interface of Dovetail, and the tests run on the Yjs engine (DEC-12).
@@ -474,7 +478,7 @@ screens, so the page uses the parts of the Issues board. The issues page links t
   and `inbox` (the moves of others on the issues that a person follows, for 14 days).
 - A decline moves an issue from Triage to Canceled with no estimate. `TeamDoc.accept` writes the
   estimate and the state in one write. The panel shows the cycle as the Issues board has it:
-  "Cycle 4 · medians 18 of 24 points".
+  "Cycle 4 · likely 18 of 24 days".
 - The server does not project these maps into tables yet. `GET /export` has them in the snapshot.
 
 ## The feature cycles
@@ -491,17 +495,17 @@ stages with marks. `cyclesAnswer` of `@kiln/host` is the recorded answer of the 
 ## Forecasts, the range check and the insights of the estimates
 
 The flag `tracker.forecast` (Tracker WI-23, FR-24 to FR-26) gives the forecast in time. When the
-flag is off, the forecast panel of the stick shows only where the plan ends in points.
+flag is off, the forecast panel of the stick shows only where the plan ends in estimated days.
 
 - The issues page gets the Ranges card, the Plan card (the forecast of the first started project
-  with points left) and the link **Insights**. The issue panel gets the hint of a size, in the
-  words of the Issues board: "3 of the 13 went over their maximum."
-- `#/insights/estimates?project=<name>` (`components/estimates/`) shows the range check, a
-  Lattice grid of the sizes (build time and ship time), the progress of the projects and the
+  with days left) and the link **Insights**. The issue panel gets the hint of a likely time:
+  the days to Live of the Live issues with that likely time, and how many landed inside.
+- `#/insights/estimates?project=<name>` (`components/estimates/`) shows the range check and the
+  bias, a Lattice grid of the likely times (the days to Live), the progress of the projects and the
   cycles, and the issues in each state. No design board has this screen, so it uses the parts of
   the InsightsCycles board. The project detail of the planning page links to it.
 - `insights.ts` of `@kiln/tracker-docs` has the reads: `estimateInsights`, `progressOf` and
-  `stageCounts`. The range check of a project uses the build time of one point of the whole team.
+  `stageCounts`. The range check of a project uses the bias of the whole team.
 - The server has no `GET /api/forecast` yet. The app runs the forecast in the Web Worker.
 
 ## Linear-backed teams and imports
@@ -511,13 +515,13 @@ has no rollback: test a change on a scratch Linear workspace first.
 
 - The team document has `team/backing` (`Backing` of `@kiln/tracker-docs`). Only the server
   writes it. In a Linear-backed team, `checkChange` refuses each write of a person or an agent
-  with `DocProblem.LinearBacked`. The server writes as `ActorKind.Linear`, and `checkChange`
+  with `DocProblem.LinearBacked`, except the field `time`: the estimate in days stays in Kiln. The server writes as `ActorKind.Linear`, and `checkChange`
   treats it as the server. `validateUpdate` also refuses each issue text of a Linear-backed room.
 - `external.ts` of `@kiln/tracker-docs`: `linkLinear`, `mirrorIssue` (field by field, so a
   second delivery writes nothing) and `importIssues`. The key of a mirrored issue is the
   identifier of Linear, and the ID is the UUID of Linear. The ledger gives a Linear-backed team no
-  key (`Tracker.#giveKeys` reads `kiln_linear_links`). Linear keeps one estimate: Kiln sends the
-  median, and keeps the minimum and the maximum while they hold it.
+  key (`Tracker.#giveKeys` reads `kiln_linear_links`). Linear keeps its estimate in points, so
+  Kiln does not mirror or send an estimate.
 - `server/src/linear.ts` is the GraphQL client of Linear, the check of `Linear-Signature`, and the
   seal of the Linear API key (AES-256-GCM with `KILN_LINEAR_TOKEN_KEY`). The comments name the
   pages of the documentation of Linear. Do not write a query from memory. The table

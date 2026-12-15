@@ -60,7 +60,7 @@ const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
  * The name of a nav link, with no count or meta: "Review requests" of "Review requests 2", and
  * "Operate" of "Operate 5 flags".
  */
-const nameOf = (text: string) => flat(text).replace(/ \d[\d,]*( pt| flags?)?$/, '')
+const nameOf = (text: string) => flat(text).replace(/ \d[\d,]*( d| flags?)?$/, '')
 
 /**
  * The shell of Kiln (board Main): the sidebar, the centre pane with its toolbar, and the

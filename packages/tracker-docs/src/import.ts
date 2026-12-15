@@ -75,7 +75,7 @@ const sameEstimate = (a: ImportItem['estimate'], b: EstimateInput) =>
 
 /**
  * Writes the work items of `plan` into the team document. A new work item becomes an issue in
- * Backlog, or in Triage when its estimate is not full or not on the scale of the team. An issue
+ * Backlog, or in Triage when its estimate is not full. An issue
  * that exists gets the title and the estimate of the plan; its state, place and other fields stay.
  */
 export async function importPlan(
@@ -95,7 +95,6 @@ export async function importPlan(
     blockers: 0,
     outside: [],
   }
-  const scale = team.team().scale
   // The first state of each category in the workflow of the team (FR-8).
   const { workflow } = team.team()
   const triage = (workflow.find(s => s.category === StateCategory.Triage) ?? workflow[0]!).id
@@ -105,7 +104,7 @@ export async function importPlan(
     const id = ids.get(item.id)!
     const issue = team.issue(id)
     if (!issue) {
-      const full = item.estimate !== null && checkEstimate(item.estimate, scale).length === 0
+      const full = item.estimate !== null && checkEstimate(item.estimate).length === 0
       team.createIssue(
         {
           id,
@@ -127,7 +126,7 @@ export async function importPlan(
       changed = true
     }
     if (item.estimate && !sameEstimate(item.estimate, issue.estimate)) {
-      team.set(id, 'estimate', { ...item.estimate }, author)
+      team.set(id, 'time', { ...item.estimate }, author)
       changed = true
     }
     // An issue of the same work item that a person wrote before has no import ID.

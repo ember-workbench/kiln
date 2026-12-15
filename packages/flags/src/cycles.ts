@@ -25,8 +25,8 @@ export interface CycleRow {
   flag: string
   /** The value of its `FlagSourceKind`. */
   source: string
-  /** The sum of the medians of its issues. */
-  points: number
+  /** The sum of the likely days of its issues. */
+  likelyDays: number
   /** The halts and kills, or null when the source does not report halts. */
   halts: number | null
   build: number | null
@@ -65,7 +65,7 @@ export interface PredictionWire {
 }
 
 export interface SignalsWire {
-  points: number
+  likelyDays: number
   /** The sums of the minimums and of the maximums of the issues. */
   min: number
   max: number
@@ -136,7 +136,7 @@ const RangeValue = defineValue<DayRange>('day-range', { p10: num(), p50: num(), 
 const RowValue = defineValue<CycleRow>('cycle-row', {
   flag: text(),
   source: text(),
-  points: num(),
+  likelyDays: num(),
   halts: orNull(num()),
   build: orNull(num()),
   wait: orNull(num()),
@@ -166,7 +166,7 @@ const PredictionValue = defineValue<PredictionWire>('cycle-prediction', {
 })
 
 const SignalsValue = defineValue<SignalsWire>('cycle-signals', {
-  points: num(),
+  likelyDays: num(),
   min: num(),
   max: num(),
   issues: num(),

@@ -67,19 +67,19 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await page.offline.should.equal('')
     await page.view.should.equal('List')
     await page.glance.should.eql([
-      'In flight 6 issues Medians 23 points. 1 issue waits in triage with no estimate.',
+      'In flight 6 issues Likely 23 days in total. 1 issue waits in triage with no estimate.',
     ])
     await page.groups.should.eql([
       'Triage 1, with no estimate',
-      'In progress 1 · median 3 points',
-      'In review 3 · medians 13 points',
-      'Todo 2 · medians 7 points',
-      'In release 1 · median 3 points',
-      'Live 1 · median 5 points',
+      'In progress 1 · likely 3 days',
+      'In review 3 · likely 13 days',
+      'Todo 2 · likely 7 days',
+      'In release 1 · likely 3 days',
+      'Live 1 · likely 5 days',
     ])
     await ListHarness.named(ember(), 'In review', 'listbox').itemCount.should.equal(3)
     await page.rows.should.contain(
-      '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a',
+      '!! High HAR-62 The Playwright driver 5 d 3–13 A Assignee: agent-a',
     )
     await page.rows.should.contain(
       '!!! Urgent HAR-67 The rollout of fixtures.v2 halted: client errors 2.6% No estimate – No assignee',
@@ -113,7 +113,7 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
       'Cycle: Cycle 4',
     ])
     await panel.effect.should.equal(
-      'Effect on the plan This range moves the plan end by 0 to 8 points. It is on the critical path.',
+      'Effect on the plan This range moves the plan end by 0 to 8 days. It is on the critical path.',
     )
     await panel.activity.should.eql([
       '2 d ago agent-a moved the issue to In review',
@@ -125,7 +125,7 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await panel.openRelated('HAR-64')
     await panel.key.should.equal('HAR-64')
     await panel.effect.should.equal(
-      'Effect on the plan This range moves the plan end by 0 to 2 points. It has 1 point of slack.',
+      'Effect on the plan This range moves the plan end by 0 to 2 days. It has 1 day of slack.',
     )
     await page.title.should.equal('HAR · Harnessed')
     await a11yAuditChecked()
@@ -195,7 +195,7 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('an issue in triage asks for all three numbers, and the form refuses a minimum over the median', async function () {
+  test('an issue in triage asks for all three times, and the form refuses an optimistic time over the likely time', async function () {
     const { panel, team } = await openIssues(this.owner, 'HAR-67')
 
     await panel.fields.should.contain('Plan: Not in a plan')
@@ -203,16 +203,36 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await panel.hint.should.equal('')
     await panel.estimate.should.equal('')
     await panel.startEstimate()
-    await panel.setEstimate('Median', 3)
-    await panel.setEstimate('Minimum', 5)
+    await panel.setEstimate('Likely', 3)
+    await panel.setEstimate('Optimistic', 5)
 
-    await panel.error.should.equal('The minimum must not be over the median.')
+    await panel.error.should.equal('The optimistic time must not be over the likely time.')
     await panel.estimate.should.equal('5 / 3 / –')
-    await value(() => team.handle.map('issues').get(`${harId(67)}/estimate`)).should.eql({
+    await value(() => team.handle.map('issues').get(`${harId(67)}/time`)).should.eql({
       min: null,
       median: 3,
       max: null,
     })
+    await a11yAuditChecked()
+  })
+
+  test('an estimate takes days, hours and weeks, and keeps days (D2)', async function () {
+    const { panel, team } = await openIssues(this.owner, 'HAR-67')
+    await panel.startEstimate()
+
+    await panel.setEstimate('Optimistic', '12h')
+    await panel.setEstimate('Likely', '2d')
+    await panel.setEstimate('Pessimistic', '1w')
+
+    await panel.estimate.should.equal('0.5 / 2 / 7')
+    await value(() => team.handle.map('issues').get(`${harId(67)}/time`)).should.eql({
+      min: 0.5,
+      median: 2,
+      max: 7,
+    })
+    await panel.setEstimate('Likely', 'soon')
+    await panel.error.should.equal('Give a time: a number of days, or 6h, 2d or 1w.')
+    await panel.estimate.should.equal('0.5 / soon / 7')
     await a11yAuditChecked()
   })
 
@@ -221,7 +241,7 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     team.setOnline(false)
     await settled()
 
-    await panel.setEstimate('Median', 8)
+    await panel.setEstimate('Likely', 8)
 
     await page.sync.should.equal('Offline · 1 edit waits')
     await page.offline.should.equal(
@@ -241,13 +261,15 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
   test('undo takes back only the change of this person (FR-31)', async function () {
     const { page, panel, team } = await openIssues(this.owner, 'HAR-62')
     const { TeamDoc } = await import('@kiln/tracker-docs')
-    await panel.setEstimate('Median', 8)
+    await panel.setEstimate('Likely', 8)
     new TeamDoc(team.handle).set(harId(62), 'title', 'The driver for Playwright', {
       actor: { kind: ActorKind.Person, id: 'dokafor' },
       at: HAR_NOW,
       origin: 'peer',
     })
     await settled()
+    // The person leaves the time field for the list: Mod+Z in a field is the undo of the field.
+    await page.open('HAR-62')
 
     await page.undo()
 
@@ -265,17 +287,17 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
 
     await panel.presence.should.equal('You and agent-a edit now')
     await page.rows.should.contain(
-      '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a Open now: agent-a',
+      '!! High HAR-62 The Playwright driver 5 d 3–13 A Assignee: agent-a Open now: agent-a',
     )
     await page.chooseView('Board')
     await page.rows.should.contain(
-      '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a Open now: agent-a',
+      '!! High HAR-62 The Playwright driver 5 d 3–13 A Assignee: agent-a Open now: agent-a',
     )
     // A person who is not the assignee has an avatar of their own.
     team.handle.awareness.applyRemoteState('peer-2', { user: 'dokafor', issue: harId(62) })
     await settled()
     await page.rows.should.contain(
-      '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a Open now: agent-a D Open now: dokafor',
+      '!! High HAR-62 The Playwright driver 5 d 3–13 A Assignee: agent-a Open now: agent-a D Open now: dokafor',
     )
     await a11yAuditChecked()
   })

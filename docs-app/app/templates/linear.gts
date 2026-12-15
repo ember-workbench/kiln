@@ -23,12 +23,13 @@ import GuideStatus from 'docs-app/components/guide-status'
     </p>
     <ul>
       <li>
-        An edit of the title, the state, the priority or the estimate goes to Linear first. When
-        Linear has it, the server writes it into the team. Kiln refuses an edit of another field.
+        An edit of the title, the state or the priority goes to Linear first. When Linear has it,
+        the server writes it into the team. Kiln refuses an edit of another field, except the
+        estimate.
       </li>
       <li>
-        Linear keeps one estimate number. Kiln sends the median. Kiln keeps the minimum and the
-        maximum while they hold the median of Linear.
+        Linear keeps its estimate in points, and Kiln estimates in days. So the estimate stays in
+        Kiln: Kiln does not send it to Linear, and does not read the estimate of Linear.
       </li>
       <li>
         This team needs the network. With no network, Kiln refuses the edit and says so. The edit

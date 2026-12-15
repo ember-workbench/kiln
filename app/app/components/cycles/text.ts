@@ -113,7 +113,7 @@ export function stagesOf(current: CurrentWire): StageChip[] {
 export function signalsOf(current: CurrentWire): string[] {
   const s = current.signals
   return [
-    `${plural(s.points, 'point')}`,
+    `${plural(s.likelyDays, 'likely day')}`,
     `${plural(s.issues, 'issue')}`,
     `${plural(s.teams, 'team')}`,
     `spread ${tenth(s.min)} to ${tenth(s.max)}`,

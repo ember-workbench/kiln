@@ -26,7 +26,7 @@ import {
   insightStatesAnswer,
   laddersAnswer,
   latticeDocs,
-  latticeLinksV2,
+  latticeLinksV3,
   latticePlanPage,
   linksAnswer,
   pageAnswer,
@@ -176,23 +176,20 @@ export function harnessedInsightsHost(
 }
 
 /**
- * The history of the team HAR from its 28 Live issues, in calendar days, as the design spec gives
- * it: a point takes 0.4 to 1.6 days, most likely 0.8, and the ship time is 1.1 to 4 days. With it,
- * the forecast of the plan "Playwright driver" is 1 to 3 weeks, most likely 1.5 (Kiln Tracker FR-24).
+ * The history of the team HAR from its 28 Live issues: the team takes 0.6 to 1.8 times its likely
+ * time to Live, most likely 1.2 times, and 1 to 6 calendar days in review (Kiln Tracker FR-24).
  */
 export const HAR_HISTORY: TeamHistory = {
   live: 28,
-  perPoint: { min: 0.4, median: 0.8, max: 1.6 },
+  bias: { min: 0.6, median: 1.2, max: 1.8 },
   review: { min: 1, median: 2, max: 6 },
-  ship: { min: 1.1, median: 2, max: 4 },
 }
 
 const DAY = 86_400_000
 
 /**
  * The 28 Live issues of HAR for the check of the ranges (Kiln Tracker FR-25): each has the range
- * 2 to 5 points. 22 merged in 2.4 days, inside 1.6 to 4 days at 0.8 days for each point. 6 merged
- * in 6 days, outside. shortcut: HAR_HISTORY and these records are two fixtures, so the history
+ * 2 to 5 days to Live. 22 are Live in 4.4 days, inside the range. 6 are Live in 8 days, outside. shortcut: HAR_HISTORY and these records are two fixtures, so the history
  * does not come from the records; make one fixture when the tracker server sends the Live issues.
  */
 export const HAR_LIVE: LiveRecord[] = Array.from({ length: 28 }, (_, n) => {
@@ -283,7 +280,7 @@ export function siteDemo() {
       'KilnLinks',
       linksAnswer({
         // The template plan of the Story stick board, and the plans of harnessed.
-        'joegaudet/ember-lattice': latticeDocs(latticeLinksV2()),
+        'joegaudet/ember-lattice': latticeDocs(latticeLinksV3()),
         'joegaudet/harnessed': {
           ...harnessedDocs(),
           'docs/links.json': JSON.stringify(harnessedLinksWithInsights()),
@@ -458,7 +455,7 @@ export function perfPr(ref: PrRef) {
 }
 
 /** The story host, with this links.json in the knowledge base of ember-lattice. */
-export function stickHost(links: object = latticeLinksV2()): FakeHost {
+export function stickHost(links: object = latticeLinksV3()): FakeHost {
   return withPlanLinks(storyHost(), links)
 }
 
@@ -469,9 +466,9 @@ function withPlanLinks(host: FakeHost, links: object): FakeHost {
 
 /**
  * A story setup of the story stick (Kiln Tracker FR-7): the list, and the links of its repos.
- * ember-lattice has this links.json: by default version 2, with the template plan.
+ * ember-lattice has this links.json: by default version 3, with the template plan.
  */
-export function withStick(links: object = latticeLinksV2()) {
+export function withStick(links: object = latticeLinksV3()) {
   return withList(() => stickHost(links))
 }
 

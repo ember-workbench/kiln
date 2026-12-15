@@ -61,9 +61,9 @@ interface Notice {
 
 /** The px of a row of the timeline, as LatticeTimeline draws it by default. */
 const ROW = 32
-/** The px of each point on the axis. */
+/** The px of each day on the axis. */
 export const SCALE = 20
-/** On the page of the story stick, 55 points of a plan fit a chart of 860 px (board Stick). */
+/** On the page of the story stick, 55 days of a plan fit a chart of 860 px (board Stick). */
 const PAGE_SCALE = 10.5
 /** The px under the rows for the scroll bar of the track. */
 const SCROLLBAR = 16
@@ -115,7 +115,7 @@ const Why: TOC<WhySignature> = <template>
         >{{@reasons.state}}</Badge>
         {{#if @estimates.length}}
           {{! Three small tiles: a Joinery Card has a header and a body, too much here. }}
-          <ul class='kiln-stick-estimates kiln-inspector-card' aria-label='Estimates in points'>
+          <ul class='kiln-stick-estimates kiln-inspector-card' aria-label='Estimates in days'>
             {{#each @estimates as |estimate|}}
               <li
                 class='kiln-stick-estimate'
@@ -152,7 +152,7 @@ const Why: TOC<WhySignature> = <template>
 </template>
 
 /**
- * The chart of the story stick (Kiln Tracker FR-7 and FR-16): its items on an axis of points.
+ * The chart of the story stick (Kiln Tracker FR-7 and FR-16): its items on an axis of days.
  * The schedule engine places the bars with the medians, and a Web Worker gives the range of the
  * span (FR-6, NFR-1). The toolbar sets the mode, the lanes of the main team and the view. A
  * selected bar gives its reasons in the panel.
@@ -256,9 +256,9 @@ export default class StickChart extends Component<StickChartSignature> {
     if (!bar) return []
     const { min, median, max } = bar.estimate
     return [
-      { name: 'minimum', value: min, median: false },
-      { name: 'median', value: median, median: true },
-      { name: 'maximum', value: max, median: false },
+      { name: 'optimistic', value: min, median: false },
+      { name: 'likely', value: median, median: true },
+      { name: 'pessimistic', value: max, median: false },
     ]
   }
 
@@ -378,7 +378,7 @@ export default class StickChart extends Component<StickChartSignature> {
         {{/each}}
       </ul>
       <p class='kiln-muted kiln-stick-lead'>
-        The axis counts points of difficulty. No date shows.
+        The axis counts estimated days. No date shows.
       </p>
       {{#if this.loop}}
         <Alert
@@ -398,7 +398,7 @@ export default class StickChart extends Component<StickChartSignature> {
           @scale={{this.scale}}
           @step={{5}}
           @itemHeader='Work item'
-          @axisLabel='Points of difficulty'
+          @axisLabel='Estimated days'
           @band={{this.band}}
           @selectedId={{this.selectedId}}
           @onSelect={{this.select}}
@@ -414,8 +414,8 @@ export default class StickChart extends Component<StickChartSignature> {
         <li data-test-kiln-stick-key><i class='kiln-key' data-tone='started'></i>Started</li>
         <li data-test-kiln-stick-key><i class='kiln-key' data-tone='todo'></i>To do</li>
         <li data-test-kiln-stick-key><i class='kiln-key' data-key='critical'></i>Critical path</li>
-        <li data-test-kiln-stick-key><i class='kiln-key' data-key='range'></i>Range: minimum to
-          maximum</li>
+        <li data-test-kiln-stick-key><i class='kiln-key' data-key='range'></i>Range: optimistic to
+          pessimistic</li>
         {{#if this.hasDefaulted}}
           <li data-test-kiln-stick-key><i class='kiln-key' data-tone='defaulted'></i>No estimate:
             the team default</li>

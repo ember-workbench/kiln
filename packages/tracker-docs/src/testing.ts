@@ -173,15 +173,16 @@ const board = (now: number): Seed[] => [
 ]
 
 /**
- * The older Live issues of HAR, as [min, median, max, build days]. With HAR-55 they give the
- * range check of the board: 22 of 28 inside their range, one point builds in 0.8 days.
+ * The older Live issues of HAR, as [min, median, max, build days], with estimates in days to
+ * Live. Each one is Live 2 days after its merge. With HAR-55 they give the range check of the
+ * board: 22 of 28 Live inside their range.
  */
 const OLDER: [number, number, number, number][] = [
-  ...[1, 1, 1, 1, 2, 3, 3].map(build => [1, 2, 5, build] as [number, number, number, number]),
-  ...[1, 1, 2, 2, 2, 3, 4, 5].map(build => [2, 3, 5, build] as [number, number, number, number]),
   ...[2, 2, 3, 4, 4, 4, 4, 5, 6, 7, 8, 8].map(
-    build => [2, 5, 8, build] as [number, number, number, number],
+    build => [4, 6, 8, build] as [number, number, number, number],
   ),
+  ...[1, 1, 2, 2, 2, 3, 4, 5].map(build => [4, 5, 6, build] as [number, number, number, number]),
+  ...[1, 1, 1, 1, 2, 3, 3].map(build => [3, 4, 6, build] as [number, number, number, number]),
 ]
 
 const OLDER_TITLES = [
@@ -232,7 +233,7 @@ export function harTeam(engine: DocEngine, now: number = HAR_NOW): TeamDoc {
     for (const [state, ago, by] of seed.moves) doc.move(id, state, by(now - ago))
     doc.giveKey(id, `HAR-${seed.n}`)
   }
-  // The older Live issues of Cycle 3: with HAR-59 and HAR-55, its medians are 21 of 24 points.
+  // The older Live issues of Cycle 3: with HAR-59 and HAR-55, its medians are 21 of 24 days.
   const cycle3 = new Set([14, 24, 25])
   OLDER.forEach(([min, median, max, build], i) => {
     const start = now - (100 - 2 * i) * DAY

@@ -22,27 +22,27 @@ function withReporter() {
 }
 
 // The insights of the estimates (Kiln Tracker WI-23, FR-25 and FR-26): the range check, and the
-// build time and the ship time of each size, for the team or for one project or cycle.
+// days to Live of each likely time, for the team or for one project or cycle.
 describe('the insights of the estimates (WI-23)', () => {
   it('gives the range check and the times of each size of the team', () => {
     const insights = estimateInsights(har(), {})
     expect(insights).toMatchObject({ live: 28, inside: 22, rate: 22 / 28 })
-    expect(insights.sizes.map(size => size.median)).toEqual([2, 3, 5])
-    const five = insights.sizes.find(size => size.median === 5)!
-    expect(five).toMatchObject({ count: 13, inside: 10, build: { p10: 2, p50: 4, p90: 8 } })
-    // Each older Live issue of HAR shipped 2 days after its merge.
-    expect(five.ship).toEqual({ p10: 2, p50: 2, p90: 2 })
-    // As the Issues board says: 3 of the 13 went over their maximum, and none of the 2-point ones.
+    expect(insights.sizes.map(size => size.median)).toEqual([4, 5, 6])
+    // Each older Live issue of HAR is Live 2 days after its merge: 4 to 10 days from the start.
+    const six = insights.sizes.find(size => size.median === 6)!
+    expect(six).toMatchObject({ count: 12, inside: 9, live: { p10: 4, p50: 6, p90: 10 } })
+    // 3 of the 12 went over their pessimistic time, and none of the 4-day ones.
     expect(insights.sizes.map(size => size.over)).toEqual([0, 1, 3])
-    expect(insights.width).toBe(4)
+    expect(insights.width).toBe(2)
   })
 
-  it('scopes the times to the Live issues of a project, on the build time of the team', () => {
+  it('scopes the times to the Live issues of a project, with the bias of the team', () => {
     const doc = withReporter()
     const insights = estimateInsights(doc, { project: 'Reporter' })
     expect(insights.live).toBe(5)
     expect(insights.sizes.reduce((sum, size) => sum + size.count, 0)).toBe(5)
-    expect(insights.daysPerPoint).toBe(estimateInsights(doc, {}).daysPerPoint)
+    expect(insights.bias).toBe(estimateInsights(doc, {}).bias)
+    expect(insights.bias).toBeGreaterThan(0)
   })
 
   it('gives no sizes to a project with no Live issue', () => {

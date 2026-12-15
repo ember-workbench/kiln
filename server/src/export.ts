@@ -18,7 +18,6 @@ export interface ExportTeam {
   team: string
   key: string | null
   name: string
-  scale: number[]
   workflow: WorkflowStateWire[]
 }
 export interface ExportIssue {
@@ -76,7 +75,6 @@ const TeamValue = defineValue<ExportTeam>('export-team', {
   team: text(),
   key: orNull(text()),
   name: text(),
-  scale: list(num()),
   workflow: list(one(WorkflowStateValue)),
 })
 const IssueValue = defineValue<ExportIssue>('export-issue', {
@@ -196,7 +194,6 @@ export async function exportWorkspace(db: KilnDatabase): Promise<ExportAnswer> {
       team: row.team,
       key: row.key,
       name: row.name,
-      scale: row.scale as number[],
       workflow: row.workflow as WorkflowStateWire[],
     })),
     issues: issues.map(row => ({

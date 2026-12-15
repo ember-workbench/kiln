@@ -66,7 +66,7 @@ export default class StickPlans extends Component<{
       {{else}}
         <p class='kiln-muted'>
           The plans in the knowledge bases of the repos of your stacks. Open a plan to see its work
-          items on an axis of points.
+          items on an axis of estimated days.
         </p>
       {{/if}}
       {{#if this.plans.length}}

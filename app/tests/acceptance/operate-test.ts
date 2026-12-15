@@ -73,7 +73,7 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
     await page.audit.should.contain('flag.update driver.playwright 5% → 25% Kiln · 2 h ago')
     await page.filedCount.should.equal('1 open')
     await page.filed.should.eql([
-      'OPS-4 Remove the flag reporter.html Team OPS · 1 point · filed by the stale-flag report Backlog',
+      'OPS-4 Remove the flag reporter.html Team OPS · 1 day · filed by the stale-flag report Backlog',
     ])
     await page.flagSources.should.eql([
       'Benchdog Connected Control Step, halt and start again. Reports halts.',

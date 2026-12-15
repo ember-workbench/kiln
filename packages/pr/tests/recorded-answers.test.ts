@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { ListAnswerValue, PrAnswerValue, readValue } from '@kiln/github'
 import {
   latticeLinks,
-  latticeLinksV2,
-  latticeLinksV2With,
+  latticeLinksV3,
+  latticeLinksV3With,
   listAnswer,
   listNode,
   perfListNodes,
@@ -69,7 +69,7 @@ describe('the recorded answers of GitHub', () => {
   })
 
   it('reads links.json version 2 of the Lattice knowledge base (Tracker FR-7)', () => {
-    const { value, dropped } = readValue(LinksFileV2Value, latticeLinksV2())
+    const { value, dropped } = readValue(LinksFileV2Value, latticeLinksV3())
 
     expect(dropped).toEqual([])
     expect(Object.keys(value.items)).toHaveLength(13)
@@ -77,7 +77,7 @@ describe('the recorded answers of GitHub', () => {
   })
 
   it('reads the template plan with a change to one work item, for the stories', () => {
-    const links = latticeLinksV2With({ 'WI-9': { min: null, median: 0, max: null } })
+    const links = latticeLinksV3With({ 'WI-9': { min: null, median: 0, max: null } })
 
     expect(readValue(LinksFileV2Value, links).dropped).toEqual([])
     const items = workItemsOf(
@@ -85,7 +85,7 @@ describe('the recorded answers of GitHub', () => {
       'prd/2026-12-04-template-configuration',
     )
     expect(items.find(item => item.id === 'WI-9')!.estimate).toBeNull()
-    expect(() => latticeLinksV2With({ 'WI-99': {} })).toThrow('The template plan has no WI-99')
+    expect(() => latticeLinksV3With({ 'WI-99': {} })).toThrow('The template plan has no WI-99')
   })
 
   it('reads the plan of 1,000 work items of the perf story (Tracker NFR-1), with no loop', () => {
