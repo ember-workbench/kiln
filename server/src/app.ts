@@ -32,6 +32,8 @@ import { webhookRoutes } from './webhooks.ts'
 import { searchIssues } from './search.ts'
 import { createSession, findSession } from './sessions.ts'
 import { createAccess, need, ROLES_UNAVAILABLE, type Need } from './access.ts'
+import { corsAllowHeaders } from '@kiln/telemetry'
+import { observeStoreOf, requestSpans } from './telemetry.ts'
 import type { GrantSource } from './org-roles.ts'
 import { hasRole, Permission, rolesIn, TEAM_ROLES } from './policy.ts'
 import { OPS_TEAM, WORKSPACE, type Tracker } from './tracker.ts'
@@ -153,6 +155,9 @@ export function createApp(given: ServerDeps): Hono {
     return session ? ((await findSession(deps.db, session, deps.now()))?.id ?? null) : null
   }
 
+  // A server span for each request (Benchdog Observe). With no KILN_OTLP_ENDPOINT, the global
+  // tracer records nothing.
+  app.use(requestSpans())
   app.use(async (c, next) => {
     const started = deps.now()
     await next()
@@ -169,11 +174,13 @@ export function createApp(given: ServerDeps): Hono {
   })
   // The routes of Kiln allow GET and POST from the origins of the apps, and PUT for the team
   // livery of the White label screen (TP-9). /benchdog/* has no CORS: the dashboard calls the
-  // admin API from the same origin, with PUT, PATCH and DELETE too.
+  // admin API from the same origin, with PUT, PATCH and DELETE too. The trace headers
+  // (`traceparent`, `tracestate`, `baggage`) let a click of the PWA and the spans of the server
+  // be one trace.
   const kilnCors = cors({
     origin: origins,
     allowMethods: ['GET', 'POST', 'PUT'],
-    allowHeaders: ['content-type', 'authorization'],
+    allowHeaders: corsAllowHeaders(['content-type', 'authorization']),
   })
   app.use(async (c, next) => (isBenchdogPath(c.req.path) ? next() : kilnCors(c, next)))
   // The principal of each request for the guards: the Kiln session of the bearer header, or the
@@ -317,7 +324,11 @@ export function createApp(given: ServerDeps): Hono {
   })
 
   // The Benchdog admin API and the dashboard (D1 to D3).
-  benchdogRoutes(app, deps, { access, store: benchdogStore(deps) })
+  benchdogRoutes(app, deps, {
+    access,
+    store: benchdogStore(deps),
+    observe: observeStoreOf(deps.env, deps.fetch),
+  })
 
   // FR-27 (WI-24): Linear-backed teams, the webhook of Linear and the imports.
   linearRoutes(app, deps, { loginOf, need: guard })

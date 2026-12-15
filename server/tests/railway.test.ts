@@ -127,6 +127,12 @@ describe('the server as Railway deploys it', () => {
       expect([name, keys.includes(name)]).toEqual([name, true])
   })
 
+  it('sends the telemetry of kiln-server to the Collector on the private network', () => {
+    expect(variablesOf(kiln).KILN_OTLP_ENDPOINT).toBe('http://collector.railway.internal:4318')
+    // The ClickHouse URL has a password, so Railway holds it.
+    expect(Object.keys(variablesOf(kiln))).not.toContain('KILN_OBSERVE_CLICKHOUSE_URL')
+  })
+
   it('has no secret: each secret is a reference, or Railway holds it', () => {
     for (const service of Object.values(spec.services)) {
       const variables = variablesOf(service)

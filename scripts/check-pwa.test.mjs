@@ -94,6 +94,21 @@ test('connect-src must have the tracker server when the build sets it (Kiln Rail
   )
 })
 
+test('connect-src must have the Collector of Benchdog Observe when the build sets it', () => {
+  const TRACKER = 'https://kiln-api.ember-workbench.dev'
+  const OTLP = 'https://otel.ember-workbench.dev'
+  const head = HEAD.replace(SERVER, `${SERVER} ${TRACKER} ${OTLP}`)
+  const { dir, done } = built({ 'index.html': page(head) })
+  try {
+    assert.deepEqual(checkPwa(dir, SERVER, '/', TRACKER, OTLP), [])
+    assert.deepEqual(checkPwa(dir, SERVER, '/', TRACKER), [
+      `index.html: connect-src is https://api.github.com ${SERVER} ${TRACKER} ${OTLP}, not https://api.github.com ${SERVER} ${TRACKER}`,
+    ])
+  } finally {
+    done()
+  }
+})
+
 test('a page with no policy is refused', () => {
   assert.deepEqual(
     problemsOf({ 'index.html': page('<link rel="manifest" href="/manifest.webmanifest">') }),
