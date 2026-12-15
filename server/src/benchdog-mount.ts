@@ -2,7 +2,9 @@
 // D1 to D3 and work item 2): `@benchdog-ts/hono` at /benchdog/api/*, and the files of
 // `@benchdog-ts/dashboard` at /benchdog/*. The stores are `KyselyStore` and
 // `KyselyMetricStore` on the Postgres of Kiln. Benchdog Authz with the policy of Kiln decides each
-// dashboard permission (ADR 0105 of Benchdog), and `authzAdmin()` serves the Access pages.
+// dashboard permission (ADR 0105 of Benchdog), and `authzAdmin()` serves the Access pages. The
+// roles come from the teams of the GitHub org (ADR "Kiln takes roles from GitHub org teams"):
+// the Access pages read them and refuse each write of a grant or a role.
 //
 // The CSRF rule: on /benchdog/api/* (and the sign-out), a request that signs in by the session cookie with an
 // unsafe method must have `Origin` equal to the origin of KILN_PUBLIC_URL. The hosts of
@@ -11,7 +13,6 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import type { User } from '@benchdog-ts/admin-api'
 import { authzAdmin } from '@benchdog-ts/admin-api/authz'
-import type { GrantStore } from '@benchdog-ts/authz'
 import { withAuditSinks, type AuditSink, type FlagStore } from '@benchdog-ts/core'
 import { dashboardDir } from '@benchdog-ts/dashboard'
 import { benchdog } from '@benchdog-ts/hono'
@@ -22,8 +23,9 @@ import {
   type MetricTables,
 } from '@benchdog-ts/kysely'
 import type { Hono } from 'hono'
+import { HTTPException } from 'hono/http-exception'
 import type { Kysely } from 'kysely'
-import { cookieSession, refuseServiceGrants, type Access } from './access.ts'
+import { cookieSession, githubManagedStore, ROLES_UNAVAILABLE, type Access } from './access.ts'
 import type { ServerDeps } from './app.ts'
 import { benchdogHook } from './benchdog-hook.ts'
 import { signInRoutes } from './benchdog-sign-in.ts'
@@ -44,10 +46,10 @@ const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
  * in the process (D6): no webhook secret and no HTTP call. A hook that fails does not fail the
  * write: the log gets the seq of the entry, and no content.
  */
-export function benchdogStore(deps: ServerDeps, access: Pick<Access, 'owners'>): FlagStore {
+export function benchdogStore(deps: ServerDeps): FlagStore {
   const hook: AuditSink = {
     async send(entry) {
-      await benchdogHook(JSON.stringify(entry), { ...deps, owners: await access.owners() })
+      await benchdogHook(JSON.stringify(entry), deps)
     },
   }
   return withAuditSinks(new KyselyStore(deps.db as unknown as Kysely<BenchdogTables>), [hook], {
@@ -107,23 +109,19 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
       ...(tenant === undefined ? {} : { tenant }),
       attributes: {},
     })
+    // The lookup of the roles failed: no access, and a 503 in place of a wrong 403.
+    if (decision.reason === 'ERROR') throw new HTTPException(503, { message: ROLES_UNAVAILABLE })
     return decision.allow
   }
 
-  // The grants of the dashboard: the store, and the claim role of the service token.
-  const dashboardGrants: GrantStore = {
-    grantsFor: async subject =>
-      subject === SERVICE_ID
-        ? [{ subject, role: Role.Service }]
-        : (await access.ready(), deps.grants.grantsFor(subject)),
-    grant: (grant, audit) => deps.grants.grant(grant, audit),
-    revoke: (grant, audit) => deps.grants.revoke(grant, audit),
-    list: () => deps.grants.list(),
+  // The store of the Access pages: the grants of the GitHub org, and no write.
+  const store = githubManagedStore(access.grants, deps.env.KILN_GITHUB_ORG)
+  // The grants of the dashboard: the GitHub org, and the claim role of the service token.
+  const dashboardGrants = {
+    ...store,
+    grantsFor: async (subject: string) =>
+      subject === SERVICE_ID ? [{ subject, role: Role.Service }] : access.grants.grantsFor(subject),
   }
-
-  // The Benchdog group `owners`: the logins with an owner grant. A group is a sync predicate, so
-  // the server reads the owners again at each request of the admin API.
-  let owners = new Set<string>()
 
   // CSRF: an unsafe request that signs in by the cookie needs the origin of the server. The rule
   // covers each path under /benchdog/: the admin API and the sign-out.
@@ -148,25 +146,32 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
       async authenticate(request) {
         const principal = await access.principalOf(request, { cookie: true })
         if (!principal) return null
-        owners = new Set(await access.owners())
+        // Look up the user first, so the group `owners` reads a result of now (fail closed).
+        if (principal.kind === 'user') await access.isOwner(principal.id).catch(() => false)
         return { id: principal.id }
       },
       // The role that GET /me shows. The permissions come from Authz (`authz.allows`).
       async roleFor(user, env) {
         if (await allowed(user, 'authz.grant.write', env)) return 'admin'
+        if (await allowed(user, 'approval.approve', env)) return 'approver'
         if (await allowed(user, 'flag.write', env)) return 'editor'
         if (await allowed(user, 'flag.read', env)) return 'viewer'
         return null
       },
-      groups: { owners: actor => owners.has(actor.id) },
+      // The Benchdog group `owners`: a sync predicate, so it reads the owners of the lookups of
+      // the last 5 minutes in this process. `authenticate` looks up its own user first.
+      groups: { owners: actor => access.knownOwner(actor.id) },
       audience: {
         groups: [
-          { key: 'owners', description: 'The owners of Kiln: each login with an owner grant' },
+          {
+            key: 'owners',
+            description: `The owners of Kiln: the team ${deps.env.KILN_TEAM_PREFIX}admins and the owners of the GitHub org`,
+          },
         ],
       },
       authz: authzAdmin({
-        // A grant to the service principal gets a 400: its role comes from the token only.
-        store: refuseServiceGrants(deps.grants),
+        // Each write of a grant or a role gets a 400: the GitHub org gives the roles.
+        store,
         policy: KILN_POLICY,
         dashboardPolicy: KILN_POLICY,
         dashboardGrants,

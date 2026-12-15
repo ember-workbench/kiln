@@ -2,7 +2,7 @@
 // flags of Kiln (FR-2), Operate (FR-3, WI-6), the export (FR-13, WI-12) and the poll of the flag
 // sources (a cron job).
 // It logs the method, the path, the status and the time, and never a token or a body.
-import type { AuthzStore } from '@benchdog-ts/authz'
+import { GitHubOrgError } from '@benchdog-ts/authz'
 import { verifyWebhookSignature } from '@benchdog-ts/core'
 import { authz } from '@benchdog-ts/hono/authz'
 import { Hono } from 'hono'
@@ -12,7 +12,7 @@ import { sql } from 'kysely'
 import type { KilnDatabase } from '@kiln/db'
 import { FlagControl, type Deployment, type FlagEnv } from '@kiln/flags'
 import { defineValue, readValue, text } from '@kiln/github'
-import { allowedOrigins, owners, publicOrigin, type ServerEnv } from './config.ts'
+import { allowedOrigins, publicOrigin, type ServerEnv } from './config.ts'
 import { API_PATH, benchdogRoutes, benchdogStore, isBenchdogPath } from './benchdog-mount.ts'
 import { cyclesAnswer } from './cycles.ts'
 import { exportWorkspace } from './export.ts'
@@ -26,14 +26,15 @@ import { benchdogOf, ControlError, kilnFlags, operateAnswer, runControl } from '
 import { cronAllowed, pollFlags } from './poll.ts'
 import { agentRoutes, type AgentTracker } from './agents.ts'
 import { linearRoutes, type LinearTracker } from './linear-routes.ts'
-import { memberRoutes, type MemberTracker } from './members.ts'
+import { memberRoutes } from './members.ts'
 import { liveryRoutes } from './livery.ts'
 import { webhookRoutes } from './webhooks.ts'
 import { searchIssues } from './search.ts'
 import { createSession, findSession } from './sessions.ts'
-import { createAccess, need, type Need } from './access.ts'
-import { Permission } from './policy.ts'
-import { OPS_TEAM, type Tracker } from './tracker.ts'
+import { createAccess, need, ROLES_UNAVAILABLE, type Need } from './access.ts'
+import type { GrantSource } from './org-roles.ts'
+import { hasRole, Permission, rolesIn, TEAM_ROLES } from './policy.ts'
+import { OPS_TEAM, WORKSPACE, type Tracker } from './tracker.ts'
 
 /** The body of POST /session (Kiln Tracker PRD, "API"). */
 const SessionRequestValue = defineValue<{ token: string }>('session-request', { token: text() })
@@ -60,10 +61,10 @@ export interface ServerDeps {
   /** A read-only query on the database of Waffle, when KILN_WAFFLE_DATABASE_URL is set. */
   waffleQuery?: (sql: string) => Promise<unknown[]>
   /**
-   * The store of Benchdog Authz: the grants are the one source of truth for the roles
-   * (`pgAuthzStore` on the `pg` pool, plan D3).
+   * The grants of each login for Benchdog Authz, from the teams of the GitHub org (`orgRoles`,
+   * ADR "Kiln takes roles from GitHub org teams"). The server writes no grant.
    */
-  grants: AuthzStore
+  grants: GrantSource
   fetch: typeof globalThis.fetch
   /**
    * The tracker of the rooms: the GitHub hook (FR-15) and the Benchdog hook (FR-19, FR-20) write
@@ -71,8 +72,7 @@ export interface ServerDeps {
    */
   tracker?: Pick<Tracker, 'movePullRequest' | 'releaseFlag' | 'fileOps'> &
     Partial<LinearTracker> &
-    Partial<AgentTracker> &
-    Partial<MemberTracker>
+    Partial<AgentTracker>
   /**
    * The production deployments of the repos, for the features with no flag (GET /cycles).
    * shortcut: no build sets it yet, so a feature with no flag stays in Wait. Record the
@@ -111,14 +111,41 @@ export function createApp(given: ServerDeps): Hono {
   const own = publicOrigin(deps.env)
   const access = createAccess({
     db: deps.db,
-    store: deps.grants,
-    owners: owners(deps.env),
+    grants: deps.grants,
     serviceToken: deps.flagEnv.KILN_BENCHDOG_TOKEN,
     now: deps.now,
+    log: deps.log,
   })
   const guard: Need = (c, permission, denied, team) => need(c, access, permission, denied, team)
-  /** The deps of Operate, with the owners of the grants: the Benchdog group `owners`. */
-  const operateOf = async () => ({ ...deps, owners: await access.owners() })
+  /** The deps of Operate. Only the flags of a login read the group `owners`. */
+  const operate = { ...deps, owners: [] }
+  /**
+   * The flags of Kiln for a login (FR-2). The group `owners` is the login when it is an owner.
+   * When GitHub fails, the login is not an owner (fail closed), and the flags still answer.
+   */
+  const flagsFor = async (login: string | null) => {
+    const owner = login !== null && (await access.isOwner(login).catch(() => false))
+    return kilnFlags({ ...deps, owners: owner ? [login] : [] }, login)
+  }
+
+  /**
+   * The teams of a login, OPS last: each team of the server where the GitHub org gives the login
+   * a team role. A team of the server has a room member or a key of the ledger.
+   */
+  const teamsOf = async (login: string): Promise<string[]> => {
+    const rows = await deps.db
+      .selectFrom('kiln_team_members')
+      .select('team')
+      .union(deps.db.selectFrom('key_teams').select('team').where('workspace', '=', WORKSPACE))
+      .execute()
+    const teams: string[] = []
+    for (const team of new Set(rows.map(row => row.team)))
+      if (hasRole(await rolesIn(access.grants, team, login), TEAM_ROLES)) teams.push(team)
+    // The app opens the first team, so the team of Benchdog (OPS, WI-18) goes last.
+    return teams.sort(
+      (a, b) => Number(a === OPS_TEAM) - Number(b === OPS_TEAM) || a.localeCompare(b),
+    )
+  }
 
   /** The GitHub login of the session of the request, or null. */
   const loginOf = async (header: string | undefined): Promise<string | null> => {
@@ -165,13 +192,11 @@ export function createApp(given: ServerDeps): Hono {
     return c.json(await createSession(deps.db, user, deps.now()))
   })
 
-  app.get('/flags', async c =>
-    c.json(await kilnFlags(await operateOf(), await loginOf(c.req.header('authorization')))),
-  )
+  app.get('/flags', async c => c.json(await flagsFor(await loginOf(c.req.header('authorization')))))
 
   app.get('/operate', async c => {
     await need(c, access, Permission.OperateRead, 'Owners only')
-    return c.json(await operateAnswer(await operateOf(), c.req.query('env')))
+    return c.json(await operateAnswer(operate, c.req.query('env')))
   })
 
   app.post('/operate/flags/:key/:control', async c => {
@@ -179,7 +204,6 @@ export function createApp(given: ServerDeps): Hono {
     if (!control) return c.json({ error: 'No such control' }, 404)
     const login = await need(c, access, Permission.OperateWrite, 'Owners only')
     const environment = c.req.query('env') || deps.flagEnv.KILN_FLAGS_ENVIRONMENT
-    const operate = await operateOf()
     try {
       await runControl(operate, environment, c.req.param('key'), control, login)
     } catch (error) {
@@ -200,7 +224,7 @@ export function createApp(given: ServerDeps): Hono {
     if (!benchdog) return c.body(null, 204)
     // A user may send samples only for the variations that the user gets, and only for the
     // metrics of the app, so a user cannot trip the guard of another rollout.
-    const { flags } = await kilnFlags(await operateOf(), login)
+    const { flags } = await flagsFor(login)
     const own = (s: (typeof samples)[number]) =>
       KILN_METRICS.includes(s.metric) && flags[s.flag]?.variation === s.variation
     if (!samples.every(own))
@@ -218,31 +242,14 @@ export function createApp(given: ServerDeps): Hono {
   app.get('/teams', async c => {
     const login = await loginOf(c.req.header('authorization'))
     if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
-    const rows = await deps.db
-      .selectFrom('kiln_team_members')
-      .select('team')
-      .where('login', '=', login)
-      // The app opens the first team, so the team of Benchdog (OPS, WI-18) goes last.
-      .orderBy(sql`team = ${OPS_TEAM}`)
-      .orderBy('team')
-      .execute()
-    return c.json({ teams: rows.map(row => row.team) })
+    return c.json({ teams: await teamsOf(login) })
   })
 
   // WI-21 (FR-22): the search of the palette across the teams of the user, on the projection.
   app.post('/scribe/search-results', async c => {
     const login = await loginOf(c.req.header('authorization'))
     if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
-    const rows = await deps.db
-      .selectFrom('kiln_team_members')
-      .select('team')
-      .where('login', '=', login)
-      .execute()
-    return searchIssues(
-      deps.db,
-      login,
-      rows.map(row => row.team),
-    )(c.req.raw)
+    return searchIssues(deps.db, login, await teamsOf(login))(c.req.raw)
   })
 
   // WI-32 (FR-32 to FR-36): the feature cycles of a team of the user. With no `team`, the first
@@ -251,18 +258,8 @@ export function createApp(given: ServerDeps): Hono {
     const login = await loginOf(c.req.header('authorization'))
     if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
     const notIn = 'You are not in this team'
-    // With no `team`, the first team of the rooms of the user. The grant decides in each case.
-    const team =
-      c.req.query('team') ??
-      (
-        await deps.db
-          .selectFrom('kiln_team_members')
-          .select('team')
-          .where('login', '=', login)
-          .orderBy(sql`team = ${OPS_TEAM}`)
-          .orderBy('team')
-          .executeTakeFirst()
-      )?.team
+    // With no `team`, the first team of the user. The role decides in each case.
+    const team = c.req.query('team') ?? (await teamsOf(login))[0]
     if (team === undefined) throw new HTTPException(403, { message: notIn })
     await need(c, access, Permission.CycleRead, notIn, team)
     return c.json(await cyclesAnswer(deps, team))
@@ -279,9 +276,7 @@ export function createApp(given: ServerDeps): Hono {
       return c.json({ error: 'Only the cron job of Vercel may poll' }, 401)
     const polled = await pollFlags(deps)
     return c.json(
-      deps.tracker
-        ? { ...polled, ...(await syncFlagIssues(await operateOf(), deps.tracker)) }
-        : polled,
+      deps.tracker ? { ...polled, ...(await syncFlagIssues(operate, deps.tracker)) } : polled,
     )
   })
 
@@ -317,12 +312,12 @@ export function createApp(given: ServerDeps): Hono {
     // With no secret or no signature, Kiln refuses the entry before it checks anything.
     if (!secret || !signature || !(await verifyWebhookSignature(body, signature, secret)))
       return c.json({ error: 'The signature of Benchdog is wrong' }, 401)
-    const result = await benchdogHook(body, { ...deps, owners: await access.owners() })
+    const result = await benchdogHook(body, deps)
     return result ? c.json(result) : c.json({ error: 'Kiln cannot read the audit entry' }, 400)
   })
 
   // The Benchdog admin API and the dashboard (D1 to D3).
-  benchdogRoutes(app, deps, { access, store: benchdogStore(deps, access) })
+  benchdogRoutes(app, deps, { access, store: benchdogStore(deps) })
 
   // FR-27 (WI-24): Linear-backed teams, the webhook of Linear and the imports.
   linearRoutes(app, deps, { loginOf, need: guard })
@@ -335,10 +330,11 @@ export function createApp(given: ServerDeps): Hono {
   liveryRoutes(app, deps, { loginOf, need: guard })
 
   app.notFound(c => c.json({ error: 'No such route' }, 404))
-  app.onError((error, c) =>
-    error instanceof HTTPException
-      ? c.json({ error: error.message }, error.status)
-      : c.json({ error: 'The server failed' }, 500),
-  )
+  app.onError((error, c) => {
+    if (error instanceof HTTPException) return c.json({ error: error.message }, error.status)
+    // Fail closed when GitHub does not give the roles. The access logs the error of GitHub.
+    if (error instanceof GitHubOrgError) return c.json({ error: ROLES_UNAVAILABLE }, 503)
+    return c.json({ error: 'The server failed' }, 500)
+  })
   return app
 }

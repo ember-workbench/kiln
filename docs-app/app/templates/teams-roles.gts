@@ -20,54 +20,70 @@ import GuideStatus from 'docs-app/components/guide-status'
     <ul>
       <li><strong>Admin</strong>: writes the issues, and changes the types, fields, templates and
         rules.</li>
-      <li><strong>Member</strong>: writes the issues. A person with no role is a member.</li>
+      <li><strong>Member</strong>: writes the issues.</li>
       <li><strong>Guest</strong>: reads the issues only. A guest can mark its own inbox read and
         follow an issue.</li>
     </ul>
     <p>
-      Each role is a grant of Benchdog Authz, in the database of the server. The tenant of the grant
-      is the team key: a role in one team gives nothing in another team.
+      The teams of the GitHub org give the roles. The server reads them from GitHub, and it keeps no
+      role of its own. The org is
+      <code>KILN_GITHUB_ORG</code>
+      (<code>Ember-Workbench</code>).
     </p>
     <ul>
-      <li><code>team-admin</code>: reads and changes the members and the webhooks of the team, and
-        edits the issues of a Linear team.</li>
+      <li>
+        <code>kiln-admins</code>: an owner of Kiln, and an admin of each team. An owner has each
+        access: Operate, the export, the agent tokens and the Benchdog dashboard.
+      </li>
+      <li><code>kiln-members</code>: a member of each team.</li>
+      <li>An owner of the GitHub org: an owner of Kiln, and an admin of each team.</li>
+      <li>A person in no Kiln team: no role. The person gets nothing of a team.</li>
+    </ul>
+    <p>
+      A role applies in each team. No GitHub team gives the role Guest now. The server checks each
+      role as a role of Benchdog Authz:
+    </p>
+    <ul>
+      <li><code>team-admin</code>: reads the members and changes the webhooks of the team, and edits
+        the issues of a Linear team.</li>
       <li><code>team-member</code>: reads the members and the cycles of the team, and edits the
         issues of a Linear team.</li>
       <li><code>team-guest</code>: reads the members and the cycles of the team only.</li>
-      <li>
-        <code>owner</code>: each access in each team, Operate, the export, the agent tokens and the
-        Benchdog dashboard. The server gives this role to each login of
-        <code>KILN_OWNERS</code>
-        at the start.
-      </li>
+      <li><code>owner</code>: each access in each team.</li>
     </ul>
-    <p>
-      An owner can also change the grants in the Access page of the Benchdog dashboard, at
-      <code>/benchdog/</code>.
-    </p>
-    <p>
-      An owner of the server or an admin of the team adds a member. Send these requests with a
-      session of the Kiln server:
-    </p>
-    <ul>
+
+    <h2>Give or remove access</h2>
+    <ol>
       <li>
-        <code>POST /teams/&lt;KEY&gt;/members</code>
-        with the body
-        <code>{ "login": "octocat", "role": "guest" }</code>
-        adds a member or changes the role.
+        To give access, add the person to the team
+        <code>kiln-members</code>
+        or
+        <code>kiln-admins</code>
+        of the GitHub org. The person must accept the invitation of the org: a pending invitation
+        gives no role.
       </li>
-      <li><code>GET /teams/&lt;KEY&gt;/members</code> gives the members and their roles.</li>
-      <li><code>POST /teams/&lt;KEY&gt;/members/&lt;login&gt;/remove</code> removes a member.</li>
-    </ul>
+      <li>
+        To remove access, remove the person from the team. The role ends within 5 minutes. A
+        connection to a room that is open stays until it closes.
+      </li>
+    </ol>
     <p>
-      The server writes the grant of the role, and the role into the team document too. So the app
-      and the server refuse the same changes. A removed member cannot join the room again. A
-      connection that is open stays until it closes.
+      The server and the Benchdog dashboard do not change the roles. These requests answer 410 with
+      the name of the org:
+      <code>POST /teams/&lt;KEY&gt;/members</code>
+      and
+      <code>POST /teams/&lt;KEY&gt;/members/&lt;login&gt;/remove</code>. The Access page of the
+      dashboard shows the roles, and refuses each change.
     </p>
     <p>
-      An owner of the server is not an admin of a team in the app. To change the types, fields,
-      templates and rules, an owner first gives its own login the role
-      <code>admin</code>.
+      <code>GET /teams/&lt;KEY&gt;/members</code>
+      gives the people that opened the room of the team, with their role now. When a person joins
+      the room, the server writes the role into the team document too. So the app and the server
+      refuse the same changes.
+    </p>
+    <p>
+      When GitHub does not answer, the server refuses access: the requests answer 503, and nobody
+      joins a room.
     </p>
 
     <h2>Webhooks out</h2>

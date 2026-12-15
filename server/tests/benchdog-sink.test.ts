@@ -5,16 +5,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { KilnDatabase } from '@kiln/db'
 import { createApp, type ServerDeps } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
-import { ENV, migratedDatabase, serverDeps, T0 } from './support.ts'
+import { addOwners, ENV, migratedDatabase, serverDeps, T0 } from './support.ts'
 
 const PUBLIC = 'https://kiln-api.ember-workbench.dev'
-const SOURCE = { ...ENV, KILN_OWNERS: 'joe', KILN_PUBLIC_URL: PUBLIC }
+const SOURCE = { ...ENV, KILN_PUBLIC_URL: PUBLIC }
 const KEY = 'tracker.story-stick'
 
 describe('the audit sink of the Benchdog in the server', () => {
   let db: KilnDatabase
   beforeEach(async () => {
     db = (await migratedDatabase()).db
+    await addOwners('joe')
   }, 30_000)
 
   async function server(releaseFlag: (flag: string) => Promise<{ moved: string[] }>) {

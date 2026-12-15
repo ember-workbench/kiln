@@ -1,7 +1,7 @@
 // The policy of Kiln (plan docs/plans/benchdog-iam.md, D3): each role against each permission,
 // with `explain`. Deny by default: a principal with no grant gets NO_MATCH for each permission.
 import { MemoryGrantStore, createAuthz, memoryEngine, type Grant } from '@benchdog-ts/authz'
-import { DASHBOARD_PERMISSIONS } from '@benchdog-ts/admin-api'
+import { DASHBOARD_PERMISSIONS, DASHBOARD_ROLES } from '@benchdog-ts/admin-api'
 import { describe, expect, it } from 'vitest'
 import {
   KILN_PERMISSIONS,
@@ -94,6 +94,33 @@ describe('the policy of Kiln', () => {
         expect([permission, other.allow, other.reason]).toEqual([permission, false, 'NO_MATCH'])
       }
     })
+
+  for (const role of [Role.Admin, Role.Approver, Role.Editor, Role.Viewer])
+    it(`gives the dashboard role ${role} the permissions of Benchdog in each environment, and no Kiln permission`, async () => {
+      // The teams benchdog-* of the GitHub org give these grants, with no tenant.
+      const grants = [{ subject: 'dee', role }]
+      for (const permission of [...KILN_PERMISSIONS, ...DASHBOARD_PERMISSIONS])
+        for (const tenant of ['production', 'development']) {
+          const decision = await decide(grants, 'dee', permission, tenant)
+          expect([permission, tenant, decision.allow]).toEqual([
+            permission,
+            tenant,
+            (DASHBOARD_ROLES[role] as readonly string[]).includes(permission),
+          ])
+        }
+      expect((await decide(grants, 'dee', 'kiln.cycle.read', 'KLN')).allow).toBe(false)
+    })
+
+  it('gives a team role with no tenant its permissions in each team: the role of kiln-members', async () => {
+    const grants = [{ subject: 'bo', role: Role.TeamMember }]
+    for (const team of ['KLN', 'ENG', 'OPS'])
+      for (const permission of KILN_PERMISSIONS)
+        expect([team, permission, (await decide(grants, 'bo', permission, team)).allow]).toEqual([
+          team,
+          permission,
+          TEAM_PERMISSIONS[Role.TeamMember]!.includes(permission),
+        ])
+  })
 
   it('gives the service role the flag routes of the dashboard, and no authz.* permission', async () => {
     const grants = [{ subject: SERVICE_ID, role: Role.Service }]

@@ -1,0 +1,170 @@
+// The roles of Kiln and of the Benchdog dashboard come from the teams of the GitHub org (ADR 0013,
+// "Kiln takes roles from GitHub org teams"). `orgRoles` gives the grants of a login for Benchdog
+// Authz from `githubOrgRoles` of @benchdog-ts/authz. The fake GitHub API is in github-org.ts.
+import { describe, expect, it } from 'vitest'
+import { GitHubOrgError, MemoryGrantStore } from '@benchdog-ts/authz'
+import { orgRoles } from '../src/org-roles.ts'
+import { Role, rolesIn, SERVICE_ID } from '../src/policy.ts'
+import { fakeGitHub, GITHUB_API, INSTALLATION_TOKEN, ORG, type FakeOrg } from './github-org.ts'
+
+const FIVE_MINUTES = 5 * 60_000
+
+function rolesOf(org: FakeOrg = {}) {
+  const github = fakeGitHub(org)
+  let now = 0
+  let tokens = 0
+  const roles = orgRoles({
+    org: ORG,
+    kilnPrefix: 'kiln-',
+    benchdogPrefix: 'benchdog-',
+    apiUrl: GITHUB_API,
+    token: async () => (tokens++, INSTALLATION_TOKEN),
+    fetch: github.fetch,
+    now: () => now,
+  })
+  const roleNames = async (login: string) =>
+    (await roles.grantsFor(login)).map(grant => [grant.role, grant.tenant ?? '*'])
+  return {
+    github,
+    roles,
+    roleNames,
+    tokens: () => tokens,
+    later: (ms: number) => void (now += ms),
+  }
+}
+
+const TEAMS = {
+  'kiln-admins': ['ana'],
+  'kiln-members': ['bo', 'cy'],
+  'benchdog-admins': ['dee'],
+  'benchdog-approvers': ['eve'],
+  'benchdog-editors': ['fay', 'cy'],
+  'benchdog-viewers': ['gus', 'fay'],
+}
+
+describe('the roles from the teams of the GitHub org', () => {
+  it('gives an org owner the Kiln role owner and the dashboard role admin', async () => {
+    const { roleNames } = rolesOf({ owners: ['joe'] })
+    expect(await roleNames('joe')).toEqual([
+      [Role.Owner, '*'],
+      [Role.TeamAdmin, '*'],
+      [Role.Admin, '*'],
+    ])
+  })
+
+  it('gives kiln-admins the role owner, and admin of each team', async () => {
+    const { roleNames } = rolesOf({ teams: TEAMS })
+    expect(await roleNames('ana')).toEqual([
+      [Role.Owner, '*'],
+      [Role.TeamAdmin, '*'],
+    ])
+  })
+
+  it('gives kiln-members the effective role team-member in each team', async () => {
+    const { roles, roleNames } = rolesOf({ teams: TEAMS })
+    expect(await roleNames('bo')).toEqual([[Role.TeamMember, '*']])
+    for (const team of ['KLN', 'OPS', 'ENG'])
+      expect([team, await rolesIn(roles, team, 'bo')]).toEqual([team, [Role.TeamMember]])
+  })
+
+  it('gives no role to a login in no team, to a pending invitation and to a bad login', async () => {
+    const { roleNames, github } = rolesOf({ teams: TEAMS, pending: ['pat'] })
+    expect(await roleNames('mallory')).toEqual([])
+    expect(await roleNames('pat')).toEqual([])
+    expect(await roleNames('not a login')).toEqual([])
+    expect(github.calls.some(call => call.path.includes('not a login'))).toBe(false)
+  })
+
+  it('gives each benchdog team its dashboard role', async () => {
+    const { roleNames } = rolesOf({ teams: TEAMS })
+    expect(await roleNames('dee')).toEqual([[Role.Admin, '*']])
+    expect(await roleNames('eve')).toEqual([[Role.Approver, '*']])
+    expect(await roleNames('gus')).toEqual([[Role.Viewer, '*']])
+  })
+
+  it('gives the higher role to a login in two teams, and the roles of Kiln and of the dashboard', async () => {
+    const { roleNames } = rolesOf({
+      teams: { ...TEAMS, 'kiln-admins': ['ana', 'cy'] },
+    })
+    expect(await roleNames('fay')).toEqual([[Role.Editor, '*']])
+    expect(await roleNames('cy')).toEqual([
+      [Role.Owner, '*'],
+      [Role.TeamAdmin, '*'],
+      [Role.Editor, '*'],
+    ])
+  })
+
+  it('compares the logins with no case, and gives the grants to the login as asked', async () => {
+    const { roles } = rolesOf({ teams: TEAMS })
+    expect(await roles.grantsFor('Bo')).toEqual([{ subject: 'Bo', role: Role.TeamMember }])
+  })
+
+  it('asks GitHub with the installation token, and the org and team routes only', async () => {
+    const { roles, github } = rolesOf({ teams: TEAMS })
+    await roles.grantsFor('bo')
+    expect(new Set(github.calls.map(call => call.authorization))).toEqual(
+      new Set([`Bearer ${INSTALLATION_TOKEN}`]),
+    )
+    for (const call of github.calls) {
+      expect(call.method).toBe('GET')
+      expect(call.path).toMatch(
+        /^\/orgs\/Ember-Workbench\/(memberships\/bo|teams\/(kiln|benchdog)-[a-z]+\/memberships\/bo)$/,
+      )
+    }
+  })
+
+  it('throws GitHubOrgError when GitHub fails, and keeps no role of before the error', async () => {
+    const { roles, github, later } = rolesOf({ teams: TEAMS })
+    expect(await rolesIn(roles, 'KLN', 'bo')).toEqual([Role.TeamMember])
+    github.org.failing = 502
+    later(FIVE_MINUTES)
+    await expect(roles.grantsFor('bo')).rejects.toBeInstanceOf(GitHubOrgError)
+    await expect(rolesIn(roles, 'KLN', 'bo')).rejects.toBeInstanceOf(GitHubOrgError)
+    github.org.failing = undefined
+    expect(await rolesIn(roles, 'KLN', 'bo')).toEqual([Role.TeamMember])
+  })
+
+  it('throws GitHubOrgError when the token fails', async () => {
+    const github = fakeGitHub({ teams: TEAMS })
+    const roles = orgRoles({
+      org: ORG,
+      kilnPrefix: 'kiln-',
+      benchdogPrefix: 'benchdog-',
+      token: () => Promise.reject(new Error('The server has no KILN_APP_ID')),
+      fetch: github.fetch,
+    })
+    await expect(roles.grantsFor('bo')).rejects.toBeInstanceOf(GitHubOrgError)
+    expect(github.calls).toEqual([])
+  })
+
+  it('ends the access of a removed person after the cache period of 5 minutes', async () => {
+    const { roles, github, later } = rolesOf({ teams: { 'kiln-members': ['bo'] } })
+    expect(await rolesIn(roles, 'KLN', 'bo')).toEqual([Role.TeamMember])
+    github.org.teams = { 'kiln-members': [] }
+    later(FIVE_MINUTES - 1)
+    expect(await rolesIn(roles, 'KLN', 'bo')).toEqual([Role.TeamMember])
+    later(1)
+    expect(await rolesIn(roles, 'KLN', 'bo')).toEqual([])
+  })
+
+  it('ends the access at once after invalidate', async () => {
+    const { roles, github } = rolesOf({ teams: { 'kiln-members': ['bo'] } })
+    expect(await rolesIn(roles, 'KLN', 'bo')).toEqual([Role.TeamMember])
+    github.org.teams = { 'kiln-members': [] }
+    roles.invalidate('BO')
+    expect(await rolesIn(roles, 'KLN', 'bo')).toEqual([])
+  })
+
+  it('gives the service principal no grant, and asks GitHub nothing for it', async () => {
+    const { roles, github, tokens } = rolesOf({ owners: [SERVICE_ID] })
+    expect(await roles.grantsFor(SERVICE_ID)).toEqual([])
+    expect([github.calls, tokens()]).toEqual([[], 0])
+  })
+
+  it('is a grant source of Benchdog Authz with the same grants as a store with those grants', async () => {
+    const { roles } = rolesOf({ teams: TEAMS })
+    const store = new MemoryGrantStore()
+    await store.grant({ subject: 'bo', role: Role.TeamMember })
+    expect(await rolesIn(roles, 'KLN', 'bo')).toEqual(await rolesIn(store, 'KLN', 'bo'))
+  })
+})

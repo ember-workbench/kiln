@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { KilnDatabase } from '@kiln/db'
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
-import { ENV, migratedDatabase, ORIGIN, serverDeps, T0 } from './support.ts'
+import { addMembers, ENV, migratedDatabase, ORIGIN, serverDeps, T0 } from './support.ts'
 
 const issue = (team: string, n: number, title: string) => ({
   workspace: 'kiln',
@@ -35,14 +35,11 @@ describe('POST /scribe/search-results', () => {
 
   beforeEach(async () => {
     db = (await migratedDatabase()).db
-    await db
-      .insertInto('kiln_team_members')
-      .values([
-        { team: 'HAR', login: 'ana' },
-        { team: 'OPS', login: 'ana' },
-        { team: 'WEB', login: 'bo' },
-      ])
-      .execute()
+    await addMembers(db, [
+      { team: 'HAR', login: 'ana' },
+      { team: 'OPS', login: 'ana' },
+      { team: 'WEB', login: 'bo' },
+    ])
     await db
       .insertInto('tracker_issues')
       .values([

@@ -252,7 +252,10 @@ The Electron binary downloads when it starts for the first time.
     one day. The database keeps the SHA-256 of the session token, and never the GitHub token.
   - `GET /dovetail/ws` (`api/dovetail.ts`) is the Dovetail server of `nodeServer`, with the
     Postgres stores and the Postgres bus of `@dovetail-ts/server/postgres` (Dovetail ADR 0028).
-    A session joins the room `team:<KEY>` only when its login is in `kiln_team_members`.
+    A session joins the room `team:<KEY>` only when the GitHub org gives its login a team role
+    (see "Access" below). At each join, and at a write when the roles of GitHub changed, the room
+    writes the row of `kiln_team_members` and the role of the team document (`memberJoined` of
+    `src/rooms.ts`). So an open connection does not keep an old role of the document.
   - The tracker of the rooms (Tracker WI-12, `src/tracker.ts`):
     - `validateUpdate` applies each update of the document `issues` to a copy of the stored
       document, and refuses it when `checkUpdate` of `@kiln/tracker-docs` finds a problem. The
@@ -337,40 +340,61 @@ The Electron binary downloads when it starts for the first time.
     PUT reads the body with `LiveryValue` and `readLivery` of `@kiln/stacks`, and answers 422 for a
     bad value. The row keeps `accentDark` and `builtOnKiln`.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
-    group `owners` is the logins with an `owner` grant. With no Benchdog, the payload is empty.
-  - Access (plan `docs/plans/benchdog-iam.md`, ADR 0009): Benchdog Authz (`@benchdog-ts/authz`)
-    decides each guard of Kiln and each permission of the Benchdog dashboard.
+    group `owners` is the login when it is an owner. With no Benchdog, the payload is empty.
+  - Access (plan `docs/plans/benchdog-iam.md`, ADR 0009 and ADR 0013): Benchdog Authz
+    (`@benchdog-ts/authz`) decides each guard of Kiln and each permission of the Benchdog
+    dashboard. The teams of the GitHub org `KILN_GITHUB_ORG` give the roles (ADR 0013).
     - `src/policy.ts` is the one policy. The role `owner` has no tenant: each `kiln.*`
-      permission and each dashboard permission. `team-admin`, `team-member` and `team-guest` have
-      the team key as the tenant. A `team-guest` only reads (FR-29): `kiln.cycle.read` and
-      `kiln.member.read`. `kiln-server` is the role of the service token: `flag.read`,
-      `flag.write`, `flag.kill` and `audit.read`, and no `authz.*` permission. A principal with no
-      grant gets `NO_MATCH`.
+      permission and each dashboard permission. `team-admin`, `team-member` and `team-guest` take
+      the team key as the tenant, and a grant with no tenant applies in each team. A `team-guest`
+      only reads (FR-29): `kiln.cycle.read` and `kiln.member.read`. `admin`, `approver`, `editor`
+      and `viewer` are the dashboard roles of Benchdog (`DASHBOARD_ROLES`), with no Kiln
+      permission. `kiln-server` is the role of the service token: `flag.read`, `flag.write`,
+      `flag.kill` and `audit.read`, and no `authz.*` permission. A principal with no grant gets
+      `NO_MATCH`.
     - Each guard calls `need(c, access, Permission.X, '<message>', team)` of `src/access.ts`. Keep
       the status codes and the messages of a guard when you change it. A new guard gets a new
       permission `kiln.<resource>.<action>` in `Permission`, and a row in `tests/policy.test.ts`.
-    - The grants (`pgAuthzStore` of `@benchdog-ts/authz-drizzle`, with Drizzle on the `pg` pool of
-      Kysely) are the one source of truth for the roles. The member routes write the grant of the
-      role and still call `tracker.setRole`. They write the grant before the row of
-      `kiln_team_members`, and remove the grant before the row. `kiln_team_members` is the list of
-      members. No code reads its `role` column.
-    - The rooms and the tracker read the grants and fail closed. A person joins the room of a team
-      only with an effective `team-admin`, `team-member` or `team-guest` role in the tenant (an
-      owner with no team role does not join). A person writes an issue text only with an
-      effective `owner`, `team-admin` or `team-member` role. A deny grant removes its role.
-    - Kiln ignores each store grant to `kiln:server`, and the admin API refuses a new one with a 400.
-    - `KILN_OWNERS` is a bootstrap: before the first check, the server grants `owner` to each login
-      in it (source `cli`). It never removes a grant. `KILN_OWNERS` only adds owner grants at
-      start: to remove an owner, remove the login from `KILN_OWNERS` and revoke the grant on the
-      Access page.
+    - The grant source is `orgRoles` (`src/org-roles.ts`): `githubOrgRoles` of
+      `@benchdog-ts/authz` for the prefix `KILN_TEAM_PREFIX` (`kiln-`) and for
+      `KILN_BENCHDOG_TEAM_PREFIX` (`benchdog-`). Do not write a second copy of it. The map:
+      - An org owner: `owner`, `team-admin` (no tenant) and the dashboard role `admin`.
+      - `kiln-admins`: `owner` and `team-admin` (no tenant). `kiln-members`: `team-member` (no
+        tenant). No GitHub team gives `team-guest` now.
+      - `benchdog-admins|approvers|editors|viewers`: `admin|approver|editor|viewer`. Two teams
+        give the higher role.
+      - Another login: no grant.
+    - The server writes no grant. `KILN_OWNERS` is gone. To give access, add the person to a team
+      of the org. To remove it, remove the person from the team: the role ends within 5 minutes
+      (the cache of `githubOrgRoles`).
+    - The GitHub calls use an installation token of the Kiln GitHub App on the org, with the
+      organization permission Members: read only (`installationTokens` of `src/github-app.ts`,
+      `KILN_APP_ID` and `KILN_PRIVATE_KEY`). With no ID or no key, nobody has a role.
+    - Fail closed: when GitHub or the token fails, `grantsFor` throws `GitHubOrgError`. Authz
+      then denies with the reason `ERROR`, and `need` answers 503 (`ROLES_UNAVAILABLE`). The rooms
+      refuse each join and write, and the tracker refuses each issue text. The log gets the status
+      and the rate limit of GitHub, never the token.
+    - The rooms and the tracker read the roles of the org. A person joins the room of a team only
+      with an effective `team-admin`, `team-member` or `team-guest` role in the tenant (an owner
+      with no team role does not join). A person writes an issue text only with an effective
+      `owner`, `team-admin` or `team-member` role. A deny grant removes its role.
+    - The member routes keep their path and their guard. `POST /teams/:team/members` and
+      `.../members/:login/remove` answer 410 with the name of the org. `GET /teams/:team/members`
+      gives the room members with their role now. `GET /teams` gives each team of the server (a
+      room member row or a key of the ledger) where the login has a team role.
+    - The service principal `kiln:server` has no grant: its role comes from the token, and the
+      server asks GitHub nothing for it.
     - The principal of a Kiln route is the session of the bearer header, or the service token
       `KILN_BENCHDOG_TOKEN` (compared in constant time, principal `kiln:server`). Only the
       `/benchdog/*` routes read the session cookie.
   - The Benchdog in the server (`src/benchdog-mount.ts`): the admin API of `@benchdog-ts/hono` at
     `/benchdog/api/*` on `KyselyStore` and `KyselyMetricStore`, and the files of
-    `@benchdog-ts/dashboard` at `/benchdog/`. `authzAdmin()` serves the Access pages.
+    `@benchdog-ts/dashboard` at `/benchdog/`. `authzAdmin()` serves the Access pages on
+    `githubManagedStore`: they read the roles of the org, and each write of a grant or a role
+    answers 400 with the name of the org.
     - The Benchdog migrations have their own migrator (`kiln_benchdog_migration`): the tables of
       `@benchdog-ts/kysely`, `AUTHZ_TABLES_SQL`, and the copy of `kiln_team_members` into grants.
+      Since ADR 0013, nothing reads the grants of these tables.
     - CSRF: an unsafe request under `/benchdog/` that signs in by the cookie must have the origin
       of `KILN_PUBLIC_URL`. On `/benchdog/*`, only that origin may call, with no CORS.
     - The sign-in (`src/benchdog-sign-in.ts`): `GET /benchdog/login` and `GET /benchdog/callback`
@@ -564,10 +588,11 @@ test exists. A renamed test must change the matrix too.
 - `runRules` runs each rule one time for each change of state after the rule was saved. A rule
   never sets the state, so a rule cannot start another rule. The server runs it in the pass of
   the room (`Tracker.#runRules`).
-- The server (`src/members.ts`, `src/webhooks.ts`): `POST /teams/:team/members`, `GET` and
-  `.../members/:login/remove` (owners and team admins). The role is in `kiln_team_members.role`,
-  and `Tracker.setRole` writes it into the team document. Each team is private: Kiln has no
-  workspace membership above the GitHub sign-in, so it has no public team.
+- The server (`src/members.ts`, `src/webhooks.ts`): the teams of the GitHub org give the roles
+  (ADR 0013). At each join of a room, `Tracker.setRole` writes the role into the team document
+  (`docRoleOf`: `team-admin` is `admin`). The write routes of the members answer 410. Each team
+  is private: Kiln has no workspace membership above the GitHub sign-in, so it has no public
+  team.
 - Webhooks out: `POST /teams/:team/webhooks` gives a signing secret one time, and the table keeps
   it sealed with `KILN_WEBHOOK_KEY`. `deliverWebhooks` runs after each pass (`afterPass` of the
   tracker), posts each new change of state with `x-kiln-signature`, and marks it in

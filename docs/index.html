@@ -388,6 +388,17 @@ pre.shiki .line.sk-should{border-left-color:var(--ok);background:var(--ok-bg)}
 .sheet details.more>summary:hover{text-decoration:underline}
 .sheet details.more[open]>:not(summary){animation:sk-in var(--motion) ease-out}
 .sheet details.more>.more-body{padding-top:var(--space-3)}
+/* the hover card of an element with data-tip (base.js) */
+[data-tip]{cursor:help}
+.sk-tip{position:fixed;z-index:60;width:min(340px,calc(100vw - 24px));padding:var(--space-4);border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-pop);font:400 14px/1.5 var(--font-sans);pointer-events:none}
+.sk-tip[hidden]{display:none}
+.sk-tip h4{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;margin:0 0 var(--space-2);font:600 14px/1.4 var(--font-sans)}
+.sk-tip p{margin:0 0 var(--space-2)}
+.sk-tip>:last-child{margin-bottom:0}
+.sk-tip dl{display:grid;grid-template-columns:auto 1fr;gap:2px var(--space-3);margin:var(--space-3) 0 0;padding-top:var(--space-3);border-top:1px solid var(--line)}
+.sk-tip dl:empty{display:none}
+.sk-tip dt{font:600 11px/1.9 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sk-tip dd{margin:0}
 /* a section fold: a soft pill opens an inset that is carved into the page (paper is darker than surface in both themes) */
 .sheet details.more:not(h3+*)>summary{gap:var(--space-2);padding:6px var(--space-3) 6px var(--space-4);border-radius:var(--radius-pill);background:color-mix(in oklab,var(--accent) 9%,var(--surface));color:var(--accent-strong);font:500 14px/20px var(--font-sans);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent) 16%,var(--surface));transition:background-color var(--motion),color var(--motion),box-shadow var(--motion)}
 .sheet details.more:not(h3+*)>summary::after{width:14px;height:14px;-webkit-mask-size:14px;mask-size:14px;opacity:.8}
@@ -542,9 +553,23 @@ a.chip:hover{background:var(--line-strong)}
 .kb-row[data-kind="qa-steps"]>h3::before{content:"\2705"}.kb-row[data-kind="note"]>h3::before{content:"\1F5D2\FE0F"}
 .kb-row[data-kind="design-review"]>h3::before{content:"\1F5F3\FE0F"}.kb-row[data-kind="quality"]>h3::before{content:"\1F9EA"}
 .kb-row[data-kind="triage"]>h3::before{content:"\1F9F9"}
+
+/* The tech tree: the ideas in tiers. A locked idea has a dashed border. */
+.kb-tt{overflow-x:auto;padding:var(--space-2) 0}
+.kb-tt svg{display:block;max-width:none}
+.kb-tt-edge{fill:none;stroke:var(--line-strong);stroke-width:2}
+.kb-tt-node rect{fill:var(--surface);stroke:var(--line-strong);stroke-width:1.5}
+.kb-tt-node text{fill:var(--ink);font-size:14px;font-weight:600}
+.kb-tt-node text.kb-tt-status{fill:var(--muted);font-size:12px;font-weight:400}
+.kb-tt-node[data-state="accepted"] rect{stroke:var(--accent);fill:var(--accent-soft)}
+.kb-tt-node[data-locked] rect{stroke-dasharray:5 4}
+.kb-tt-node[data-locked] text{fill:var(--muted)}
+.kb-tt-node:hover rect,.kb-tt-node:focus-visible rect{stroke:var(--accent);stroke-width:2.5}
+.kb-tt-node:focus-visible{outline:none}
+.kb-tt-list{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style><!-- /skillsaw:style -->
   </head>
-  <body class="kb"><!-- skillsaw:crumbs --><nav class="sk-crumbs" aria-label="Breadcrumb"><ol><li><a href="https://ember-workbench.dev/knowledge-base/">Ember Workbench</a></li></ol></nav><style>.sk-crumbs{max-width:1180px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 0;font-size:13px;color:var(--muted)}.sk-crumbs ol{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}.sk-crumbs li+li::before{content:"\203A";margin-right:4px;color:var(--muted)}.sk-crumbs a{color:var(--accent);text-decoration:none}.sk-crumbs a:hover{text-decoration:underline}.sk-crumbs [aria-current]{color:var(--muted)}</style><script type="application/json" class="sk-nav">{"here":"tree","kb":"#","groups":[{"title":"Plan","projects":[{"title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"#p-one-pager-2026-12-04-kiln","docs":[{"key":"one-pager/2026-12-04-kiln","label":"One-pager","title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU","status":"Approved","state":"approved"},{"key":"prd/2026-12-04-kiln-plan","label":"PRD","title":"Kiln","href":"https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1","status":"In review","state":"in-review"},{"key":"adr/0001-electron-desktop-shell","label":"ADR","title":"The Desktop App Runs in Electron","href":"https://claude.ai/artifact/8LYL9eCLtUX2FRwHcQbig3","status":"Accepted","state":"accepted"},{"key":"adr/0002-host-interface","label":"ADR","title":"One Ember App Runs on Two Hosts through a Host Interface","href":"https://claude.ai/artifact/YRmWd1U1UZGYwWqFbH7ysM","status":"Accepted","state":"accepted"},{"key":"adr/0003-pwa-sign-in","label":"ADR","title":"The PWA Signs In with the Kiln GitHub App and an Auth Worker","href":"https://claude.ai/artifact/H381Lv7e8fZhKVCNtJ7Qvq","status":"Accepted","state":"accepted"},{"key":"adr/0004-auth-worker-on-vercel","label":"ADR","title":"The Auth Worker Runs on Vercel Functions","href":"https://claude.ai/artifact/XYKwHS6FqhduZCRBNfCsV3","status":"Accepted","state":"accepted"},{"key":"adr/0005-desktop-device-flow","label":"ADR","title":"The Desktop App Signs In with the GitHub App by the Device Flow","href":"https://claude.ai/artifact/V18CPGkZrPPQkFcqhS33tU","status":"Accepted","state":"accepted"},{"key":"adr/0007-macos-package","label":"ADR","title":"Package the macOS App with electron-builder","href":"https://kiln.ember-workbench.dev/docs/adr/0007-macos-package/index.html","status":"Accepted","state":"accepted"},{"key":"adr/0009-benchdog-authz","label":"ADR","title":"Kiln checks access with Benchdog Authz","href":"https://kiln.ember-workbench.dev/docs/adr/0009-benchdog-authz/index.html","status":"Accepted","state":"accepted"}]},{"title":"Rebuild Kiln on the current Ember Workbench","href":"#p-prd-2026-12-05-kiln-workbench-rebuild","docs":[{"key":"prd/2026-12-05-kiln-workbench-rebuild","label":"PRD","title":"Rebuild Kiln on the current Ember Workbench","href":"https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua","status":"In review","state":"in-review"},{"key":"adr/0006-workbench-tools-for-the-rebuild","label":"ADR","title":"Use Formwright, Marquetry, Scribe and Millwork in Kiln","href":"https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi","status":"Accepted","state":"accepted"}]},{"title":"Kiln Tracker: plan the work in difficulty, and run the Workbench on it","href":"#p-one-pager-2026-12-05-kiln-tracker","docs":[{"key":"one-pager/2026-12-05-kiln-tracker","label":"One-pager","title":"Kiln Tracker: plan the work in difficulty, and run the Workbench on it","href":"https://claude.ai/artifact/DbdqaVsL4ZpRXx39nFNrnb","status":"Approved","state":"approved"},{"key":"prd/2026-12-06-kiln-tracker","label":"PRD","title":"Kiln Tracker","href":"https://claude.ai/artifact/1YVDkKuPsWNNcB9QQPoeeR","status":"In review","state":"in-review"},{"key":"adr/0008-flag-sources","label":"ADR","title":"Flag sources: one port with three levels","href":"https://kiln.ember-workbench.dev/docs/adr/0008-flag-sources/index.html","status":"Proposed","state":"proposed"}]}]},{"title":"Not placed","projects":[{"title":"Kiln three-pane workspace and white label","href":"#p-prd-2026-12-08-kiln-three-pane","docs":[{"key":"prd/2026-12-08-kiln-three-pane","label":"PRD","title":"Kiln three-pane workspace and white label","href":"https://kiln.ember-workbench.dev/docs/prd/2026-12-08-kiln-three-pane/index.html","status":"Draft","state":"draft"},{"key":"adr/0012-livery-source-order","label":"ADR","title":"The source order of the livery","href":"https://kiln.ember-workbench.dev/docs/adr/0012-livery-source-order/index.html","status":"Proposed","state":"proposed"}]}]}]}</script><script type="application/json" class="sk-share">{"key":"tree","title":"Kiln knowledge base","publicBase":"https://kiln.ember-workbench.dev","links":[{"kind":"public","url":"https://kiln.ember-workbench.dev/docs/index.html"}]}</script><!-- /skillsaw:crumbs -->
+  <body class="kb"><!-- skillsaw:crumbs --><nav class="sk-crumbs" aria-label="Breadcrumb"><ol><li><a href="https://ember-workbench.dev/knowledge-base/">Ember Workbench</a></li></ol></nav><style>.sk-crumbs{max-width:1180px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 0;font-size:13px;color:var(--muted)}.sk-crumbs ol{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}.sk-crumbs li+li::before{content:"\203A";margin-right:4px;color:var(--muted)}.sk-crumbs a{color:var(--accent);text-decoration:none}.sk-crumbs a:hover{text-decoration:underline}.sk-crumbs [aria-current]{color:var(--muted)}</style><script type="application/json" class="sk-nav">{"here":"tree","kb":"#","groups":[{"title":"Plan","projects":[{"title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"#p-one-pager-2026-12-04-kiln","docs":[{"key":"one-pager/2026-12-04-kiln","label":"One-pager","title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU","status":"Approved","state":"approved"},{"key":"prd/2026-12-04-kiln-plan","label":"PRD","title":"Kiln","href":"https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1","status":"In review","state":"in-review"},{"key":"adr/0001-electron-desktop-shell","label":"ADR","title":"The Desktop App Runs in Electron","href":"https://claude.ai/artifact/8LYL9eCLtUX2FRwHcQbig3","status":"Accepted","state":"accepted"},{"key":"adr/0002-host-interface","label":"ADR","title":"One Ember App Runs on Two Hosts through a Host Interface","href":"https://claude.ai/artifact/YRmWd1U1UZGYwWqFbH7ysM","status":"Accepted","state":"accepted"},{"key":"adr/0003-pwa-sign-in","label":"ADR","title":"The PWA Signs In with the Kiln GitHub App and an Auth Worker","href":"https://claude.ai/artifact/H381Lv7e8fZhKVCNtJ7Qvq","status":"Accepted","state":"accepted"},{"key":"adr/0004-auth-worker-on-vercel","label":"ADR","title":"The Auth Worker Runs on Vercel Functions","href":"https://claude.ai/artifact/XYKwHS6FqhduZCRBNfCsV3","status":"Accepted","state":"accepted"},{"key":"adr/0005-desktop-device-flow","label":"ADR","title":"The Desktop App Signs In with the GitHub App by the Device Flow","href":"https://claude.ai/artifact/V18CPGkZrPPQkFcqhS33tU","status":"Accepted","state":"accepted"},{"key":"adr/0007-macos-package","label":"ADR","title":"Package the macOS App with electron-builder","href":"https://kiln.ember-workbench.dev/docs/adr/0007-macos-package/index.html","status":"Accepted","state":"accepted"},{"key":"adr/0009-benchdog-authz","label":"ADR","title":"Kiln checks access with Benchdog Authz","href":"https://kiln.ember-workbench.dev/docs/adr/0009-benchdog-authz/index.html","status":"Accepted","state":"accepted"},{"key":"adr/0013-github-org-roles","label":"ADR","title":"Kiln takes roles from GitHub org teams","href":"https://kiln.ember-workbench.dev/docs/adr/0013-github-org-roles/index.html","status":"Accepted","state":"accepted"}]},{"title":"Rebuild Kiln on the current Ember Workbench","href":"#p-prd-2026-12-05-kiln-workbench-rebuild","docs":[{"key":"prd/2026-12-05-kiln-workbench-rebuild","label":"PRD","title":"Rebuild Kiln on the current Ember Workbench","href":"https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua","status":"In review","state":"in-review"},{"key":"adr/0006-workbench-tools-for-the-rebuild","label":"ADR","title":"Use Formwright, Marquetry, Scribe and Millwork in Kiln","href":"https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi","status":"Accepted","state":"accepted"}]},{"title":"Kiln Tracker: plan the work in difficulty, and run the Workbench on it","href":"#p-one-pager-2026-12-05-kiln-tracker","docs":[{"key":"one-pager/2026-12-05-kiln-tracker","label":"One-pager","title":"Kiln Tracker: plan the work in difficulty, and run the Workbench on it","href":"https://claude.ai/artifact/DbdqaVsL4ZpRXx39nFNrnb","status":"Approved","state":"approved"},{"key":"prd/2026-12-06-kiln-tracker","label":"PRD","title":"Kiln Tracker","href":"https://claude.ai/artifact/1YVDkKuPsWNNcB9QQPoeeR","status":"In review","state":"in-review"},{"key":"adr/0008-flag-sources","label":"ADR","title":"Flag sources: one port with three levels","href":"https://kiln.ember-workbench.dev/docs/adr/0008-flag-sources/index.html","status":"Proposed","state":"proposed"}]}]},{"title":"Not placed","projects":[{"title":"Kiln three-pane workspace and white label","href":"#p-prd-2026-12-08-kiln-three-pane","docs":[{"key":"prd/2026-12-08-kiln-three-pane","label":"PRD","title":"Kiln three-pane workspace and white label","href":"https://kiln.ember-workbench.dev/docs/prd/2026-12-08-kiln-three-pane/index.html","status":"Draft","state":"draft"},{"key":"adr/0012-livery-source-order","label":"ADR","title":"The source order of the livery","href":"https://kiln.ember-workbench.dev/docs/adr/0012-livery-source-order/index.html","status":"Proposed","state":"proposed"}]}]}]}</script><script type="application/json" class="sk-share">{"key":"tree","title":"Kiln knowledge base","publicBase":"https://kiln.ember-workbench.dev","links":[{"kind":"public","url":"https://kiln.ember-workbench.dev/docs/index.html"}]}</script><!-- /skillsaw:crumbs -->
     <!-- `skillsaw tree build` writes this page from the pages and tree.json. Do not edit it: edit tree.json, then build. -->
     <div class="shell">
       <nav class="toc" aria-label="Pages"></nav>
@@ -552,7 +577,7 @@ a.chip:hover{background:var(--line-strong)}
         <!-- For the readers of the index: the title, the summary and the meta of the page. -->
         <header hidden>
           <h1>Kiln knowledge base</h1>
-          <p class="lead">16 pages in 2 groups.</p>
+          <p class="lead">17 pages in 2 groups.</p>
           <dl class="meta">
             <div>
               <dt>Status</dt>
@@ -564,7 +589,7 @@ a.chip:hover{background:var(--line-strong)}
             </div>
             <div>
               <dt>Last change</dt>
-              <dd data-meta="date">2026-12-11</dd>
+              <dd data-meta="date">2026-12-15</dd>
             </div>
           </dl>
         </header>
@@ -575,7 +600,7 @@ a.chip:hover{background:var(--line-strong)}
 <p class="kb-lead">Kiln is a review app for GitHub pull request stacks, with its own repo in Ember Workbench.</p>
 <div class="kb-row" data-kind="one-pager"><h3>Release one-pagers</h3><ul><li><a href="https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU">Kiln: your pull requests as stacks, on the desktop and the phone</a> <span data-status="approved"><span class="tag">Approved</span></span><p>16 changes · 9 release steps · 19 risks · changed 2026-12-04.</p></li></ul></div>
 <div class="kb-row" data-kind="prd"><h3>Product requirements</h3><ul><li><a href="https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1">Kiln</a> <span data-status="in-review"><span class="tag">In review</span></span><p>Kiln is a review app for stacked pull requests, with its own repo in Ember Workbench. 29 FRs · 9 NFRs · 9 work items · 10 future-work items · changed 2026-12-06.</p></li></ul></div>
-<div class="kb-row" data-kind="adr"><h3>Architecture decision records</h3><ul><li><a href="https://claude.ai/artifact/8LYL9eCLtUX2FRwHcQbig3">The Desktop App Runs in Electron</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>The Kiln desktop app is an Electron app. 4 options · chose Electron, with the Ember app in the renderer · changed 2026-12-05.</p></li><li><a href="https://claude.ai/artifact/YRmWd1U1UZGYwWqFbH7ysM">One Ember App Runs on Two Hosts through a Host Interface</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>Kiln is one Ember app. 4 options · chose A Host interface, with DesktopHost, WebHost and a capability table · changed 2026-12-05.</p></li><li><a href="https://claude.ai/artifact/H381Lv7e8fZhKVCNtJ7Qvq">The PWA Signs In with the Kiln GitHub App and an Auth Worker</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>The PWA signs in with the web flow of the Kiln GitHub App. 3 options · chose The Kiln GitHub App, with a small auth worker · changed 2026-12-05.</p></li><li><a href="https://claude.ai/artifact/XYKwHS6FqhduZCRBNfCsV3">The Auth Worker Runs on Vercel Functions</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>The auth worker runs as Vercel functions on the free tier, at kiln-auth.ember-workbench.dev. 3 options · chose Vercel functions, for the hosted worker and for a team&#39;s own worker · changed 2026-12-05.</p></li><li><a href="https://claude.ai/artifact/V18CPGkZrPPQkFcqhS33tU">The Desktop App Signs In with the GitHub App by the Device Flow</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>The desktop app signs in with the Kiln GitHub App by the device flow of GitHub, in the main process. 3 options · chose The device flow of GitHub · changed 2026-12-05.</p></li><li><a href="https://kiln.ember-workbench.dev/docs/adr/0007-macos-package/index.html">Package the macOS App with electron-builder</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>electron-builder packages the Kiln desktop app as a dmg and a zip for macOS on Apple silicon, signed ad hoc until the Apple Developer account exists, and GitHub Releases holds the downloads and the… 2 options · chose electron-builder · changed 2026-12-06.</p></li><li><a href="https://kiln.ember-workbench.dev/docs/adr/0009-benchdog-authz/index.html">Kiln checks access with Benchdog Authz</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>Benchdog Authz decides each access check of the Kiln server: the guards of the Kiln routes and the permissions of the Benchdog dashboard. 2 options · changed 2026-12-11.</p></li></ul></div>
+<div class="kb-row" data-kind="adr"><h3>Architecture decision records</h3><ul><li><a href="https://claude.ai/artifact/8LYL9eCLtUX2FRwHcQbig3">The Desktop App Runs in Electron</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>The Kiln desktop app is an Electron app. 4 options · chose Electron, with the Ember app in the renderer · changed 2026-12-05.</p></li><li><a href="https://claude.ai/artifact/YRmWd1U1UZGYwWqFbH7ysM">One Ember App Runs on Two Hosts through a Host Interface</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>Kiln is one Ember app. 4 options · chose A Host interface, with DesktopHost, WebHost and a capability table · changed 2026-12-05.</p></li><li><a href="https://claude.ai/artifact/H381Lv7e8fZhKVCNtJ7Qvq">The PWA Signs In with the Kiln GitHub App and an Auth Worker</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>The PWA signs in with the web flow of the Kiln GitHub App. 3 options · chose The Kiln GitHub App, with a small auth worker · changed 2026-12-05.</p></li><li><a href="https://claude.ai/artifact/XYKwHS6FqhduZCRBNfCsV3">The Auth Worker Runs on Vercel Functions</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>The auth worker runs as Vercel functions on the free tier, at kiln-auth.ember-workbench.dev. 3 options · chose Vercel functions, for the hosted worker and for a team&#39;s own worker · changed 2026-12-05.</p></li><li><a href="https://claude.ai/artifact/V18CPGkZrPPQkFcqhS33tU">The Desktop App Signs In with the GitHub App by the Device Flow</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>The desktop app signs in with the Kiln GitHub App by the device flow of GitHub, in the main process. 3 options · chose The device flow of GitHub · changed 2026-12-05.</p></li><li><a href="https://kiln.ember-workbench.dev/docs/adr/0007-macos-package/index.html">Package the macOS App with electron-builder</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>electron-builder packages the Kiln desktop app as a dmg and a zip for macOS on Apple silicon, signed ad hoc until the Apple Developer account exists, and GitHub Releases holds the downloads and the… 2 options · chose electron-builder · changed 2026-12-06.</p></li><li><a href="https://kiln.ember-workbench.dev/docs/adr/0009-benchdog-authz/index.html">Kiln checks access with Benchdog Authz</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>Benchdog Authz decides each access check of the Kiln server: the guards of the Kiln routes and the permissions of the Benchdog dashboard. 2 options · changed 2026-12-15.</p></li><li><a href="https://kiln.ember-workbench.dev/docs/adr/0013-github-org-roles/index.html">Kiln takes roles from GitHub org teams</a> <span data-status="accepted"><span class="tag">Accepted</span></span><p>The Kiln server reads each role of Kiln and of the Benchdog dashboard from the teams of the GitHub org Ember-Workbench, and writes no grant. 2 options · changed 2026-12-15.</p></li></ul></div>
 <div class="kb-row" data-kind="walkthrough"><h3>Walkthroughs</h3><p class="kb-none">None yet</p></div>
 </section>
 <section class="kb-pane" id="p-prd-2026-12-05-kiln-workbench-rebuild" aria-labelledby="p-prd-2026-12-05-kiln-workbench-rebuild-h">
@@ -622,7 +647,9 @@ a.chip:hover{background:var(--line-strong)}
                 </tr>
               </thead>
               <tbody>
-                <tr><td>2026-12-11</td><td><a href="https://kiln.ember-workbench.dev/docs/adr/0009-benchdog-authz/index.html">Kiln checks access with Benchdog Authz</a></td><td>Joe Gaudet</td><td>Accepted: option B.</td></tr>
+                <tr><td>2026-12-15</td><td><a href="https://kiln.ember-workbench.dev/docs/adr/0009-benchdog-authz/index.html">Kiln checks access with Benchdog Authz</a></td><td>Joe Gaudet</td><td>ADR-0013 replaces the source of the roles. The teams of the GitHub org give the roles, and the server writes no grant.</td></tr>
+<tr><td>2026-12-15</td><td><a href="https://kiln.ember-workbench.dev/docs/adr/0013-github-org-roles/index.html">Kiln takes roles from GitHub org teams</a></td><td>Joe Gaudet</td><td>Accepted. It replaces the source of the roles of ADR-0009.</td></tr>
+<tr><td>2026-12-11</td><td><a href="https://kiln.ember-workbench.dev/docs/adr/0009-benchdog-authz/index.html">Kiln checks access with Benchdog Authz</a></td><td>Joe Gaudet</td><td>Accepted: option B.</td></tr>
 <tr><td>2026-12-08</td><td><a href="https://kiln.ember-workbench.dev/docs/adr/0012-livery-source-order/index.html">The source order of the livery</a></td><td>Joe Gaudet</td><td>Proposed.</td></tr>
 <tr><td>2026-12-08</td><td><a href="https://kiln.ember-workbench.dev/docs/prd/2026-12-08-kiln-three-pane/index.html">Kiln three-pane workspace and white label</a></td><td>Joe Gaudet</td><td>First draft (TP-0).</td></tr>
 <tr><td>2026-12-06</td><td><a href="https://kiln.ember-workbench.dev/docs/adr/0007-macos-package/index.html">Package the macOS App with electron-builder</a></td><td>Joe Gaudet</td><td>Accepted, with the decisions of the owner of 2026-12-06.</td></tr>
@@ -670,13 +697,11 @@ a.chip:hover{background:var(--line-strong)}
 <tr><td>2026-12-05</td><td><a href="https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua">Rebuild Kiln on the current Ember Workbench</a></td><td>Joe Gaudet (agent)</td><td>WI-1 is done: Lattice 1.1.0, Switchyard 0.8.0, Real Enums 2.3.1 and the gate step copies. Harnessed has overrides at 0.11.0 until WI-2.</td></tr>
 <tr><td>2026-12-05</td><td><a href="https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua">Rebuild Kiln on the current Ember Workbench</a></td><td>Joe Gaudet (agent)</td><td>WI-5 is done: 26 real enums in the packages and the app. The IPC sends the value of an enum. The change fixed a REST call from the page that lost its method.</td></tr>
 <tr><td>2026-12-05</td><td><a href="https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua">Rebuild Kiln on the current Ember Workbench</a></td><td>Joe Gaudet (agent)</td><td>WI-7 is done: the machines DeviceSignIn and PrLoad. A new open stops the last read, also through the IPC of the desktop (github:abort).</td></tr>
-<tr><td>2026-12-05</td><td><a href="https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua">Rebuild Kiln on the current Ember Workbench</a></td><td>Joe Gaudet (agent)</td><td>WI-15 is ready for the release of skillsaw 0.6.0, with three open questions. WI-16 is done: Kiln is in the project list of the Workbench knowledge base.</td></tr>
-<tr><td>2026-12-05</td><td><a href="https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua">Rebuild Kiln on the current Ember Workbench</a></td><td>Joe Gaudet (agent)</td><td>WI-3 is done: the Tree uses the template form of LatticeGrid 1.1, with two grids that share the expanded rows.</td></tr>
               </tbody>
             </table>
           </div>
         </section>
-        <p class="foot">Built by skillsaw from 16 pages and tree.json.</p>
+        <p class="foot">Built by skillsaw from 17 pages and tree.json.</p>
       </main>
     </div>
     <!-- skillsaw:script --><script>
@@ -1104,11 +1129,52 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     }, true);
     document.addEventListener('click', (e) => {
       const h = e.target.closest && e.target.closest('main.sheet article > h3');
-      if (!h || e.target.closest('a, button, summary')) return;
+      if (!h || e.target.closest('a, button, summary, [data-tip]')) return;
       const d = h.parentElement.querySelector(':scope > h3 + details.more');
       if (d) d.open = !d.open;
     });
     for (const d of document.querySelectorAll('main.sheet details.more[open]')) label(d);
+  }
+
+  // The hover card. An element with data-tip="<id>" shows a copy of the hidden element with that
+  // id: on hover, on focus and on a tap. The card is on the right of the element, or below it
+  // when the right has no space. Escape, or a tap out of the element, closes it.
+  function tips() {
+    let card = null, shown = null;
+    const place = () => {
+      const r = shown.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
+      const right = r.right + 8 + w <= innerWidth - 8;
+      card.style.left = (right ? r.right + 8 : Math.max(8, Math.min(r.left, innerWidth - w - 8))) + 'px';
+      card.style.top = Math.max(8, Math.min(right ? r.top : r.bottom + 6, innerHeight - h - 8)) + 'px';
+    };
+    const show = (t) => {
+      const from = document.getElementById(t.dataset.tip);
+      if (!from) return;
+      if (!card) {
+        card = make('div', 'sk-tip');
+        card.id = 'sk-tip';
+        card.setAttribute('role', 'tooltip');
+        document.body.append(card);
+      }
+      card.replaceChildren(...from.cloneNode(true).childNodes);
+      card.hidden = false;
+      shown = t;
+      t.setAttribute('aria-describedby', 'sk-tip');
+      place();
+    };
+    const hide = () => { if (card) card.hidden = true; shown = null; };
+    const target = (e) => e.target.closest && e.target.closest('[data-tip]');
+    const enter = (e) => { const t = target(e); if (t && t !== shown) show(t); };
+    const leave = (e) => { const t = target(e); if (t && !(e.relatedTarget && t.contains(e.relatedTarget))) hide(); };
+    document.addEventListener('mouseover', enter);
+    document.addEventListener('mouseout', leave);
+    document.addEventListener('focusin', enter);
+    document.addEventListener('focusout', leave);
+    document.addEventListener('click', (e) => { const t = target(e); if (!t) hide(); else if (t !== shown) show(t); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+    // The card stays beside its element while the page moves.
+    addEventListener('scroll', () => { if (shown) place(); }, true);
+    addEventListener('resize', hide);
   }
 
   // The layout modes of the page: one group of icon buttons in the top bar. Each choice is on the
@@ -1137,7 +1203,8 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     root.dataset[attr] = v;
     for (const b of document.querySelectorAll('.sk-modes [data-attr="' + attr + '"] button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
     if (attr === 'density') {
-      for (const f of document.querySelectorAll('main.sheet details.more')) {
+      // A page with data-folds="keep" (a report) keeps each optional part closed in Compact too.
+      for (const f of document.querySelectorAll('main.sheet:not([data-folds="keep"]) details.more')) {
         if (v === 'compact' && !f.open) { f.open = true; f.dataset.skOpened = '1'; }
         if (v === 'airy' && f.dataset.skOpened) { f.open = false; delete f.dataset.skOpened; }
       }
@@ -1264,6 +1331,11 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     const feed = make('a', 'sk-project-link', "What's new");
     feed.href = (onKb ? '' : navData.kb) + '#whats-new';
     more.append(feed);
+    if (navData.techTree) {
+      const tech = make('a', 'sk-project-link', 'Tech tree');
+      tech.href = (onKb ? '' : navData.kb) + '#tech-tree';
+      more.append(tech);
+    }
     list.append(more);
     nav.append(list);
     railSpy(pairs);
@@ -1435,6 +1507,7 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     featureBar();
     onPage();
     folds();
+    tips();
     modes();
     showcase();
     scrollRegions();

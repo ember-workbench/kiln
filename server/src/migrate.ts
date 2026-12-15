@@ -32,8 +32,8 @@ export const BENCHDOG_MIGRATIONS: Record<string, Migration> = {
         await db.schema.dropTable(table).ifExists().execute()
     },
   },
-  // Grants are the one source of truth for the roles of a team (D3). The role column of
-  // `kiln_team_members` is no longer read after this copy.
+  // The copy of the roles of `kiln_team_members` into grants (D3). Since ADR 0013, the teams of the
+  // GitHub org give the roles, and nothing reads these grants. The migration stays for its history.
   '2026_12_11_kiln_team_member_grants': {
     async up(db) {
       const members = await (db as KilnDatabase)

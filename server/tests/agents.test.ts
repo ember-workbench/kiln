@@ -24,11 +24,19 @@ import { AGENT_COMMENTS, AGENT_THREADS } from '../src/agents.ts'
 import { createRooms, roomHooks } from '../src/rooms.ts'
 import { createSession, type KilnUser } from '../src/sessions.ts'
 import { loadDoc, Tracker } from '../src/tracker.ts'
-import { addMembers, ENV, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
+import {
+  addMembers,
+  addOwners,
+  ENV,
+  migratedDatabase,
+  serverDeps,
+  T0,
+  testGrants,
+} from './support.ts'
 
 const engine = yjsEngine()
 const ROOM = 'team:KLN'
-const SOURCE = { ...ENV, KILN_OWNERS: 'joe' }
+const SOURCE = ENV
 const joe: Author = { actor: { kind: ActorKind.Person, id: 'joe' }, at: T0, origin: 'joe' }
 const FULL = { min: 1, median: 2, max: 3 }
 const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64')
@@ -41,6 +49,7 @@ describe('agents take ready work (FR-28)', () => {
 
   beforeEach(async () => {
     ;({ db, pglite } = await migratedDatabase())
+    await addOwners('joe')
     docs = new PostgresDocPersistence(pglite)
     tracker = new Tracker({
       grants: testGrants(),
