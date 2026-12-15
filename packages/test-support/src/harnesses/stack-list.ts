@@ -332,6 +332,14 @@ export class StackListHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-insight-badge')).texts()).map(flat)
   }
 
+  /**
+   * The text of each repo header of the Cards or the Graph view, for example
+   * "joegaudet/kiln 2 pull requests" (TP-11): each repo has one header.
+   */
+  async repoHeads(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-repo-head')).texts()).map(flat)
+  }
+
   /** The label of each Coder insights link of the list, with no badge (FR-23). */
   async insightLinks(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-insights-link-label')).texts()).map(flat)

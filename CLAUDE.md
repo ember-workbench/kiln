@@ -37,6 +37,14 @@ tab with `noopener`. The step fails on a console error, an uncaught error, or a 
 the demo go to `DemoStore` of `@kiln/host` (`siteDemo()` in `app/app/stories/seed.ts`): Merge,
 the controls of Operate and the team livery change the answers until a reload.
 
+The gate step `screens` (`scripts/demo-screens.mjs`, three-pane plan TP-11) opens each screen of
+`SCREENS` and the page of each pull request of the demo (`DEMO_PRS`) at 1440 and 2560 px. It fails
+on an empty main section, an empty state, a PR page with an empty description, a tab bar with
+each count at 0, no commit, check or changed file, or a plan that names no issue. It also fails
+when the content uses less than 85% of the width of the centre pane, or leaves an empty block
+wider than 120 px (`LAYOUT`). Only the form of White label (`FORMS`) keeps a narrow column. The
+recorded data of each pull request of the demo is in `packages/host/src/demo-fixtures.ts`.
+
 `pages.yml` deploys the site of Kiln to GitHub Pages under `/kiln/` (`https://ember-workbench.dev/kiln/`).
 `pnpm site` (`scripts/site.mjs`) copies the parts into `dist-site` and checks the links:
 
@@ -324,7 +332,8 @@ The Electron binary downloads when it starts for the first time.
     `@kiln/tracker-docs` has `readyIssues`, `findIssueByKey`, `agentIssue` and `takeIssue`.
   - `GET /team/livery` and `PUT /team/livery` (`src/livery.ts`, three-pane plan TP-9): the team
     livery of the White label screen, in `kiln_team_liveries`. The team is `?team=KEY`, or the
-    first team of the user. GET is for the members, PUT for the owners and the admins of the team.
+    first team of the user. GET needs `kiln.livery.read` (each role of the team). PUT needs
+    `kiln.livery.write` (the owners and the admins of the team). ADR-0012 gives the source order.
     PUT reads the body with `LiveryValue` and `readLivery` of `@kiln/stacks`, and answers 422 for a
     bad value. The row keeps `accentDark` and `builtOnKiln`.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The

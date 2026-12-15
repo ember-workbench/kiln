@@ -5,8 +5,8 @@ import {
   Check,
   Circle,
   CircleAlert,
+  CircleDashed,
   CircleHelp,
-  LoaderCircle,
   Minus,
   RefreshCw,
   Sparkles,
@@ -26,7 +26,10 @@ import {
 export type SignalKind = keyof Signals
 type SignalValue = Signals[SignalKind]
 
-/** The icon of each value. The word next to it carries the meaning (NFR-7). */
+/**
+ * The icon of each value. The word next to it carries the meaning (NFR-7). Checks run is the
+ * dashed circle (◌) of the boards.
+ */
 const ICONS = new Map<SignalValue, IconNode>([
   [ReviewSignal.Approved, Check],
   [ReviewSignal.Changes, X],
@@ -34,7 +37,7 @@ const ICONS = new Map<SignalValue, IconNode>([
   [ReviewSignal.None, Circle],
   [ChecksSignal.Pass, Check],
   [ChecksSignal.Fail, X],
-  [ChecksSignal.Running, LoaderCircle],
+  [ChecksSignal.Running, CircleDashed],
   [ChecksSignal.None, Circle],
   [RestackSignal.Ok, Minus],
   [RestackSignal.Needed, RefreshCw],
@@ -47,7 +50,7 @@ const ICONS = new Map<SignalValue, IconNode>([
 /** The icon of each value of the polish signal (FR-14). */
 const POLISH_ICONS = { none: Minus, ok: Sparkles, stale: CircleAlert, restacked: Sparkles } as const
 
-const iconOf = (value: SignalValue) =>
+export const iconOf = (value: SignalValue) =>
   value instanceof PolishSignal ? POLISH_ICONS[value.value] : (ICONS.get(value) ?? CircleHelp)
 const signalOf = (member: Member, kind: SignalKind) => member.signals[kind]
 const isState = (kind: SignalKind) => kind === 'state'

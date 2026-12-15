@@ -39,12 +39,26 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
     await visit('/')
 
     const rows = await new TreeHarness(ember()).rows()
-    // Board Stacks: plain text, with the issue and the work items of each pull request.
+    // Board Stacks: plain text, with the issue and the work items of each pull request. TP-11:
+    // each pull request of the demo names an issue, so #231 has LAT-42, not the "No issue" of
+    // the board.
     await value(() => rows.slice(0, 3)).should.eql([
       'Stack #12 · 4 pull requests into main · Ready to merge: #224 · Plan: Lattice plan, WI-7, WI-8',
-      '4/4 Add row pinning to the virtualizer #231 · virtual/pinning · No issue',
+      '4/4 Add row pinning to the virtualizer #231 · virtual/pinning · LAT-42 · WI-8',
       '3/4 Measure rows with ResizeObserver #229 · virtual/measure · LAT-42 · WI-8',
     ])
+    await a11yAuditChecked()
+  })
+
+  test('after the stack page read the failed checks, the next step names them (board Stacks)', async function () {
+    await startDemo(this.owner)
+    // The stack page reads the failed checks of #229 with its PR query.
+    await visit('/stack/joegaudet/ember-lattice/12')
+    await visit('/')
+
+    await new StackInspectorHarness(ember()).nextStep.should.equal(
+      'Merge #224, then restack #226 on main. #229 waits for a fix to test (chrome).',
+    )
     await a11yAuditChecked()
   })
 

@@ -1819,4 +1819,23 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await value(() => opened).should.equal(1)
     await a11yAuditChecked()
   })
+
+  test('StackListHarness reads the header of each repo of the Cards and the Graph views (TP-11)', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <div data-test-kiln-repo-head><code>joegaudet/harnessed</code>
+            <span>5 pull requests</span></div>
+          <div data-test-kiln-repo-head><code>joegaudet/kiln</code>
+            <span>2 pull requests</span></div>
+        </div>
+      </template>,
+    )
+
+    await new StackListHarness(ember()).repoHeads.should.eql([
+      'joegaudet/harnessed 5 pull requests',
+      'joegaudet/kiln 2 pull requests',
+    ])
+    await a11yAuditChecked()
+  })
 })

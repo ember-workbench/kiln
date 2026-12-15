@@ -54,6 +54,13 @@ export const SCREENS = Object.freeze([
   ['PR, Documents', `${PR}/documents`],
   ['PR, Polish', `${PR}/polish`],
   ['Polish report', `${PR}/polish/3`],
+  // TP-11: the recorded data of the other pull requests: a failed job with its log, threads, a
+  // removed file, and the single pull request #147.
+  ['PR #142, Checks', '/pr/joegaudet/harnessed/142/checks'],
+  ['PR #142, Files changed', '/pr/joegaudet/harnessed/142/files'],
+  ['PR #18, Conversation', '/pr/joegaudet/kiln/18/conversation'],
+  ['PR #17, Files changed', '/pr/joegaudet/kiln/17/files'],
+  ['PR #147, Conversation', '/pr/joegaudet/harnessed/147/conversation'],
   ['Issues', '/issues'],
   ['Story stick, plans', '/stick'],
   ['Story stick', '/stick/joegaudet/ember-lattice/2026-12-04-template-configuration'],
