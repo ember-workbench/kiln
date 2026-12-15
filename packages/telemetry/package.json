@@ -1,0 +1,29 @@
+{
+  "name": "@kiln/telemetry",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Benchdog Observe for the Node services of Kiln (kiln-server and kiln-auth): OpenTelemetry with the redaction rules of Kiln, the server spans of a request, the pg spans and the fetch spans.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./rules": "./src/rules.ts",
+    "./spans": "./src/spans.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@benchdog-ts/core": "0.9.0",
+    "@benchdog-ts/otel": "0.9.0",
+    "@opentelemetry/api": "1.9.0",
+    "@opentelemetry/api-logs": "0.212.0",
+    "@opentelemetry/instrumentation": "0.212.0",
+    "@opentelemetry/instrumentation-pg": "0.64.0",
+    "@opentelemetry/instrumentation-undici": "0.22.0"
+  },
+  "devDependencies": {
+    "@opentelemetry/sdk-logs": "0.212.0",
+    "@opentelemetry/sdk-trace-base": "2.5.1",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "vitest": "^5.1.2"
+  }
+}

@@ -209,6 +209,8 @@ The Electron binary downloads when it starts for the first time.
   the build parts: the policy, the manifest, the shell list and the service worker itself
   (`app/vite-pwa.mjs` uses them). The `tracker` port of WebHost asks `GET /teams`, then opens
   the room of the first team with Dovetail (`team-room.ts`, loaded on the first open).
+- `packages/telemetry`: Benchdog Observe for the Node services (kiln-server and kiln-auth). See
+  "Benchdog Observe".
 - `packages/test-support`: the Harnessed harnesses of the Kiln components. It is built (tsup and
   tsc), because the harnesses use the TC39 decorators and the app compiles legacy ones.
 - `worker`: the auth worker, as Vercel functions and as one Node server for Railway. The two
@@ -435,6 +437,43 @@ The Electron binary downloads when it starts for the first time.
   `await value(() => callsOf(host)).should.eql([...])`. A new harness read gets a test in
   `app/tests/integration/harnesses-test.gts`.
 
+## Benchdog Observe
+
+Benchdog Observe shows the traces, the logs, the issues and the RUM of Kiln in the Benchdog
+dashboard of kiln-server (`/benchdog/`). Each setting is optional: with none, nothing starts and
+nothing goes out.
+
+- `@kiln/telemetry` (`packages/telemetry`) starts `@benchdog-ts/otel` with the redaction rules of
+  Kiln (`KILN_RULES` in `src/rules.ts`, also for the browser): the secret keys, the JWT and API key
+  detectors, the secret query parameters, the user and password of a URL, a bearer token and the
+  Kiln tokens. Each rule masks. The fetch spans come from the undici instrumentation.
+  `@kiln/telemetry/testing` has a fake OTLP receiver for the tests.
+- The services are esbuild bundles, so no require hook patches a module. kiln-server gives its own
+  copy of `pg` to `instrumentPg`, and takes its request spans from the Hono middleware of
+  `@hono/otel` (`requestSpans` in `server/src/telemetry.ts`). The span has the path, never the
+  query. kiln-auth makes its spans with `serverSpan` in `worker/src/node.ts`, and records each
+  error of 500 or more with `recordError`. The bundle of each needs the `createRequire` banner.
+- An issue record has 5 lines of the code around each frame (the context lines of Benchdog). In a
+  test, keep a secret value in a constant at the top of the file, not next to the error.
+- kiln-server: `KILN_OTLP_ENDPOINT` (`standaloneManifest`) starts telemetry in `src/main.ts`
+  before the app. The release is `RAILWAY_GIT_COMMIT_SHA` when Railway gives it, else the version
+  of `app/package.json`. The environment is `KILN_FLAGS_ENVIRONMENT`. `kilnFlags` puts each flag
+  variation on the span (`flagChecked`). The CORS of the Kiln routes allows `traceparent`,
+  `tracestate` and `baggage`.
+- `KILN_OBSERVE_CLICKHOUSE_URL` (a secret of `serverManifest`) gives the mount a
+  `ClickHouseObserveStore` as `observe`, `privacy` and `sourceMaps`. The admin API checks the
+  Observe permissions with the roles of Kiln: `benchdog-viewers` and up read the pages.
+- kiln-auth: `KILN_OTLP_ENDPOINT` (`OPTIONAL_KEYS` of `worker/src/config.ts`), service
+  `kiln-auth`, environment `production`. The Vercel functions send nothing.
+- The PWA: `KILN_OTLP_ENDPOINT` of the build sets `APP.otlpEndpoint`, and the policy adds the
+  origin to `connect-src`. `services/observe.ts` starts `startRum` of `@kiln/web` before the host,
+  because the RUM core wraps `fetch`. The service is `kiln-app`. Only the origin of
+  `KILN_TRACKER_SERVER` gets `traceparent`. The consent is the cookieless mode of OBSERVE.md
+  section 3.2: Kiln shows no banner, keeps no ID, and sends page views, web vitals and errors with
+  no ID. Spans and events do not go out. No session replay. The tests, the demo and the desktop
+  app send nothing: the page of the desktop app connects to nothing.
+- The app build makes no source maps, so CI uploads none.
+
 ## The issues
 
 `#/issues` (Tracker WI-13, behind the flag `tracker.issues`) is the list by state, the board and
@@ -599,8 +638,9 @@ test exists. A renamed test must change the matrix too.
   polls the flags each 5 minutes. `pnpm --filter @kiln/server bundle` writes `dist/main.mjs` with
   esbuild. `server/Dockerfile` and `server/compose.yaml` (Postgres 17, `KILN_DATABASE_TLS: 'off'`
   on the private network) run it. `server/till.yml` lists each key of `serverManifest` and
-  `flagManifest` and `standaloneManifest`, and a test checks it. `main.ts` reads `PORT`, `HOST` and `CRON_SECRET` through
-  `readStandaloneEnv` and `readServerEnv`, never from `process.env`.
+  `flagManifest` and `standaloneManifest`, and a test checks it. `main.ts` reads `PORT`, `HOST`,
+  `KILN_OTLP_ENDPOINT` and `CRON_SECRET` through `readStandaloneEnv` and `readServerEnv`, never
+  from `process.env`.
 
 ## The import of a plan
 

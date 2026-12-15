@@ -104,6 +104,37 @@ import GuideStatus from 'docs-app/components/guide-status'
       names that folder.
     </p>
 
+    <h2>Turn on Benchdog Observe</h2>
+    <p>
+      Benchdog Observe shows the traces, the logs, the errors and the page data of Kiln in the
+      Benchdog dashboard at
+      <code>/benchdog/</code>. You need ClickHouse and the OTel Collector of Benchdog. Each setting
+      is off by default, and Kiln works with no setting.
+    </p>
+    <ul>
+      <li>
+        <code>KILN_OTLP_ENDPOINT</code>: the OTLP/HTTP URL of the Collector, such as
+        <code>http://collector:4318</code>. The server sends a span for each request and each query,
+        its log lines, and each error. Set the same key on the auth worker.
+      </li>
+      <li>
+        <code>KILN_OBSERVE_CLICKHOUSE_URL</code>: the URL of ClickHouse with its user and password,
+        such as
+        <code>http://benchdog:&lt;password&gt;@clickhouse:8123</code>. It is a secret. The Observe
+        pages of the dashboard read it. The roles of the dashboard decide who sees the pages.
+      </li>
+      <li>
+        The PWA: build it with
+        <code>KILN_OTLP_ENDPOINT</code>
+        set to the public URL of the Collector. The PWA sends page views, web vitals and errors,
+        with no ID and no cookie. Add the origin of the PWA to the CORS origins of the Collector.
+      </li>
+    </ul>
+    <p>
+      The server and the worker remove each token, cookie and secret before a record leaves. The
+      span of a request has its path, and never its query.
+    </p>
+
     <h2>Who can do what</h2>
     <p>
       Benchdog Authz decides each access of the server: the routes of Kiln and the Benchdog

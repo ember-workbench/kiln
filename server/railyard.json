@@ -25,7 +25,8 @@
         "KILN_GITHUB_ORG": "Ember-Workbench",
         "KILN_TEAM_PREFIX": "kiln-",
         "KILN_BENCHDOG_TEAM_PREFIX": "benchdog-",
-        "KILN_APP_ID": "6090073"
+        "KILN_APP_ID": "6090073",
+        "KILN_OTLP_ENDPOINT": "http://collector.railway.internal:4318"
       },
       "domain": {
         "port": 3000

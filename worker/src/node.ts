@@ -1,6 +1,8 @@
 // The worker as one Node HTTP server, for Railway and any other host that runs a process. It
-// serves the same routes as the Vercel functions (`handle` of routes.ts), with no /api prefix.
+// serves the same routes as the Vercel functions (`handle` of routes.ts), with no /api prefix,
+// and a span for each request when telemetry is on (src/telemetry.ts).
 import { createServer, type IncomingMessage, type Server } from 'node:http'
+import { serverSpan } from '@kiln/telemetry/spans'
 import { handle, type WorkerDeps } from './routes.js'
 
 export interface NodeOptions {
@@ -39,7 +41,9 @@ export function createNodeServer(
 ): Server {
   return createServer(async (req, res) => {
     try {
-      const response = await handle(await toRequest(req, maxBody), deps)
+      // A server span for each request (Benchdog Observe). With telemetry off, it records nothing.
+      const request = await toRequest(req, maxBody)
+      const response = await serverSpan(request, () => handle(request, deps))
       res.writeHead(response.status, Object.fromEntries(response.headers))
       res.end(Buffer.from(await response.arrayBuffer()))
     } catch (error) {

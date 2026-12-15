@@ -7,6 +7,7 @@
 // POST /login/oauth/access_token with Accept: application/json. GitHub answers an error with
 // HTTP 200 and the fields error and error_description.
 // https://docs.github.com/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app
+import { recordError } from '@kiln/telemetry/spans'
 import { appJwt } from './app.js'
 import { ConfigError, readConfig, type WorkerConfig } from './config.js'
 
@@ -40,6 +41,8 @@ export async function handle(request: Request, deps: WorkerDeps): Promise<Respon
     response = await route(request, path, deps)
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500
+    // An error of 500 or more goes on the span of the request: Benchdog shows it as an issue.
+    if (status >= 500) recordError(error)
     const message =
       error instanceof HttpError || error instanceof ConfigError
         ? error.message

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // `node scripts/check-pwa.mjs app/dist`: checks the PWA that `pnpm build` made (FR-4, NFR-4,
 // NFR-8). The page has the policy: scripts of 'self' only, and connect-src with GitHub, the
-// server and the tracker server (`KILN_TRACKER_SERVER`, when the build sets it) only. The page has no inline script, which the policy would block. The manifest, its
-// icons and the service worker are there, and the shell lists each script of assets/ (the split
-// routes too, for offline) and only files of the build, never
-// /docs/, never /guide/ and never another origin. No script has the code of FakeHost or of the
-// DemoStore of the site demo: the stories
-// and their data stay out of the app.
+// server, the tracker server (`KILN_TRACKER_SERVER`) and the OTel Collector of Benchdog
+// Observe (`KILN_OTLP_ENDPOINT`), when the build sets them, only. The page has no inline script,
+// which the policy would block. The manifest, its icons and the service worker are there, and
+// the shell lists each script of assets/ (the split routes too, for offline) and only files of
+// the build, never /docs/, never /guide/ and never another origin. No script has the code of
+// FakeHost or of the DemoStore of the site demo: the stories and their data stay out of the app.
 //
 // `KILN_BASE` is the path of the site that the build is for (`/kiln/` on GitHub Pages). Each path
 // of the page, of the manifest and of the shell must be under it, and the rootURL of the config
@@ -57,7 +57,13 @@ const directives = policy =>
   )
 
 /** The problems of the PWA in `dir`, one line each. No problem: an empty list. */
-export function checkPwa(dir, server = HOSTED_SERVER, base = '/', trackerServer = null) {
+export function checkPwa(
+  dir,
+  server = HOSTED_SERVER,
+  base = '/',
+  trackerServer = null,
+  otlpEndpoint = null,
+) {
   const problems = []
   const read = path => readFileSync(join(dir, path), 'utf8')
   const html = read('index.html')
@@ -70,7 +76,9 @@ export function checkPwa(dir, server = HOSTED_SERVER, base = '/', trackerServer 
       'script-src': "'self'",
       'connect-src': [
         GITHUB_API,
-        ...new Set([server, trackerServer].filter(Boolean).map(url => new URL(url).origin)),
+        ...new Set(
+          [server, trackerServer, otlpEndpoint].filter(Boolean).map(url => new URL(url).origin),
+        ),
       ].join(' '),
     }
     for (const [name, value] of Object.entries(want)) {
@@ -155,6 +163,7 @@ function main() {
     process.env.KILN_SERVER ?? HOSTED_SERVER,
     base,
     process.env.KILN_TRACKER_SERVER || null,
+    process.env.KILN_OTLP_ENDPOINT || null,
   )
   if (problems.length === 0) {
     console.log(`${dir}: ok`)

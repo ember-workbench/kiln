@@ -27,6 +27,8 @@ export function kilnPwa({
   base = basePath(process.env.KILN_BASE),
   // The tracker server (config/environment.js reads the same key). The policy must allow it.
   trackerServer = process.env.KILN_TRACKER_SERVER || null,
+  // The OTel Collector of Benchdog Observe (config/environment.js reads the same key).
+  otlpEndpoint = process.env.KILN_OTLP_ENDPOINT || null,
 } = {}) {
   let production = false
   return {
@@ -40,7 +42,7 @@ export function kilnPwa({
       if (!production || !context.filename.endsWith('/app/index.html')) return html
       return html.replace(
         /(<meta charset="utf-8"\s*\/?>)/i,
-        `$1\n${pwaHead(server, base, trackerServer)}`,
+        `$1\n${pwaHead(server, base, trackerServer, otlpEndpoint)}`,
       )
     },
     async generateBundle(_options, bundle) {
