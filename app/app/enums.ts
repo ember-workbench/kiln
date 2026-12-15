@@ -49,6 +49,11 @@ export class FrameLayout extends Enum {
  * flag. The value is the flag key in Benchdog.
  */
 export class Flag extends Enum {
+  /**
+   * The switch of the whole tracker. When Benchdog gives it as off, each `tracker.*` flag is off.
+   * A payload that does not have it changes nothing.
+   */
+  static Tracker = Flag.of('tracker')
   /** The story stick of a plan (FR-7, release step 2). */
   static StoryStick = Flag.of('tracker.story-stick')
   /** The Operate area of the owners (FR-3, release step 1). */

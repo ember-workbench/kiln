@@ -16,6 +16,7 @@ module('Unit | the flags of Kiln (Tracker FR-2, WI-6)', function (hooks) {
     assert.deepEqual(
       Flag.values.map(flag => flag.value),
       [
+        'tracker',
         'tracker.story-stick',
         'tracker.operate',
         'tracker.issues',
@@ -53,6 +54,31 @@ module('Unit | the flags of Kiln (Tracker FR-2, WI-6)', function (hooks) {
 
     flags.use({})
     assert.false(flags.on(Flag.StoryStick))
+  })
+
+  test('the flag tracker, when it is off, turns off each tracker flag', function (assert) {
+    const flags = this.owner.lookup('service:flags') as FlagsService
+
+    flags.use({ [Flag.Tracker.value]: false, [Flag.Issues.value]: true })
+    assert.false(flags.on(Flag.Issues))
+
+    flags.use({ [Flag.Tracker.value]: true, [Flag.Issues.value]: true })
+    assert.true(flags.on(Flag.Issues))
+  })
+
+  test('the Kiln server turns off the tracker with the flag tracker', async function (assert) {
+    const flags = this.owner.lookup('service:flags') as FlagsService
+    const host = new FakeHost().serve('GET', '/flags', 200, {
+      generatedAt: '2026-12-15T21:00:00Z',
+      flags: {
+        tracker: { value: false, variation: 'off' },
+        'tracker.operate': { value: true, variation: 'on' },
+      },
+    })
+
+    await flags.loadFrom(host)
+
+    assert.false(flags.on(Flag.Operate))
   })
 
   test('reads the flags of the user from the Kiln server', async function (assert) {

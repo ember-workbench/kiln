@@ -9,10 +9,11 @@ import {
 } from '@benchdog-ts/client'
 import { bool, defineValue, entries, one, orNullOrMissing, readValue, text } from '@kiln/github'
 import type { Host } from '@kiln/host'
-import type { Flag } from 'kiln/enums'
+import { Flag } from 'kiln/enums'
 
 /** The flags of Kiln, as Benchdog declares them. Each value of the `Flag` enum is here. */
 export const KILN_FLAGS = defineFlags({
+  tracker: { type: 'boolean' },
   'tracker.story-stick': { type: 'boolean' },
   'tracker.operate': { type: 'boolean' },
   'tracker.issues': { type: 'boolean' },
@@ -65,7 +66,11 @@ export default class FlagsService extends Service {
   #client: BrowserClient<KilnFlags> = createClient({ flags: KILN_FLAGS, payload: payloadOf({}) })
 
   /** Uses these values of the flags. A flag that is not in the list is off. */
+  /** True when the payload gives the flag `tracker` as off: then each tracker flag is off. */
+  #trackerOff = false
+
   use(values: Readonly<Record<string, boolean>>): void {
+    this.#trackerOff = values[Flag.Tracker.value] === false
     this.#client.close()
     this.#client = createClient({ flags: KILN_FLAGS, payload: payloadOf(values) })
     this.revision++
@@ -106,6 +111,7 @@ export default class FlagsService extends Service {
   /** True when the flag is on. */
   on(flag: Flag): boolean {
     void this.revision
+    if (this.#trackerOff && flag.value.startsWith('tracker.')) return false
     return isKilnFlag(flag.value) && this.#client.enabled(flag.value)
   }
 }
