@@ -1,5 +1,20 @@
 # @kiln/desktop
 
+## 0.3.0
+
+### Minor Changes
+
+- e698d41: Kiln shows the connections of the Kiln GitHub App at `#/settings/connections`. The account menu opens the page. Each connection shows its account, its repositories and the date of the install. The page links to Add a connection and to Change repositories on GitHub. Remove deletes a whole install on the Kiln server, and Disconnect Kiln deletes the grant of the user and signs out. Each remove asks for a confirm. The Kiln server needs `KILN_APP_ID` and `KILN_APP_PRIVATE_KEY` for Remove. With no key, the page has no Remove and says why.
+
+### Patch Changes
+
+- 342a517: The requirements of the Plan page and the contrast checks of the White label screen are Lattice
+  grids, as each other table of Kiln is. The guide pages Flag sources and Feature cycles show their
+  tables as Lattice grids too.
+- 6850387: Each control that a click acts on shows the pointer cursor: buttons, links, tabs, toggle groups,
+  checkboxes, switches and selects. The click test of the demo now fails a control that shows the
+  arrow.
+
 ## 0.2.0
 
 ### Minor Changes
