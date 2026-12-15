@@ -534,7 +534,7 @@ body {
 }
 
 /*
- * The three panes (board Main): the sidebar on the paper, 272 px with a line at its end; the centre
+ * The three panes (board Main): the sidebar on the paper, 314 px with a line at its end; the centre
  * on white with its slim toolbar; the inspector of the page on a lighter paper. The page scrolls,
  * and the sidebar and the toolbar stay at the top. No top bar and no footer (D2 of the plan).
  */
@@ -551,7 +551,8 @@ body {
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  inline-size: 272px;
+  /* 314 px (owner decision 19). The separator of the sidebar changes it (TP-13). */
+  inline-size: var(--kiln-sidebar-width, 314px);
   max-height: none;
   overflow: visible;
   background: var(--kiln-paper);
@@ -682,6 +683,7 @@ body {
 }
 
 .kiln-inspector {
+  position: relative;
   grid-area: aside;
   box-sizing: border-box;
   inline-size: var(--kiln-inspector-width, 320px);
@@ -689,8 +691,67 @@ body {
   border-inline-start: 1px solid var(--kiln-line);
 }
 
+/*
+ * The separator of a side bar (TP-13): a strip of 9 px on the line of the bar, over both panes.
+ * It shows the accent while a pointer is on it, while it has the focus and during a drag.
+ */
+.kiln-bar-separator {
+  position: absolute;
+  inset-block: 0;
+  z-index: 31;
+  inline-size: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.kiln-bar-separator[data-bar='sidebar'] {
+  inset-inline-end: -5px;
+}
+
+.kiln-bar-separator[data-bar='inspector'] {
+  inset-inline-start: -5px;
+}
+
+.kiln-bar-separator::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 3px;
+  inline-size: 3px;
+  background: transparent;
+  transition: background-color 0.12s;
+}
+
+.kiln-bar-separator:is(:hover, :focus-visible, [data-resizing='true'])::after {
+  background: var(--kiln-accent);
+}
+
+.kiln-bar-separator:focus-visible {
+  outline: 2px solid var(--kiln-accent);
+  outline-offset: -2px;
+}
+
+/*
+ * From 600 to 1023 CSS px the sidebar stays 272 px, so the page keeps its room (open owner
+ * decision 3), and its separator does not show. From 1024 px it is 314 px, and the user resizes
+ * it (owner decision 19, TP-13).
+ */
+@container kiln-frame (600px <= width < 1024px) {
+  .kiln-sidebar {
+    inline-size: 272px;
+  }
+
+  .kiln-bar-separator[data-bar='sidebar'] {
+    display: none;
+  }
+}
+
 /* Under 600 CSS px (FR-24) the three panes stack, one above the other, and the sides are 16 px. */
 @container kiln-frame (width < 600px) {
+  .kiln-bar-separator {
+    display: none;
+  }
+
   .kiln-shell {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'sidebar' 'main' 'aside';
@@ -6836,6 +6897,19 @@ span.kiln-signal {
 /* Board Stacks draws no chevron: the arrow keys of the treegrid still collapse a group. */
 .kiln-page .kiln-tree .lt-group-toggle {
   display: none;
+}
+
+/*
+ * The band of a group keeps to one line in the wide grid (TP-13): with the sidebar of 314 px, a
+ * long plan line wraps, and the second line goes over the next row. An ellipsis cuts it.
+ */
+.kiln-page .kiln-list[data-layout='wide'] .kiln-cell-group {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.kiln-page .kiln-list[data-layout='wide'] .kiln-cell-group .kiln-plan-line {
+  flex: 0 1 auto;
 }
 
 /* The rows of the wide grid have the height of their content: the padding is in the cell. */

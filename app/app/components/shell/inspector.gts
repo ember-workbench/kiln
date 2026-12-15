@@ -2,6 +2,8 @@ import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { htmlSafe } from '@ember/template'
 import type { TOC } from '@ember/component/template-only'
+import { BarState, INSPECTOR } from '@kiln/host'
+import ShellSeparator from 'kiln/components/shell/separator'
 import type ShellService from 'kiln/services/shell'
 
 interface Signature {
@@ -22,7 +24,7 @@ interface Signature {
 
 const Pane: TOC<{
   Args: { label: string; style: ReturnType<typeof htmlSafe> }
-  Blocks: { default: [] }
+  Blocks: { default: []; separator: [] }
   Element: HTMLElement
 }> = <template>
   <aside
@@ -31,7 +33,7 @@ const Pane: TOC<{
     style={{@style}}
     data-test-kiln-inspector
     ...attributes
-  >{{yield}}</aside>
+  >{{yield to='separator'}}{{yield}}</aside>
 </template>
 
 /**
@@ -46,15 +48,55 @@ export default class ShellInspector extends Component<Signature> {
     return this.args.hideable === true && this.shell.inspectorHidden
   }
 
-  get style() {
-    return htmlSafe(`--kiln-inspector-width: ${this.args.width ?? 320}px`)
+  /** The width that the page gives the inspector. */
+  get pageWidth(): number {
+    return this.args.width ?? INSPECTOR.start
   }
+
+  /** The width that the user gave it with the separator (TP-13), else the width of the page. */
+  get width(): number {
+    return this.shell.inspectorWidth ?? this.pageWidth
+  }
+
+  get style() {
+    return htmlSafe(`--kiln-inspector-width: ${this.width}px`)
+  }
+
+  get resizing(): boolean {
+    return this.shell.inspectorState === BarState.Resizing
+  }
+
+  /** Only an inspector that the toolbar button shows again can stow (board Main). */
+  get stowable(): boolean {
+    return this.args.hideable === true
+  }
+
+  grab = (): void => this.shell.grabInspector(this.pageWidth, this.stowable)
+  step = (delta: number): void => this.shell.stepInspector(delta, this.pageWidth)
 
   <template>
     {{#unless this.hidden}}
       {{#if this.shell.framed}}
         {{#in-element this.shell.inspectorSlot insertBefore=null}}
-          <Pane @label={{@label}} @style={{this.style}} ...attributes>{{yield}}</Pane>
+          <Pane @label={{@label}} @style={{this.style}} ...attributes>
+            <:separator>
+              <ShellSeparator
+                @label='Resize the inspector'
+                @bar='inspector'
+                @value={{this.width}}
+                @min={{INSPECTOR.min}}
+                @max={{INSPECTOR.max}}
+                @resizing={{this.resizing}}
+                @onGrab={{this.grab}}
+                @onDrag={{this.shell.dragInspector}}
+                @onDrop={{this.shell.dropInspector}}
+                @onStep={{this.step}}
+                @onRestore={{this.shell.restoreInspector}}
+                @onStow={{if this.stowable this.shell.toggleInspector}}
+              />
+            </:separator>
+            <:default>{{yield}}</:default>
+          </Pane>
         {{/in-element}}
       {{else}}
         <Pane @label={{@label}} @style={{this.style}} ...attributes>{{yield}}</Pane>

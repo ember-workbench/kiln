@@ -31,8 +31,8 @@ Ember tests of the guide (`docs-app`). CI runs
 The gate step `controls` (`scripts/demo-controls.mjs`, three-pane plan TP-9) is the click test of
 the demo. It serves `dist-site` of the site step on 127.0.0.1, opens each screen of `SCREENS` in
 Chromium (`channel: 'chrome'`), and activates each control: button, link, tab, switch, menu item,
-select and input. Each control must have a visible effect. A link to another site must open a new
-tab with `noopener`. The step fails on a console error, an uncaught error, or a request that leaves
+select, input and the separator of a side bar (ArrowRight, TP-13). Each control must have a
+visible effect. A link to another site must open a new tab with `noopener`. The step fails on a console error, an uncaught error, or a request that leaves
 127.0.0.1. `--screen <name>`, `--match <text>` and `--verbose` help while you work. The writes of
 the demo go to `DemoStore` of `@kiln/host` (`siteDemo()` in `app/app/stories/seed.ts`): Merge,
 the controls of Operate and the team livery change the answers until a reload.
@@ -212,6 +212,11 @@ The Electron binary downloads when it starts for the first time.
   `KILN_TRACKER_SERVER`. `FakeHost.serve` records its answers. `DesktopHost` has none yet.
   The optional `tracker` port opens the team room as a `TeamSource` (Tracker WI-13).
   `FakeHost.withTeam` gives a `MemoryTeamSource`, which a test can take offline.
+  - `ShellBars` (three-pane plan TP-13) is the statechart of the side bars, with a region for
+    the sidebar and one for the inspector: Shown, Resizing and Stowed. The sidebar is 314 px
+    (240 to 480) from 1024 px, and 272 px with no separator from 600 to 1023 px (open owner
+    decision 3). The inspector keeps the width of its page (280 to 560). The app compiles
+    the package with the legacy decorators, so `region` is a call after the class, not `accessor`.
 - `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on
   IndexedDB, the server check, and the page side of the service worker. Its `./build` entry has
   the build parts: the policy, the manifest, the shell list and the service worker itself
