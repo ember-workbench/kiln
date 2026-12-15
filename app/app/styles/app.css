@@ -13,6 +13,29 @@ body {
   color: var(--foreground);
 }
 
+/*
+ * A control that a click acts on shows the pointer: a Joinery part and a control of Kiln. The
+ * browser gives a button and a select the arrow. The rule is in the layer of Joinery, so the
+ * cursor of a Joinery style (grab, resize, not-allowed) and of a Kiln rule wins over it.
+ */
+@layer joinery {
+  :where(
+    button,
+    select,
+    summary,
+    a[href],
+    input:is([type='checkbox'], [type='radio'], [type='button'], [type='submit'], [type='reset']),
+    [role='button'],
+    [role='tab'],
+    [role='checkbox'],
+    [role='switch'],
+    [role='radio'],
+    [role='treeitem']
+  ):where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
+    cursor: pointer;
+  }
+}
+
 /* The page of the design canvas: 1376 px at most, 32 px at the sides; the footer agrees. */
 :root {
   /* The height of the foot of the sidebar (board Sidebar). */

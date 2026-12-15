@@ -13,8 +13,9 @@
 // - A link to another site must open in a new tab: `target="_blank"` and `rel` with noopener.
 // - A link to another page of the site (for example "About Kiln") must go to a file of the site.
 //
-// A control fails when it has no effect, and the run fails on a console error, an uncaught error,
-// or a request that leaves 127.0.0.1.
+// A control fails when it has no effect, or when a click acts on it and it shows the arrow cursor
+// (`arrowCursor`). The run fails on a console error, an uncaught error, or a request that leaves
+// 127.0.0.1.
 import { existsSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -91,6 +92,34 @@ const CHOICES = new Set(['radio', 'input:radio', 'tab', 'option', 'menuitemradio
 export function keepsChoice({ role, checked, selected, pressed }) {
   if (pressed) return true
   return CHOICES.has(role) && [checked, selected].some(value => value === 'true')
+}
+
+/**
+ * The roles that show the pointer: a click acts on them. A text field shows the text cursor, and a
+ * menu item or an option shows the arrow, as in a native menu.
+ */
+const POINTER = new Set([
+  'button',
+  'link',
+  'summary',
+  'select',
+  'tab',
+  'switch',
+  'checkbox',
+  'radio',
+  'treeitem',
+  'input:checkbox',
+  'input:radio',
+  'input:button',
+  'input:submit',
+  'input:reset',
+])
+
+/** The problem of a control that a click acts on and that shows the arrow, or null. */
+export function arrowCursor({ role, cursor }) {
+  return POINTER.has(role) && (cursor === 'default' || cursor === 'auto')
+    ? 'shows the arrow cursor, not the pointer'
+    : null
 }
 
 /** A control that a click toggles: the script clicks it again, so the next control sees no change. */
@@ -260,6 +289,7 @@ function findControls({ selector, fresh }) {
       role: roleOf(el),
       name: nameOf(el),
       disabled,
+      cursor: globalThis.getComputedStyle(el).cursor,
       href: el.tagName === 'A' ? el.href : null,
       target: el.getAttribute('target'),
       rel: el.getAttribute('rel'),
@@ -533,6 +563,8 @@ async function check(tab, demo, task) {
     return { pass: effects.length > 0, reason: effects.length ? effects.join(', ') : 'no effect' }
   }
   const control = await reach(tab, task.path)
+  const arrow = arrowCursor(control)
+  if (arrow) return { pass: false, reason: arrow }
   if (control.href) {
     const out = leaving(control.href, control.target, control.rel, demo)
     if (out?.kind === 'external')

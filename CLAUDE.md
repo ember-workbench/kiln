@@ -32,10 +32,12 @@ The gate step `controls` (`scripts/demo-controls.mjs`, three-pane plan TP-9) is 
 the demo. It serves `dist-site` of the site step on 127.0.0.1, opens each screen of `SCREENS` in
 Chromium (`channel: 'chrome'`), and activates each control: button, link, tab, switch, menu item,
 select, input and the separator of a side bar (ArrowRight, TP-13). Each control must have a
-visible effect. A link to another site must open a new tab with `noopener`. The step fails on a console error, an uncaught error, or a request that leaves
-127.0.0.1. `--screen <name>`, `--match <text>` and `--verbose` help while you work. The writes of
-the demo go to `DemoStore` of `@kiln/host` (`siteDemo()` in `app/app/stories/seed.ts`): Merge,
-the controls of Operate and the team livery change the answers until a reload.
+visible effect. A button, a link, a tab, a toggle, a checkbox, a switch and a select must show the
+pointer cursor, not the arrow. A link to another site must open a new tab with `noopener`. The
+step fails on a console error, an uncaught error, or a request that leaves 127.0.0.1.
+`--screen <name>`, `--match <text>` and `--verbose` help while you work. The writes of the demo go
+to `DemoStore` of `@kiln/host` (`siteDemo()` in `app/app/stories/seed.ts`): Merge, the controls of
+Operate and the team livery change the answers until a reload.
 
 The gate step `screens` (`scripts/demo-screens.mjs`, three-pane plan TP-11) opens each screen of
 `SCREENS` and the page of each pull request of the demo (`DEMO_PRS`) at 1440 and 2560 px. It fails
