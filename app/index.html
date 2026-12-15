@@ -11,8 +11,604 @@
     <link integrity="" rel="stylesheet" href="/@embroider/virtual/app.css" />
 
     {{content-for "head-footer"}}
+    <!--
+      The static shell (board Loading A): the three panes show before the JavaScript runs. Inline
+      HTML and CSS only, with no script, no image and no web font. The app removes it when its own
+      panes render (app/app/static-shell.ts). scripts/check-pwa.mjs checks it.
+    -->
+    <style id="kiln-boot-style">
+      .kiln-boot {
+        --kb-ink: #1c1917;
+        --kb-muted: #5f5851;
+        --kb-faint: #8a837c;
+        --kb-paper: #f5f4f1;
+        --kb-paper2: #f8f7f5;
+        --kb-surface: #ffffff;
+        --kb-line: #e6e3de;
+        --kb-line2: #dcd8d2;
+        --kb-row: #f1efeb;
+        --kb-soft: #fbeedd;
+        --kb-accent-ink: #8a3f06;
+        --kb-sk: #efece8;
+        --kb-sk-hi: #f8f6f3;
+        --kb-sk-side: #ebe7e1;
+        --kb-sk-side-hi: #f4f2ee;
+        display: flex;
+        min-height: 100vh;
+        background: var(--kb-surface);
+        color: var(--kb-ink);
+        font:
+          14px/1.4 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        .kiln-boot {
+          --kb-ink: #fafafa;
+          --kb-muted: #a1a1aa;
+          --kb-faint: #8b8b94;
+          --kb-paper: #27272a;
+          --kb-paper2: #18181b;
+          --kb-surface: #09090b;
+          --kb-line: #2e2e33;
+          --kb-line2: #3a3a40;
+          --kb-row: #1f1f23;
+          --kb-soft: #3b2a14;
+          --kb-accent-ink: #fbbf24;
+          --kb-sk: #27272a;
+          --kb-sk-hi: #34343a;
+          --kb-sk-side: #34343a;
+          --kb-sk-side-hi: #3f3f46;
+        }
+      }
+      .kiln-boot * {
+        box-sizing: border-box;
+      }
+      .kb-sk {
+        background: linear-gradient(90deg, var(--kb-sk) 25%, var(--kb-sk-hi) 50%, var(--kb-sk) 75%);
+        background-size: 200% 100%;
+        border-radius: 5px;
+        animation: kb-sh 1.4s ease-in-out infinite;
+      }
+      .kb-side .kb-sk {
+        background-image: linear-gradient(
+          90deg,
+          var(--kb-sk-side) 25%,
+          var(--kb-sk-side-hi) 50%,
+          var(--kb-sk-side) 75%
+        );
+      }
+      @keyframes kb-sh {
+        from {
+          background-position: 100% 0;
+        }
+        to {
+          background-position: -100% 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .kb-sk {
+          animation: none;
+        }
+      }
+      .kb-side {
+        flex: 0 0 314px;
+        display: flex;
+        flex-direction: column;
+        background: var(--kb-paper);
+        border-right: 1px solid var(--kb-line);
+      }
+      .kb-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 40px;
+        margin: 12px 12px 8px;
+        padding: 4px 8px;
+      }
+      .kb-gem {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        background: #b45309;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+      }
+      .kb-name {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-weight: 700;
+        font-size: 15px;
+        line-height: 1.2;
+      }
+      .kb-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        margin: 0 12px 8px;
+        padding: 0 8px 0 10px;
+        border: 1px solid var(--kb-line2);
+        border-radius: 8px;
+        background: var(--kb-surface);
+        color: var(--kb-muted);
+      }
+      .kb-search span {
+        flex: 1;
+      }
+      .kb-kbd {
+        font:
+          11px ui-monospace,
+          monospace;
+        padding: 2px 5px;
+        border: 1px solid var(--kb-line2);
+        border-radius: 4px;
+      }
+      .kb-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 0;
+        padding: 4px 12px 12px;
+        list-style: none;
+        border-bottom: 1px solid var(--kb-line);
+      }
+      .kb-nav li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 34px;
+        padding: 0 8px;
+        border-radius: 7px;
+      }
+      .kb-nav li[aria-current] {
+        background: var(--kb-soft);
+        color: var(--kb-accent-ink);
+        font-weight: 600;
+      }
+      .kb-glyph {
+        width: 18px;
+        text-align: center;
+        font-size: 15px;
+      }
+      .kb-tree {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 16px 16px 12px;
+      }
+      .kb-foot {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-top: 1px solid var(--kb-line);
+      }
+      .kb-foot-text {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--kb-muted);
+      }
+      .kb-main {
+        flex: 1 1 560px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .kb-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        min-height: 52px;
+        padding: 6px 16px 6px 24px;
+        border-bottom: 1px solid var(--kb-line);
+      }
+      .kb-bar h1 {
+        flex: 1;
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .kb-views {
+        display: inline-flex;
+        padding: 3px;
+        gap: 2px;
+        background: var(--kb-row);
+        border-radius: 8px;
+      }
+      .kb-views span {
+        display: inline-flex;
+        align-items: center;
+        min-height: 30px;
+        padding: 0 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--kb-muted);
+      }
+      .kb-views span:first-child {
+        background: var(--kb-surface);
+        box-shadow: 0 1px 2px rgba(28, 25, 23, 0.12);
+        font-weight: 600;
+        color: var(--kb-ink);
+      }
+      .kb-refresh {
+        min-height: 36px;
+        padding: 0 12px;
+        border: 1px solid var(--kb-line2);
+        border-radius: 8px;
+        background: var(--kb-surface);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--kb-faint);
+      }
+      .kb-body {
+        flex: 1;
+        padding: 24px;
+        overflow: hidden;
+      }
+      .kb-sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      .kb-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+      }
+      .kb-table th {
+        padding: 8px 12px;
+        text-align: left;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--kb-muted);
+        border-bottom: 1px solid var(--kb-line);
+      }
+      .kb-table td {
+        padding: 12px;
+        border-bottom: 1px solid var(--kb-row);
+      }
+      .kb-table :is(th, td) {
+        box-sizing: content-box;
+      }
+      .kb-band td {
+        background: var(--kb-paper2);
+        border-bottom-color: var(--kb-line);
+      }
+      .kb-pr {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .kb-lines {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .kb-side-panel {
+        flex: 0 0 320px;
+        display: flex;
+        flex-direction: column;
+        background: var(--kb-paper2);
+        border-left: 1px solid var(--kb-line);
+      }
+      .kb-side-head {
+        min-height: 52px;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        border-bottom: 1px solid var(--kb-line);
+      }
+      .kb-cards {
+        padding: 16px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .kb-card {
+        background: var(--kb-surface);
+        border: 1px solid var(--kb-line);
+        border-radius: 10px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .kb-tiles {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        justify-items: center;
+      }
+      .kb-tile {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        align-items: center;
+      }
+      @media (max-width: 1023px) {
+        .kb-side {
+          flex-basis: 272px;
+        }
+        .kb-side-panel {
+          display: none;
+        }
+      }
+      @media (max-width: 599px) {
+        .kiln-boot {
+          flex-direction: column;
+        }
+        .kb-side {
+          flex: none;
+          border-right: 0;
+          border-bottom: 1px solid var(--kb-line);
+        }
+        .kb-tree,
+        .kb-foot {
+          display: none;
+        }
+        .kb-bar {
+          padding-inline: 16px;
+        }
+        .kb-body {
+          padding: 16px;
+        }
+        .kb-table thead,
+        .kb-table td + td {
+          display: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="kiln-boot" class="kiln-boot">
+      <nav class="kb-side" aria-label="Kiln" aria-busy="true">
+        <div class="kb-head">
+          <span class="kb-gem" aria-hidden="true">K</span>
+          <div class="kb-name">
+            Kiln
+            <div class="kb-sk" style="width: 72px; height: 10px"></div>
+          </div>
+          <span style="flex: 1"></span>
+          <span style="color: var(--kb-muted)"
+            ><svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+              <path d="M9 4v16"></path></svg
+          ></span>
+        </div>
+        <div class="kb-search" aria-hidden="true">
+          <svg
+            aria-hidden="true"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path></svg
+          ><span>Search pull requests</span><kbd class="kb-kbd">⌘K</kbd>
+        </div>
+        <ul class="kb-nav" aria-label="Lists">
+          <li aria-current="page"><span class="kb-glyph" aria-hidden="true">≡</span>Stacks</li>
+          <li><span class="kb-glyph" aria-hidden="true">↧</span>Inbox</li>
+          <li><span class="kb-glyph" aria-hidden="true">◎</span>Review requests</li>
+        </ul>
+        <div class="kb-tree" aria-hidden="true">
+          <div class="kb-sk" style="width: 62%; height: 12px; margin-left: 0px"></div>
+          <div class="kb-sk" style="width: 40%; height: 10px; margin-left: 14px"></div>
+          <div class="kb-sk" style="width: 86%; height: 14px; margin-left: 14px"></div>
+          <div class="kb-sk" style="width: 78%; height: 14px; margin-left: 14px"></div>
+          <div class="kb-sk" style="width: 82%; height: 14px; margin-left: 14px"></div>
+          <div class="kb-sk" style="width: 56%; height: 12px; margin-left: 0px"></div>
+          <div class="kb-sk" style="width: 74%; height: 14px; margin-left: 14px"></div>
+        </div>
+        <div class="kb-foot">
+          <div
+            class="kb-sk"
+            style="width: 30px; height: 30px; border-radius: 15px; flex: none"
+          ></div>
+          <div class="kb-foot-text">
+            <div class="kb-sk" style="width: 84px; height: 12px"></div>
+            <span>Kiln reads GitHub…</span>
+          </div>
+        </div>
+      </nav>
+      <main class="kb-main" aria-busy="true">
+        <div class="kb-bar">
+          <h1>Stacks</h1>
+          <span class="kb-views" aria-hidden="true"
+            ><span>Tree</span><span>Cards</span><span>Graph</span></span
+          >
+          <button class="kb-refresh" type="button" disabled>Refresh</button>
+        </div>
+        <div class="kb-body">
+          <p class="kb-sr" role="status">Kiln reads your pull requests from GitHub.</p>
+          <table class="kb-table" aria-hidden="true">
+            <thead>
+              <tr>
+                <th>Pull request</th>
+                <th style="width: 150px">Review</th>
+                <th style="width: 130px">Checks</th>
+                <th style="width: 140px">Restack</th>
+                <th style="width: 90px">State</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="kb-band">
+                <td colspan="5"><div class="kb-sk" style="width: 46%; height: 13px"></div></td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="kb-pr">
+                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div class="kb-lines">
+                      <div class="kb-sk" style="width: 58%; height: 13px"></div>
+                      <div class="kb-sk" style="width: 34%; height: 10px"></div>
+                    </div>
+                  </div>
+                </td>
+                <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
+                <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
+                <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
+                <td>
+                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="kb-pr">
+                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div class="kb-lines">
+                      <div class="kb-sk" style="width: 64%; height: 13px"></div>
+                      <div class="kb-sk" style="width: 30%; height: 10px"></div>
+                    </div>
+                  </div>
+                </td>
+                <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
+                <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
+                <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
+                <td>
+                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="kb-pr">
+                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div class="kb-lines">
+                      <div class="kb-sk" style="width: 48%; height: 13px"></div>
+                      <div class="kb-sk" style="width: 36%; height: 10px"></div>
+                    </div>
+                  </div>
+                </td>
+                <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
+                <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
+                <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
+                <td>
+                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="kb-pr">
+                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div class="kb-lines">
+                      <div class="kb-sk" style="width: 54%; height: 13px"></div>
+                      <div class="kb-sk" style="width: 28%; height: 10px"></div>
+                    </div>
+                  </div>
+                </td>
+                <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
+                <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
+                <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
+                <td>
+                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
+                </td>
+              </tr>
+            </tbody>
+            <tbody>
+              <tr class="kb-band">
+                <td colspan="5"><div class="kb-sk" style="width: 38%; height: 13px"></div></td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="kb-pr">
+                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div class="kb-lines">
+                      <div class="kb-sk" style="width: 62%; height: 13px"></div>
+                      <div class="kb-sk" style="width: 32%; height: 10px"></div>
+                    </div>
+                  </div>
+                </td>
+                <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
+                <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
+                <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
+                <td>
+                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="kb-pr">
+                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div class="kb-lines">
+                      <div class="kb-sk" style="width: 44%; height: 13px"></div>
+                      <div class="kb-sk" style="width: 26%; height: 10px"></div>
+                    </div>
+                  </div>
+                </td>
+                <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
+                <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
+                <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
+                <td>
+                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+      <aside class="kb-side-panel" aria-label="Inspector" aria-busy="true">
+        <div class="kb-side-head"><div class="kb-sk" style="width: 96px; height: 14px"></div></div>
+        <div class="kb-cards" aria-hidden="true">
+          <section class="kb-card kb-tiles">
+            <div class="kb-tile">
+              <div class="kb-sk" style="width: 22px; height: 24px"></div>
+              <div class="kb-sk" style="width: 44px; height: 10px"></div>
+            </div>
+            <div class="kb-tile">
+              <div class="kb-sk" style="width: 22px; height: 24px"></div>
+              <div class="kb-sk" style="width: 44px; height: 10px"></div>
+            </div>
+            <div class="kb-tile">
+              <div class="kb-sk" style="width: 22px; height: 24px"></div>
+              <div class="kb-sk" style="width: 58px; height: 10px"></div>
+            </div>
+          </section>
+          <section class="kb-card">
+            <div class="kb-sk" style="width: 74px; height: 10px"></div>
+            <div class="kb-sk" style="width: 100%; height: 12px"></div>
+            <div class="kb-sk" style="width: 88%; height: 12px"></div>
+            <div class="kb-sk" style="width: 52%; height: 12px"></div>
+          </section>
+          <section class="kb-card">
+            <div class="kb-sk" style="width: 40px; height: 10px"></div>
+            <div class="kb-sk" style="width: 70%; height: 12px"></div>
+          </section>
+        </div>
+      </aside>
+    </div>
+    <!-- /kiln-boot -->
     {{content-for "body"}}
 
     <script src="/@embroider/virtual/vendor.js"></script>

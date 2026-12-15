@@ -3,7 +3,8 @@
 // it in the place of the sign-in: the recorded answers of the stories, and no network.
 import Application from 'kiln/app'
 import config from 'kiln/config/environment'
-import { siteDemo } from 'kiln/stories/seed'
+import { demoLoadingOf, siteDemo } from 'kiln/stories/seed'
 
-window.kilnDemo = siteDemo()
+// `?loading=first` and `?loading=repeat` show the loading screens (boards Loading A and B).
+window.kilnDemo = siteDemo(demoLoadingOf(window.location.search))
 Application.create(config.APP)

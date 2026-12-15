@@ -33,7 +33,10 @@ const HARNESSED_STACK = '/stack/joegaudet/harnessed/5'
 const PR = '/pr/joegaudet/harnessed/144'
 const HARNESSED_PLAN = '/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver'
 
-/** The screens of the demo that the sidebar reaches, as [name, the route in the hash]. */
+/**
+ * The screens of the demo that the sidebar reaches, as [name, the route in the hash]. A loading
+ * screen has a query of the demo page before its hash.
+ */
 export const SCREENS = Object.freeze([
   ['Stacks, Tree', '/'],
   ['Stacks, Cards', '/?view=cards'],
@@ -69,8 +72,20 @@ export const SCREENS = Object.freeze([
   ['Issues, planning', '/issues/planning'],
   ['Operate, production', '/operate'],
   ['White label', '/settings/white-label'],
+  // The loading state (boards Loading A and Loading B): the query of the demo page holds the read
+  // of the list, so the screen keeps its skeleton bars, or its last list from the cache.
+  ['Loading A, first visit', '?loading=first#/'],
+  ['Loading B, repeat visit', '?loading=repeat#/'],
   ['Connections', '/settings/connections'],
 ])
+
+/**
+ * The address of a screen of the demo: the route in the hash, or a query of the demo page and a
+ * hash (`?loading=first#/`).
+ */
+export function demoUrl(demo, route) {
+  return route.startsWith('?') ? `${demo}${route}` : `${demo}#${route}`
+}
 
 /**
  * The keys of the sidebar (board Sidebar): the search, the collapse of the sidebar, and the search
@@ -435,7 +450,7 @@ const SETTLE = { quietMs: 200, maxMs: 4000 }
 /** Opens the screen in a new page load, so that the state of a control does not stay. */
 async function load(tab, demo, route) {
   await tab.page.goto('about:blank')
-  await tab.page.goto(`${demo}#${route}`)
+  await tab.page.goto(demoUrl(demo, route))
   await tab.page.waitForSelector('[data-test-kiln-shell]', { timeout: 20_000 })
   // The screen has read its data when no spinner shows, and the DOM is still.
   await tab.page

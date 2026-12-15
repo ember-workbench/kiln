@@ -97,9 +97,17 @@ export class FakeHost implements Host {
    */
   connections?: ConnectionsPort
 
-  /** Opens this team source for the tracker (WI-13), or no team with null. */
+  /**
+   * Opens this team source for the tracker (WI-13), or no team with null. `hold('openTeam')`
+   * holds the open.
+   */
   withTeam(team: TeamSource | null): this {
-    this.tracker = { openTeam: async () => team }
+    this.tracker = {
+      openTeam: async () => {
+        await this.#heldGate('openTeam', {})
+        return team
+      },
+    }
     return this
   }
   /** Each request to the Kiln server, as `METHOD /path`. */
@@ -131,6 +139,8 @@ export class FakeHost implements Host {
         const key = `${m} ${p}`
         this.serverCalls.push(key)
         if (body !== undefined) this.serverBodies.push(structuredClone(body))
+        // `hold('GET /operate')` holds the request.
+        await this.#heldGate(key, {})
         const answer = this.#served.get(key)
         if (!answer) throw new Error(`FakeHost has no answer for ${key}`)
         return structuredClone(answer(structuredClone(body)))
@@ -189,7 +199,8 @@ export class FakeHost implements Host {
   }[] = []
 
   /**
-   * Holds each call of the operation whose variables match, until the test calls the release.
+   * Holds each call of the operation whose variables match, until the test calls the release:
+   * a GraphQL operation, a request to the Kiln server (`GET /operate`) or `openTeam`.
    * A held call that stops still fails at once. It is not a test waiter: the test releases it, or
    * stops it (rebuild FR-9).
    */
@@ -205,6 +216,12 @@ export class FakeHost implements Host {
       this.#holds.splice(this.#holds.indexOf(hold), 1)
       release()
     }
+  }
+
+  /** Waits while the test holds this operation: a GraphQL operation, `METHOD /path` or openTeam. */
+  async #heldGate(operation: string, variables: Record<string, unknown>): Promise<void> {
+    const held = this.#holds.find(h => h.operation === operation && h.when(variables))
+    if (held !== undefined) await held.gate
   }
 
   /** The GraphQL points that remain, when the host counts them down (`countPoints`). */

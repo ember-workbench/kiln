@@ -17,7 +17,7 @@ import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { SCREENS } from './demo-controls.mjs'
+import { SCREENS, demoUrl } from './demo-controls.mjs'
 import { chromium, serve } from './perf.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -39,6 +39,17 @@ export const DEMO_PRS = Object.freeze([
 
 /** The widths of the window: the width of the boards, and a wide screen. */
 export const WIDTHS = Object.freeze([1440, 2560])
+
+/** The width of a phone: the loading screens are checked on a phone too (FR-24). */
+export const PHONE = 390
+
+/** True for a loading screen (boards Loading A and Loading B): its read of the list does not end. */
+const isLoading = ({ route }) => route.startsWith('?loading=')
+
+/** The widths of the check of one screen: a loading screen also on a phone. */
+export function widthsOf(route) {
+  return isLoading(route) ? [...WIDTHS, PHONE] : WIDTHS
+}
 
 /**
  * The layout rule of the centre pane: the content covers 85% of its width or more, and no empty
@@ -183,7 +194,14 @@ function readMain() {
   const main = document.querySelector('[data-test-kiln-main]')
   const rect = main.getBoundingClientRect()
   const toolbar = main.querySelector('.kiln-toolbar')
-  const outside = el => (toolbar && toolbar.contains(el)) || el.closest('[aria-hidden="true"]')
+  const inToolbar = el => toolbar && toolbar.contains(el)
+  // Text and boxes that a screen reader does not hear are not content, except the skeleton bars
+  // of the loading state (boards Loading A and Loading B): they take the place of the content.
+  const hidden = el => el.closest('[aria-hidden="true"]') !== null
+  const skeleton = el =>
+    el.closest(
+      '[data-test-kiln-list-skeleton], [data-test-kiln-rows-skeleton], [data-test-kiln-stick-plans-skeleton]',
+    ) !== null
   const boxes = []
   const texts = []
   // The nearest box that cuts its content: hidden overflow with no ellipsis and no scroll.
@@ -212,9 +230,9 @@ function readMain() {
   let text = ''
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const el = node.nodeType === 3 ? node.parentElement : node
-    if (!el || outside(el) || !el.checkVisibility()) continue
+    if (!el || inToolbar(el) || !el.checkVisibility()) continue
     if (node.nodeType === 3) {
-      if (node.textContent.trim() === '') continue
+      if (node.textContent.trim() === '' || hidden(el)) continue
       text += `${node.textContent} `
       const range = document.createRange()
       range.selectNodeContents(node)
@@ -234,13 +252,15 @@ function readMain() {
     const style = getComputedStyle(el)
     const painted =
       style.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+      // A skeleton bar paints a gradient (the shimmer), with no background colour.
+      style.backgroundImage !== 'none' ||
       ['Top', 'Bottom', 'Left', 'Right'].some(
         side =>
           style[`border${side}Style`] !== 'none' && parseFloat(style[`border${side}Width`]) > 0,
       ) ||
       ['svg', 'img', 'canvas', 'input', 'textarea', 'select'].includes(el.tagName.toLowerCase())
     // The centre pane paints its own background: only the boxes inside it count.
-    if (painted && el !== main) {
+    if (painted && el !== main && (!hidden(el) || skeleton(el))) {
       const r = el.getBoundingClientRect()
       if (r.width > 0 && r.height > 0) boxes.push([r.left, r.right])
     }
@@ -272,18 +292,20 @@ function readMain() {
 async function check(page, demo, { name, route, pr }, width) {
   await page.setViewportSize({ width, height: 900 })
   await page.goto('about:blank')
-  await page.goto(`${demo}#${route}`)
+  await page.goto(demoUrl(demo, route))
   await page.waitForSelector('[data-test-kiln-main]', { timeout: 20_000 })
-  await page
-    .waitForFunction(
-      () =>
-        ![...globalThis.document.querySelectorAll('[data-slot="spinner"], .kiln-loading')].some(
-          el => el.checkVisibility(),
-        ) && globalThis.document.querySelector('[aria-busy="true"]') === null,
-      undefined,
-      { timeout: 10_000 },
-    )
-    .catch(() => {})
+  // A loading screen stays busy: it does not wait for the end of the read.
+  if (!isLoading({ route }))
+    await page
+      .waitForFunction(
+        () =>
+          ![...globalThis.document.querySelectorAll('[data-slot="spinner"], .kiln-loading')].some(
+            el => el.checkVisibility(),
+          ) && globalThis.document.querySelector('[aria-busy="true"]') === null,
+        undefined,
+        { timeout: 10_000 },
+      )
+      .catch(() => {})
   await page.waitForTimeout(300)
   const read = await page.evaluate(readMain)
   return [
@@ -309,7 +331,7 @@ async function main() {
   try {
     const page = await browser.newPage()
     for (const route of args.routes)
-      for (const width of WIDTHS) {
+      for (const width of widthsOf(route)) {
         checked++
         const problems = await check(page, demo, route, width)
         if (problems.length === 0) continue

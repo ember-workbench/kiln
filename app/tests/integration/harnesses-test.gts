@@ -6,8 +6,15 @@ import { Button, DropdownMenu } from '@ember-joinery/ember'
 import { LatticeGrid } from '@ember-lattice/ember'
 import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
+import ListSkeleton from 'kiln/components/stack-list/skeleton'
+import InspectorSkeleton from 'kiln/components/shell/inspector-skeleton'
+import RowsSkeleton from 'kiln/components/shell/rows-skeleton'
 import {
   AccountMenuContentHarness,
+  InspectorSkeletonHarness,
+  ListSkeletonHarness,
+  ListStateHarness,
+  RowsSkeletonHarness,
   CoderInsightsHarness,
   ConnectionConfirmHarness,
   ConnectionsHarness,
@@ -1929,6 +1936,74 @@ module('Integration | the Kiln harnesses', function (hooks) {
       'joegaudet/kiln 2 pull requests',
     ])
     await a11yAuditChecked()
+  })
+
+  // The loading state (boards Loading A and Loading B).
+  test('ListSkeletonHarness reads the columns, the rows of each group, the status and the shimmer', async function () {
+    await render(
+      <template>
+        <div style='color: #111; background: #fff'><ListSkeleton /></div>
+      </template>,
+    )
+    const skeleton = new ListSkeletonHarness(ember())
+
+    await skeleton.columns.should.eql(['Pull request', 'Review', 'Checks', 'Restack', 'State'])
+    await skeleton.rows.should.eql([4, 2])
+    await skeleton.status.should.equal('Kiln reads your pull requests from GitHub.')
+    await skeleton.shimmers.should.equal(true)
+    await a11yAuditChecked()
+  })
+
+  test('InspectorSkeletonHarness counts the cards, and RowsSkeletonHarness reads the status', async function () {
+    await render(
+      <template>
+        <InspectorSkeleton />
+        <RowsSkeleton @status='Kiln reads the flags.' />
+      </template>,
+    )
+
+    await new InspectorSkeletonHarness(ember()).cards.should.equal(3)
+    await new RowsSkeletonHarness(ember()).status.should.equal('Kiln reads the flags.')
+  })
+
+  test('ListStateHarness reads the status and the spinner, and StackListHarness the busy parts', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <button type='button' disabled>Refresh</button>
+          <span data-test-kiln-list-state><span role='status'><span
+                data-test-kiln-list-spinner
+              ></span>From 9:02 AM · Kiln updates the list</span></span>
+          <div data-test-kiln-list-progress></div>
+          <section data-test-kiln-list-section aria-busy='true'></section>
+        </div>
+      </template>,
+    )
+    const list = new StackListHarness(ember())
+
+    await list.state.status.should.equal('From 9:02 AM · Kiln updates the list')
+    await list.state.running.should.equal(true)
+    await list.refreshDisabled.should.equal(true)
+    await list.progress.should.equal(true)
+    await list.busy.should.equal(true)
+    await new ListStateHarness(ember()).status.should.equal('From 9:02 AM · Kiln updates the list')
+  })
+
+  test('SidebarHarness counts the bars of the tree skeleton, and StickPlansHarness sees its skeleton', async function () {
+    await render(
+      <template>
+        <nav data-test-kiln-sidebar aria-label='Kiln' style='color: #111; background: #fff'>
+          <div data-test-kiln-tree-skeleton></div>
+          <div data-test-kiln-tree-skeleton></div>
+        </nav>
+        <section data-test-kiln-stick-plans style='color: #111; background: #fff'>
+          <ul data-test-kiln-stick-plans-skeleton><li>plan</li></ul>
+        </section>
+      </template>,
+    )
+
+    await new SidebarHarness(ember()).treeSkeleton.should.equal(2)
+    await new StickPlansHarness(ember()).loading.should.equal(true)
   })
 
   test('ConnectionsHarness reads the list, the links and the notes, and clicks the actions', async function () {

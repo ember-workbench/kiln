@@ -1,6 +1,7 @@
 import Component from '@glimmer/component'
 import { LinkTo } from '@ember/routing'
-import { Empty } from '@ember-joinery/ember'
+import { htmlSafe } from '@ember/template'
+import { Empty, Skeleton } from '@ember-joinery/ember'
 import {
   asItem,
   ItemContent,
@@ -17,6 +18,9 @@ interface RepoPlan extends LinkedPlan {
 }
 
 const COUNT = new Intl.NumberFormat('en')
+
+/** The widths of the titles of the skeleton items, so they read as lines of text. */
+const SKELETON_ITEMS = ['42%', '56%', '34%'].map(width => htmlSafe(`width: ${width}; height: 14px`))
 const itemsText = (count: number) => `${COUNT.format(count)} work ${count === 1 ? 'item' : 'items'}`
 
 /** The route that a plan opens: its story stick, or its Plan page (FR-19). */
@@ -28,7 +32,12 @@ type PlanRoute = 'stick-plan' | 'plan'
  * PRD). Else each one opens its story stick (Kiln Tracker FR-7).
  */
 export default class StickPlans extends Component<{
-  Args: { repoLinks: ReadonlyMap<string, RepoLinks>; route?: PlanRoute }
+  Args: {
+    repoLinks: ReadonlyMap<string, RepoLinks>
+    route?: PlanRoute
+    /** True while Kiln reads the list for the first time: skeleton items show (board Loading A). */
+    loading?: boolean
+  }
 }> {
   get route(): PlanRoute {
     return this.args.route ?? 'stick-plan'
@@ -84,6 +93,15 @@ export default class StickPlans extends Component<{
                   <ItemDescription>{{plan.repo}} · {{itemsText plan.items}}</ItemDescription>
                 </ItemContent>
               </LinkTo>
+            </li>
+          {{/each}}
+        </ul>
+      {{else if @loading}}
+        <ul class='kiln-stick-plan-list' aria-hidden='true' data-test-kiln-stick-plans-skeleton>
+          {{#each SKELETON_ITEMS as |width|}}
+            <li class='kiln-stick-plan-skeleton'>
+              <Skeleton class='kiln-skeleton' style={{width}} />
+              <Skeleton class='kiln-skeleton kiln-stick-plan-skeleton-meta' />
             </li>
           {{/each}}
         </ul>

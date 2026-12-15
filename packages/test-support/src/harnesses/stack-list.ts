@@ -1,5 +1,6 @@
 import { ChildHarness, ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
 import { LadderStripHarness, type LadderStripSummary } from './ladder-strip'
+import { ListSkeletonHarness, ListStateHarness } from './loading'
 
 /** The names of the three views of the list (FR-6). */
 export type ViewName = 'Tree' | 'Cards' | 'Graph'
@@ -297,6 +298,10 @@ export class TreeHarness extends ComponentHarness {
 
 @Harness({ host: testId('kiln-stack-list') })
 export class StackListHarness extends ComponentHarness {
+  /** The skeleton of the first read (board Loading A). */
+  @ChildHarness(ListSkeletonHarness) accessor skeleton!: ListSkeletonHarness
+  /** The state of the list in the toolbar (board Loading B). */
+  @ChildHarness(ListStateHarness) accessor state!: ListStateHarness
   @ChildHarness(StackCardHarness) accessor cards!: StackCardHarness
   @ChildHarness(StackLaneHarness) accessor lanes!: StackLaneHarness
   /** Each pull request of the list, in each view: the Tree has them only in the phone layout. */
@@ -395,6 +400,23 @@ export class StackListHarness extends ComponentHarness {
   /** Reads the list again, with the Refresh button. */
   async refresh(): Promise<void> {
     await this.elementBy(role('button', { name: 'Refresh' })).click()
+  }
+
+  /** True when Refresh is disabled: the first read of the list runs (board Loading A). */
+  async refreshDisabled(): Promise<boolean> {
+    return (
+      (await this.elementBy(role('button', { name: 'Refresh' })).attribute('disabled')) !== null
+    )
+  }
+
+  /** True when the bar of 2 px under the toolbar runs: Kiln updates the list (board Loading B). */
+  async progress(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-list-progress')).count()) > 0
+  }
+
+  /** True when the list section says that it is busy (aria-busy): a read runs with no list. */
+  async busy(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-list-section')).attribute('aria-busy')) === 'true'
   }
 
   /** True when the toolbar has the switch of the views: only Stacks has it (DEC-4). */

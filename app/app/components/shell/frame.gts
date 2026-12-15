@@ -9,6 +9,7 @@ import Sidebar from 'kiln/components/sidebar'
 import ShellSeparator from 'kiln/components/shell/separator'
 import type HostService from 'kiln/services/host'
 import type ShellService from 'kiln/services/shell'
+import { removeStaticShell } from 'kiln/static-shell'
 
 interface Signature {
   Blocks: { default: [] }
@@ -42,10 +43,14 @@ export default class ShellFrame extends Component<Signature> {
     return this.shell.sidebarState === BarState.Resizing
   }
 
-  /** Adds the slot of the inspector as the last pane, and listens for ⌘B. */
+  /**
+   * Adds the slot of the inspector as the last pane, and listens for ⌘B. The panes of the app
+   * now show, so the static shell of index.html goes (board Loading A).
+   */
   panes = modifier((element: HTMLElement) => {
     element.append(this.shell.inspectorSlot)
     const doc = element.ownerDocument
+    removeStaticShell(doc)
     doc.addEventListener('keydown', this.shell.keydown)
     return () => {
       doc.removeEventListener('keydown', this.shell.keydown)

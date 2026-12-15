@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   arrowCursor,
+  demoUrl,
   withCursor,
   effectsOf,
   keepsChoice,
@@ -41,6 +42,20 @@ test('the screens are the screens that the sidebar reaches, each with its own ro
     assert.ok(names.includes(name), name)
   assert.equal(new Set(SCREENS.map(([, route]) => route)).size, SCREENS.length)
   for (const [screen] of KEYS) assert.ok(names.includes(screen))
+})
+
+// The loading state (work item 6): the loading screens of boards Loading A and Loading B, with
+// the query of the demo page that holds the read of the list.
+test('the loading screens have the query of the demo page before the route', () => {
+  assert.deepEqual(
+    SCREENS.filter(([name]) => name.startsWith('Loading')),
+    [
+      ['Loading A, first visit', '?loading=first#/'],
+      ['Loading B, repeat visit', '?loading=repeat#/'],
+    ],
+  )
+  assert.equal(demoUrl(DEMO, '/?view=cards'), `${DEMO}#/?view=cards`)
+  assert.equal(demoUrl(DEMO, '?loading=first#/'), `${DEMO}?loading=first#/`)
 })
 
 test('a control has an effect when a part of the snapshot changes', () => {
