@@ -24,6 +24,8 @@ export const STEPS = [
   // The site (scripts/site.mjs): the demo and the stories, then the page, the PWA of the build
   // step and the knowledge base in dist-site, and the check of its links.
   ['site', 'pnpm site'],
+  // The click test of the demo (three-pane plan TP-9): each control of each screen has an effect.
+  ['controls', 'node scripts/demo-controls.mjs'],
   ['lint', 'pnpm lint'],
   ['typecheck', 'pnpm typecheck'],
   ['unit', 'pnpm test'],

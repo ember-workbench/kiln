@@ -333,6 +333,25 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
       await db.schema.alterTable('kiln_team_members').dropColumn('role').execute()
     },
   },
+  /**
+   * The team livery of the White label screen (three-pane plan TP-8, TP-9): the values that
+   * `readLivery` of `@kiln/stacks` kept, as JSON, and the choice of "Built on Kiln".
+   */
+  '2026-12-08-01-team-livery': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable('kiln_team_liveries')
+        .addColumn('team', 'text', column => column.primaryKey())
+        .addColumn('livery', 'text', column => column.notNull())
+        .addColumn('built_on_kiln', 'boolean', column => column.notNull())
+        .addColumn('updated_by', 'text', column => column.notNull())
+        .addColumn('updated_at', 'timestamptz', column => column.notNull())
+        .execute()
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema.dropTable('kiln_team_liveries').execute()
+    },
+  },
 }
 
 /** The Migrator of Kysely on the list, with tables of its own: Benchdog can share the database. */

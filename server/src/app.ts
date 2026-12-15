@@ -27,6 +27,7 @@ import { cronAllowed, pollFlags } from './poll.ts'
 import { agentRoutes, type AgentTracker } from './agents.ts'
 import { linearRoutes, type LinearTracker } from './linear-routes.ts'
 import { memberRoutes, type MemberTracker } from './members.ts'
+import { liveryRoutes } from './livery.ts'
 import { webhookRoutes } from './webhooks.ts'
 import { searchIssues } from './search.ts'
 import { createSession, findSession } from './sessions.ts'
@@ -139,11 +140,12 @@ export function createApp(given: ServerDeps): Hono {
       return c.json({ error: 'This origin may not call the server' }, 403)
     await next()
   })
-  // The routes of Kiln allow GET and POST from the origins of the apps. /benchdog/* has no CORS:
-  // the dashboard calls the admin API from the same origin, with PUT, PATCH and DELETE too.
+  // The routes of Kiln allow GET and POST from the origins of the apps, and PUT for the team
+  // livery of the White label screen (TP-9). /benchdog/* has no CORS: the dashboard calls the
+  // admin API from the same origin, with PUT, PATCH and DELETE too.
   const kilnCors = cors({
     origin: origins,
-    allowMethods: ['GET', 'POST'],
+    allowMethods: ['GET', 'POST', 'PUT'],
     allowHeaders: ['content-type', 'authorization'],
   })
   app.use(async (c, next) => (isBenchdogPath(c.req.path) ? next() : kilnCors(c, next)))
@@ -329,6 +331,8 @@ export function createApp(given: ServerDeps): Hono {
   agentRoutes(app, deps, { need: guard })
   memberRoutes(app, deps, { loginOf, need: guard })
   webhookRoutes(app, deps, { loginOf, need: guard })
+  // The team livery of the White label screen (TP-9).
+  liveryRoutes(app, deps, { loginOf, need: guard })
 
   app.notFound(c => c.json({ error: 'No such route' }, 404))
   app.onError((error, c) =>

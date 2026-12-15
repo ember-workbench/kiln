@@ -154,6 +154,11 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
       this.#own(this.tracker.move(this.row.id, canceled, `the decline of ${this.row.display}`))
   }
 
+  /** "Mark as duplicate" needs an issue in "Duplicate of" first. */
+  get noDuplicate(): boolean {
+    return this.duplicateOf === ''
+  }
+
   pickDuplicate = (value: string) => {
     this.duplicateOf = value
   }
@@ -509,8 +514,12 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
                     <s.Option @value={{other.id}}>{{other.display}} {{other.title}}</s.Option>
                   {{/each}}
                 </NativeSelect>
-                <Button @variant='outline' @size='sm' {{on 'click' this.markDuplicate}}>Mark as
-                  duplicate</Button>
+                <Button
+                  @variant='outline'
+                  @size='sm'
+                  disabled={{this.noDuplicate}}
+                  {{on 'click' this.markDuplicate}}
+                >Mark as duplicate</Button>
               </div>
             </section>
           {{/if}}

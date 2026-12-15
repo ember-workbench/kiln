@@ -14,6 +14,19 @@ import { prModels } from 'kiln/components/stack-list/text'
 import { Tab } from 'kiln/enums'
 
 /**
+ * A page with no script and no event attribute. The empty sandbox runs none, and the browser logs
+ * an error for each script that it blocks. DOMParser runs no script of the page that it reads.
+ */
+export function scriptless(html: string): string {
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  for (const script of doc.querySelectorAll('script')) script.remove()
+  for (const element of doc.querySelectorAll('*'))
+    for (const { name } of [...element.attributes])
+      if (/^on/i.test(name)) element.removeAttribute(name)
+  return `<!doctype html>${doc.documentElement.outerHTML}`
+}
+
+/**
  * The polish report of a round (FR-16 of the ladders and insights PRD, board PolishReport): the
  * Kiln chrome around the report page of the knowledge base. The page comes from the branch of the
  * pull request, so it is untrusted HTML: Kiln shows it in a frame with an empty `sandbox` (no
@@ -53,6 +66,11 @@ export default class PolishReport extends Component<{ Args: { model: PolishRepor
 
   get selected(): string {
     return String(this.args.model.round)
+  }
+
+  get frameDoc(): string {
+    const text = this.args.model.read.text
+    return text ? scriptless(text) : ''
   }
 
   get frameTitle(): string {
@@ -165,7 +183,7 @@ export default class PolishReport extends Component<{ Args: { model: PolishRepor
             title={{this.frameTitle}}
             sandbox=''
             referrerpolicy='no-referrer'
-            srcdoc={{@model.read.text}}
+            srcdoc={{this.frameDoc}}
             data-test-kiln-polish-report-frame
           ></iframe>
         {{else}}

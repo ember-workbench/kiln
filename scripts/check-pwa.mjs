@@ -4,7 +4,8 @@
 // server and the tracker server (`KILN_TRACKER_SERVER`, when the build sets it) only. The page has no inline script, which the policy would block. The manifest, its
 // icons and the service worker are there, and the shell lists each script of assets/ (the split
 // routes too, for offline) and only files of the build, never
-// /docs/, never /guide/ and never another origin. No script has the code of FakeHost: the stories
+// /docs/, never /guide/ and never another origin. No script has the code of FakeHost or of the
+// DemoStore of the site demo: the stories
 // and their data stay out of the app.
 //
 // `KILN_BASE` is the path of the site that the build is for (`/kiln/` on GitHub Pages). Each path
@@ -135,6 +136,8 @@ export function checkPwa(dir, server = HOSTED_SERVER, base = '/', trackerServer 
   for (const path of scripts.map(String).sort())
     if (read(path).includes('FakeHost: no answer for'))
       problems.push(`${path}: the code of FakeHost, which only the tests and the stories use`)
+    else if (read(path).includes('This demo store has no Operate answer'))
+      problems.push(`${path}: the code of DemoStore, which only the site demo uses`)
   return problems
 }
 

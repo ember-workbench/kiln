@@ -44,7 +44,7 @@ export default class LinksChips extends Component<{
   <template>
     {{#if this.chips.length}}
       <span class='kiln-links' data-test-kiln-links>
-        {{#each this.chips as |chip|}}
+        {{#each this.chips key='label' as |chip|}}
           <Button
             @variant={{variantOf chip}}
             @size='xs'

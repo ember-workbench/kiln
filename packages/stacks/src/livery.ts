@@ -166,15 +166,29 @@ export function pickLivery(...sources: LiveryPart[]): Livery {
 export const LIVERY_PATH = '/team/livery'
 
 /**
- * The team livery of the Kiln server. A build with no server, a 404, another status or a throw
- * gives no value, so the next source decides (D-3 of ADR-0009).
+ * The team livery of the Kiln server, and its choice of "Built on Kiln" (null with no choice). A
+ * build with no server, a 404, another status or a throw gives no value, so the next source
+ * decides (D-3 of ADR-0009).
  */
-export async function loadServerLivery(server: KilnServerPort | undefined): Promise<LiveryPart> {
-  if (!server) return {}
+export async function loadTeamLivery(
+  server: KilnServerPort | undefined,
+): Promise<{ livery: LiveryPart; builtOnKiln: boolean | null }> {
+  const none = { livery: {}, builtOnKiln: null }
+  if (!server) return none
   try {
     const answer = await server.request('GET', LIVERY_PATH)
-    return answer.status === 200 ? readLivery(answer.body) : {}
+    if (answer.status !== 200) return none
+    const builtOnKiln = isObject(answer.body) ? answer.body['builtOnKiln'] : undefined
+    return {
+      livery: readLivery(answer.body),
+      builtOnKiln: typeof builtOnKiln === 'boolean' ? builtOnKiln : null,
+    }
   } catch {
-    return {}
+    return none
   }
+}
+
+/** The team livery of the Kiln server, with no choice of "Built on Kiln". */
+export async function loadServerLivery(server: KilnServerPort | undefined): Promise<LiveryPart> {
+  return (await loadTeamLivery(server)).livery
 }

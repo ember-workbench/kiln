@@ -12,6 +12,7 @@ import {
 } from '@kiln/test-support'
 import { callsOf, fakeClipboard, startKiln } from 'kiln/tests/helpers/kiln'
 import { stack5Host } from 'kiln/stories/seed'
+import { scriptless } from 'kiln/components/polish-report'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
@@ -232,7 +233,7 @@ module(
       )
       // The frame allows nothing: no script, no same origin, no form and no top navigation.
       await report.frameSandbox.should.equal('')
-      await report.frameDocument.should.equal(harnessedReportPage(3))
+      await report.frameDocument.should.equal(scriptless(harnessedReportPage(3)))
       await a11yAuditChecked()
     })
 
@@ -255,7 +256,7 @@ module(
 
       await value(currentURL).should.equal(`${PR}/polish/1`)
       await report.title.should.equal('The polish report of round 1')
-      await report.frameDocument.should.equal(harnessedReportPage(1))
+      await report.frameDocument.should.equal(scriptless(harnessedReportPage(1)))
       await a11yAuditChecked()
     })
 

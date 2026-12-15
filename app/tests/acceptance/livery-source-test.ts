@@ -48,6 +48,17 @@ module('Acceptance | the livery source', function (hooks) {
     await a11yAuditChecked()
   })
 
+  // TP-9: the Kiln server keeps the choice of "Built on Kiln" with the livery.
+  test('the team livery of the Kiln server gives the choice of "Built on Kiln"', async function () {
+    const host = fakeHost().serve('GET', '/team/livery', 200, { ...ACME, builtOnKiln: false })
+    await startKiln(this.owner, host)
+    await visit('/')
+
+    await new ShellHarness(ember()).brand.should.equal('Acme Review')
+    await new SidebarHarness(ember()).builtOn.should.equal('')
+    await a11yAuditChecked()
+  })
+
   test('the team livery of the Kiln server wins over the livery of the repo', async function () {
     const host = withRepoLivery(fakeHost(), NORTHWIND).serve('GET', '/team/livery', 200, ACME)
     await startKiln(this.owner, host)

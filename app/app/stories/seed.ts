@@ -7,6 +7,7 @@ import {
   OPERATE_NOW,
   cyclesAnswer,
   operateAnswer,
+  DemoStore,
   DESKTOP,
   FakeClock,
   FakeHost,
@@ -226,14 +227,22 @@ export function siteDemo() {
   // feature cycles and the Operate board, so the demo shows each screen of the joined design.
   // DEC-3 of the three-pane plan: the sidebar shows Stack #12 of ember-lattice and Stack #3 of
   // kiln, as the boards draw them, then Stack #5 of harnessed for the ladders screens.
+  // The demo store (TP-9): each write of the demo (a merge, a control of Operate, the team livery)
+  // changes the answers below until a reload.
+  const store = new DemoStore({
+    operate: environment => operateAnswer({ waffle: 'one', environment }),
+  })
+  const nodes = [...stack12Nodes(), ...kilnStack3Nodes(), ...harnessedInsightNodes()]
+  const pr = prAnswer()
   const host = harnessedInsightsHost(PWA)
-    .respond(
-      'KilnList',
-      listAnswer([...stack12Nodes(), ...kilnStack3Nodes(), ...harnessedInsightNodes()], {
-        reviews: 2,
-        inbox: 3,
-      }),
-    )
+    .respond('KilnList', () => listAnswer(store.list(nodes), { reviews: 2, inbox: 3 }))
+    .respond('KilnPr', variables => {
+      const answer = pr(variables)
+      const repo = `${String(variables['owner'])}/${String(variables['name'])}`
+      const pull = answer.data.repository?.pullRequest
+      if (pull && store.isMerged(repo, Number(variables['number']))) pull.state = 'MERGED'
+      return answer
+    })
     .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
     .respond(
       'KilnLinks',
@@ -248,38 +257,32 @@ export function siteDemo() {
     )
     .withTeam(team)
     .serve('GET', '/cycles', 200, cyclesAnswer({ scenario: 'running' }))
-    // The team of the demo has no livery on the server, and no repo has a livery block, so the
-    // demo shows the Kiln look (TP-7). The White label screen sets one until a reload (TP-8).
-    .serve('GET', LIVERY_PATH, 404, { error: 'The team has no livery.' })
-    // Save of the White label screen: the livery service keeps the livery in memory (TP-8).
-    .serve('PUT', LIVERY_PATH, 200, { ok: true })
-  // The Operate board has one Waffle flag. The answers are fixed: Step goes to 50% and Halt halts
-  // at 25% one time. A demo store that goes on from the new state is a work item of TP-9.
-  const operate = (options: Parameters<typeof operateAnswer>[0]) =>
-    operateAnswer({ waffle: 'one', ...options })
-  host
-    .serve('GET', '/operate', 200, operate({}))
-    .serve('GET', '/operate?env=production', 200, operate({}))
-    .serve('GET', '/operate?env=beta', 200, operate({ environment: 'beta' }))
-    .serve('GET', '/operate?env=development', 200, operate({ environment: 'development' }))
-    .serve(
-      'POST',
-      '/operate/flags/driver.playwright/step?env=production',
-      200,
-      operate({ exposure: 0.5 }),
-    )
-    .serve(
-      'POST',
-      '/operate/flags/driver.playwright/halt?env=production',
-      200,
-      operate({ scenario: 'halted' }),
-    )
-    .serve(
-      'POST',
-      '/operate/flags/driver.playwright/restart?env=production',
-      200,
-      operate({ exposure: 0.05 }),
-    )
+    // The team of the demo has no livery on the server until a save of the White label screen.
+    .serve('GET', LIVERY_PATH, () => store.livery('GET', undefined))
+    .serve('PUT', LIVERY_PATH, body => store.livery('PUT', body))
+  // Merge on the stack page: GitHub merges the pull request, and the list has it no more.
+  for (const node of nodes) {
+    const repo = node.repository.nameWithOwner
+    const [owner = '', name = ''] = repo.split('/')
+    host.respond(`PUT ${REST.merge.path(owner, name, node.number)}`, () => {
+      store.merge(repo, node.number)
+      return {
+        data: { sha: node.headRefOid, merged: true, message: 'Pull Request successfully merged' },
+      }
+    })
+  }
+  // Operate: the Waffle flag of the board, and Step, Halt and Restart on each Benchdog flag.
+  host.serve('GET', '/operate', () => ({ status: 200, body: store.answer('production') }))
+  for (const environment of ['development', 'beta', 'production']) {
+    const query = `?env=${environment}`
+    host.serve('GET', `/operate${query}`, () => ({ status: 200, body: store.answer(environment) }))
+    const flags = store.answer(environment)['flags'] as { key: string; source: string }[]
+    for (const { key } of flags.filter(flag => flag.source === 'benchdog'))
+      for (const control of ['step', 'halt', 'restart'] as const)
+        host.serve('POST', `/operate/flags/${key}/${control}${query}`, () =>
+          store.control(environment, key, control),
+        )
+  }
   return {
     host,
     teams: { HAR: { history: HAR_HISTORY, live: HAR_LIVE } },

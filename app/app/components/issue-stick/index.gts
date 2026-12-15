@@ -210,6 +210,11 @@ export default class IssueStick extends Component<IssueStickSignature> {
     document.addEventListener('pointercancel', stop)
   }
 
+  /** "Undo my last edit" has nothing to take back until the person makes an edit. */
+  get noUndo(): boolean {
+    return !this.tracker.canUndo
+  }
+
   undo = (): void => {
     this.tracker.undo()
   }
@@ -246,6 +251,7 @@ export default class IssueStick extends Component<IssueStickSignature> {
           <Button
             @variant='outline'
             @size='sm'
+            disabled={{this.noUndo}}
             {{on 'click' this.undo}}
             data-test-kiln-issue-stick-undo
           >Undo my last edit</Button>

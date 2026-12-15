@@ -17,14 +17,21 @@ const TEAM_PERMISSIONS: Record<string, readonly string[]> = {
   [Role.TeamAdmin]: [
     'kiln.cycle.read',
     'kiln.linear.edit',
+    'kiln.livery.read',
+    'kiln.livery.write',
     'kiln.member.read',
     'kiln.member.write',
     'kiln.webhook.read',
     'kiln.webhook.write',
   ],
-  [Role.TeamMember]: ['kiln.cycle.read', 'kiln.linear.edit', 'kiln.member.read'],
-  // A guest only reads (FR-29): it edits no issue of Linear.
-  [Role.TeamGuest]: ['kiln.cycle.read', 'kiln.member.read'],
+  [Role.TeamMember]: [
+    'kiln.cycle.read',
+    'kiln.linear.edit',
+    'kiln.livery.read',
+    'kiln.member.read',
+  ],
+  // A guest only reads (FR-29): it edits no issue of Linear. It reads the livery of its team.
+  [Role.TeamGuest]: ['kiln.cycle.read', 'kiln.livery.read', 'kiln.member.read'],
 }
 
 async function decide(grants: Grant[], subject: string, permission: string, tenant?: string) {
@@ -48,6 +55,8 @@ describe('the policy of Kiln', () => {
       'kiln.cycle.read',
       'kiln.linear.edit',
       'kiln.linear.link',
+      'kiln.livery.read',
+      'kiln.livery.write',
       'kiln.member.read',
       'kiln.member.write',
       'kiln.operate.read',

@@ -13,10 +13,12 @@ import {
   FlagInspectorHarness,
   OperateHarness,
   PlanPageHarness,
+  PrFrameHarness,
   ShellHarness,
   SidebarHarness,
   SignInHarness,
   StackListHarness,
+  StackPageHarness,
   StickPlansHarness,
   StoryStickHarness,
   TreeHarness,
@@ -187,16 +189,52 @@ module('Acceptance | the demo of the site', function (hooks) {
     await page.flags.should.contain('flag:checkout.v2')
     await inspector.steps.should.eql(['5% (done)', '25% (now)', '50% (next)', '100% (next)'])
 
+    // The demo store (TP-9): each control goes on from the state that the one before it left.
+    const entries = (await page.audit()).length
     await inspector.step()
     await inspector.steps.should.eql(['5% (done)', '25% (done)', '50% (now)', '100% (next)'])
+    await value(async () => (await page.audit()).length).should.equal(entries + 1)
 
     await inspector.halt()
-    await inspector.steps.should.contain('Halted at 25% (halted)')
+    await inspector.steps.should.contain('Halted at 50% (halted)')
     await inspector.controls.should.eql(['Start again at 5%'])
+    await value(async () => (await page.audit()).length).should.equal(entries + 2)
+
+    await inspector.restart()
+    await inspector.steps.should.eql(['5% (now)', '25% (next)', '50% (next)', '100% (next)'])
 
     await page.chooseEnvironment('beta')
     await page.environment.should.equal('beta')
     await page.flags.should.have.length(5)
+    await a11yAuditChecked()
+  })
+
+  test('in the demo, a second Step takes the rollout to 100%, and the flag is Live', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/operate')
+    const inspector = new FlagInspectorHarness(ember())
+
+    await inspector.step()
+    await inspector.step()
+    // At 100% the rollout is done: the flag is Live, with no steps and no controls.
+    await inspector.state.should.equal('Live')
+    await inspector.controls.should.eql([])
+    await a11yAuditChecked()
+  })
+
+  // TP-9: Merge writes the demo store, and each screen that reads the list shows the change.
+  test('in the demo, "Merge #224" merges the pull request, and the stack has 3 pull requests', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/stack/joegaudet/ember-lattice/12')
+
+    await new StackPageHarness(ember()).merge()
+
+    await new SidebarHarness(ember()).tree.should.include('Stack #12 3 into main')
+    await new SidebarHarness(ember()).tree.should.include(
+      '1/3 #226 Port the virtualizer test file ↻',
+    )
+    await visit('/pr/joegaudet/ember-lattice/224/conversation')
+    await new PrFrameHarness(ember()).branches.should.contain('Merged')
     await a11yAuditChecked()
   })
 

@@ -268,6 +268,24 @@ describe('FakeHost: the Kiln server of the tracker', () => {
     expect(host.serverCalls).toEqual(['GET /flags', 'POST /operate/flags/a/halt'])
   })
 
+  it('answers from a function of the body, so a demo store can keep a write (TP-9)', async () => {
+    let saved: unknown = null
+    const host = new FakeHost()
+      .serve('PUT', '/team/livery', body => {
+        saved = body
+        return { status: 200, body }
+      })
+      .serve('GET', '/team/livery', () =>
+        saved === null ? { status: 404, body: {} } : { status: 200, body: saved },
+      )
+    expect((await host.kilnServer!.request('GET', '/team/livery')).status).toBe(404)
+    await host.kilnServer!.request('PUT', '/team/livery', { name: 'Acme' })
+    expect(await host.kilnServer!.request('GET', '/team/livery')).toEqual({
+      status: 200,
+      body: { name: 'Acme' },
+    })
+  })
+
   it('fails a request with no recorded answer, so a test never reaches a server', async () => {
     const host = new FakeHost().serve('GET', '/flags', 200, {})
     await expect(host.kilnServer!.request('GET', '/operate')).rejects.toThrow(

@@ -251,6 +251,12 @@ export default class TrackerService extends Service {
   change = (words: string, write: (team: TeamDoc, author: Author) => unknown): boolean =>
     this.#write(words, team => void write(team, this.author()))
 
+  /** True when this person has a change to take back. Each change bumps `revision`. */
+  get canUndo(): boolean {
+    void this.revision
+    return this.#undo?.canUndo ?? false
+  }
+
   /** Takes back the last change of this person only (FR-31). */
   undo = (): boolean => this.#undo?.undo() ?? false
 

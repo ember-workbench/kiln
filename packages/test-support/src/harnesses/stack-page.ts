@@ -123,9 +123,9 @@ export class StackPageHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-stack-action')).texts()).map(flat)
   }
 
-  /** The link of "Merge #n": the pull request on GitHub, where its merge box is. */
-  async mergeUrl(): Promise<string> {
-    return (await this.elementBy(testId('kiln-stack-merge')).attribute('href')) ?? ''
+  /** Clicks "Merge #n": Kiln merges the bottom pull request on GitHub (Kiln plan WI-6). */
+  async merge(): Promise<void> {
+    await this.elementBy(testId('kiln-stack-merge')).click()
   }
 
   /** The place on the rail of the pull request to review next, for example "3/4", or an empty text. */

@@ -28,6 +28,15 @@ typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrom
 Ember tests of the guide (`docs-app`). CI runs
 `pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step.
 
+The gate step `controls` (`scripts/demo-controls.mjs`, three-pane plan TP-9) is the click test of
+the demo. It serves `dist-site` of the site step on 127.0.0.1, opens each screen of `SCREENS` in
+Chromium (`channel: 'chrome'`), and activates each control: button, link, tab, switch, menu item,
+select and input. Each control must have a visible effect. A link to another site must open a new
+tab with `noopener`. The step fails on a console error, an uncaught error, or a request that leaves
+127.0.0.1. `--screen <name>`, `--match <text>` and `--verbose` help while you work. The writes of
+the demo go to `DemoStore` of `@kiln/host` (`siteDemo()` in `app/app/stories/seed.ts`): Merge,
+the controls of Operate and the team livery change the answers until a reload.
+
 `pages.yml` deploys the site of Kiln to GitHub Pages under `/kiln/` (`https://ember-workbench.dev/kiln/`).
 `pnpm site` (`scripts/site.mjs`) copies the parts into `dist-site` and checks the links:
 
@@ -313,6 +322,11 @@ The Electron binary downloads when it starts for the first time.
     own issue to a started or review state, and write its own events (`DocProblem.AgentOnly`).
     The comment limit counts the bytes of UTF-8. `agents.ts` of
     `@kiln/tracker-docs` has `readyIssues`, `findIssueByKey`, `agentIssue` and `takeIssue`.
+  - `GET /team/livery` and `PUT /team/livery` (`src/livery.ts`, three-pane plan TP-9): the team
+    livery of the White label screen, in `kiln_team_liveries`. The team is `?team=KEY`, or the
+    first team of the user. GET is for the members, PUT for the owners and the admins of the team.
+    PUT reads the body with `LiveryValue` and `readLivery` of `@kiln/stacks`, and answers 422 for a
+    bad value. The row keeps `accentDark` and `builtOnKiln`.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
     group `owners` is the logins with an `owner` grant. With no Benchdog, the payload is empty.
   - Access (plan `docs/plans/benchdog-iam.md`, ADR 0009): Benchdog Authz (`@benchdog-ts/authz`)

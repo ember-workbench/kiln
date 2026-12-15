@@ -134,6 +134,13 @@ test('no script of the build has the code of FakeHost, the host of the tests and
   ])
 })
 
+test('no script of the build has the code of DemoStore, the store of the site demo (TP-9)', () => {
+  const script = "throw new Error('This demo store has no Operate answer')"
+  assert.deepEqual(problemsOf({ 'assets/app-1.js': script }), [
+    'assets/app-1.js: the code of DemoStore, which only the site demo uses',
+  ])
+})
+
 /** The same build under the base /kiln/, as pages.yml builds it for GitHub Pages. */
 const KILN = {
   'index.html': page(

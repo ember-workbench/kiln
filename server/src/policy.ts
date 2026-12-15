@@ -54,6 +54,10 @@ export const Permission = {
   MemberRead: 'kiln.member.read',
   /** POST /teams/:team/members and POST /teams/:team/members/:login/remove. */
   MemberWrite: 'kiln.member.write',
+  /** GET /team/livery (TP-9): the livery of a team, for each role of the team. */
+  LiveryRead: 'kiln.livery.read',
+  /** PUT /team/livery (TP-9): the White label screen of an admin. */
+  LiveryWrite: 'kiln.livery.write',
   /** GET /teams/:team/webhooks. */
   WebhookRead: 'kiln.webhook.read',
   /** POST /teams/:team/webhooks and POST /teams/:team/webhooks/:id/remove. */
@@ -63,8 +67,8 @@ export type Permission = (typeof Permission)[keyof typeof Permission]
 
 export const KILN_PERMISSIONS: readonly Permission[] = Object.values(Permission)
 
-/** Each role of a team reads its members and its cycles. */
-const TEAM_READ: Permission[] = [Permission.CycleRead, Permission.MemberRead]
+/** Each role of a team reads its members, its cycles and its livery. */
+const TEAM_READ: Permission[] = [Permission.CycleRead, Permission.MemberRead, Permission.LiveryRead]
 /** An admin and a member also edit the issues of Linear. A guest only reads (FR-29). */
 const TEAM_WRITE: Permission[] = [...TEAM_READ, Permission.LinearEdit]
 
@@ -87,6 +91,7 @@ export const KILN_POLICY: Policy = {
       permissions: [
         ...TEAM_WRITE,
         Permission.MemberWrite,
+        Permission.LiveryWrite,
         Permission.WebhookRead,
         Permission.WebhookWrite,
       ],

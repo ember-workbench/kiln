@@ -5,6 +5,7 @@ import {
   liveryOfConfig,
   loadLinks,
   loadServerLivery,
+  loadTeamLivery,
   logoSrc,
   pickLivery,
   readLivery,
@@ -159,6 +160,16 @@ describe('the sources of the livery', () => {
     const broken = new FakeHost().serve('GET', '/other', 200, {})
     expect(await loadServerLivery(broken.kilnServer)).toEqual({})
     expect(await loadServerLivery(undefined)).toEqual({})
+  })
+
+  it('reads "Built on Kiln" of the team livery too, and null when the server has no choice (TP-9)', async () => {
+    const off = new FakeHost().serve('GET', '/team/livery', 200, { ...ACME, builtOnKiln: false })
+    expect(await loadTeamLivery(off.kilnServer)).toEqual({ livery: ACME, builtOnKiln: false })
+    const unset = new FakeHost().serve('GET', '/team/livery', 200, ACME)
+    expect(await loadTeamLivery(unset.kilnServer)).toEqual({ livery: ACME, builtOnKiln: null })
+    const bad = new FakeHost().serve('GET', '/team/livery', 200, { ...ACME, builtOnKiln: 'no' })
+    expect(await loadTeamLivery(bad.kilnServer)).toEqual({ livery: ACME, builtOnKiln: null })
+    expect(await loadTeamLivery(undefined)).toEqual({ livery: {}, builtOnKiln: null })
   })
 
   it('reads the livery of each repo in the links query, also for a repo with no links.json', async () => {

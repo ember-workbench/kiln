@@ -4,6 +4,7 @@ import { cached } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
 import { on } from '@ember/modifier'
+import { fn } from '@ember/helper'
 import { htmlSafe } from '@ember/template'
 import { asBadge, asButton, Breadcrumb, Button, Card, ToggleGroup } from '@ember-joinery/ember'
 import { ago } from '@kiln/pr'
@@ -29,6 +30,7 @@ import {
   TEAM_DEFAULT_ESTIMATE,
 } from '@kiln/tracker'
 import PrItem from 'kiln/components/stack-list/pr-item'
+import LinksDialog from 'kiln/components/stack-list/links-dialog'
 import { reviewSteps } from 'kiln/components/stack-page/review-todo'
 import Graph from 'kiln/components/stack-list/graph'
 import Tree from 'kiln/components/stack-list/tree'
@@ -518,15 +520,13 @@ export default class StackPage extends Component<{
               {{asButton variant='outline'}}
             />
           {{/if}}
-          {{! Kiln has no merge write yet (Kiln plan WI-6): Merge opens the merge box of GitHub. }}
+          {{! Kiln plan WI-6: Merge merges the bottom pull request on GitHub. }}
           {{#if this.mergeable}}
-            <LinkOut
-              @url={{this.mergeable.pr.url}}
-              @text='Merge #{{this.mergeable.pr.number}}'
+            <Button
               data-test-kiln-stack-action
               data-test-kiln-stack-merge
-              {{asButton}}
-            />
+              {{on 'click' (fn this.stackList.merge this.mergeable.pr)}}
+            >Merge #{{this.mergeable.pr.number}}</Button>
           {{/if}}</:actions></ShellToolbar>
       <div class='kiln-stack-page'>
 
@@ -762,6 +762,8 @@ export default class StackPage extends Component<{
           </aside>
         </div>
       </div>
+      {{! The link chips of the pull requests open the links dialog (FR-7). }}
+      <LinksDialog />
     </div>
   </template>
 }

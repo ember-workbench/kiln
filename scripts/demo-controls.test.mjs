@@ -1,0 +1,121 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  effectsOf,
+  KEYS,
+  leaving,
+  readArgs,
+  SCREENS,
+  summary,
+  withNth,
+  WORKERS,
+} from './demo-controls.mjs'
+
+const DEMO = 'http://127.0.0.1:4500/demo/'
+
+test('the screens are the screens that the sidebar reaches, each with its own route', () => {
+  const names = SCREENS.map(([name]) => name)
+  for (const name of [
+    'Stacks, Tree',
+    'Stacks, Cards',
+    'Stacks, Graph',
+    'Inbox',
+    'Review requests',
+    'Plans',
+    'Plan page',
+    'Insights, Coder',
+    'PR, Conversation',
+    'PR, Polish',
+    'Polish report',
+    'Issues',
+    'Story stick',
+    'Story stick, plans',
+    'Issues, planning',
+    'Operate, production',
+    'White label',
+  ])
+    assert.ok(names.includes(name), name)
+  assert.equal(new Set(SCREENS.map(([, route]) => route)).size, SCREENS.length)
+  for (const [screen] of KEYS) assert.ok(names.includes(screen))
+})
+
+test('a control has an effect when a part of the snapshot changes', () => {
+  const base = {
+    url: 'a',
+    text: 'b',
+    states: '',
+    look: '',
+    values: '[]',
+    layers: '0',
+    clipboard: 'x',
+    downloads: '0',
+  }
+  assert.deepEqual(effectsOf(base, { ...base }), [])
+  assert.deepEqual(effectsOf(base, { ...base, states: 'aria-pressed=true' }), ['states'])
+  assert.deepEqual(effectsOf(base, { ...base, url: 'c', clipboard: 'kiln' }), ['url', 'clipboard'])
+})
+
+test('a link to another site must open a new tab with noopener', () => {
+  assert.deepEqual(leaving('https://github.com/a', '_blank', 'noopener noreferrer', DEMO), {
+    kind: 'external',
+    problem: null,
+  })
+  assert.equal(
+    leaving('https://github.com/a', null, null, DEMO).problem,
+    'it does not open a new tab',
+  )
+  assert.equal(
+    leaving('https://github.com/a', '_blank', '', DEMO).problem,
+    'its rel has no noopener',
+  )
+})
+
+test('a link of the demo is clicked, and a link to another page of the site is checked', () => {
+  assert.equal(leaving(`${DEMO}#/issues`, null, null, DEMO), null)
+  assert.equal(leaving('mailto:a@b.c', null, null, DEMO), null)
+  assert.deepEqual(leaving('../app/', null, null, DEMO), {
+    kind: 'site',
+    path: '/app/',
+    problem: null,
+  })
+})
+
+test('the summary gives each screen, each failure and the totals', () => {
+  assert.deepEqual(
+    summary([
+      { screen: 'Issues', label: 'button "New issue"', pass: true, reason: 'layers' },
+      { screen: 'Issues', label: 'button "Export"', pass: false, reason: 'no visible effect' },
+    ]),
+    [
+      'Issues: 2 controls, 1 pass',
+      '  FAIL button "Export": no visible effect',
+      'controls found: 2, pass: 1, fail: 1',
+    ],
+  )
+})
+
+test('a control is found again by its role, its name and its place among the same', () => {
+  assert.deepEqual(
+    withNth([
+      { role: 'button', name: 'LAT-42' },
+      { role: 'link', name: 'LAT-42' },
+      { role: 'button', name: 'LAT-42' },
+    ]).map(c => c.nth),
+    [0, 0, 1],
+  )
+})
+
+test('the arguments: each screen in one page for each CPU (2 to 6) on Chrome, or some screens', () => {
+  const args = readArgs([])
+  assert.equal(args.screens.length, SCREENS.length)
+  assert.equal(args.workers, WORKERS)
+  assert.ok(WORKERS >= 2 && WORKERS <= 6)
+  assert.equal(args.channel, 'chrome')
+  assert.match(args.site, /dist-site$/)
+  assert.deepEqual(
+    readArgs(['--screen', 'Issues']).screens.map(([name]) => name),
+    ['Issues'],
+  )
+  assert.throws(() => readArgs(['--screen', 'Nope']), /No screen Nope/)
+  assert.throws(() => readArgs(['--workers', '0']), /--workers/)
+})

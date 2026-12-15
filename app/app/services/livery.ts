@@ -3,7 +3,7 @@ import { tracked } from '@glimmer/tracking'
 import { toast } from '@ember-joinery/ember'
 import {
   LIVERY_PATH,
-  loadServerLivery,
+  loadTeamLivery,
   pickLivery,
   readLivery,
   type Livery,
@@ -63,7 +63,9 @@ export default class LiveryService extends Service {
 
   /** Reads the team livery of the Kiln server. With no server, or no livery, nothing changes. */
   loadFrom = async (host: Host): Promise<void> => {
-    this.server = await loadServerLivery(host.kilnServer)
+    const { livery, builtOnKiln } = await loadTeamLivery(host.kilnServer)
+    this.server = livery
+    if (builtOnKiln !== null) this.savedBuiltOnKiln = builtOnKiln
   }
 
   /** Shows a draft on the whole app, or the saved livery again with null. */
@@ -76,8 +78,15 @@ export default class LiveryService extends Service {
    * A build with no server (the desktop) keeps it until a reload. The demo has a recorded answer.
    */
   save = async ({ livery, builtOnKiln }: LiveryDraft): Promise<void> => {
-    const { name, accent, paper, logo } = livery
-    const body = { name, accent, paper, ...(logo === null ? {} : { logo }), builtOnKiln }
+    const { name, accent, accentDark, paper, logo } = livery
+    const body = {
+      name,
+      accent,
+      ...(accentDark === null ? {} : { accentDark }),
+      paper,
+      ...(logo === null ? {} : { logo }),
+      builtOnKiln,
+    }
     const server = this.hosts.host?.kilnServer
     if (server) {
       const status = await server.request('PUT', LIVERY_PATH, body).then(
@@ -89,7 +98,7 @@ export default class LiveryService extends Service {
         return
       }
     }
-    this.server = readLivery({ ...body, accentDark: livery.accentDark ?? undefined })
+    this.server = readLivery(body)
     this.savedBuiltOnKiln = builtOnKiln
     this.draft = null
     if (!server)

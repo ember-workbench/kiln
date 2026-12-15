@@ -130,6 +130,11 @@ export default class WhiteLabel extends Component {
     )
   }
 
+  /** The form shows the Kiln look now, so "Use the Kiln look" has nothing to do. */
+  get isKiln(): boolean {
+    return this.preset === KILN_LIVERY.name && this.logo === null
+  }
+
   get checks(): CheckRow[] {
     return liveryChecks(this.accent, this.paper).map(check => ({
       ...check,
@@ -257,7 +262,8 @@ export default class WhiteLabel extends Component {
             </b.List>
           </Breadcrumb></:default>
         <:actions>
-          <Button @variant='outline' {{on 'click' this.useKiln}}>Use the Kiln look</Button>
+          <Button @variant='outline' disabled={{this.isKiln}} {{on 'click' this.useKiln}}>Use the
+            Kiln look</Button>
           <Button disabled={{this.blocked}} {{on 'click' this.save}}>Save for the team</Button>
         </:actions>
       </ShellToolbar>

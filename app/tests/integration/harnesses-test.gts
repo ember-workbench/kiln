@@ -989,16 +989,12 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('StackPageHarness reads the actions, the merge link, the mark of the rail, the PRD status and the view switch', async function () {
+  test('StackPageHarness reads the actions, the mark of the rail, the PRD status and the view switch', async function () {
     await render(
       <template>
         <div data-test-kiln-stack-page style='color: #111; background: #fff'>
           <button type='button' data-test-kiln-stack-action>Refresh</button>
-          <a
-            href='https://github.com/a/b/pull/1'
-            data-test-kiln-stack-action
-            data-test-kiln-stack-merge
-          >Merge #1</a>
+          <button type='button' data-test-kiln-stack-action data-test-kiln-stack-merge>Merge #1</button>
           <span data-test-kiln-pos>2/2</span>
           <span data-test-kiln-pos data-current='true'>1/2</span>
           <span data-test-kiln-stack-prd-status>Approved</span>
@@ -1015,7 +1011,6 @@ module('Integration | the Kiln harnesses', function (hooks) {
     const page = new StackPageHarness(ember())
 
     await page.actions.should.eql(['Refresh', 'Merge #1'])
-    await page.mergeUrl.should.equal('https://github.com/a/b/pull/1')
     await page.current.should.equal('1/2')
     await page.prdStatus.should.equal('Approved')
     await page.prdSource.should.equal('From a.html. Joe · updated 2026-12-03.')

@@ -32,7 +32,10 @@ import {
   type RepoLinks,
   withPolish,
 } from '@kiln/stacks'
+import { toast } from '@ember-joinery/ember'
 import {
+  Method,
+  REST,
   insightStatesQuery,
   pageQuery,
   readInsightStates,
@@ -421,6 +424,28 @@ export default class StackListService extends Service {
 
   closeLinks = (): void => {
     this.linksOpen = null
+  }
+
+  /**
+   * Merges a pull request on GitHub (Kiln plan WI-6, three-pane plan TP-9), with the head SHA that
+   * Kiln shows, so GitHub refuses it when the head moved. Then Kiln reads the list again, and each
+   * screen shows the stack with one pull request less. The demo host merges it in its store.
+   */
+  merge = async (pr: PullRequest): Promise<void> => {
+    const [owner = '', repo = ''] = pr.repo.split('/')
+    try {
+      await waitForPromise(
+        this.host.rest(Method.Put, REST.merge.path(owner, repo, pr.number), {
+          body: { sha: pr.headOid },
+        }),
+      )
+    } catch (error) {
+      const why = error instanceof Error ? error.message : String(error)
+      toast.error(`GitHub did not merge #${pr.number}: ${why}`)
+      return
+    }
+    toast(`Merged #${pr.number}`)
+    await this.load()
   }
 
   /** The Refresh button. It reads the links again too. */

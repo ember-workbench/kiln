@@ -3,7 +3,16 @@ import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
 import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
-import { latticePlanPage, listNode, pageAnswer } from '@kiln/host'
+import { setupToaster, ToasterHarness } from '@ember-joinery/test-support'
+import {
+  DemoStore,
+  latticePlanPage,
+  listAnswer,
+  listNode,
+  pageAnswer,
+  stack5Nodes,
+} from '@kiln/host'
+import { REST } from '@kiln/github'
 import {
   AccountSwitchHarness,
   SidebarHarness,
@@ -51,6 +60,7 @@ const stack142 = () => {
 
 module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hooks) {
   setupApplicationTest(hooks)
+  setupToaster(hooks)
   hooks.afterEach(() => resetWidth())
 
   test('a stack whose pull requests link one PRD has the title of the PRD, four tiles and the plan panel (FR-17)', async function () {
@@ -312,15 +322,59 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
     ])
     await a11yAuditChecked()
   })
-  // Board Main: the bottom pull request is ready to merge, so the header offers "Merge #141". Kiln
-  // has no merge write yet (Kiln plan WI-6), so the button opens the merge box of GitHub.
+  // Board Main: the bottom pull request is ready to merge, so the header offers "Merge #141".
   test('the header of Stack #5 has Refresh, Open on GitHub and "Merge #141" (board Main)', async function () {
     await startKiln(this.owner, stack5Host())
     await visit(STACK5)
+
+    await new StackPageHarness(ember()).actions.should.eql([
+      'Refresh',
+      'Open on GitHub',
+      'Merge #141',
+    ])
+    await a11yAuditChecked()
+  })
+
+  // Kiln plan WI-6, three-pane plan TP-9: Merge merges on GitHub, then Kiln reads the list again.
+  test('"Merge #141" merges the pull request on GitHub, and the stack closes the gap', async function () {
+    const store = new DemoStore()
+    const host = stack5Host()
+      .respond('KilnList', () => listAnswer(store.list(stack5Nodes())))
+      .respond(`PUT ${REST.merge.path('joegaudet', 'harnessed', 141)}`, () => {
+        store.merge('joegaudet/harnessed', 141)
+        return { data: { sha: 'abc', merged: true, message: 'Pull Request successfully merged' } }
+      })
+    await startKiln(this.owner, host)
+    await visit(STACK5)
     const page = new StackPageHarness(ember())
 
+    await page.merge()
+
+    await value(() => host.calls.map(call => call.operation)).should.include(
+      'PUT /repos/joegaudet/harnessed/pulls/141/merge',
+    )
+    await value(() => new ToasterHarness().titles).should.eql(['Merged #141'])
+    await page.actions.should.eql(['Refresh', 'Open on GitHub'])
+    await new SidebarHarness(ember()).tree.should.include('Stack #5 3 into main')
+    await new SidebarHarness(ember()).tree.should.include('1/3 #142 Add the driver interface ✕')
+    await a11yAuditChecked()
+  })
+
+  test('a refused merge says why, and the stack does not change', async function () {
+    const host = stack5Host().respond(
+      `PUT ${REST.merge.path('joegaudet', 'harnessed', 141)}`,
+      new Error('Head branch was modified. Review and try the merge again.'),
+    )
+    await startKiln(this.owner, host)
+    await visit(STACK5)
+    const page = new StackPageHarness(ember())
+
+    await page.merge()
+
+    await value(() => new ToasterHarness().titles).should.eql([
+      'GitHub did not merge #141: Head branch was modified. Review and try the merge again.',
+    ])
     await page.actions.should.eql(['Refresh', 'Open on GitHub', 'Merge #141'])
-    await page.mergeUrl.should.equal('https://github.com/joegaudet/harnessed/pull/141')
     await a11yAuditChecked()
   })
 

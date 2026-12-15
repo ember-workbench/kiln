@@ -204,7 +204,8 @@ describe('the Benchdog admin API and dashboard in the Kiln server', () => {
         origin: ORIGIN,
         'access-control-request-method': 'PUT',
       })
-      expect(preflight.headers.get('access-control-allow-methods')).toBe('GET,POST')
+      // PUT is for the team livery of the White label screen (PUT /team/livery, TP-9).
+      expect(preflight.headers.get('access-control-allow-methods')).toBe('GET,POST,PUT')
     })
   })
 

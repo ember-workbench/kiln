@@ -98,11 +98,22 @@ export class FakeHost implements Host {
   readonly serverCalls: string[] = []
   /** The JSON body of each request to the Kiln server that has one. */
   readonly serverBodies: unknown[] = []
-  readonly #served = new Map<string, KilnServerAnswer>()
+  readonly #served = new Map<string, (body: unknown) => KilnServerAnswer>()
 
-  /** Records the answer of the Kiln server to one method and path. */
-  serve(method: 'GET' | 'POST' | 'PUT', path: string, status: number, body: unknown): this {
-    this.#served.set(`${method} ${path}`, { status, body })
+  /**
+   * Records the answer of the Kiln server to one method and path: a status and a body, or a
+   * function of the request body (the demo store of TP-9 keeps its writes so).
+   */
+  serve(
+    method: 'GET' | 'POST' | 'PUT',
+    path: string,
+    status: number | ((body: unknown) => KilnServerAnswer),
+    body?: unknown,
+  ): this {
+    this.#served.set(
+      `${method} ${path}`,
+      typeof status === 'function' ? status : () => ({ status, body }),
+    )
     this.kilnServer ??= {
       request: async (m, p, body) => {
         const key = `${m} ${p}`
@@ -110,7 +121,7 @@ export class FakeHost implements Host {
         if (body !== undefined) this.serverBodies.push(structuredClone(body))
         const answer = this.#served.get(key)
         if (!answer) throw new Error(`FakeHost has no answer for ${key}`)
-        return structuredClone(answer)
+        return structuredClone(answer(structuredClone(body)))
       },
     }
     return this
