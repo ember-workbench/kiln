@@ -1572,6 +1572,13 @@
       "title": "The source order of the livery",
       "tracker": null
     },
+    "adr/0013-github-org-roles": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0013-github-org-roles/index.html",
+      "title": "Kiln takes roles from GitHub org teams",
+      "tracker": null
+    },
     "one-pager/2026-12-04-kiln": {
       "kind": "one-pager",
       "onePager": null,

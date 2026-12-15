@@ -77,14 +77,11 @@ import GuideStatus from 'docs-app/components/guide-status'
         <code>KILN_WAFFLE_TOKEN</code>.</li>
       <li>The link to the Django admin: <code>KILN_WAFFLE_ADMIN_URL</code>.</li>
       <li>
-        The first owners:
-        <code>KILN_OWNERS</code>, the GitHub logins with commas. At the start, the server gives each
-        login the role
-        <code>owner</code>. It never removes an owner.
-        <code>KILN_OWNERS</code>
-        only adds owner grants at the start: to remove an owner, remove the login from
-        <code>KILN_OWNERS</code>
-        and revoke the grant on the Access page of the Benchdog dashboard.
+        The owners: the team
+        <code>kiln-admins</code>
+        of the GitHub org, and the owners of the org. To make a person an owner, add the person to
+        <code>kiln-admins</code>. To remove an owner, remove the person from the team. The role ends
+        within 5 minutes.
       </li>
     </ul>
 
@@ -126,9 +123,29 @@ import GuideStatus from 'docs-app/components/guide-status'
       <li>
         Open
         <code>/benchdog/</code>
-        and sign in with GitHub. Owners can change each flag and the access of each user.
+        and sign in with GitHub. Owners can change each flag.
       </li>
     </ol>
+    <p>
+      The teams of the GitHub org give the roles of the dashboard. The dashboard does not change
+      them:
+    </p>
+    <ul>
+      <li><code>benchdog-admins</code>: admin. An owner of the org is an admin too.</li>
+      <li><code>benchdog-approvers</code>: approver.</li>
+      <li><code>benchdog-editors</code>: editor.</li>
+      <li><code>benchdog-viewers</code>: viewer.</li>
+      <li><code>kiln-admins</code>: the owners of Kiln. An owner has each permission of the
+        dashboard.</li>
+    </ul>
+    <p>
+      A person in two teams gets the higher role. The server reads the teams with a token of the
+      Kiln GitHub App: set
+      <code>KILN_APP_ID</code>
+      and
+      <code>KILN_PRIVATE_KEY</code>, and install the app on the org with the organization permission
+      Members: read.
+    </p>
     <p>
       Each change in the dashboard goes to the audit log, and the server reads each entry at once. A
       rollout step moves the issues of the flag. You do not need
