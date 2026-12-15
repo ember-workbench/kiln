@@ -65,7 +65,12 @@ export function installationTokens(options: InstallationTokenOptions): () => Pro
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
     if (!response.ok) throw new Error(`GitHub answered ${response.status} to ${method} ${path}`)
-    return (await response.json()) as Record<string, unknown>
+    // The error of a bad body quotes the body, and the body can hold the token: name the route.
+    try {
+      return (await response.json()) as Record<string, unknown>
+    } catch {
+      throw new Error(`GitHub gave a body that is not JSON to ${method} ${path}`)
+    }
   }
 
   async function fresh(): Promise<string> {

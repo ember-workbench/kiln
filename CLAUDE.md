@@ -245,8 +245,9 @@ The Electron binary downloads when it starts for the first time.
   - `GET /dovetail/ws` (`api/dovetail.ts`) is the Dovetail server of `nodeServer`, with the
     Postgres stores and the Postgres bus of `@dovetail-ts/server/postgres` (Dovetail ADR 0028).
     A session joins the room `team:<KEY>` only when the GitHub org gives its login a team role
-    (see "Access" below). At each join, the room writes the row of `kiln_team_members` and the
-    role of the team document (`memberJoined` of `src/rooms.ts`).
+    (see "Access" below). At each join, and at a write when the roles of GitHub changed, the room
+    writes the row of `kiln_team_members` and the role of the team document (`memberJoined` of
+    `src/rooms.ts`). So an open connection does not keep an old role of the document.
   - The tracker of the rooms (Tracker WI-12, `src/tracker.ts`):
     - `validateUpdate` applies each update of the document `issues` to a copy of the stored
       document, and refuses it when `checkUpdate` of `@kiln/tracker-docs` finds a problem. The

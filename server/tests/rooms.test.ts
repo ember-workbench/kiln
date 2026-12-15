@@ -119,12 +119,55 @@ describe('the hooks of the rooms', () => {
       expect(logs.join('\n')).not.toContain(INSTALLATION_TOKEN)
     })
 
-    it('write the member and the role of the document at a join, and not at a write', async () => {
+    it('write the member and the role of the document at a join, and at the first write of this process', async () => {
       const joins: unknown[] = []
       const hooks = withOrg({ joined: async (...args) => void joins.push(args) })
       expect(await hooks.authorize(user('ana'), 'team:KLN', 'join')).toBe(true)
+      expect(await hooks.authorize(user('ana'), 'team:KLN', 'write')).toBe(true)
+      // bo joined through another instance: this process writes its role at its first write.
       expect(await hooks.authorize(user('bo'), 'team:KLN', 'write')).toBe(true)
-      expect(joins).toEqual([['KLN', 'ana', [Role.Owner, Role.TeamAdmin]]])
+      expect(await hooks.authorize(user('bo'), 'team:KLN', 'write')).toBe(true)
+      expect(joins).toEqual([
+        ['KLN', 'ana', [Role.Owner, Role.TeamAdmin]],
+        ['KLN', 'bo', [Role.TeamMember]],
+      ])
+    })
+
+    it('write no role of the document at a write when the role of GitHub did not change', async () => {
+      const joins: unknown[] = []
+      const hooks = withOrg({ joined: async (...args) => void joins.push(args) })
+      expect(await hooks.authorize(user('ana'), 'team:KLN', 'join')).toBe(true)
+      expect(await hooks.authorize(user('ana'), 'team:KLN', 'write')).toBe(true)
+      expect(joins).toHaveLength(1)
+      // The org moves ana from kiln-admins to kiln-members: the next write writes the role.
+      github.org.teams = { ...github.org.teams, 'kiln-admins': [], 'kiln-members': ['bo', 'ana'] }
+      const later = withOrg({ joined: async (...args) => void joins.push(args) })
+      expect(await later.authorize(user('ana'), 'team:KLN', 'join')).toBe(true)
+      joins.length = 0
+      expect(await later.authorize(user('ana'), 'team:KLN', 'write')).toBe(true)
+      expect(joins).toEqual([])
+      github.org.teams = { ...github.org.teams, 'kiln-admins': ['ana'], 'kiln-members': ['bo'] }
+    })
+
+    it('refuse a write when the role of GitHub changed and the write of the role fails', async () => {
+      let fail = false
+      let roleOf = [Role.TeamMember] as string[]
+      const hooks = roomHooks(
+        db,
+        () => T0,
+        { grantsFor: async login => roleOf.map(role => ({ subject: login, role })) },
+        {
+          joined: async () => {
+            if (fail) throw new Error('the store failed')
+          },
+        },
+      )
+      expect(await hooks.authorize(user('ana'), 'team:KLN', 'join')).toBe(true)
+      roleOf = [Role.Owner, Role.TeamAdmin]
+      fail = true
+      expect(await hooks.authorize(user('ana'), 'team:KLN', 'write')).toBe(false)
+      fail = false
+      expect(await hooks.authorize(user('ana'), 'team:KLN', 'write')).toBe(true)
     })
 
     it('refuse the join when the write of the role of the document fails', async () => {

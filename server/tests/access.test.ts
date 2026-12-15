@@ -20,6 +20,7 @@ vi.mock('node:crypto', async importOriginal => {
 const { createAccess, githubManagedStore, SESSION_COOKIE, tokenMatches } =
   await import('../src/access.ts')
 const { orgRoles } = await import('../src/org-roles.ts')
+const { GitHubOrgError } = await import('@benchdog-ts/authz')
 const { createSession } = await import('../src/sessions.ts')
 const { Role, SERVICE_ID, servicePrincipal, userPrincipal } = await import('../src/policy.ts')
 const { migratedDatabase, T0 } = await import('./support.ts')
@@ -162,6 +163,32 @@ describe('the access of the server', () => {
         false,
         false,
       ])
+    })
+
+    it('forgets an owner after the cache period, and at once when the lookup fails', async () => {
+      let now = T0
+      let fail = false
+      const access = createAccess({
+        db,
+        grants: {
+          grantsFor: async login => {
+            if (fail) throw new GitHubOrgError('GitHub GET /orgs/x failed: 502')
+            return [{ subject: login, role: Role.Owner }]
+          },
+        },
+        serviceToken: undefined,
+        now: () => now,
+        log: () => {},
+      })
+      await access.isOwner('ana')
+      now += 5 * 60_000 - 1
+      expect(access.knownOwner('ana')).toBe(true)
+      now += 1
+      expect(access.knownOwner('ana')).toBe(false)
+      await access.isOwner('ana')
+      fail = true
+      await expect(access.isOwner('ana')).rejects.toBeInstanceOf(GitHubOrgError)
+      expect(access.knownOwner('ana')).toBe(false)
     })
 
     it('writes no grant: a grant or a revoke refuses with the name of the org', async () => {

@@ -105,6 +105,26 @@ describe('the installation token of the Kiln GitHub App', () => {
     expect(await token()).toBe(INSTALLATION_TOKEN)
   })
 
+  it('names no part of a body that is not JSON, so no token goes into an error', async () => {
+    const token = installationTokens({
+      appId: '6090073',
+      privateKey: PEM,
+      org: ORG,
+      apiUrl: GITHUB_API,
+      fetch: (async (input: string | URL | Request) =>
+        String(input).endsWith('/installation')
+          ? new Response(JSON.stringify({ id: INSTALLATION_ID }), { status: 200 })
+          : new Response(`{"token":"${INSTALLATION_TOKEN}","expires_at":`, {
+              status: 201,
+            })) as typeof fetch,
+      now: () => T0,
+    })
+    const error = await token().catch((caught: unknown) => String(caught))
+    expect(error).toBe(
+      `Error: GitHub gave a body that is not JSON to POST /app/installations/${INSTALLATION_ID}/access_tokens`,
+    )
+  })
+
   it('never puts the key or the token in an error', async () => {
     const { github, token } = tokensOf()
     await token()

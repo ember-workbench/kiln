@@ -145,7 +145,10 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
       backend: 'kiln',
       async authenticate(request) {
         const principal = await access.principalOf(request, { cookie: true })
-        return principal ? { id: principal.id } : null
+        if (!principal) return null
+        // Look up the user first, so the group `owners` reads a result of now (fail closed).
+        if (principal.kind === 'user') await access.isOwner(principal.id).catch(() => false)
+        return { id: principal.id }
       },
       // The role that GET /me shows. The permissions come from Authz (`authz.allows`).
       async roleFor(user, env) {
@@ -155,8 +158,8 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
         if (await allowed(user, 'flag.read', env)) return 'viewer'
         return null
       },
-      // The Benchdog group `owners`: a sync predicate, so it reads the owners of the last
-      // lookups of this process. Each request of the admin API looks up its own user first.
+      // The Benchdog group `owners`: a sync predicate, so it reads the owners of the lookups of
+      // the last 5 minutes in this process. `authenticate` looks up its own user first.
       groups: { owners: actor => access.knownOwner(actor.id) },
       audience: {
         groups: [

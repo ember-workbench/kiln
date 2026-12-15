@@ -93,6 +93,9 @@ export function githubManagedStore(grants: GrantSource, org: string): AuthzStore
   }
 }
 
+/** How long a lookup tells that a login is an owner: the cache period of `githubOrgRoles`. */
+const OWNER_MS = 5 * 60_000
+
 export interface AccessOptions {
   db: KilnDatabase
   /** The grants of each login, from the teams of the GitHub org (`orgRoles`). */
@@ -114,14 +117,16 @@ export interface Access {
   /** True when the login has the role `owner`. Throws a `GitHubOrgError` when GitHub fails. */
   isOwner(login: string): Promise<boolean>
   /**
-   * True when the last lookup of the login in this process gave `owner`. The Benchdog group
-   * `owners` is a sync predicate, so it reads this. A login with no lookup is not an owner.
+   * True when a lookup of the last 5 minutes in this process gave `owner`. The Benchdog group
+   * `owners` is a sync predicate, so it reads this. A login with no lookup, an old lookup or a
+   * failed lookup is not an owner.
    */
   knownOwner(login: string): boolean
 }
 
 export function createAccess(options: AccessOptions): Access {
-  const owners = new Map<string, boolean>()
+  // The result of the last lookup of each login: whether it is an owner, and when.
+  const owners = new Map<string, { owner: boolean; at: number }>()
   const grantsFor = async (subject: string): Promise<Grant[]> => {
     // The role of the service principal comes from the token, never from a grant.
     if (subject === SERVICE_ID) return []
@@ -129,13 +134,14 @@ export function createAccess(options: AccessOptions): Access {
     try {
       grants = await options.grants.grantsFor(subject)
     } catch (error) {
+      owners.delete(subject.toLowerCase())
       if (error instanceof GitHubOrgError) options.log(`roles: ${error.message}`)
       throw error
     }
-    owners.set(
-      subject.toLowerCase(),
-      grants.some(grant => grant.role === Role.Owner && grant.effect !== 'deny'),
-    )
+    owners.set(subject.toLowerCase(), {
+      owner: grants.some(grant => grant.role === Role.Owner && grant.effect !== 'deny'),
+      at: options.now(),
+    })
     return grants
   }
   const refuse = async (): Promise<never> => {
@@ -145,6 +151,12 @@ export function createAccess(options: AccessOptions): Access {
     engine: memoryEngine(KILN_POLICY),
     grants: { grantsFor, grant: refuse, revoke: refuse, list: async () => [] },
   })
+
+  /** An owner of a lookup of the last 5 minutes (the cache period of the roles). */
+  const knownOwner = (login: string) => {
+    const known = owners.get(login.toLowerCase())
+    return known !== undefined && known.owner && options.now() - known.at < OWNER_MS
+  }
 
   async function principalOf(request: Request, { cookie = false } = {}) {
     const bearer = bearerOf(request)
@@ -160,8 +172,8 @@ export function createAccess(options: AccessOptions): Access {
     authz,
     grants: { grantsFor },
     principalOf,
-    isOwner: async login => (await grantsFor(login), owners.get(login.toLowerCase()) === true),
-    knownOwner: login => owners.get(login.toLowerCase()) === true,
+    isOwner: async login => (await grantsFor(login), knownOwner(login)),
+    knownOwner,
   }
 }
 

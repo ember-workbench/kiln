@@ -60,6 +60,10 @@ export function roomHooks(
   options: RoomHookOptions = {},
 ) {
   const log = options.log ?? (() => {})
+  // The roles that the last write of `joined` wrote, for each team and login of this process.
+  // A write of the room writes the role again when the roles of GitHub changed since then, so a
+  // connection that stays open does not keep an old role of the document (`checkChange` reads it).
+  const written = new Map<string, string>()
   return {
     async authenticate(token: string | undefined): Promise<KilnUser | null> {
       if (!token) return null
@@ -87,9 +91,13 @@ export function roomHooks(
         return false
       }
       if (!hasRole(roles, TEAM_ROLES)) return false
-      if (action === 'join' && options.joined)
+      const key = `${team}/${user.id.toLowerCase()}`
+      const now = [...roles].sort().join(',')
+      if (options.joined && (action === 'join' || written.get(key) !== now))
         try {
+          written.delete(key)
           await options.joined(team, user.id, roles)
+          written.set(key, now)
         } catch (error) {
           log(
             `rooms: the join of ${team} failed: ${error instanceof Error ? error.message : 'error'}`,
