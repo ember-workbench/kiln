@@ -1,4 +1,6 @@
 import Service, { service } from '@ember/service'
+import type Owner from '@ember/owner'
+import { registerDestructor } from '@ember/destroyable'
 import { tracked } from '@glimmer/tracking'
 import { waitForPromise } from '@ember/test-waiters'
 import type RouterService from '@ember/routing/router-service'
@@ -45,6 +47,8 @@ import {
   type Read,
 } from '@kiln/github'
 import { JobState, loadPr } from '@kiln/pr'
+import { ListLoad, LoadState } from '@kiln/host'
+import { machine } from '@switchyard-ts/ember'
 import { parsePrdPage, type PrdCards } from 'kiln/prd-page'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
@@ -73,13 +77,39 @@ export default class StackListService extends Service {
 
   /** The list that the page reads: Created, or Review requests (FR-20). */
   @tracked kind: ListKind = 'created'
+
+  /**
+   * The load of the list: one statechart with the states Empty, Cached, Loading, Loaded and
+   * Failed (boards Loading A and Loading B). The machine stops when the service goes.
+   */
+  readonly loading = machine(this, new ListLoad<LoadedList>())
+
+  // The templates read these copies of the machine. The machine lives in `@kiln/host`, so its
+  // fields are not tracked, and each transition copies them here.
+  /** The state of the load. */
+  @tracked loadState: LoadState = LoadState.Empty
+  /** The list that shows: from GitHub, or the last list of the account from the cache. */
   @tracked list: LoadedList | null = null
   /** The Created list while another list shows: the sidebar tree always has it (board Sidebar). */
   @tracked createdList: LoadedList | null = null
   /** The message of the last read that failed, or null. */
   @tracked error: string | null = null
-  /** The time of the last read that worked, in ms. */
+  /** The time of the list that shows, in ms: when GitHub gave it. */
   @tracked updatedAt: number | null = null
+  /** The time of the list that the last read replaced, or null after a first read. */
+  @tracked replacedAt: number | null = null
+
+  constructor(owner: Owner) {
+    super(owner)
+    const stop = this.loading.subscribe(load => {
+      this.loadState = load.state
+      this.list = load.list
+      this.error = load.error
+      this.updatedAt = load.at
+      this.replacedAt = load.replaced
+    })
+    registerDestructor(this, stop)
+  }
 
   /** The repo that the repo picker of the bar picked (owner/name), or null. */
   @tracked repo: string | null = null
@@ -129,16 +159,16 @@ export default class StackListService extends Service {
     const kind = this.kind
     const forceLinks = this.#forceLinks
     this.#forceLinks = false
+    if (this.loading.can.read) this.loading.read()
+    else this.loading.refresh()
     try {
       const list = await waitForPromise(loadList(this.host.graphql, kind))
       if (account !== this.host.account || kind !== this.kind) return
       // The last polish signals stay on the rows until the next read of the ladders.
-      this.list = { ...list, groups: withPolish(list.groups, this.#polish) }
-      this.error = null
-      this.updatedAt = this.clock.clock.now()
+      this.loading.done({ ...list, groups: withPolish(list.groups, this.#polish) }, this.#now())
     } catch (error) {
       if (account !== this.host.account || kind !== this.kind) return
-      this.error = error instanceof Error ? error.message : String(error)
+      this.loading.fail(error instanceof Error ? error.message : String(error))
       return
     }
     if (kind !== 'created' && this.createdList === null) await this.#readCreated(account)
@@ -151,7 +181,22 @@ export default class StackListService extends Service {
    * three panes then show skeleton bars (board Loading A).
    */
   get firstRead(): boolean {
-    return this.host.ready && this.list === null && this.error === null
+    return this.host.ready && this.loadState === LoadState.Loading && this.list === null
+  }
+
+  /** True while a list shows that Kiln updates: the bar under the toolbar (board Loading B). */
+  get updating(): boolean {
+    const state = this.loadState
+    return (state === LoadState.Cached || state === LoadState.Loading) && this.list !== null
+  }
+
+  /** True when an update replaced a list that showed: "Updated just now" (board Loading B). */
+  get justUpdated(): boolean {
+    return this.loadState === LoadState.Loaded && this.replacedAt !== null
+  }
+
+  #now(): number {
+    return this.clock.clock.now()
   }
 
   /** The stacks of the user: the list of the sidebar tree on each list (board Sidebar). */
@@ -196,7 +241,7 @@ export default class StackListService extends Service {
     )
     if (account !== this.host.account || this.list === null) return
     this.#polish = polish
-    this.list = { ...this.list, groups: withPolish(this.list.groups, polish) }
+    this.loading.update({ ...this.list, groups: withPolish(this.list.groups, polish) })
   }
 
   /** Reads the links of the repos that are new, old, or failed. A failed read shows no chip. */
@@ -542,10 +587,8 @@ export default class StackListService extends Service {
   async switchAccount(login: string): Promise<void> {
     if (login === this.host.account) return
     this.host.account = login
-    this.list = null
+    this.loading.clear()
     this.createdList = null
-    this.error = null
-    this.updatedAt = null
     this.#forgetLinks()
     await this.load()
   }
@@ -555,9 +598,7 @@ export default class StackListService extends Service {
     if (kind === this.kind) return
     if (this.kind === 'created') this.createdList = this.list
     this.kind = kind
-    this.list = null
-    this.error = null
-    this.updatedAt = null
+    this.loading.clear()
   }
 
   /** Starts the refresh. Each call after the first does nothing. */
@@ -585,10 +626,8 @@ export default class StackListService extends Service {
   /** No list and no refresh: the page has no account. */
   clear(): void {
     this.stop()
-    this.list = null
+    this.loading.clear()
     this.createdList = null
-    this.error = null
-    this.updatedAt = null
     this.#forgetLinks()
   }
 
