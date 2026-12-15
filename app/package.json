@@ -1,6 +1,6 @@
 {
   "name": "kiln",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "The Ember app of Kiln: one app for the Electron build and the PWA build.",
   "license": "MIT",
