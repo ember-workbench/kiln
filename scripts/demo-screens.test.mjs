@@ -11,6 +11,7 @@ import {
   routesOf,
   textProblems,
   WIDTHS,
+  widthsOf,
 } from './demo-screens.mjs'
 import { SCREENS } from './demo-controls.mjs'
 
@@ -32,6 +33,18 @@ test('the check covers each pull request of the demo, at 1440 and 2560', () => {
     ],
   )
   assert.deepEqual(WIDTHS, [1440, 2560])
+})
+
+// The loading state (work item 6): the loading screens of boards Loading A and B at 1440 px,
+// 2560 px and a phone.
+test('the loading screens are checked at 1440, 2560 and on a phone', () => {
+  const loading = routesOf().filter(route => route.name.startsWith('Loading'))
+  assert.deepEqual(
+    loading.map(route => route.name),
+    ['Loading A, first visit', 'Loading B, repeat visit'],
+  )
+  for (const route of loading) assert.deepEqual(widthsOf(route), [1440, 2560, 390])
+  assert.deepEqual(widthsOf(routesOf()[0]), [1440, 2560])
 })
 
 test('the routes are each screen of the click test, then the page of each pull request', () => {
