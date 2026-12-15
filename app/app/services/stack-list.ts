@@ -165,9 +165,9 @@ export default class StackListService extends Service {
     const key = `${this.host.account}|${this.kind}`
     const reading = this.#reading
     if (reading?.key === key) {
-      // Refresh while a read runs: one more read after it, so no answer replaces a newer one.
       if (!this.#forceLinks) return reading.read
-      return reading.read.then(() => this.load())
+      // Refresh while a read runs: a new read, and the answer of the old one changes nothing.
+      this.#generation++
     }
     const read = this.#load().finally(() => {
       if (this.#reading?.read === read) this.#reading = null

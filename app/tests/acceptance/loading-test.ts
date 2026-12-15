@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { settled, visit } from '@ember/test-helpers'
+import { currentURL, settled, visit } from '@ember/test-helpers'
 import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
 import { DropdownMenuHarness } from '@ember-joinery/test-support'
@@ -255,6 +255,44 @@ module('Acceptance | a repeat visit: the last list first (board Loading B)', fun
     await visit('/')
 
     await value(async () => await cache.get('joegaudet', 'created', START)).should.equal(null)
+  })
+
+  test('a stack of the last list opens while Kiln updates the list', async function () {
+    await cacheWithLastList(this.owner)
+    const host = fakeHost()
+    const release = host.hold('KilnList')
+    await startKiln(this.owner, host)
+
+    const visiting = visit('/')
+    await value(listAsked(host)).should.be.true()
+    const opening = visit('/stack/joegaudet/ember-lattice/12')
+
+    await value(currentURL).should.equal('/stack/joegaudet/ember-lattice/12')
+    release()
+    await visiting.catch(() => undefined)
+    await opening
+  })
+
+  test('Refresh while an update hangs reads again, and the late answer changes nothing', async function () {
+    await cacheWithLastList(this.owner)
+    let reads = 0
+    const host = fakeHost(withNewPr())
+    const release = host.hold('KilnList', () => ++reads === 1)
+    await startKiln(this.owner, host)
+    const visiting = visit('/?view=cards')
+    await value(listAsked(host)).should.be.true()
+    const list = new StackListHarness(ember())
+    await list.cards.count.should.equal(1)
+
+    const refreshing = list.refresh()
+
+    await list.cards.count.should.equal(2)
+    await list.state.status.should.equal('Updated just now')
+    release()
+    await visiting
+    await refreshing
+    await list.cards.count.should.equal(2)
+    await list.state.status.should.equal('Updated just now')
   })
 
   test('the first visit has no status in the toolbar: board Loading A, then board Stacks', async function () {

@@ -19,8 +19,9 @@ export default class PlansRoute extends Route<StackListService | null> {
       void this.router.replaceWith('index')
       return null
     }
-    // A list of the cache is not fresh: the page reads the list of GitHub first.
-    if (!this.stackList.fresh) await this.stackList.load()
+    // With no list, the page waits for it. A list of the cache shows at once, and its update runs.
+    if (this.stackList.list === null) await this.stackList.load()
+    else if (!this.stackList.fresh) void this.stackList.load()
     return this.stackList
   }
 }
