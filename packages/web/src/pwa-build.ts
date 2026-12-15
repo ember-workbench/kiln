@@ -122,10 +122,14 @@ export function shellFiles(builtFiles: string[], base = '/'): string[] {
     .sort()
 }
 
-/** A version of the shell. The asset names have a hash of their content, so it changes with them. */
-export function shellVersion(shell: string[]): string {
+/**
+ * A version of the shell. The asset names have a hash of their content, so it changes with them.
+ * `page` is the text of index.html: its static shell (board Loading A) is inline, so a change of
+ * the page alone also gives a new version.
+ */
+export function shellVersion(shell: string[], page = ''): string {
   // cyrb53, a 53-bit string hash with no dependency.
-  const text = shell.join('\n')
+  const text = page === '' ? shell.join('\n') : `${shell.join('\n')}\n${page}`
   let h1 = 0xdeadbeef
   let h2 = 0x41c6ce57
   for (let i = 0; i < text.length; i++) {
