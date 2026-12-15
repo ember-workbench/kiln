@@ -22,6 +22,14 @@ export function serverUrl(url: string): string {
   return url.replace(/\/+$/, '')
 }
 
+/**
+ * The auth server of the sign-in: the server of the build (`KILN_SERVER`, in `APP.server` of the
+ * app config), else the hosted server. The build sets it, so no page or user can change it.
+ */
+export function signInServer(setting: unknown): string {
+  return typeof setting === 'string' && setting !== '' ? serverUrl(setting) : HOSTED_SERVER
+}
+
 export async function checkServer(
   url: string,
   fetch: typeof globalThis.fetch,

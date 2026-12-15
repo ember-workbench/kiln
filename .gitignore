@@ -20,3 +20,7 @@ dist-demo/
 fw1-report.json
 fw8-report.json
 dist-site/
+
+# The secrets and the certificate of the local Q/A stack (scripts/qa-local-env.mjs).
+.env.local
+qa-local/certs/

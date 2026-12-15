@@ -126,6 +126,70 @@ Remove it when FW-7 closes.
 `pnpm install` runs no install script of Electron (`allowBuilds` in `pnpm-workspace.yaml`).
 The Electron binary downloads when it starts for the first time.
 
+## Local Q/A
+
+`compose.local.yaml` runs the full stack on your computer, signed in with the real GitHub Apps
+on the ember-workbench org. Traefik serves each app on https at a `.test` name, with a mkcert
+certificate. Postgres is also on `localhost:5433` (databases `kiln` and `lumberyard`).
+
+| URL                               | Service                                            |
+| --------------------------------- | -------------------------------------------------- |
+| `https://kiln.test/`              | `kiln-pwa`: `qa-local/pwa.Dockerfile` (nginx)      |
+| `https://kiln-api.test/benchdog/` | `kiln-server`, with the Benchdog dashboard         |
+| `https://kiln-auth.test/health`   | `kiln-worker`: the auth worker                     |
+| `https://lumberyard.test/`        | `lumberyard`: the `Dockerfile` of `LUMBERYARD_DIR` |
+
+Before the first run, check out Lumberyard next to Kiln (`../lumberyard`, or give `--lumberyard
+<dir>`), run `mkcert -install` and `railway login`, and add the names to `/etc/hosts`. Make sure
+that `~/.config/kiln/app.json` (the Kiln App file) exists. Then run the one-shot:
+
+```bash
+bash scripts/qa-local.sh             # --check: show the state; --down: stop the stack
+bash scripts/qa-local.sh --cleanup   # after the Q/A: stop and remove the callback URLs
+```
+
+`scripts/qa-local.sh` does each step, and each step checks its own state first:
+
+1. It checks the tools, the checkouts and the `.test` names.
+2. It checks that `kiln-github` and `lumberyard-kb` are installed on the org. For an App that is
+   not, it opens the install page in a cmux browser pane and waits for you to click Install.
+3. It runs `scripts/qa-local-github.mjs`. GitHub has no API for the callback URLs of an App, so
+   the script fills the settings form of each App in a cmux browser pane: it adds the `APPS`
+   URLs (`CALLBACKS` of `scripts/qa-local-smoke.mjs`) and keeps the others. When GitHub asks for
+   a sign-in, 2FA or the password, it waits for you in the pane. These URLs apply to all users
+   of the production Apps: `--cleanup` removes them.
+4. It runs `scripts/qa-local-env.mjs`, then
+   `docker compose --env-file .env.local -f compose.local.yaml up --build --wait`, then
+   `node --use-system-ca scripts/qa-local-smoke.mjs`.
+5. It opens the three apps in cmux browser panes.
+
+Set `GH_USER` to the gh account with access to the org, and `DOCKER_HOST` when the Docker
+context of the shell is not the one to use.
+
+- `scripts/qa-local-env.mjs` writes `.env.local` (mode 0600, ignored by git and by Docker): the
+  Kiln App from the App file, the Lumberyard App and `KB_INDEX` from the Railway service
+  `lumberyard`, and random keys that stay the same from one run to the next. It prints the key
+  names, never a value. If `KB_INDEX` of the service is a path, give the URL with `--index`.
+- The script also makes the certificate in `qa-local/certs` with mkcert (ignored by git and by
+  Docker). A `.test` name has no public DNS: when a name does not resolve, the script prints the
+  `sudo tee -a /etc/hosts` command that adds the line of `hostsLine()`. macOS reads
+  `/etc/hosts` before `/etc/resolver/test`.
+- Traefik (`qa-local/traefik/dynamic.yml`) is the only service on a host port (443). It sends
+  each name to its service on the Compose network.
+- The compose file holds no secret. Each service gets only its own secrets from `.env.local`.
+  Each browser URL is `https://<name>.test`, never a service name: the origin checks and the
+  callbacks compare the exact origin. `scripts/qa-local-compose.test.mjs` checks these rules.
+- The PWA build sets `KILN_SERVER` (the auth worker, `APP.server`) and `KILN_TRACKER_SERVER`.
+- Lumberyard gets `GITHUB_TOKEN=local-qa-publish-is-off`, so a publish fails and opens no real
+  pull request. It has no dev sign-in.
+- Node does not read the keychain by default, so the smoke script needs `--use-system-ca`.
+- After a rebuild of the PWA, clear the site data of `kiln.test`: the service worker keeps the
+  old files.
+- The webhooks of GitHub and Linear do not get to your computer, so a pull request event moves
+  no issue. The desktop app is not in the stack: run it with `pnpm build`.
+- Stop the stack with `docker compose --env-file .env.local -f compose.local.yaml down`. Add
+  `-v` to delete the data.
+
 ## The packages
 
 - `packages/github`: the GitHub client (GraphQL and REST with `fetch`) and the queries. A test
