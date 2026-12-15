@@ -122,6 +122,17 @@ export function arrowCursor({ role, cursor }) {
     : null
 }
 
+/** The result of a control, with the problem of its cursor. The controls that it opened stay. */
+export function withCursor(result, control) {
+  const arrow = arrowCursor(control)
+  if (!arrow) return result
+  return {
+    ...result,
+    pass: false,
+    reason: result.pass ? arrow : `${result.reason}; ${arrow}`,
+  }
+}
+
 /** A control that a click toggles: the script clicks it again, so the next control sees no change. */
 const TOGGLES = new Set(['checkbox', 'input:checkbox', 'switch', 'menuitemcheckbox'])
 
@@ -281,7 +292,10 @@ function findControls({ selector, fresh }) {
     if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: false })) continue
     // A control inside a control (a button in a link) is one control.
     if (el.parentElement?.closest(selector)?.matches('a[href], button, [role="button"]')) continue
-    const disabled = el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true'
+    // As the cursor rule of Kiln (app/app/styles/cursor.css): data-disabled="false" is enabled.
+    const disabled = el.matches(
+      ':disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])',
+    )
     if (fresh && el.dataset.kilnCtl !== undefined) continue
     if (el.dataset.kilnCtl === undefined) el.dataset.kilnCtl = String(next++)
     found.push({
@@ -563,8 +577,11 @@ async function check(tab, demo, task) {
     return { pass: effects.length > 0, reason: effects.length ? effects.join(', ') : 'no effect' }
   }
   const control = await reach(tab, task.path)
-  const arrow = arrowCursor(control)
-  if (arrow) return { pass: false, reason: arrow }
+  return withCursor(await act(tab, demo, control, task), control)
+}
+
+/** Activates one control that `reach` found, and gives its result and the controls it opened. */
+async function act(tab, demo, control, task) {
   if (control.href) {
     const out = leaving(control.href, control.target, control.rel, demo)
     if (out?.kind === 'external')
