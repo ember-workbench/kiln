@@ -57,6 +57,11 @@ export class PrItemHarness extends ComponentHarness {
     await this.elementBy(testId('kiln-ladder-copy')).click()
   }
 
+  /** The text of the line under the title, with flat white space. */
+  async meta(): Promise<string> {
+    return (await this.elementBy(testId('kiln-pr-meta')).text()).replace(/\s+/g, ' ').trim()
+  }
+
   /** The texts of the link chips, for example `['LAT-42', 'WI-8', 'ADR-0003']` (FR-7). */
   async chips(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-link-chip')).texts()).map(t => t.trim())
@@ -201,6 +206,25 @@ export class StackLaneHarness extends GroupHarness {
   async nodeCount(): Promise<number> {
     return this.elementBy(testId('kiln-lane-node')).count()
   }
+
+  /**
+   * The kind of each node, top first (board Graph A): `ready`, `fail`, `restack` or `wait`. The
+   * colour of a node is the next step of its pull request.
+   */
+  async nodes(): Promise<(string | null)[]> {
+    const nodes = await this.elementBy(testId('kiln-lane-node')).all()
+    return Promise.all(nodes.map(node => node.attribute('data-node')))
+  }
+
+  /** The base branch at the trunk of the lane, for example "main". */
+  async trunk(): Promise<string> {
+    return (await this.elementBy(testId('kiln-lane-trunk')).text()).replace(/\s+/g, ' ').trim()
+  }
+
+  /** The second line of one pull request: the branch and the link words, with flat white space. */
+  async meta(number: number): Promise<string> {
+    return (await prOf(this.prs, number)).meta()
+  }
 }
 
 /** The stack list: the view switch, the notice, and the groups in each view (FR-5, FR-6). */
@@ -277,6 +301,13 @@ export class StackListHarness extends ComponentHarness {
   @ChildHarness(StackLaneHarness) accessor lanes!: StackLaneHarness
   /** Each pull request of the list, in each view: the Tree has them only in the phone layout. */
   @ChildHarness(PrItemHarness) accessor prs!: PrItemHarness
+
+  /** The key of the Graph view (board Graph A): the name of each kind of node. */
+  async graphKey(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-graph-key-item')).texts()).map(t =>
+      t.replace(/\s+/g, ' ').trim(),
+    )
+  }
 
   /** Selects a view with the switch. */
   async selectView(name: ViewName): Promise<void> {
