@@ -1,11 +1,13 @@
 import type { CallOptions, GraphQLAnswer, Method, RestOptions } from '@kiln/github'
 import { transferMs, type NetworkProfile } from './network.ts'
+import { DISCONNECT_PATH, removePath } from './connections.ts'
 import { errorData, type Channel, type Invoke, type Reply } from './desktop-host.ts'
 import {
   DESKTOP,
   Unsupported,
   type Account,
   type Capabilities,
+  type ConnectionsPort,
   type DeviceCode,
   type DeviceSignInPort,
   type Host,
@@ -89,6 +91,12 @@ export class FakeHost implements Host {
   /** The team rooms of the tracker. A FakeHost has them after `withTeam`. */
   tracker?: TrackerPort
 
+  /**
+   * The writes of the Connections settings. A FakeHost has them after the first `serve`: each one
+   * is a POST to the Kiln server, with no token.
+   */
+  connections?: ConnectionsPort
+
   /** Opens this team source for the tracker (WI-13), or no team with null. */
   withTeam(team: TeamSource | null): this {
     this.tracker = { openTeam: async () => team }
@@ -114,6 +122,10 @@ export class FakeHost implements Host {
       `${method} ${path}`,
       typeof status === 'function' ? status : () => ({ status, body }),
     )
+    this.connections ??= {
+      remove: id => this.kilnServer!.request('POST', removePath(id)),
+      disconnect: () => this.kilnServer!.request('POST', DISCONNECT_PATH),
+    }
     this.kilnServer ??= {
       request: async (m, p, body) => {
         const key = `${m} ${p}`

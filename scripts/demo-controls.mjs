@@ -68,6 +68,7 @@ export const SCREENS = Object.freeze([
   ['Issues, planning', '/issues/planning'],
   ['Operate, production', '/operate'],
   ['White label', '/settings/white-label'],
+  ['Connections', '/settings/connections'],
 ])
 
 /**

@@ -115,6 +115,18 @@ export interface TeamSource {
   destroy(): void
 }
 
+/**
+ * The writes of the Connections settings: the Kiln server removes an install of the Kiln GitHub
+ * App, or deletes the grant of the user. The host sends the GitHub token of the sign-in with the
+ * request, so the server can check the user with GitHub. The page never has the token.
+ */
+export interface ConnectionsPort {
+  /** POST /github/installations/{id}/remove. */
+  remove(installationId: number): Promise<KilnServerAnswer>
+  /** POST /github/disconnect. After a 200, the app signs out. */
+  disconnect(): Promise<KilnServerAnswer>
+}
+
 /** The tracker of the user: the team room, or null when the user is in no team. */
 export interface TrackerPort {
   openTeam(): Promise<TeamSource | null>
@@ -136,6 +148,8 @@ export interface Host {
   kilnServer?: KilnServerPort
   /** The team rooms of the tracker. Only a build with a Kiln server has them. */
   tracker?: TrackerPort
+  /** The writes of the Connections settings. Only a build with a Kiln server has them. */
+  connections?: ConnectionsPort
 }
 
 /** A call that this host cannot do. */

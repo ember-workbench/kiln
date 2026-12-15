@@ -240,12 +240,12 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await menu.open()
     await switcher.accounts.should.deep.equal(['joegaudet', 'octo-app'])
     // A gh account has no Sign out.
-    await value(() => menu.items).should.eql(['joegaudet', 'octo-app'])
+    await value(() => menu.items).should.eql(['joegaudet', 'octo-app', 'Connections'])
 
     await switcher.select('octo-app')
     await sidebar.account.should.equal('octo-app')
     await menu.open()
-    await value(() => menu.items).should.eql(['joegaudet', 'octo-app', 'Sign out'])
+    await value(() => menu.items).should.eql(['joegaudet', 'octo-app', 'Connections', 'Sign out'])
     await menu.select('Sign out')
     await settled()
 
