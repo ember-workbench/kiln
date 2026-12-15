@@ -96,4 +96,27 @@ describe('ListCache: the last list of each account (board Loading B)', () => {
 
     expect(await cache.get('joegaudet', 'created', AT)).toEqual(LIST)
   })
+
+  it('sweep deletes the old lists of each login, also of a login that does not come back', async () => {
+    const store = new MemoryKeyStore()
+    const cache = new ListCache(store)
+    await cache.put('joegaudet', 'created', LIST)
+    await cache.put('octocat', 'inbox', { ...LIST, at: AT + LIST_CACHE_MAX_AGE })
+
+    await cache.sweep(AT + LIST_CACHE_MAX_AGE + 1)
+
+    expect(store.values.has('list:joegaudet:created')).toBe(false)
+    expect(store.values.has('list:octocat:inbox')).toBe(true)
+  })
+
+  it('two first writes at the same time share one key, so both lists open', async () => {
+    const cache = new ListCache(new MemoryKeyStore())
+    await Promise.all([
+      cache.put('joegaudet', 'created', LIST),
+      cache.put('joegaudet', 'inbox', LIST),
+    ])
+
+    expect(await cache.get('joegaudet', 'created', AT)).toEqual(LIST)
+    expect(await cache.get('joegaudet', 'inbox', AT)).toEqual(LIST)
+  })
 })

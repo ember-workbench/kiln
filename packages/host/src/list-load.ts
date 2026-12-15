@@ -31,8 +31,10 @@ export class ListLoad<L> extends Machine<LoadState> {
   list: L | null = null
   /** The time of the list in ms: when GitHub gave it. */
   at: number | null = null
-  /** The time of the list that the last read replaced, or null after a first read. */
+  /** The time of the cached list that the last read replaced, or null: "Updated just now". */
   replaced: number | null = null
+  /** The time of the list from the cache while it shows, or null. */
+  #cachedAt: number | null = null
   /** The message of the last read that failed, or null. */
   error: string | null = null
 
@@ -46,7 +48,12 @@ export class ListLoad<L> extends Machine<LoadState> {
     return (this.matches(LoadState.Cached) || this.matches(LoadState.Loading)) && this.list !== null
   }
 
-  /** True when an update replaced a list that showed: "Updated just now" (board Loading B). */
+  /** True while the list that shows came from the cache, before GitHub answered. */
+  get cached(): boolean {
+    return this.#cachedAt !== null
+  }
+
+  /** True when the update of the cached list ended: "Updated just now" (board Loading B). */
   get justUpdated(): boolean {
     return this.matches(LoadState.Loaded) && this.replaced !== null
   }
@@ -56,6 +63,7 @@ export class ListLoad<L> extends Machine<LoadState> {
   fromCache(list: L, at: number): void {
     this.list = list
     this.at = at
+    this.#cachedAt = at
   }
 
   /** The cache answers after the read started: its list shows while the read runs. */
@@ -63,6 +71,7 @@ export class ListLoad<L> extends Machine<LoadState> {
   fromCacheWhileLoading(list: L, at: number): void {
     this.list = list
     this.at = at
+    this.#cachedAt = at
   }
 
   /** The first read of the list, or the read after the list of the cache. */
@@ -79,7 +88,9 @@ export class ListLoad<L> extends Machine<LoadState> {
   /** GitHub answers: the list shows in place of the list before. */
   @transition({ from: LoadState.Loading, to: LoadState.Loaded })
   done(list: L, at: number): void {
-    this.replaced = this.list === null ? null : this.at
+    // Only the update of the list of the cache says "Updated just now" (board Loading B).
+    this.replaced = this.#cachedAt
+    this.#cachedAt = null
     this.list = list
     this.at = at
     this.error = null
@@ -103,6 +114,7 @@ export class ListLoad<L> extends Machine<LoadState> {
     this.list = null
     this.at = null
     this.replaced = null
+    this.#cachedAt = null
     this.error = null
   }
 }

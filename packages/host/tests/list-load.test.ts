@@ -86,7 +86,19 @@ describe('ListLoad: the load of the list (boards Loading A and Loading B)', () =
     expect(load.state).toBe(LoadState.Loading)
     expect(load.updating).toBe(true)
     load.done(NEWER, LATER)
-    expect([load.state, load.list, load.replaced]).toEqual([LoadState.Loaded, NEWER, AT])
+    expect([load.state, load.list, load.replaced]).toEqual([LoadState.Loaded, NEWER, null])
+    expect(load.justUpdated).toBe(false)
+  })
+
+  it('"Updated just now" ends at the next read: only the update of the cached list says it', () => {
+    const load = new ListLoad<typeof LIST>()
+    load.fromCache(LIST, AT)
+    load.read()
+    load.done(NEWER, LATER)
+    expect(load.justUpdated).toBe(true)
+    load.refresh()
+    load.done(NEWER, LATER + 60_000)
+    expect([load.justUpdated, load.replaced]).toEqual([false, null])
   })
 
   it('a refresh from Cached starts the update, as a read does', () => {

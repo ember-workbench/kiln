@@ -5,8 +5,10 @@
 // again through the same strict Millwork values as an answer of GitHub (`loadList` of
 // @kiln/stacks). The answers hold the titles, the branches and the repo names of the pull
 // requests, so each list is sealed with AES-GCM and a WebCrypto key that no script can export, as
-// the refresh token is (token-store.ts). The login and the kind are the additional data of the
-// seal, so a list moved to the name of another account does not open. A list older than
+// the refresh token is (token-store.ts). The key is in the same IndexedDB as the lists, so the
+// seal does not hide the lists from a person who can read the profile folder of the browser: it
+// stops a list that changed, or that moved to the name of another account, from opening (the
+// login and the kind are the additional data of the seal). A list older than
 // LIST_CACHE_MAX_AGE, or one that does not open, is deleted. Sign-out deletes each list of the
 // account (`forget`).
 import type { GraphQLAnswer, ListKind } from '@kiln/github'
@@ -33,6 +35,8 @@ export const LIST_CACHE_MAX_SIZE = 2_000_000
 
 const KINDS: readonly ListKind[] = ['created', 'review-requests', 'inbox']
 const KEY = 'key'
+/** The logins with a list in the cache, so `sweep` finds each old list. */
+const LOGINS = 'logins'
 /** The version of the sealed text. A change of the shape changes it, and old lists do not open. */
 const VERSION = 1
 
@@ -66,6 +70,8 @@ function readCachedList(value: unknown): CachedList | null {
 export class ListCache {
   readonly #store: KeyStore
   readonly #subtle: SubtleCrypto
+  /** The key of the seal, shared by calls that run at the same time on the first visit. */
+  #keyPromise: Promise<CryptoKey> | null = null
 
   constructor(store: KeyStore, subtle: SubtleCrypto = globalThis.crypto.subtle) {
     this.#store = store
@@ -84,6 +90,17 @@ export class ListCache {
       new TextEncoder().encode(text),
     )
     await this.#store.put(nameOf(login, kind), { iv, data } satisfies Sealed)
+    const logins = await this.#logins()
+    if (!logins.includes(login)) await this.#store.put(LOGINS, [...logins, login])
+  }
+
+  /**
+   * Deletes each list older than LIST_CACHE_MAX_AGE, of each login, also of a login that does not
+   * come back. Kiln runs it at the start.
+   */
+  async sweep(now: number): Promise<void> {
+    for (const login of await this.#logins())
+      for (const kind of KINDS) await this.get(login, kind, now)
   }
 
   /**
@@ -117,9 +134,28 @@ export class ListCache {
   /** Deletes each list of the account: Sign out. */
   async forget(login: string): Promise<void> {
     await Promise.all(KINDS.map(kind => this.#store.delete(nameOf(login, kind))))
+    const logins = await this.#logins()
+    if (logins.includes(login))
+      await this.#store.put(
+        LOGINS,
+        logins.filter(other => other !== login),
+      )
   }
 
-  async #key(): Promise<CryptoKey> {
+  async #logins(): Promise<string[]> {
+    const logins = await this.#store.get(LOGINS)
+    return Array.isArray(logins) ? logins.filter(login => typeof login === 'string') : []
+  }
+
+  #key(): Promise<CryptoKey> {
+    this.#keyPromise ??= this.#openKey().catch(error => {
+      this.#keyPromise = null
+      throw error
+    })
+    return this.#keyPromise
+  }
+
+  async #openKey(): Promise<CryptoKey> {
     const existing = await this.#store.get(KEY)
     if (existing instanceof CryptoKey) return existing
     const key = await this.#subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [

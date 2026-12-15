@@ -7,7 +7,7 @@ import type StackListService from 'kiln/services/stack-list'
 const StickTemplate: TOC<{ Args: { model: StackListService | null } }> = <template>
   <ShellToolbar><h1 data-test-kiln-title>Story stick</h1></ShellToolbar>
   {{#if @model}}
-    <StickPlans @repoLinks={{@model.repoLinks}} @loading={{@model.firstRead}} />
+    <StickPlans @repoLinks={{@model.repoLinks}} @loading={{@model.plansLoading}} />
   {{/if}}
 </template>
 

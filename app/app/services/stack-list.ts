@@ -37,6 +37,8 @@ import {
 } from '@kiln/stacks'
 import { toast } from '@ember-joinery/ember'
 import {
+  GitHubError,
+  GitHubErrorKind,
   Method,
   REST,
   insightStatesQuery,
@@ -116,6 +118,9 @@ export default class StackListService extends Service {
   /** The repo that the repo picker of the bar picked (owner/name), or null. */
   @tracked repo: string | null = null
 
+  /** The reads of links that run now: the plans of the Story stick wait for them. */
+  @tracked linksReading = 0
+
   /** The links of each repo of the list, by owner/name. */
   @tracked repoLinks: Map<string, RepoLinks> = new Map()
   /** The pull request of the links dialog, or null. */
@@ -139,6 +144,16 @@ export default class StackListService extends Service {
   /** Refresh reads the links again, with the list. */
   #forceLinks = false
 
+  /** The count of clears: a read that started before the last clear changes nothing. */
+  #generation = 0
+
+  /** No list: the read that runs is stale, and the load goes back to Empty. */
+  #reset(): void {
+    this.#generation++
+    this.#reading = null
+    this.loading.clear()
+  }
+
   /** The read in progress, by account and list, so a second caller waits for it (NFR-6). */
   #reading: { key: string; read: Promise<void> } | null = null
 
@@ -148,7 +163,12 @@ export default class StackListService extends Service {
    */
   load = (): Promise<void> => {
     const key = `${this.host.account}|${this.kind}`
-    if (this.#reading?.key === key && !this.#forceLinks) return this.#reading.read
+    const reading = this.#reading
+    if (reading?.key === key) {
+      // Refresh while a read runs: one more read after it, so no answer replaces a newer one.
+      if (!this.#forceLinks) return reading.read
+      return reading.read.then(() => this.load())
+    }
     const read = this.#load().finally(() => {
       if (this.#reading?.read === read) this.#reading = null
     })
@@ -159,23 +179,30 @@ export default class StackListService extends Service {
   async #load(): Promise<void> {
     const account = this.host.account
     const kind = this.kind
+    const generation = this.#generation
+    // A clear, another account or another list since the start: this read changes nothing.
+    const stale = () =>
+      generation !== this.#generation || account !== this.host.account || kind !== this.kind
     const forceLinks = this.#forceLinks
     this.#forceLinks = false
     // A repeat visit: the last list of the account shows at once (board Loading B).
     if (this.loadState === LoadState.Empty) await waitForPromise(this.#restore(account, kind))
-    if (account !== this.host.account || kind !== this.kind) return
+    if (stale()) return
     if (this.loading.can.read) this.loading.read()
     else this.loading.refresh()
     try {
       const answers: CachedAnswer[] = []
       const list = await waitForPromise(loadList(this.#recorded(answers), kind))
-      if (account !== this.host.account || kind !== this.kind) return
+      if (stale()) return
       const at = this.#now()
       // The last polish signals stay on the rows until the next read of the ladders.
       this.loading.done({ ...list, groups: withPolish(list.groups, this.#polish) }, at)
       await waitForPromise(this.#keep(account, kind, { at, answers }))
     } catch (error) {
-      if (account !== this.host.account || kind !== this.kind) return
+      if (stale()) return
+      // GitHub refused the token or the access: the last lists of the account must not show.
+      if (error instanceof GitHubError && error.kind === GitHubErrorKind.Auth && account !== null)
+        await waitForPromise(this.#forget(account))
       this.loading.fail(error instanceof Error ? error.message : String(error))
       return
     }
@@ -189,7 +216,30 @@ export default class StackListService extends Service {
    * three panes then show skeleton bars (board Loading A).
    */
   get firstRead(): boolean {
-    return this.host.ready && this.loadState === LoadState.Loading && this.list === null
+    const state = this.loadState
+    return (
+      this.host.ready &&
+      this.list === null &&
+      (state === LoadState.Empty || state === LoadState.Loading)
+    )
+  }
+
+  /**
+   * True when the list that shows came from GitHub in this session, not from the cache. A route
+   * that does work on the list once reads it first when it is not fresh.
+   */
+  get fresh(): boolean {
+    const state = this.loadState
+    return (
+      this.list !== null &&
+      !this.loading.cached &&
+      (state === LoadState.Loaded || state === LoadState.Failed)
+    )
+  }
+
+  /** True while the plans of the Story stick wait for the list or for the links of its repos. */
+  get plansLoading(): boolean {
+    return this.firstRead || (this.repoLinks.size === 0 && (this.updating || this.linksReading > 0))
   }
 
   /** True while a list shows that Kiln updates: the bar under the toolbar (board Loading B). */
@@ -245,11 +295,22 @@ export default class StackListService extends Service {
   /** Keeps the answers of the list for the next visit. A cache that fails changes nothing. */
   async #keep(account: string | null, kind: ListKind, list: CachedList): Promise<void> {
     const cache = this.host.listCache
-    if (cache === null || account === null) return
+    // After Sign out, a read that ends late keeps nothing.
+    if (cache === null || account === null || this.host.isSignedOut(account)) return
+    if (account !== this.host.account) return
     try {
       await cache.put(account, kind, list)
     } catch {
       // IndexedDB is blocked or full: the next visit reads GitHub first.
+    }
+  }
+
+  /** Deletes the last lists of the account. A cache that fails changes nothing. */
+  async #forget(account: string): Promise<void> {
+    try {
+      await this.host.listCache?.forget(account)
+    } catch {
+      // IndexedDB is blocked: the next read tries again.
     }
   }
 
@@ -317,7 +378,13 @@ export default class StackListService extends Service {
     const now = this.clock.clock.now()
     const due = force ? repos : this.#links.due(repos, now)
     if (due.length === 0) return
-    const read = await loadLinks(this.host.graphql, due)
+    this.linksReading++
+    let read: Awaited<ReturnType<typeof loadLinks>>
+    try {
+      read = await loadLinks(this.host.graphql, due)
+    } finally {
+      this.linksReading--
+    }
     if (account !== this.host.account) return
     this.#links.put(read, now)
     this.repoLinks = this.#links.all()
@@ -641,7 +708,7 @@ export default class StackListService extends Service {
   async switchAccount(login: string): Promise<void> {
     if (login === this.host.account) return
     this.host.account = login
-    this.loading.clear()
+    this.#reset()
     this.createdList = null
     this.#forgetLinks()
     await this.load()
@@ -650,9 +717,10 @@ export default class StackListService extends Service {
   /** Shows another list. The rows of the old list go at once, and the links and ladders stay. */
   useKind(kind: ListKind): void {
     if (kind === this.kind) return
-    if (this.kind === 'created') this.createdList = this.list
+    // A list of the cache is not the tree of the user: #readCreated reads it again.
+    if (this.kind === 'created') this.createdList = this.fresh ? this.list : null
     this.kind = kind
-    this.loading.clear()
+    this.#reset()
   }
 
   /** Starts the refresh. Each call after the first does nothing. */
@@ -680,7 +748,7 @@ export default class StackListService extends Service {
   /** No list and no refresh: the page has no account. */
   clear(): void {
     this.stop()
-    this.loading.clear()
+    this.#reset()
     this.createdList = null
     this.#forgetLinks()
   }

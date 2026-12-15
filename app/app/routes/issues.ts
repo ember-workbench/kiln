@@ -32,7 +32,10 @@ export default class IssuesRoute extends Route<IssuesModel | null> {
       return null
     }
     // The page shows skeleton rows until the team room opens (board Loading A).
-    void waitForPromise(this.tracker.open(port))
+    void waitForPromise(this.tracker.open(port)).catch(() => {
+      // The page says that the server does not answer.
+      this.tracker.unreachable = true
+    })
     const { default: Page } = await import('kiln/components/issues/index')
     return { Page }
   }

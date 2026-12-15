@@ -34,7 +34,8 @@ export default class InsightsRoute extends Route<InsightsModel | null> {
     }
     const params = raw as unknown as Params
     const repo = `${params.owner}/${params.repo}`
-    if (this.stackList.list === null) await this.stackList.load()
+    // A list of the cache is not fresh: the page reads the list of GitHub first.
+    if (!this.stackList.fresh) await this.stackList.load()
     await this.stackList.ensureLinks(repo)
     await this.stackList.readInsightStates(repo)
     this.preferences.markInsightsSeen(

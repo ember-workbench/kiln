@@ -134,6 +134,8 @@ export default class HostService extends Service {
       // The demo of the site: the page of the demo gives its host, and no sign-in starts.
       if (window.kilnDemo !== undefined) return this.startDemo(window.kilnDemo)
       this.listCache ??= new ListCache(new IdbKeyStore(LIST_CACHE_DB))
+      // The lists older than the limit go, also of an account that does not come back.
+      void this.listCache.sweep(Date.now()).catch(() => undefined)
       // The desktop build: the preload script gives the page only `window.kiln` (NFR-1).
       if (window.kiln !== undefined) return this.startDesktop(window.kiln)
       this.signIn = this.#browserSignIn()
@@ -182,6 +184,9 @@ export default class HostService extends Service {
     const host = this.host
     if (host === null) return false
     const accounts = await host.accounts.list()
+    // The lists of an account that left the host leave the device too (board Loading B).
+    for (const gone of this.accounts.filter(a => !accounts.some(b => b.login === a.login)))
+      await waitForPromise(this.#forgetLists(gone.login))
     this.accounts = accounts
     if (this.account === null || !accounts.some(a => a.login === this.account))
       this.account = accounts[0]?.login ?? null
@@ -217,6 +222,7 @@ export default class HostService extends Service {
   /** A sign-in with the app on the desktop ended: the lists are for that account. */
   async signedInWithApp(account: Account): Promise<void> {
     this.signedOut = false
+    this.#signedOutLogins.delete(account.login)
     this.account = account.login
     await this.checkAccounts()
   }
@@ -232,7 +238,10 @@ export default class HostService extends Service {
     const account = this.appAccount
     // The last lists of the account leave the device (board Loading B).
     const login = account ?? this.signIn?.login ?? this.account
-    if (login !== null) await waitForPromise(this.#forgetLists(login))
+    if (login !== null) {
+      this.#signedOutLogins.add(login)
+      await waitForPromise(this.#forgetLists(login))
+    }
     if (device !== null && account !== null)
       return waitForPromise(
         device.signOut(account).then(async () => {
@@ -241,6 +250,14 @@ export default class HostService extends Service {
         }),
       )
     await this.signIn?.signOut()
+  }
+
+  /** The logins that signed out in this session: a read that ends late keeps no list of them. */
+  #signedOutLogins = new Set<string>()
+
+  /** True when the account signed out in this session and did not sign in again. */
+  isSignedOut(login: string): boolean {
+    return this.#signedOutLogins.has(login)
   }
 
   /** Deletes the last lists of the account. A cache that fails does not stop the sign-out. */
@@ -349,8 +366,12 @@ export default class HostService extends Service {
   #follow(machine: SignIn): void {
     if (machine.matches(SignInState.SignedIn) && this.#using === null) {
       this.signedOut = false
+      if (machine.login !== null) this.#signedOutLogins.delete(machine.login)
       this.#using = waitForPromise(this.use(this.#web!).then(() => this.#reload()))
     } else if (machine.matches(SignInState.SignedOut) && this.#using !== null) {
+      // A sign-out, or a refresh that the server refused: the lists of the account go.
+      const gone = this.account
+      if (gone !== null) void waitForPromise(this.#forgetLists(gone))
       this.#using = null
       this.host = null
       this.accounts = []

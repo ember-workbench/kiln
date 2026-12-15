@@ -231,6 +231,32 @@ module('Acceptance | a repeat visit: the last list first (board Loading B)', fun
     )
   })
 
+  test('"Updated just now" ends at the next refresh, and the foot shows the time again', async function () {
+    await cacheWithLastList(this.owner)
+    await startKiln(this.owner)
+    await visit('/')
+    const list = new StackListHarness(ember())
+    await list.state.status.should.equal('Updated just now')
+
+    await list.refresh()
+
+    await list.state.should.be.absent()
+    await new SidebarHarness(ember()).foot.should.match(/^J joegaudet Updated \d{1,2}:\d{2}/)
+  })
+
+  test('GitHub refuses the token: the last lists of the account leave the device', async function () {
+    const cache = await cacheWithLastList(this.owner)
+    const host = fakeHost().respond(
+      'KilnList',
+      new GitHubError(GitHubErrorKind.Auth, 'Bad credentials', { status: 401 }),
+    )
+    await startKiln(this.owner, host)
+
+    await visit('/')
+
+    await value(async () => await cache.get('joegaudet', 'created', START)).should.equal(null)
+  })
+
   test('the first visit has no status in the toolbar: board Loading A, then board Stacks', async function () {
     await startKiln(this.owner)
     await visit('/')

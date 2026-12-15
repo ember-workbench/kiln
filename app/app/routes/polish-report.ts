@@ -65,7 +65,7 @@ export async function loadPolishReport(
   const ref = { owner: params.owner, repo: params.repo, number }
   const repo = `${ref.owner}/${ref.repo}`
   const base = { ref, round, frame: null, rounds: [], report: null }
-  if (stackList.list === null) await stackList.load()
+  if (!stackList.fresh) await stackList.load()
   await prFrame.open(ref)
   const frame = prFrame.current ? prFrame.frame : null
   if (frame === null)
