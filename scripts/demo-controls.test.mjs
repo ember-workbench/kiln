@@ -35,6 +35,7 @@ test('the screens are the screens that the sidebar reaches, each with its own ro
     'Issues, planning',
     'Operate, production',
     'White label',
+    'Connections',
   ])
     assert.ok(names.includes(name), name)
   assert.equal(new Set(SCREENS.map(([, route]) => route)).size, SCREENS.length)

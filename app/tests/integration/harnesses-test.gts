@@ -15,6 +15,8 @@ import {
   ListStateHarness,
   RowsSkeletonHarness,
   CoderInsightsHarness,
+  ConnectionConfirmHarness,
+  ConnectionsHarness,
   LadderStripHarness,
   PolishHarness,
   PolishReportHarness,
@@ -2001,5 +2003,126 @@ module('Integration | the Kiln harnesses', function (hooks) {
 
     await new SidebarHarness(ember()).treeSkeleton.should.equal(2)
     await new StickPlansHarness(ember()).loading.should.equal(true)
+  })
+
+  test('ConnectionsHarness reads the list, the links and the notes, and clicks the actions', async function () {
+    const clicks: string[] = []
+    const click = (name: string) => () => clicks.push(name)
+    await render(
+      <template>
+        <div data-test-kiln-connections style='color: #111; background: #fff'>
+          <a href='https://github.com/apps/kiln-github/installations/new'>Add a connection ↗</a>
+          <h2 data-test-kiln-connections-count>2 connections</h2>
+          <p data-test-kiln-connections-note>No key.</p>
+          <ul>
+            <li data-test-kiln-connection data-login='joegaudet'><span
+                data-test-kiln-connection-text
+              >joegaudet</span>
+              <a href='https://github.com/settings/installations/61001'>Change repositories on
+                GitHub</a>
+              <button type='button' {{on 'click' (click 'remove joegaudet')}}>Remove</button></li>
+            <li data-test-kiln-connection data-login='acme'><span
+                data-test-kiln-connection-text
+              >acme</span>
+              <a href='https://github.com/organizations/acme/settings/installations/2'>Change
+                repositories on GitHub</a></li>
+          </ul>
+          <p role='status' data-test-kiln-connections-notice>Removed the connection to x.</p>
+          <button type='button' {{on 'click' (click 'disconnect')}}>Disconnect Kiln</button>
+        </div>
+      </template>,
+    )
+    const page = new ConnectionsHarness(ember())
+
+    await page.heading.should.equal('2 connections')
+    await page.connections.should.eql(['joegaudet', 'acme'])
+    await page.addUrl.should.equal('https://github.com/apps/kiln-github/installations/new')
+    await page
+      .settingsUrl('acme')
+      .should.equal('https://github.com/organizations/acme/settings/installations/2')
+    await page.canRemove('joegaudet').should.equal(true)
+    await page.canRemove('acme').should.equal(false)
+    await page.note.should.equal('No key.')
+    await page.notice.should.equal('Removed the connection to x.')
+    await page.error.should.equal('')
+    await page.loading.should.equal(false)
+    await page.canDisconnect.should.equal(true)
+    await page.remove('joegaudet')
+    await page.disconnect()
+    await value(() => clicks).should.eql(['remove joegaudet', 'disconnect'])
+    await a11yAuditChecked()
+  })
+
+  test('ConnectionsHarness reads a failed read, and clicks Try again', async function () {
+    let tries = 0
+    const again = () => tries++
+    await render(
+      <template>
+        <div data-test-kiln-connections style='color: #111; background: #fff'>
+          <p data-test-kiln-connections-error>Kiln cannot read the connections.</p>
+          <button type='button' {{on 'click' again}}>Try again</button>
+        </div>
+      </template>,
+    )
+    const page = new ConnectionsHarness(ember())
+
+    await page.error.should.equal('Kiln cannot read the connections.')
+    await page.connections.should.eql([])
+    await page.canDisconnect.should.equal(false)
+    await page.tryAgain()
+    await value(() => tries).should.equal(1)
+    await a11yAuditChecked()
+  })
+
+  test('ConnectionConfirmHarness reads the confirm, and confirms or cancels', async function () {
+    const clicks: string[] = []
+    const click = (name: string) => () => clicks.push(name)
+    await render(
+      <template>
+        <div
+          role='alertdialog'
+          aria-labelledby='c-title'
+          data-test-kiln-connection-confirm
+          style='color: #111; background: #fff'
+        >
+          <h2 id='c-title'>Remove the connection to acme?</h2>
+          <p data-test-kiln-connection-confirm-text>Kiln can no longer read acme.</p>
+          <p data-test-kiln-connection-confirm-error>The server failed.</p>
+          <button type='button' {{on 'click' (click 'cancel')}}>Cancel</button>
+          <button
+            type='button'
+            aria-busy='true'
+            data-test-kiln-connection-confirm-action
+            {{on 'click' (click 'confirm')}}
+          >Try again</button>
+        </div>
+      </template>,
+    )
+    const confirm = new ConnectionConfirmHarness(ember())
+
+    await confirm.title.should.equal('Remove the connection to acme?')
+    await confirm.description.should.equal('Kiln can no longer read acme.')
+    await confirm.error.should.equal('The server failed.')
+    await confirm.action.should.equal('Try again')
+    await confirm.busy.should.equal(true)
+    await confirm.confirm()
+    await confirm.cancel()
+    await value(() => clicks).should.eql(['confirm', 'cancel'])
+    await a11yAuditChecked()
+  })
+
+  test('AccountMenuContentHarness chooses an item of the open menu', async function () {
+    const chosen: string[] = []
+    const choose = () => chosen.push('Connections')
+    await render(
+      <template>
+        <div role='menu' data-test-kiln-account-content style='color: #111; background: #fff'>
+          <div role='menuitem' tabindex='-1' {{on 'click' choose}}>Connections</div>
+        </div>
+      </template>,
+    )
+    await new AccountMenuContentHarness(ember()).choose('Connections')
+    await value(() => chosen).should.eql(['Connections'])
+    await a11yAuditChecked()
   })
 })

@@ -80,3 +80,8 @@ export { PlanningHarness } from './harnesses/planning'
 export { EstimatesHarness } from './harnesses/estimates'
 export { TeamSettingsHarness } from './harnesses/settings'
 export { WhiteLabelHarness, WhiteLabelPreviewHarness } from './harnesses/white-label'
+export {
+  ConnectionConfirmHarness,
+  ConnectionRowHarness,
+  ConnectionsHarness,
+} from './harnesses/connections'

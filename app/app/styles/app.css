@@ -7419,3 +7419,270 @@ img.kiln-white-label-mark {
   font-size: 11.5px;
   color: var(--muted-foreground);
 }
+
+/*
+ * The Connections settings (board Connections): the installs of the Kiln GitHub App. The list and
+ * the disconnect section fill the centre pane; the text keeps short lines.
+ */
+.kiln-page > .kiln-connections-frame {
+  margin: 0;
+  padding: 28px 24px 48px;
+}
+
+.kiln-connections-page .kiln-toolbar-title .jn-breadcrumb-list {
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--muted-foreground);
+}
+
+.kiln-connections-page .kiln-toolbar-title .jn-breadcrumb-page {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.kiln-connections {
+  --kiln-ink2: color-mix(in oklab, var(--foreground) 85%, var(--kiln-surface));
+  --kiln-danger: #b91c1c;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  font-size: 14px;
+}
+
+.dark .kiln-connections {
+  --kiln-danger: #fca5a5;
+}
+
+.kiln-connections-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kiln-connections-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.kiln-connections-head p {
+  max-width: 62ch;
+  margin: 0;
+  line-height: 1.55;
+  color: var(--kiln-ink2);
+}
+
+.kiln-connections-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kiln-connections-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.kiln-connections-list.jn-item-group {
+  gap: 0;
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
+}
+
+.kiln-connections-list .kiln-connection {
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 0;
+}
+
+.kiln-connections-list .kiln-connection + .kiln-connection {
+  border-top: 1px solid var(--kiln-line);
+}
+
+.kiln-connection-avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.kiln-connection-avatar [data-slot='avatar-fallback'] {
+  background: #57534e;
+  color: #fff;
+}
+
+.kiln-connection-avatar[data-kind='org'],
+.kiln-connection-avatar[data-kind='org'] [data-slot='avatar-fallback'] {
+  border-radius: 9px;
+}
+
+.kiln-connection-avatar[data-kind='org'] [data-slot='avatar-fallback'] {
+  background: #1c1917;
+}
+
+.kiln-connection-content {
+  flex: 1 1 220px;
+  min-width: 0;
+  gap: 4px;
+}
+
+.kiln-connection-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+}
+
+.kiln-connection-repos {
+  background: var(--kiln-paper2);
+  border-color: var(--kiln-line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--kiln-ink2);
+}
+
+.kiln-connection-meta {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.kiln-connection-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kiln-connection-actions > * {
+  min-height: 36px;
+}
+
+.kiln-connection-actions > .jn-button,
+.kiln-connection-actions > a {
+  background: var(--kiln-surface);
+}
+
+.kiln-connection-remove.kiln-connection-remove {
+  border-color: color-mix(in oklab, var(--kiln-danger) 28%, transparent);
+  color: var(--kiln-danger);
+}
+
+/* The solid red buttons of board Connections: Disconnect Kiln and the action of a confirm. */
+.kiln-connections-danger.kiln-connections-danger {
+  background: #b91c1c;
+  color: #fff;
+}
+
+.kiln-connections-danger.kiln-connections-danger:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.kiln-connections-note {
+  max-width: 76ch;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--kiln-soft2);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--kiln-ink);
+}
+
+.kiln-connections-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f0f8f2;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #15803d;
+}
+
+.dark .kiln-connections-notice {
+  background: color-mix(in oklab, #4ade80 12%, transparent);
+  color: #86efac;
+}
+
+.kiln-connections-help,
+.kiln-connections-none {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.kiln-connections-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.kiln-connections-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in oklab, var(--kiln-danger) 28%, transparent);
+  border-radius: 10px;
+}
+
+.kiln-connections-error p {
+  flex: 1 1 320px;
+  margin: 0;
+  color: var(--kiln-danger);
+}
+
+.kiln-connections-disconnect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px;
+  border: 1px solid color-mix(in oklab, var(--kiln-danger) 24%, transparent);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--kiln-danger) 3%, var(--kiln-surface));
+}
+
+.kiln-connections-disconnect-words {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kiln-connections-disconnect h2 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.kiln-connections-disconnect p {
+  max-width: 64ch;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--kiln-ink2);
+}
+
+.kiln-connection-confirm-error {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.dark .kiln-connection-confirm-error {
+  color: #fca5a5;
+}
+
+.dark .kiln-connection-avatar[data-kind='org'] [data-slot='avatar-fallback'] {
+  background: #44403c;
+}

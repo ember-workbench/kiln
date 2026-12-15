@@ -75,6 +75,7 @@ export const SCREENS = Object.freeze([
   // of the list, so the screen keeps its skeleton bars, or its last list from the cache.
   ['Loading A, first visit', '?loading=first#/'],
   ['Loading B, repeat visit', '?loading=repeat#/'],
+  ['Connections', '/settings/connections'],
 ])
 
 /**
