@@ -6,7 +6,7 @@ import config from 'kiln/config/environment'
 
 /** The parts of the config of the app that Benchdog Observe reads. */
 interface ObserveAppConfig {
-  environment: string
+  environment?: unknown
   APP: Record<string, unknown>
 }
 
