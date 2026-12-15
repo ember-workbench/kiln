@@ -4,6 +4,7 @@
 import type { ListNode } from '@kiln/github'
 import type { KilnServerAnswer } from './host.ts'
 import { OPERATE_NOW } from './operate-fixtures.ts'
+import { DEMO_INSTALLATIONS } from './connections-fixtures.ts'
 
 /** The steps of a rollout, as `ROLLOUT_STEPS` of @kiln/flags (the host does not import it). */
 const STEPS = [5, 25, 50, 100]
@@ -36,6 +37,8 @@ export class DemoStore {
   /** The flags and the audit log of each environment after its first control. */
   readonly #environments = new Map<string, Record<string, unknown>>()
   #livery: unknown = null
+  /** The installs of the Kiln GitHub App that a remove of the Connections settings removed. */
+  readonly #removed = new Set<number>()
   #writes = 0
 
   constructor(options: { operate?: (environment: string) => Record<string, unknown> } = {}) {
@@ -137,5 +140,19 @@ export class DemoStore {
     return this.#livery === null
       ? { status: 404, body: { error: 'The team has no livery.' } }
       : { status: 200, body: structuredClone(this.#livery) }
+  }
+
+  /** GET /user/installations: the installs of the demo, with no removed one. */
+  installations(): Record<string, unknown> {
+    const installations = DEMO_INSTALLATIONS.filter(i => !this.#removed.has(i.id))
+    return structuredClone({ total_count: installations.length, installations })
+  }
+
+  /** POST /github/installations/{id}/remove of the Kiln server. */
+  removeInstallation(id: number): KilnServerAnswer {
+    if (this.#removed.has(id) || !DEMO_INSTALLATIONS.some(i => i.id === id))
+      return { status: 404, body: { error: 'Kiln has no such connection' } }
+    this.#removed.add(id)
+    return { status: 200, body: { removed: id } }
   }
 }
