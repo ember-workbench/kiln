@@ -15,6 +15,8 @@ body {
 
 /* The page of the design canvas: 1376 px at most, 32 px at the sides; the footer agrees. */
 :root {
+  /* The height of the foot of the sidebar (board Sidebar). */
+  --kiln-sidebar-foot: 70px;
   --wb-max: 1376px;
   --wb-gutter: 32px;
 }
@@ -457,6 +459,9 @@ body {
 }
 
 .kiln-sidebar-foot {
+  box-sizing: border-box;
+  min-height: var(--kiln-sidebar-foot);
+  margin-block-start: auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -544,6 +549,8 @@ body {
 .kiln-sidebar {
   position: relative;
   align-self: stretch;
+  display: flex;
+  flex-direction: column;
   inline-size: 272px;
   max-height: none;
   overflow: visible;
@@ -551,15 +558,30 @@ body {
   border-inline-end: 1px solid var(--kiln-line);
 }
 
+/*
+ * The sidebar is as high as the page, and its foot is at the end of the page (the boards). The
+ * head, the nav and the tree stay at the top while the page scrolls, over the room of the foot,
+ * and the tree scrolls in them. On a long page the foot shows at the end of the scroll.
+ */
 .kiln-sidebar-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.kiln-sidebar-top {
   position: sticky;
   top: 0;
   /* Over the centre: a dialog or a menu of the sidebar is in this stacking context. */
   z-index: 30;
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
+  min-height: 0;
+  max-height: calc(100dvh - var(--kiln-sidebar-foot));
+  background: var(--kiln-paper);
 }
 
 .kiln-main {
@@ -682,8 +704,12 @@ body {
   }
 
   .kiln-sidebar-inner {
+    min-height: 0;
+  }
+
+  .kiln-sidebar-top {
     position: static;
-    height: auto;
+    max-height: none;
   }
 
   :is(.kiln-main, .kiln-page) > :not(.kiln-toolbar) {
@@ -1563,12 +1589,12 @@ span.kiln-signal {
 }
 
 /* The crumbs of the PR frame (board Main): muted links, a slash between them, the page in bold. */
-.kiln-pr-crumbs {
+.kiln-crumbs {
   min-width: 0;
   font-size: 13.5px;
 }
 
-.kiln-pr-crumbs ol {
+.kiln-crumbs ol {
   flex-wrap: nowrap;
   gap: 8px;
   color: var(--muted-foreground);
@@ -1581,18 +1607,18 @@ span.kiln-signal {
   overflow: hidden;
 }
 
-.kiln-pr-crumbs,
-.kiln-pr-crumbs ol {
+.kiln-crumbs,
+.kiln-crumbs ol {
   min-width: 0;
   overflow: hidden;
 }
 
-.kiln-pr-crumbs li {
+.kiln-crumbs li {
   flex: none;
   white-space: nowrap;
 }
 
-.kiln-pr-crumbs li:last-child {
+.kiln-crumbs li:last-child {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -1603,17 +1629,17 @@ span.kiln-signal {
   flex: none;
 }
 
-.kiln-pr-crumbs a {
+.kiln-crumbs a {
   color: var(--muted-foreground);
   text-decoration: none;
 }
 
-.kiln-pr-crumbs a:hover {
+.kiln-crumbs a:hover {
   color: var(--foreground);
   text-decoration: underline;
 }
 
-.kiln-pr-crumbs [aria-current='page'] {
+.kiln-crumbs [aria-current='page'] {
   font-weight: 600;
   color: var(--foreground);
 }
@@ -1638,13 +1664,13 @@ span.kiln-signal {
   }
 
   .kiln-pr-frame .kiln-toolbar-title,
-  .kiln-pr-crumbs ol {
+  .kiln-crumbs ol {
     flex-wrap: wrap;
     overflow: visible;
   }
 
-  .kiln-pr-crumbs,
-  .kiln-pr-crumbs li:last-child {
+  .kiln-crumbs,
+  .kiln-crumbs li:last-child {
     overflow: visible;
     white-space: normal;
   }
@@ -1659,7 +1685,7 @@ span.kiln-signal {
   color: var(--foreground);
 }
 
-/* "Open on GitHub ↗": a link in the accent, as the board draws it. */
+/* "Open on GitHub ↗": a link in the ink, as the PNG of board Main draws it. */
 .kiln-toolbar-link {
   display: inline-flex;
   align-items: center;
@@ -1667,7 +1693,7 @@ span.kiln-signal {
   padding: 0 10px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--kiln-ink);
+  color: var(--foreground);
   text-decoration: none;
 }
 
@@ -1678,10 +1704,6 @@ span.kiln-signal {
 
 .kiln-toolbar-link:hover {
   text-decoration: underline;
-}
-
-.dark .kiln-toolbar-link {
-  color: var(--primary);
 }
 
 .kiln-pr-head {
@@ -1934,17 +1956,19 @@ span.kiln-signal {
   font: 12.5px var(--font-mono);
 }
 
-.kiln-inspector-card .kiln-links-dl a {
-  color: var(--kiln-ink);
+/* The links of the Plan card are in the ink, as the PNG of board Main draws them. */
+.kiln-inspector-card .kiln-links-dl a,
+.kiln-ink-link {
+  color: var(--foreground);
   text-decoration: none;
+}
+
+.kiln-ink-link:hover {
+  text-decoration: underline;
 }
 
 .kiln-inspector-card .kiln-links-dl a:hover {
   text-decoration: underline;
-}
-
-.dark .kiln-inspector-card .kiln-links-dl a {
-  color: var(--primary);
 }
 
 .kiln-inspector-card .kiln-links-dl small {
@@ -2089,6 +2113,25 @@ span.kiln-signal {
 .kiln-timeline-item[data-kind='restack'] .kiln-timeline-line,
 .kiln-timeline-item[data-kind='force-push'] .kiln-timeline-line {
   font-style: italic;
+}
+
+/* A failed check of the timeline (board Main): the mark and the name in red, the log link in ink. */
+.kiln-timeline-fail {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.dark .kiln-timeline-fail {
+  color: #f87171;
+}
+
+.kiln-timeline-log {
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.kiln-timeline-log:hover {
+  text-decoration: underline;
 }
 
 .kiln-timeline-body {
@@ -2730,6 +2773,43 @@ span.kiln-signal {
   white-space: nowrap;
 }
 
+/* Board Stick: the critical path has a border in the ink, and the label of a bar is mono. */
+.kiln-stick .lt-timeline-cell[data-critical] .lt-timeline-bar {
+  border-color: var(--foreground);
+}
+
+.kiln-stick .lt-timeline-bar {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+/*
+ * The band of "The plan ends" (board Stick): a faint bar with an ink edge from the minimum, the
+ * median as an accent line with its label in bold. The medians alone have no mark on the board:
+ * the stats over the chart give them.
+ */
+.kiln-stick .lt-timeline-band {
+  background: var(--kiln-faint);
+  border: 1.5px solid var(--foreground);
+}
+
+.kiln-stick .lt-timeline-mark[data-shape='diamond'] {
+  display: none;
+}
+
+.kiln-stick .lt-timeline-mark-label {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.kiln-stick .lt-timeline-band + .lt-timeline-mark + .lt-timeline-mark::before {
+  background: var(--primary);
+}
+
+.kiln-stick .lt-timeline-band + .lt-timeline-mark + .lt-timeline-mark .lt-timeline-mark-label {
+  color: var(--kiln-ink);
+  font-weight: 700;
+}
+
 /* An item with no estimate: the team default, with a dashed edge. */
 .kiln-stick .lt-timeline-bar[data-tone='defaulted'],
 .kiln-key[data-tone='defaulted'] {
@@ -2768,7 +2848,7 @@ span.kiln-signal {
 }
 
 .kiln-key[data-key='critical'] {
-  border: 2px solid color-mix(in oklch, var(--ring), var(--foreground) 35%);
+  border: 2px solid var(--foreground);
 }
 
 .kiln-key[data-key='range'] {
@@ -3221,16 +3301,6 @@ span.kiln-signal {
   gap: 20px;
 }
 
-.kiln-stack-crumbs {
-  font-size: 13px;
-}
-
-/* The board draws the crumbs in the muted ink, with an underline. */
-.kiln-stack-crumbs a {
-  color: var(--muted-foreground);
-  text-decoration: underline;
-}
-
 .kiln-stack-head {
   display: flex;
   flex-wrap: wrap;
@@ -3307,8 +3377,10 @@ span.kiln-signal {
   list-style: none;
 }
 
+/* The tiles stay in one row in the centre of the three panes (TP-10), and wrap on a phone. */
 .kiln-stack-tile {
-  flex: 1 1 220px;
+  box-sizing: border-box;
+  flex: 1 1 180px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -4099,11 +4171,6 @@ span.kiln-signal {
 
 .kiln-insights-groups {
   flex: 999 1 560px;
-  min-width: 0;
-}
-
-.kiln-insights-how {
-  flex: 1 1 300px;
   min-width: 0;
 }
 
@@ -5335,6 +5402,12 @@ span.kiln-signal {
   color: var(--kiln-ink);
 }
 
+/* The fallback of the Joinery Avatar takes the ground of the avatar (board Issues). */
+.kiln-issue-avatar .jn-avatar-fallback {
+  background: transparent;
+  color: inherit;
+}
+
 .kiln-issue-avatar[data-agent='true'] {
   background: #e0ecfb;
   color: #1d4ed8;
@@ -5346,6 +5419,7 @@ span.kiln-signal {
 }
 
 .kiln-issue-nobody {
+  background: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5419,6 +5493,11 @@ span.kiln-signal {
   gap: 4px;
 }
 
+/* Board Issues draws the state of the panel in the ink. */
+.kiln-issue-state.kiln-tone[data-tone='review'] {
+  color: var(--foreground);
+}
+
 .kiln-issue-state {
   padding: 2px 10px;
   border-color: var(--kiln-line2);
@@ -5439,6 +5518,17 @@ span.kiln-signal {
   gap: 4px;
   font-size: 12px;
   color: var(--muted-foreground);
+}
+
+/* Board Issues: small grey labels, and the three selects fill the column. */
+.kiln-issue-point-field .jn-label {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.kiln-issue-point-field :is(.jn-native-select-wrapper, select) {
+  inline-size: 100%;
 }
 
 .kiln-issue-point-field select {
@@ -6337,7 +6427,8 @@ span.kiln-signal {
 }
 
 .kiln-page > .kiln-list .kiln-tree {
-  height: calc(100dvh - 52px - 48px);
+  /* The toolbar, 24 px above the table and 48 px under it: the page is the window high. */
+  height: calc(100dvh - 52px - 72px);
 }
 
 /* The segmented control of board Stacks: a Joinery ToggleGroup on the paper. */
@@ -6402,10 +6493,6 @@ span.kiln-signal {
   color: var(--muted-foreground);
 }
 
-.kiln-page .kiln-cell-group .kiln-plan-line::before {
-  content: '· ';
-}
-
 /* The inspector of board Stacks: the name of the stack in a band of 52 px, then the cards. */
 .kiln-inspector-head {
   box-sizing: border-box;
@@ -6457,14 +6544,15 @@ span.kiln-signal {
   color: var(--muted-foreground);
 }
 
-/* A link in a line of text needs its underline (WCAG 1.4.1, axe link-in-text-block). */
+/*
+ * A link in a line of text needs its underline (WCAG 1.4.1, axe link-in-text-block). Board
+ * Stacks draws it in the ink, so the underline is light.
+ */
 .kiln-inspector-text a {
-  color: var(--kiln-ink);
+  color: var(--foreground);
   text-decoration: underline;
-}
-
-.dark .kiln-inspector-text a {
-  color: var(--primary);
+  text-decoration-color: var(--kiln-line2);
+  text-underline-offset: 3px;
 }
 
 /* Board Stacks: white rows, the title in bold ink, and the links of a pull request as plain words. */
@@ -6486,6 +6574,22 @@ span.kiln-signal {
   font-size: 12.5px;
 }
 
+/* The State column of board Stacks: a white pill with a border and no icon. */
+.kiln-signal[data-in-table='true'] {
+  padding: 1px 8px;
+  border: 1px solid var(--kiln-line2);
+  border-radius: 999px;
+  background: var(--kiln-surface);
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.kiln-tree-branch {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+}
+
 .kiln-page .kiln-tree .kiln-links {
   display: inline;
 }
@@ -6503,6 +6607,11 @@ span.kiln-signal {
 
 .kiln-page .kiln-tree .kiln-chip::before {
   content: '· ' / '';
+}
+
+/* Board Stacks: the place in the stack is at the top of the row, next to the title. */
+.kiln-page .kiln-list[data-layout='wide'] .kiln-tree .kiln-cell-pr {
+  align-items: flex-start;
 }
 
 .kiln-page .kiln-tree .kiln-pos {
@@ -6525,6 +6634,23 @@ span.kiln-signal {
 
 .kiln-page .kiln-tree [role='treegrid'] {
   background: var(--kiln-surface);
+}
+
+/*
+ * The cells take the ground of their row: white, the light paper of a group, or the tint. Each
+ * cell has 12 px at its sides, and a pull request has no indent under its group (board Stacks).
+ */
+.kiln-page .kiln-tree .lt-cell {
+  background: transparent;
+}
+
+.kiln-page .kiln-list[data-layout='wide'] .kiln-tree :is(.lt-cell, [role='columnheader']) {
+  padding-inline: 12px;
+}
+
+/* Board Stacks draws no chevron: the arrow keys of the treegrid still collapse a group. */
+.kiln-page .kiln-tree .lt-group-toggle {
+  display: none;
 }
 
 /* The rows of the wide grid have the height of their content: the padding is in the cell. */

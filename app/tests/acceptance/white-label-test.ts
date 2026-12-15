@@ -176,6 +176,35 @@ module('Acceptance | White label', function (hooks) {
     await a11yAuditChecked()
   })
 
+  // The review found a race: the form took the Kiln look before the team livery came, so Save
+  // could write the Kiln look over the team livery. The screen waits for the read now.
+  test('a slow read of the team livery: the form starts from the team livery, not the Kiln look', async function () {
+    const host = fakeHost().serve('GET', '/team/livery', 200, {
+      name: 'Acme Review',
+      accent: '#2f5bd3',
+      paper: '#f2f4f8',
+    })
+    const server = host.kilnServer!
+    let answer = () => {}
+    const gate = new Promise<void>(resolve => (answer = resolve))
+    host.kilnServer = {
+      request: async (method, path, body) => {
+        if (method === 'GET' && path === '/team/livery') await gate
+        return server.request(method, path, body)
+      },
+    }
+    await startKiln(this.owner, host)
+    const visiting = visit('/settings/white-label')
+    await new Promise(resolve => setTimeout(resolve, 100))
+    answer()
+    await visiting
+
+    const page = new WhiteLabelHarness(ember())
+    await page.name.should.equal('Acme Review')
+    await page.accent.should.equal('#2f5bd3')
+    await a11yAuditChecked()
+  })
+
   test('with no Kiln server, Save keeps the livery until a reload, and says so', async function () {
     const page = await openWhiteLabel(this.owner)
 

@@ -10,6 +10,11 @@ interface Signature {
     label: string
     /** The width of the pane in CSS px: 320 by default, 340 or 360 on the tracker boards. */
     width?: number
+    /**
+     * True when the inspector button of the toolbar hides this pane. Only board Main (the PR
+     * page) has the button, so on another page a hidden inspector shows again.
+     */
+    hideable?: boolean
   }
   Blocks: { default: [] }
   Element: HTMLElement
@@ -32,17 +37,21 @@ const Pane: TOC<{
 /**
  * The inspector of a page (board Main): an `<aside>` beside the centre pane. The page renders it,
  * so it keeps the state of the page, and the shell shows it in its last pane. The button of the
- * toolbar hides it. With no frame (a story), it stays where the page renders it.
+ * toolbar hides a `@hideable` pane. With no frame (a story), it stays where the page renders it.
  */
 export default class ShellInspector extends Component<Signature> {
   @service declare shell: ShellService
+
+  get hidden(): boolean {
+    return this.args.hideable === true && this.shell.inspectorHidden
+  }
 
   get style() {
     return htmlSafe(`--kiln-inspector-width: ${this.args.width ?? 320}px`)
   }
 
   <template>
-    {{#unless this.shell.inspectorHidden}}
+    {{#unless this.hidden}}
       {{#if this.shell.framed}}
         {{#in-element this.shell.inspectorSlot insertBefore=null}}
           <Pane @label={{@label}} @style={{this.style}} ...attributes>{{yield}}</Pane>

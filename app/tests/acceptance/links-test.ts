@@ -70,7 +70,7 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
       ['Covers', 'FR-3, NFR-1'],
       ['Decisions', 'DEC-2'],
       ['ADRs', 'ADR-0003 Port the tests first'],
-      ['Project', 'https://linear.app/workbench/project/lattice'],
+      ['Project', 'Lattice in Linear ↗'],
     ])
     await a11yAuditChecked(dialogContent())
 
@@ -167,16 +167,17 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
     await a11yAuditChecked(dialogContent())
   })
 
-  test('the Tree shows the chips and the plan line', async function () {
+  // Board Stacks: the Tree writes the issue and the work items as plain words, with no ADR.
+  test('the Tree shows the links as words and the plan line', async function () {
     await startKiln(this.owner)
     await visit('/')
 
     await tree()
       .cell(0, 'pr')
-      .text.should.match(/Plan:\s+Lattice plan\s+WI-7, WI-8\s+·\s+Project/)
+      .text.should.match(/· Plan:\s+Lattice plan,\s+WI-7, WI-8\s*$/)
     await tree()
       .cell(3, 'pr')
-      .text.should.match(/LAT-42\s+WI-8\s+ADR-0003/)
+      .text.should.match(/· LAT-42\s+· WI-8\s*$/)
     await a11yAuditChecked()
   })
 

@@ -68,7 +68,7 @@ export const PrCell: TOC<{
               <span class='kiln-muted' data-test-kiln-pr-meta>
                 <span data-test-kiln-pr-number>#{{member.pr.number}}</span>
                 ·
-                {{member.pr.head}}
+                <code class='kiln-tree-branch'>{{member.pr.head}}</code>
                 <LinksChips @member={{member}} @group={{group}} @inGrid={{true}} />
               </span>
             </span>
@@ -92,7 +92,7 @@ export const PrCell: TOC<{
 export const SignalCell: TOC<{ Args: { row: TreeRow; kind: SignalKind } }> = <template>
   {{#let (memberOf @row) as |member|}}
     {{#if member}}
-      <Signal @member={{member}} @kind={{@kind}} />
+      <Signal @member={{member}} @kind={{@kind}} @inTable={{true}} />
     {{/if}}
   {{/let}}
 </template>

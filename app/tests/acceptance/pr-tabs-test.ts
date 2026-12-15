@@ -165,14 +165,14 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
       [
         'CI',
         [
-          'test / unit (node 24) failing',
+          'test (chrome) failing',
           'lint passed',
           'test / unit (node 22) passed',
           'typecheck passed',
         ],
       ],
     ])
-    const failed = await checks.job('test / unit (node 24)')
+    const failed = await checks.job('test (chrome)')
     await failed.isOpen.should.equal(true)
     await failed.annotations.should.eql([
       'packages/virtual/tests/measure.test.ts:40 measure > reads the size of a row AssertionError: expected 0 to be 32',
@@ -209,7 +209,7 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
     await startKiln(this.owner, host)
     await visit(`${PR}/229/checks`)
 
-    const failed = await new ChecksHarness(ember()).job('test / unit (node 24)')
+    const failed = await new ChecksHarness(ember()).job('test (chrome)')
     await failed.log.should.eql([])
     await failed.logNote.should.equal(
       'Kiln in the browser cannot read the log of a job. Open the log on GitHub.',

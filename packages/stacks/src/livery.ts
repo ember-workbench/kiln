@@ -97,8 +97,15 @@ export function safeSvg(svg: string): string | null {
       },
     )
     .trim()
+  // The regex clean misses some forms (a tag with no end, an attribute after "/"), so a logo
+  // with any trace of a script after the clean goes, all of it.
+  if (RISKY.test(clean)) return null
   return /^<svg[\s>/]/i.test(clean) ? clean : null
 }
+
+/** A tag, an attribute or a URL that can run a script or load a file. */
+const RISKY =
+  /<\s*\/?\s*(?:script|style|foreignobject|iframe|embed|object|set|animate\w*|handler|listener)\b|[\s/"']on[a-z]+\s*=|javascript:|vbscript:|data:text\/html/i
 
 /** The source of the <img> of a logo. */
 export function logoSrc(logo: string): string {
@@ -138,7 +145,9 @@ export function liveryOfConfig(config: string | null): LiveryPart {
   if (config === null) return {}
   try {
     const parsed: unknown = JSON.parse(config)
-    return isObject(parsed) ? readLivery(parsed.livery) : {}
+    if (!isObject(parsed)) return {}
+    const { logo: _path, ...part } = readLivery(parsed.livery)
+    return part
   } catch {
     return {}
   }

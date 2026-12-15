@@ -19,6 +19,11 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
+/** A text of FakeHost (packages/host/src/fake-host.ts) that the minifier keeps. */
+export const FAKE_HOST_MARK = 'FakeHost: no answer for'
+/** A text of DemoStore (packages/host/src/demo-store.ts) that the minifier keeps. */
+export const DEMO_STORE_MARK = 'This demo store has no Operate answer'
+
 /** The size limit of the scripts of the page, in bytes with gzip (rebuild NFR-1). */
 export const MAX_SCRIPTS_GZIP = 435_639
 
@@ -134,9 +139,9 @@ export function checkPwa(dir, server = HOSTED_SERVER, base = '/', trackerServer 
 
   const scripts = readdirSync(dir, { recursive: true }).filter(path => String(path).endsWith('.js'))
   for (const path of scripts.map(String).sort())
-    if (read(path).includes('FakeHost: no answer for'))
+    if (read(path).includes(FAKE_HOST_MARK))
       problems.push(`${path}: the code of FakeHost, which only the tests and the stories use`)
-    else if (read(path).includes('This demo store has no Operate answer'))
+    else if (read(path).includes(DEMO_STORE_MARK))
       problems.push(`${path}: the code of DemoStore, which only the site demo uses`)
   return problems
 }

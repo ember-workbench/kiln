@@ -228,12 +228,12 @@ export default class IssueStick extends Component<IssueStickSignature> {
     {{! The page takes Mod+Z for the undo of this person, and Shift+Arrow on a bar. }}
     {{! template-lint-disable no-invalid-interactive }}
     <div class='kiln-page' data-test-kiln-issue-stick>
-      <ShellToolbar><Breadcrumb as |b|>
+      <ShellToolbar><Breadcrumb class='kiln-crumbs' as |b|>
           <b.List>
             <b.Item><LinkTo @route='issues' {{b.link}}>Issues</LinkTo></b.Item>
-            <b.Separator />
+            <b.Separator>/</b.Separator>
             <b.Item>{{this.teamKey}}</b.Item>
-            <b.Separator />
+            <b.Separator>/</b.Separator>
             <b.Item><b.Page>{{this.title}}</b.Page></b.Item>
           </b.List>
         </Breadcrumb></ShellToolbar>

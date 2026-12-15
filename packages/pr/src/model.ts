@@ -2,7 +2,7 @@
 // the plan panel read it. It comes from one answer of the PR query of @kiln/github.
 import { PullRequestState, type PrNode, type ThreadNode, type Read } from '@kiln/github'
 import { toPullRequest, type PullRequest } from '@kiln/stacks'
-import { checksOf, type Checks } from './checks.ts'
+import { checksOf, failedRunsOf, type Checks } from './checks.ts'
 import { timelineOf, type TimelineItem } from './timeline.ts'
 import { TimelineKind } from './enums.ts'
 
@@ -122,7 +122,23 @@ export function fromPrNode(
   const allHeads = new Map(heads)
   for (const entry of entries) allHeads.set(entry.pullRequest.headRefName, entry.pullRequest.number)
   const pr = toPullRequest(node, behindBy)
-  const timeline = timelineOf(node, allHeads)
+  const short = node.headRefOid.slice(0, 7)
+  // One item for the head commit: a matrix of 30 failed jobs is one line, "3 checks failed on".
+  const failed = failedRunsOf(node)
+  const timeline: TimelineItem[] = timelineOf(node, allHeads)
+  if (failed.length > 0) {
+    const at = failed.map(run => run.at).reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a))
+    const check = {
+      kind: TimelineKind.Check,
+      at,
+      actor: null,
+      text: failed.length === 1 ? failed[0]!.name : `${failed.length} checks`,
+      short,
+    }
+    // The item goes after the last item of GitHub that comes before it in time.
+    const after = timeline.findLastIndex(item => Date.parse(item.at) <= Date.parse(at))
+    timeline.splice(after + 1, 0, check)
+  }
   const checks = checksOf(node)
   const review = node.latestReviews.nodes.find(
     review => review.author?.login === viewer && review.state !== 'PENDING',
@@ -174,7 +190,10 @@ export function fromPrNode(
     })),
     counts: {
       conversation: timeline.filter(
-        item => item.kind === TimelineKind.Comment || item.kind === TimelineKind.Review,
+        item =>
+          item.kind === TimelineKind.Comment ||
+          item.kind === TimelineKind.Review ||
+          item.kind === TimelineKind.Check,
       ).length,
       commits: node.commits.totalCount,
       checks: checks.groups.reduce((count, group) => count + group.jobs.length, 0),

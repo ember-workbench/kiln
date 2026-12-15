@@ -58,8 +58,13 @@ const commitsText = (count: number) => `${count} ${count === 1 ? 'commit' : 'com
 const isAccount = (offer: Offer) => offer.kind === 'account'
 const loginOf = (offer: Offer) => (offer.kind === 'account' ? offer.login : '')
 const urlOf = (offer: Offer) => (offer.kind === 'install' ? offer.url : '')
-/** The signals of the header as pills (board Main), and the polish signal of FR-14 last. */
-const PILLS: SignalKind[] = ['review', 'checks', 'restack', 'state', 'polish']
+/**
+ * The signals of the header as pills (board Main), and the polish signal of FR-14 last. Board
+ * Main draws four pills: a pull request with no polish round has no polish pill.
+ */
+const PILLS: SignalKind[] = ['review', 'checks', 'restack', 'state']
+const pillsOf = (member: Member): SignalKind[] =>
+  member.signals.polish.value === PolishSignal.None.value ? PILLS : [...PILLS, 'polish']
 /** The name of the repo with no owner, for the first crumb: "ember-lattice". */
 const repoName = (repo: string) => repo.split('/').at(-1) ?? repo
 /** The header names a pull request that is not open: Merged or Closed. */
@@ -102,7 +107,8 @@ export default class PrFrameView extends Component<{
 
   /**
    * The five signals, on the pull request of the answer with the restack need of the list. The
-   * polish signal comes from the list (FR-14): No rounds when the list does not have the PR.
+   * restack and the polish signals come from the list (FR-14 and the restack query): the PR
+   * answer has no restack need, and the list can come after it.
    */
   get member(): Member | null {
     const frame = this.frame
@@ -110,7 +116,11 @@ export default class PrFrameView extends Component<{
     const listed = this.stackList.memberOf(frame.pr.repo, frame.pr.number)?.member
     return {
       pr: frame.pr,
-      signals: { ...signalsOf(frame.pr), polish: listed?.signals.polish ?? PolishSignal.None },
+      signals: {
+        ...signalsOf(frame.pr),
+        ...(listed ? { restack: listed.signals.restack } : {}),
+        polish: listed?.signals.polish ?? PolishSignal.None,
+      },
       green: isGreen(frame.pr),
       depth: 0,
       parent: null,
@@ -231,7 +241,7 @@ export default class PrFrameView extends Component<{
       <ShellToolbar @inspector={{this.showInspector}}>
         <:default>
           {{#if this.frame}}
-            <Breadcrumb class='kiln-pr-crumbs' as |b|>
+            <Breadcrumb class='kiln-crumbs' as |b|>
               <b.List>
                 <b.Item data-test-kiln-pr-crumb>
                   <LinkTo @route='index' {{b.link}}>{{repoName this.frame.pr.repo}}</LinkTo>
@@ -330,7 +340,7 @@ export default class PrFrameView extends Component<{
             {{/let}}
             {{#if this.member}}
               <ul class='kiln-pr-pills' aria-label='Signals' data-test-kiln-pr-frame-signals>
-                {{#each PILLS as |kind|}}
+                {{#each (pillsOf this.member) as |kind|}}
                   <li><Signal @member={{this.member}} @kind={{kind}} /></li>
                 {{/each}}
               </ul>
@@ -388,7 +398,7 @@ export default class PrFrameView extends Component<{
           </Tabs>
         </article>
         {{#if this.showInspector}}
-          <ShellInspector @label='Inspector' data-test-kiln-pr-inspector>
+          <ShellInspector @label='Inspector' @hideable={{true}} data-test-kiln-pr-inspector>
             <PrInspector @frame={{this.frame}} @member={{this.member}} @group={{this.group}} />
           </ShellInspector>
         {{/if}}

@@ -39,11 +39,11 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
     await visit('/')
 
     const rows = await new TreeHarness(ember()).rows()
-    // The dots between the links are CSS: the text has the words only.
+    // Board Stacks: plain text, with the issue and the work items of each pull request.
     await value(() => rows.slice(0, 3)).should.eql([
-      'Stack #12 · 4 pull requests into main · Ready to merge: #224 Plan: Lattice plan WI-7, WI-8 · Project',
-      '4/4 Add row pinning to the virtualizer #231 · virtual/pinning No issue',
-      '3/4 Measure rows with ResizeObserver #229 · virtual/measure LAT-42 WI-8 ADR-0003',
+      'Stack #12 · 4 pull requests into main · Ready to merge: #224 · Plan: Lattice plan, WI-7, WI-8',
+      '4/4 Add row pinning to the virtualizer #231 · virtual/pinning · No issue',
+      '3/4 Measure rows with ResizeObserver #229 · virtual/measure · LAT-42 · WI-8',
     ])
     await a11yAuditChecked()
   })
@@ -60,7 +60,10 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
       'Merge #224, then restack #226 on main. #229 waits for a fix to its checks.',
     )
     await inspector.plan.should.equal('Lattice plan · WI-7, WI-8 · LAT-41, LAT-42')
-    await new TreeHarness(ember()).selectedRow.should.match(/^Stack #12 /)
+    // Board Stacks: the row of #229, the current pull request of the demo, is selected.
+    await new TreeHarness(ember()).selectedRow.should.match(
+      /^3\/4 Measure rows with ResizeObserver/,
+    )
     await a11yAuditChecked()
 
     await inspector.openPlan()
@@ -102,4 +105,21 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
       await a11yAuditChecked()
     })
   }
+
+  // The badges of the sidebar say 3 and 2. In the demo, each list shows that many pull requests.
+  for (const [list, numbers] of [
+    ['inbox', ['145', '144', '142']],
+    ['review-requests', ['144', '142']],
+  ] as const)
+    test(`the demo list ${list} shows only its pull requests: ${numbers.join(', ')}`, async function () {
+      await startDemo(this.owner)
+      await visit(`/?list=${list}`)
+
+      const pulls = async () =>
+        (await new TreeHarness(ember()).rows()).flatMap(
+          row => /(?<!Stack )#(\d+) ·/.exec(row)?.[1] ?? [],
+        )
+      await value(pulls).should.eql([...numbers])
+      await a11yAuditChecked()
+    })
 })

@@ -66,18 +66,32 @@ export default class StackList extends Component<StackListSignature> {
   /** The row that the user selected (board Stacks), and its group. */
   @tracked picked: { row: string; group: Group } | null = null
 
-  /** The group of the inspector: the selected one while the list has it, else the first one. */
+  /**
+   * The selected row and the group of the inspector: the one that the user picked while the list
+   * has it, else the row of the current pull request (board Stacks), else the first group.
+   */
   get selected(): { row: string; group: Group } | null {
     const groups = this.args.state.list?.groups ?? []
     const picked = this.picked
     const group = picked ? groups.find(g => g.key === picked.group.key) : undefined
     if (picked && group) return { row: picked.row, group }
+    const current = this.currentRow(groups)
+    if (current) return current
     const first = groups[0]
     if (!first) return null
     return {
       row: first.kind === GroupKind.Single ? `repo:${first.repo}` : `group:${first.key}`,
       group: first,
     }
+  }
+
+  currentRow(groups: Group[]): { row: string; group: Group } | null {
+    const current = this.args.state.currentPr
+    for (const group of groups)
+      for (const member of group.members)
+        if (`${member.pr.repo}#${member.pr.number}` === current)
+          return { row: `pr:${member.pr.id}`, group }
+    return null
   }
 
   select = (row: string, group: Group): void => {

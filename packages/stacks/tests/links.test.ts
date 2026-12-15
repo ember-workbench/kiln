@@ -404,6 +404,7 @@ describe('prLinks: the chips and the gap mark of a pull request', () => {
     expect(links.project).toEqual({
       kind: 'project',
       url: 'https://linear.app/workbench/project/lattice',
+      name: 'Lattice',
     })
   })
 
@@ -506,7 +507,11 @@ describe('planLines: the plan line of a stack', () => {
           { id: 'WI-7', url: `${PRD_URL}#WI-7` },
           { id: 'WI-8', url: `${PRD_URL}#WI-8` },
         ],
-        project: { kind: 'project', url: 'https://linear.app/workbench/project/lattice' },
+        project: {
+          kind: 'project',
+          url: 'https://linear.app/workbench/project/lattice',
+          name: 'Lattice',
+        },
       },
     ])
   })

@@ -131,10 +131,18 @@ export default class OperatePage extends Component<OperateSignature> {
     return this.answer && this.production ? rolloutOf(this.answer) : null
   }
 
-  /** The selected flag: the one that the user picked, else the first flag (board Operate). */
+  /**
+   * The selected flag: the one that the user picked, else the flag that rolls out, so Halt shows
+   * at once during an incident, else the first flag (board Operate).
+   */
   get selected(): OperateFlag | null {
     const flags = this.answer?.flags ?? []
-    return flags.find(flag => flagId(flag) === this.picked) ?? flags[0] ?? null
+    return (
+      flags.find(flag => flagId(flag) === this.picked) ??
+      flags.find(flag => flag.key === this.rollout?.flag.key) ??
+      flags[0] ??
+      null
+    )
   }
 
   get environment(): string {
@@ -220,7 +228,7 @@ export default class OperatePage extends Component<OperateSignature> {
 
   <template>
     <div class='kiln-page kiln-operate-page' data-test-kiln-operate>
-      <ShellToolbar @inspector={{if this.answer true false}}>
+      <ShellToolbar>
         <:default>
           <h1 data-test-kiln-title>Operate</h1>
           {{#if this.answer}}

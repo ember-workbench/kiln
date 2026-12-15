@@ -9,7 +9,7 @@ describe('checksOf (FR-11)', () => {
     expect(checks.summary).toBe('1 failing, 3 passed')
     expect(checks.groups.map(group => group.workflow)).toEqual(['CI'])
     expect(checks.groups[0]!.jobs.map(job => [job.name, job.state])).toEqual([
-      ['test / unit (node 24)', JobState.Failed],
+      ['test (chrome)', JobState.Failed],
       ['lint', JobState.Passed],
       ['test / unit (node 22)', JobState.Passed],
       ['typecheck', JobState.Passed],

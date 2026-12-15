@@ -44,6 +44,19 @@ export function gapText(gap: Gap, links: PrLinks, repo: string): string {
   return `${repo} has no knowledge base, so Kiln has no links file to read.`
 }
 
+/** The trackers that Kiln names by the host of a link. */
+const TRACKERS: Record<string, string> = { 'linear.app': 'Linear', 'github.com': 'GitHub' }
+
+/**
+ * The text of the project link (board Main): "Lattice in Linear ↗" with the name of the project,
+ * else the address.
+ */
+export function projectText(project: { url: string; name?: string | undefined }): string {
+  if (!project.name) return project.url
+  const host = new URL(project.url).hostname
+  return `${project.name} in ${TRACKERS[host] ?? host} ↗`
+}
+
 /** "Project" or "Epic", from the tracker link of the plan. */
 export const trackerWord = (project: { kind: string }) =>
   project.kind === 'epic' ? 'Epic' : 'Project'

@@ -6,15 +6,12 @@ import type { Group, Member } from '@kiln/stacks'
 import type StackListService from 'kiln/services/stack-list'
 import { chipsOf, type Chip } from './links-text.ts'
 
-/** The Tree has a row of 52 px: the covers text is only on a card. */
-const showCovers = (covers: string, inGrid?: boolean) => covers !== '' && !inGrid
-
 const variantOf = (chip: Chip) => (chip.kind === 'gap' ? 'ghost' : 'outline')
 
 /**
  * The link chips of a pull request (FR-7): its issue, its work items and their ADRs, or a gap
- * mark. Each chip opens the links dialog. In the Tree, the grid has the focus, so a chip is not
- * a tab stop: Enter on the row opens the dialog.
+ * mark. Each chip opens the links dialog. The Tree writes the issue and the work items as plain
+ * text (board Stacks): the Cards and the PR frame have the chips.
  */
 export default class LinksChips extends Component<{
   Args: { member: Member; group: Group; inGrid?: boolean }
@@ -37,12 +34,21 @@ export default class LinksChips extends Component<{
     return reqs.length ? `covers ${[...new Set(reqs)].join(', ')}` : ''
   }
 
+  /** Board Stacks: the Tree writes the issue and the work items (or the gap) as plain text. */
+  get words(): string[] {
+    return this.chips.filter(chip => chip.kind !== 'adr').map(chip => chip.text)
+  }
+
   open = (): void => {
     this.stackList.openLinks(this.args.member, this.args.group)
   }
 
   <template>
-    {{#if this.chips.length}}
+    {{#if @inGrid}}
+      {{#each this.words as |word|}}
+        <span class='kiln-meta-word' data-test-kiln-link-word>· {{word}}</span>
+      {{/each}}
+    {{else if this.chips.length}}
       <span class='kiln-links' data-test-kiln-links>
         {{#each this.chips key='label' as |chip|}}
           <Button
@@ -51,12 +57,11 @@ export default class LinksChips extends Component<{
             class='kiln-chip'
             data-kind={{chip.kind}}
             aria-label={{chip.label}}
-            tabindex={{if @inGrid '-1'}}
             data-test-kiln-link-chip
             {{on 'click' this.open}}
           >{{chip.text}}</Button>
         {{/each}}
-        {{#if (showCovers this.covers @inGrid)}}
+        {{#if this.covers}}
           <span class='kiln-covers' data-test-kiln-covers>{{this.covers}}</span>
         {{/if}}
       </span>

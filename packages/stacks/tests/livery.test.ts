@@ -78,6 +78,17 @@ describe('safeSvg: the logo with no script and no outside link', () => {
     ).toBe('<svg><use href="#a"/><use/><a/><image/><rect/><rect style="fill: url(#g)"/></svg>')
   })
 
+  // The security review of TP-10: a regex cleaner misses these. The logo then goes, all of it.
+  it.each([
+    '<svg/onload=alert(1)>',
+    '<svg><script>alert(1)</svg>',
+    '<svg><a/href="javascript:alert(1)"></a></svg>',
+    '<svg><scr<script></script>ipt>alert(1)</script></svg>',
+    '<svg><set attributeName="onmouseover" to="alert(1)"/></svg>',
+  ])('gives null for a logo that still has a way to run a script: %s', svg => {
+    expect(safeSvg(svg)).toBeNull()
+  })
+
   it('gives null for a text that is not an SVG, or one that is too large', () => {
     expect(safeSvg('<html><body></body></html>')).toBeNull()
     expect(safeSvg(`<svg>${'a'.repeat(100_001)}</svg>`)).toBeNull()
@@ -143,6 +154,12 @@ describe('the sources of the livery', () => {
         JSON.stringify({ livery: { name: 'Kiln', accent: '#b45309', accentDark: '#f59e0b' } }),
       ),
     ).toEqual({ name: 'Kiln', accent: '#b45309', accentDark: '#f59e0b' })
+    // The logo of a repo is a path in the repo, so an inline logo there does not count.
+    expect(
+      liveryOfConfig(
+        JSON.stringify({ livery: { name: 'Kiln', logo: '<svg viewBox="0 0 1 1"/>' } }),
+      ),
+    ).toEqual({ name: 'Kiln' })
     expect(liveryOfConfig(JSON.stringify({ tracker: {} }))).toEqual({})
     expect(liveryOfConfig('{ not json')).toEqual({})
     expect(liveryOfConfig(null)).toEqual({})

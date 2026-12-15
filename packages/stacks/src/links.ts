@@ -58,7 +58,8 @@ export interface LinkedPage {
   kind: string
   path: string
   onePager: string | null
-  tracker: { kind: string; url: string } | null
+  /** The project or epic of the page: `name` is its name in the tracker, for example "Lattice". */
+  tracker: { kind: string; url: string; name?: string | undefined } | null
 }
 
 /** The counts of one side of a recurrence: [pull requests in the group, polished pull requests]. */
@@ -194,6 +195,7 @@ const PageValue = defineValue<LinkedPage>('linked-page', {
       defineValue<NonNullable<LinkedPage['tracker']>>('page-tracker', {
         kind: text(),
         url: httpsUrl(),
+        name: orMissing(text()),
       }),
     ),
   ),
@@ -605,7 +607,7 @@ export interface PrLinks {
   issue: (FoundIssue & { url: string | null }) | null
   items: ItemLink[]
   adrs: AdrLink[]
-  project: { kind: string; url: string } | null
+  project: { kind: string; url: string; name?: string | undefined } | null
   gap: Gap | null
 }
 
@@ -632,7 +634,7 @@ function projectOf(docs: RepoDocs, prd: string): PrLinks['project'] {
   const page = docs.links.pages[prd]
   const onePager = page?.onePager ? docs.links.pages[page.onePager] : undefined
   const tracker = page?.tracker ?? onePager?.tracker ?? null
-  return tracker && { kind: tracker.kind, url: tracker.url }
+  return tracker && { kind: tracker.kind, url: tracker.url, name: tracker.name }
 }
 
 /**

@@ -11,6 +11,7 @@ import { IssuePanelHarness, IssuesHarness, NewIssueHarness, ShellHarness } from 
 import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
+import type TrackerService from 'kiln/services/tracker'
 
 const ON = {
   generatedAt: '2026-12-07T12:00:00Z',
@@ -135,6 +136,29 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
 
     await panel.key.should.equal('HAR-67')
     await panel.title.should.equal('The rollout of fixtures.v2 halted: client errors 2.6%')
+    await a11yAuditChecked()
+  })
+
+  // The default issue only shows: the peers learn of an issue when the user picks it.
+  test('the panel shows the first issue, and tells the peers nothing until the user picks a row', async function () {
+    const { page, panel, team } = await openIssues(this.owner)
+    const openNow = () => team.handle.awareness.getLocalState()?.['issue'] ?? null
+
+    await panel.key.should.equal('HAR-67')
+    await value(openNow).should.equal(null)
+    await page.open('HAR-62')
+    await value(openNow).should.equal(harId(62))
+    await a11yAuditChecked()
+  })
+
+  test('after the user closes the panel, a visit does not open an issue again', async function () {
+    const { team } = await openIssues(this.owner)
+    ;(this.owner.lookup('service:tracker') as TrackerService).select(null)
+    await visit('/')
+    await visit('/issues')
+
+    await new ShellHarness(ember()).inspectorLabel.should.equal('Issue')
+    await value(() => team.handle.awareness.getLocalState()?.['issue'] ?? null).should.equal(null)
     await a11yAuditChecked()
   })
 

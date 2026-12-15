@@ -206,17 +206,21 @@ function harnessedContexts(number: number): ContextNode[] {
 
 function contexts(number: number): ContextNode[] {
   if ([141, 142, 144, 145].includes(number)) return harnessedContexts(number)
+  // Board Main: the failed check of #229 ends 6 h before the clock of the stories.
   const unit24 =
     number === 229
-      ? job(FAILED_JOB, 'test / unit (node 24)', 'FAILURE', [
-          {
-            path: 'packages/virtual/tests/measure.test.ts',
-            annotationLevel: 'FAILURE',
-            title: 'measure > reads the size of a row',
-            message: 'AssertionError: expected 0 to be 32',
-            location: { start: { line: 40 }, end: { line: 40 } },
-          },
-        ])
+      ? {
+          ...job(FAILED_JOB, 'test (chrome)', 'FAILURE', [
+            {
+              path: 'packages/virtual/tests/measure.test.ts',
+              annotationLevel: 'FAILURE',
+              title: 'measure > reads the size of a row',
+              message: 'AssertionError: expected 0 to be 32',
+              location: { start: { line: 40 }, end: { line: 40 } },
+            },
+          ]),
+          completedAt: '2026-12-04T08:02:00Z',
+        }
       : job(9000 + number, 'test / unit (node 24)', number === 231 ? null : 'SUCCESS')
   return [
     unit24,
@@ -331,6 +335,23 @@ export const FILES_226: Array<[string, DiffEntry['status'], number, number, bool
   ['packages/virtual/tests/virtualizer.test.ts', 'added', 420, 0, true],
 ]
 
+/** The file of #229: board Main counts one changed file. */
+const FILES_229: Array<[string, DiffEntry['status'], number, number, boolean]> = [
+  ['packages/virtual/src/measure.ts', 'modified', 10, 2, true],
+]
+
+/** The REST answer of the files of #229 (pulls/list-files). */
+export function files229(): DiffEntry[] {
+  return FILES_229.map(([filename, status, additions, deletions]) => ({
+    filename,
+    status,
+    additions,
+    deletions,
+    patch: patchOf(filename, additions, deletions),
+    blob_url: `https://github.com/${REPO}/blob/${oid('2290000')}/${filename}`,
+  }))
+}
+
 /** The REST answer of the files of #226 (pulls/list-files). */
 export function files226(): DiffEntry[] {
   return FILES_226.map(([filename, status, additions, deletions, hasPatch]) => ({
@@ -427,7 +448,7 @@ export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
     : number === 144
       ? COMMITS_144
       : [commit(`${number}0000`.slice(0, 7), list.title, '2026-12-04T08:00:00Z')]
-  const fileRows = is226 ? FILES_226 : number === 144 ? FILES_144 : []
+  const fileRows = is226 ? FILES_226 : number === 144 ? FILES_144 : number === 229 ? FILES_229 : []
   const files = fileRows.length
     ? fileRows.map(([path, status, additions, deletions]) => ({
         path,
@@ -542,6 +563,7 @@ export function jobLog(lines = 250): string {
 export function prRest(): Array<[string, { data: unknown }]> {
   return [
     [`GET /repos/${REPO}/pulls/226/files?per_page=100&page=1`, { data: files226() }],
+    [`GET /repos/${REPO}/pulls/229/files?per_page=100&page=1`, { data: files229() }],
     [`GET /repos/joegaudet/harnessed/pulls/144/files?per_page=100&page=1`, { data: files144() }],
     [`GET /repos/${REPO}/actions/jobs/${FAILED_JOB}/logs`, { data: jobLog() }],
   ]

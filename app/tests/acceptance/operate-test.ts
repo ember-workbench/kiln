@@ -90,6 +90,21 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
     await a11yAuditChecked()
   })
 
+  // During an incident Halt must show at once: with no pick, the rollout flag is selected.
+  test('with no pick, the inspector shows the flag that rolls out, also when it is not the first row', async function () {
+    const answer = operateAnswer()
+    const flags = answer['flags']
+    if (!Array.isArray(flags)) throw new Error('The answer of Operate has no flags')
+    flags.push(flags.shift())
+    const host = fakeHost().serve('GET', '/flags', 200, ON).serve('GET', '/operate', 200, answer)
+    await startKiln(this.owner, host, new FakeClock(OPERATE_NOW))
+    await visit('/operate')
+
+    await new OperateHarness(ember()).selectedFlag.should.equal('driver.playwright')
+    await new FlagInspectorHarness(ember()).controls.should.eql(['Step to 50%', 'Halt'])
+    await a11yAuditChecked()
+  })
+
   test('a click on a Waffle flag shows its note and its link in the inspector', async function () {
     await startKiln(this.owner, operateHost(), new FakeClock(OPERATE_NOW))
     await visit('/operate')

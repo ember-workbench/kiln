@@ -81,7 +81,7 @@ export function stack12Nodes(): ListNode[] {
       'Measure rows with ResizeObserver',
       'virtual/measure',
       {
-        body: 'Part of LAT-42',
+        body: 'Part of LAT-42. The virtualizer measures each row with one ResizeObserver, so a row that grows after a font loads gets its real height.',
         reviewDecision: 'REVIEW_REQUIRED',
         statusCheckRollup: rollup('FAILURE', 4, 1),
         mergeStateStatus: 'BLOCKED',
@@ -323,7 +323,11 @@ export function latticeLinks() {
         kind: 'one-pager',
         path: 'docs/one-pagers/2026-11-30-lattice/index.html',
         onePager: null,
-        tracker: { kind: 'project', url: 'https://linear.app/workbench/project/lattice' },
+        tracker: {
+          kind: 'project',
+          url: 'https://linear.app/workbench/project/lattice',
+          name: 'Lattice',
+        },
       },
       [ADR]: {
         title: 'Port the tests first',

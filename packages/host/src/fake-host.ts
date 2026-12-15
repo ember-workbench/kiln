@@ -195,6 +195,18 @@ export class FakeHost implements Host {
     }
   }
 
+  /** The GraphQL points that remain, when the host counts them down (`countPoints`). */
+  #points: number | null = null
+
+  /**
+   * Counts the GraphQL points down from `start`: each answer with a rate limit then has one point
+   * less, as GitHub counts them (NFR-6). The demo of the site uses it, so a refresh shows a change.
+   */
+  countPoints(start: number): this {
+    this.#points = start
+    return this
+  }
+
   /** Records the answer of one operation, for one account or for each account. */
   respond(operation: string, answer: Answer, account = '*'): this {
     this.#answers.set(`${operation}|${account}`, answer)
@@ -252,7 +264,11 @@ export class FakeHost implements Host {
     if (answer === undefined)
       throw new Error(`FakeHost: no answer for ${operation} (account ${account})`)
     if (answer instanceof Error) throw answer
-    const value = (typeof answer === 'function' ? answer(variables) : answer) as GraphQLAnswer<T>
+    const recorded = (typeof answer === 'function' ? answer(variables) : answer) as GraphQLAnswer<T>
+    const value =
+      this.#points === null || !recorded.rateLimit
+        ? recorded
+        : { ...recorded, rateLimit: { ...recorded.rateLimit, remaining: --this.#points } }
     await this.#transfer(value)
     return value
   }

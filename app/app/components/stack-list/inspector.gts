@@ -5,6 +5,12 @@ import { GroupKind, type Group } from '@kiln/stacks'
 import type StackListService from 'kiln/services/stack-list'
 import { nextStepText, stackNumbers } from './text.ts'
 
+/** The parts of the next step, with each pull request number in bold (board Stacks). */
+const stepParts = (group: Group) =>
+  nextStepText(group)
+    .split(/(#\d+)/)
+    .map((text, i) => ({ text, bold: i % 2 === 1 }))
+
 /**
  * The inspector of the stack list (board Stacks): the name of the selected stack, the three
  * numbers (ready, failing, to restack), the next step, and the plan. The plan card links to the
@@ -50,9 +56,10 @@ export default class StackInspector extends Component<{ Args: { group: Group } }
       </section>
       <section class='kiln-inspector-card' aria-labelledby='kiln-stack-next-title'>
         <h3 id='kiln-stack-next-title' class='kiln-inspector-title'>Next step</h3>
-        <p class='kiln-inspector-text' data-test-kiln-stack-inspector-next>{{nextStepText
-            @group
-          }}</p>
+        <p class='kiln-inspector-text' data-test-kiln-stack-inspector-next>{{#each
+            (stepParts @group)
+            as |part|
+          }}{{#if part.bold}}<b>{{part.text}}</b>{{else}}{{part.text}}{{/if}}{{/each}}</p>
       </section>
       {{#if this.plan}}
         <section class='kiln-inspector-card' aria-labelledby='kiln-stack-plan-title'>

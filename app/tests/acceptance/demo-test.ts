@@ -222,6 +222,19 @@ module('Acceptance | the demo of the site', function (hooks) {
     await a11yAuditChecked()
   })
 
+  // Board Sidebar: Review requests has two pull requests, and the tree keeps the three repos.
+  test('in the demo, Review requests keeps the three repos in the sidebar tree', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/?list=review-requests')
+
+    const tree = await new SidebarHarness(ember()).tree()
+    for (const repo of ['joegaudet/ember-lattice', 'joegaudet/kiln', 'joegaudet/harnessed'])
+      await value(() => tree.some(row => row.startsWith(repo))).should.be.true()
+    // The Tracker group counts the plan of ember-lattice, which is in the tree, not in the list.
+    await new ShellHarness(ember()).nav.should.contain('Story stick 38 pt')
+    await a11yAuditChecked()
+  })
+
   // TP-9: Merge writes the demo store, and each screen that reads the list shows the change.
   test('in the demo, "Merge #224" merges the pull request, and the stack has 3 pull requests', async function () {
     await hostOf(this.owner).startDemo(siteDemo())

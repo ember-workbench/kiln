@@ -210,8 +210,9 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     await startStick(this.owner)
     await visit(TEMPLATE)
     const panel = new StickInspectorHarness(ember())
-    await panel.place.should.equal('Work item')
-    await panel.name.should.equal('Select a bar')
+    // Board Stick: at the start the panel shows the next bar to do, WI-7.
+    await stick().selectedBarId.should.equal('WI-7')
+    await value(currentURL).should.equal(TEMPLATE)
 
     await stick().select('WI-7')
 

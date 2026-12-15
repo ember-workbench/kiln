@@ -42,6 +42,22 @@ const restacks = (group: Group) =>
 const failing = (group: Group) =>
   group.members.filter(member => member.signals.checks === ChecksSignal.Fail)
 
+/**
+ * The restacks of a group, bottom first, by the branch that each goes onto: "#226 on main and
+ * #231 on virtual/measure". A pull request on the head of a pull request that merges goes onto
+ * the base of the group. Each other one stays on its own base branch.
+ */
+function restackText(group: Group): string {
+  const line = group.members.findIndex(member => member.pr.number === group.mergeLine)
+  const merged = new Set(line < 0 ? [] : group.members.slice(line).map(member => member.pr.head))
+  const onto = new Map<string, Member[]>()
+  for (const member of restacks(group).reverse()) {
+    const target = merged.has(member.pr.base) ? group.base : member.pr.base
+    onto.set(target, [...(onto.get(target) ?? []), member])
+  }
+  return [...onto].map(([target, members]) => `${numbers(members)} on ${target}`).join(' and ')
+}
+
 /** The three numbers of the inspector of board Stacks: ready to merge, failing, to restack. */
 export function stackNumbers(group: Group): { count: number; word: string; tone: string }[] {
   return [
@@ -58,8 +74,8 @@ export function stackNumbers(group: Group): { count: number; word: string; tone:
 export function nextStepText(group: Group): string {
   const steps: string[] = []
   if (group.mergeLine !== null) steps.push(`merge #${group.mergeLine}`)
-  const restack = restacks(group)
-  if (restack.length) steps.push(`restack ${numbers(restack)} on ${group.base}`)
+  const restack = restackText(group)
+  if (restack) steps.push(`restack ${restack}`)
   if (steps.length === 0) steps.push(...reviewSteps(group.members))
   const first = steps.join(', then ')
   const parts = first ? [`${first.charAt(0).toUpperCase()}${first.slice(1)}.`] : []

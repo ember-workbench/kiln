@@ -9,6 +9,7 @@ import {
   bandOf,
   loopOf,
   mainTeamOf,
+  nextBarOf,
   PlaceMode,
   planEndsText,
   reasonsOf,
@@ -224,15 +225,29 @@ export default class StickChart extends Component<StickChartSignature> {
     return loopOf(this.stick)
   }
 
+  /**
+   * The bars for the timeline. Board Stick draws no blocker arrows, so the timeline gets no
+   * links: the panel of a bar names what blocks it.
+   */
+  @cached
+  get bars(): StickBar[] {
+    return this.stick.bars.map(bar => ({ ...bar, after: [] }))
+  }
+
+  /** The selected bar, or at the start the next bar to do (board Stick selects WI-7). */
+  get selected(): string | null {
+    return this.args.selected ?? nextBarOf(this.stick)
+  }
+
   @cached
   get reasons(): StickReasons | null {
-    const id = this.args.selected
+    const id = this.selected
     if (id === null || !this.stick.bars.some(bar => bar.id === id)) return null
     return reasonsOf(this.stick, id, this.range?.share ?? null)
   }
 
   get selectedId(): string | null {
-    return this.reasons === null ? null : this.args.selected
+    return this.reasons === null ? null : this.selected
   }
 
   /** The three estimates of the selected bar, for the tiles of the panel. */
@@ -378,9 +393,10 @@ export default class StickChart extends Component<StickChartSignature> {
       {{/if}}
       <div class='kiln-stick-frame' style={{this.heightStyle}}>
         <LatticeTimeline
-          @items={{this.stick.bars}}
+          @items={{this.bars}}
           @label={{this.label}}
           @scale={{this.scale}}
+          @step={{5}}
           @itemHeader='Work item'
           @axisLabel='Points of difficulty'
           @band={{this.band}}

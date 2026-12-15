@@ -61,12 +61,16 @@ export default class LiveryService extends Service {
     return this.draft?.builtOnKiln ?? this.savedBuiltOnKiln
   }
 
+  /** The read of the team livery. The White label screen waits for it before it fills its form. */
+  loading: Promise<void> = Promise.resolve()
+
   /** Reads the team livery of the Kiln server. With no server, or no livery, nothing changes. */
-  loadFrom = async (host: Host): Promise<void> => {
-    const { livery, builtOnKiln } = await loadTeamLivery(host.kilnServer)
-    this.server = livery
-    if (builtOnKiln !== null) this.savedBuiltOnKiln = builtOnKiln
-  }
+  loadFrom = (host: Host): Promise<void> =>
+    (this.loading = (async () => {
+      const { livery, builtOnKiln } = await loadTeamLivery(host.kilnServer)
+      this.server = livery
+      if (builtOnKiln !== null) this.savedBuiltOnKiln = builtOnKiln
+    })())
 
   /** Shows a draft on the whole app, or the saved livery again with null. */
   preview = (draft: LiveryDraft | null): void => {

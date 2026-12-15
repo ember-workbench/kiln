@@ -9,6 +9,10 @@ const LOCAL_CHROMIUM = '/opt/pw-browsers/chromium'
 const chrome =
   process.env.CHROME_BIN || (!process.env.CI && existsSync(LOCAL_CHROMIUM) ? LOCAL_CHROMIUM : null)
 
+// The boards draw the clock of the demo (14:02 UTC) as 9:02 AM, the time in New York. Chrome
+// reads TZ, so the tests show the same time on each computer and in CI.
+process.env.TZ = 'America/New_York'
+
 // Chrome's sandbox can't start inside a container, or as root.
 const noSandbox = process.env.CI || process.getuid?.() === 0
 

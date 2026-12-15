@@ -62,7 +62,8 @@ const STATE_VARIANTS = new Map<SignalValue, BadgeVariant>([
   [StateSignal.Open, 'outline'],
   [StateSignal.Conflict, 'destructive'],
 ])
-const variantOf = (value: SignalValue) => STATE_VARIANTS.get(value) ?? 'outline'
+const variantOf = (value: SignalValue, inTable?: boolean) =>
+  inTable ? 'outline' : (STATE_VARIANTS.get(value) ?? 'outline')
 
 /** One signal of a pull request: an icon and a word, for example "Checks fail". */
 /**
@@ -79,16 +80,21 @@ const isQuiet = (member: Member, kind: SignalKind) => {
   )
 }
 
-const Signal: TOC<{ Args: { member: Member; kind: SignalKind } }> = <template>
+/**
+ * `@inTable`: the State column of the Tree (board Stacks) draws the state as a bordered pill with
+ * no icon.
+ */
+const Signal: TOC<{ Args: { member: Member; kind: SignalKind; inTable?: boolean } }> = <template>
   {{#let (signalOf @member @kind) as |signal|}}
     {{#if (isState @kind)}}
       <Badge
-        @variant={{variantOf signal}}
+        @variant={{variantOf signal @inTable}}
         class='kiln-signal'
         data-kind={{@kind}}
         data-value={{signal.value}}
+        data-in-table={{if @inTable 'true'}}
         data-test-kiln-signal
-      ><Icon @icon={{iconOf signal}} />{{signal.word}}</Badge>
+      >{{#unless @inTable}}<Icon @icon={{iconOf signal}} />{{/unless}}{{signal.word}}</Badge>
     {{else if (isPolish @kind)}}
       {{! The polish signal (FR-14, FR-15): the word shows, and the count of rounds is in the
         accessible name only. }}

@@ -7,7 +7,7 @@ import type HostService from 'kiln/services/host'
  * opens only links to github.com (NFR-1). The links dialog offers a copy of the address.
  */
 export default class LinkOut extends Component<{
-  Args: { url: string | null; text: string; inGrid?: boolean }
+  Args: { url: string | null; text: string }
   Element: HTMLElement
 }> {
   @service declare host: HostService
@@ -18,13 +18,7 @@ export default class LinkOut extends Component<{
 
   <template>
     {{#if this.opens}}
-      <a
-        href={{@url}}
-        target='_blank'
-        rel='noopener noreferrer'
-        tabindex={{if @inGrid '-1'}}
-        ...attributes
-      >{{@text}}</a>
+      <a href={{@url}} target='_blank' rel='noopener noreferrer' ...attributes>{{@text}}</a>
     {{else}}
       <span ...attributes>{{@text}}</span>
     {{/if}}

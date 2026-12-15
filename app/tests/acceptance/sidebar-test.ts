@@ -1,9 +1,9 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { currentURL, visit } from '@ember/test-helpers'
+import { currentURL, settled, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { DropdownMenuHarness } from '@ember-joinery/test-support'
-import { kilnStack3Nodes, listAnswer, stack12Nodes } from '@kiln/host'
+import { kilnStack3Nodes, listAnswer, operateAnswer, stack12Nodes } from '@kiln/host'
 import { SearchHarness, ShellHarness, SidebarHarness } from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
@@ -101,6 +101,41 @@ module('Acceptance | the sidebar', function (hooks) {
     await a11yAuditChecked()
   })
 
+  // Board Sidebar: the tree is the stacks of the user (the Created list) on each list.
+  test('on Review requests, the tree still has the stacks of the user', async function () {
+    await startKiln(this.owner, boardHost())
+    await visit('/?list=review-requests')
+
+    await new SidebarHarness(ember()).tree.should.eql(TREE)
+    await a11yAuditChecked()
+  })
+
+  test('a link to a stack reads the Created list one time', async function () {
+    const { host } = await startKiln(this.owner, boardHost())
+    await visit('/stack/joegaudet/ember-lattice/12')
+
+    await new SidebarHarness(ember()).tree.should.eql(TREE)
+    await value(() => host.calls.filter(call => call.operation === 'KilnList').length).should.equal(
+      1,
+    )
+    await a11yAuditChecked()
+  })
+
+  test('a sign-in after the start reads the counts of Operate for the sidebar', async function () {
+    const host = fakeHost()
+      .serve('GET', '/flags', 200, {
+        generatedAt: '2026-12-06T21:00:00Z',
+        flags: { 'tracker.operate': { value: true, variation: 'on' } },
+      })
+      .serve('GET', '/operate', 200, operateAnswer())
+    await visit('/')
+    await startKiln(this.owner, host)
+    await settled()
+
+    await new ShellHarness(ember()).nav.should.contain('Operate 5 flags')
+    await a11yAuditChecked()
+  })
+
   test('the foot has the user, the time of the list and the points, the settings and the theme', async function () {
     await startKiln(this.owner, boardHost())
     await visit('/')
@@ -140,6 +175,22 @@ module('Acceptance | the sidebar', function (hooks) {
     await new SidebarHarness(ember()).openSearch()
     await search.search('kiln stack rail')
     await search.empty.should.equal('No pull request or plan matches.')
+  })
+
+  test('with the sidebar hidden, ⌘K still opens the search', async function () {
+    await startKiln(this.owner, boardHost())
+    await visit('/')
+    const shell = new ShellHarness(ember())
+
+    await shell.press('ControlOrMeta+b')
+    await shell.press('ControlOrMeta+k')
+
+    const search = new SearchHarness(ember())
+    await search.search('#229')
+    await search.results.should.eql([
+      '#229 Measure rows with ResizeObserver joegaudet/ember-lattice',
+    ])
+    await a11yAuditChecked('[data-test-kiln-search-dialog]')
   })
 
   test('the account switch of the PWA has the account and Sign out', async function () {

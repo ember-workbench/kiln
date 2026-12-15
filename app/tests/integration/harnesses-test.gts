@@ -997,9 +997,12 @@ module('Integration | the Kiln harnesses', function (hooks) {
           <button type='button' data-test-kiln-stack-action data-test-kiln-stack-merge>Merge #1</button>
           <span data-test-kiln-pos>2/2</span>
           <span data-test-kiln-pos data-current='true'>1/2</span>
-          <span data-test-kiln-stack-prd-status>Approved</span>
-          <p data-test-kiln-stack-prd-source>From
-            <code>a.html</code>. Joe · updated 2026-12-03.</p>
+          {{! The plan is in the inspector (TP-10): the harness finds it outside the page. }}
+          <div data-test-kiln-stack-plan>
+            <span data-test-kiln-stack-prd-status>Approved</span>
+            <p data-test-kiln-stack-prd-source>From
+              <code>a.html</code>. Joe · updated 2026-12-03.</p>
+          </div>
           <div role='radiogroup' aria-label='View'>
             <button type='button' role='radio' aria-checked='true'>Ladders</button>
             <button type='button' role='radio' aria-checked='false'>Tree</button>
@@ -1011,6 +1014,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     const page = new StackPageHarness(ember())
 
     await page.actions.should.eql(['Refresh', 'Merge #1'])
+    await page.mergeUrl.should.equal('')
     await page.current.should.equal('1/2')
     await page.prdStatus.should.equal('Approved')
     await page.prdSource.should.equal('From a.html. Joe · updated 2026-12-03.')
@@ -1675,7 +1679,10 @@ module('Integration | the Kiln harnesses', function (hooks) {
           <button type='button' data-test-kiln-insights-run>Run Coder insights</button>
           <code data-test-kiln-insights-run-arg>days=60</code>
           <p data-test-kiln-coder-insights-run-note>Run Coder insights in the Kiln desktop app</p>
-          <strong data-test-kiln-insights-step>Find the group.</strong>
+          {{! The steps are in the inspector (TP-10): the harness finds them outside the page. }}
+          <aside aria-label='How a group becomes a fix' data-test-kiln-insights-how>
+            <strong data-test-kiln-insights-step>Find the group.</strong>
+          </aside>
           <ul>
             <li data-test-kiln-insight-row>
               <h2><span data-test-kiln-insight-title>A console.log stays in src</span></h2>

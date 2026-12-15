@@ -39,6 +39,11 @@ export interface KilnDemo {
   siteUrl: string
   /** The values of the Benchdog flags in the demo, by flag key. A flag not in the list is off. */
   flags?: Readonly<Record<string, boolean>>
+  /**
+   * The pull request that the demo opens first, as `owner/repo#number`: the current pull request
+   * of board Stacks until the user opens another one.
+   */
+  currentPr?: string
   /** The history of each team in the demo, by team key, for the forecast of a plan. */
   teams?: Readonly<Record<string, { history: TeamHistory; live: readonly LiveRecord[] }>>
 }
@@ -251,6 +256,11 @@ export default class HostService extends Service {
    * has it: the desktop reads each repo of the gh account.
    */
   installUrl = async (): Promise<string | null> => (await this.host?.installUrl?.()) ?? null
+
+  /** True when Merge merges in the app: only the demo store does (Kiln plan WI-6, TP-9). */
+  get merges(): boolean {
+    return this.host?.capabilities().merge ?? false
+  }
 
   /** True when a link opens in a browser in this build (NFR-1): see `opensUrl` of @kiln/host. */
   opensUrl = (url: string | null): boolean =>

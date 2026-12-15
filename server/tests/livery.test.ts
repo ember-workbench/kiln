@@ -69,6 +69,21 @@ describe('/team/livery', () => {
     })
   })
 
+  // A logo is 100 KB or less, so a body over 150 KB is not a livery.
+  it('answers 413 for a body over 150 KB, and keeps nothing', async () => {
+    const response = await call('PUT', 'ana', {
+      ...ACME,
+      logo: `<svg>${'a'.repeat(160_000)}</svg>`,
+    })
+    expect(response.status).toBe(413)
+    expect((await call('GET', 'ana')).status).toBe(404)
+  })
+
+  it('checks the guard before the body limit: a member who is not an admin gets 403, not 413', async () => {
+    const response = await call('PUT', 'bo', { ...ACME, logo: `<svg>${'a'.repeat(160_000)}</svg>` })
+    expect(response.status).toBe(403)
+  })
+
   it('answers 403 to a member who is not an admin', async () => {
     const res = await call('PUT', 'bo', ACME)
     expect(res.status).toBe(403)

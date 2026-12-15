@@ -94,8 +94,7 @@ export default class Tree extends Component<{
   }
 
   select(row: TreeRow): void {
-    const group = groupOfRow(row)
-    if (group) this.args.onSelect?.(row.id, group)
+    this.args.onSelect?.(row.id, groupOfRow(row))
   }
 
   /** A click on a row selects it. Lattice gives each row its ID in `data-row-id`. */
@@ -163,23 +162,23 @@ export default class Tree extends Component<{
           <g.Column
             @id='pr'
             @label='Pull request'
-            @size={{290}}
+            @size={{195}}
             @flex={{1}}
             @value={{prValue}}
             @columnDef={{hash spanColumns=spanColumns}}
           >
             <:cell as |c|><PrCell @row={{c.data}} @selected={{@selected}} /></:cell>
           </g.Column>
-          <g.Column @id='review' @label='Review' @size={{150}} @value={{word 'review'}}>
+          <g.Column @id='review' @label='Review' @size={{174}} @value={{word 'review'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='review' /></:cell>
           </g.Column>
-          <g.Column @id='checks' @label='Checks' @size={{130}} @value={{word 'checks'}}>
+          <g.Column @id='checks' @label='Checks' @size={{154}} @value={{word 'checks'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='checks' /></:cell>
           </g.Column>
-          <g.Column @id='restack' @label='Restack' @size={{140}} @value={{word 'restack'}}>
+          <g.Column @id='restack' @label='Restack' @size={{164}} @value={{word 'restack'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='restack' /></:cell>
           </g.Column>
-          <g.Column @id='state' @label='State' @size={{90}} @value={{word 'state'}}>
+          <g.Column @id='state' @label='State' @size={{114}} @value={{word 'state'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='state' /></:cell>
           </g.Column>
         </LatticeGrid>

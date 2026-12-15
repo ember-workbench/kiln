@@ -112,11 +112,11 @@ export default class StoryStick extends Component<StoryStickSignature> {
   <template>
     <div class={{if @inPage 'kiln-stick-wrap' 'kiln-page kiln-stick-page'}} data-test-kiln-stick>
       {{#unless @inPage}}
-        <ShellToolbar @inspector={{true}}>
-          <:default><Breadcrumb as |b|>
+        <ShellToolbar>
+          <:default><Breadcrumb class='kiln-crumbs' as |b|>
               <b.List>
                 <b.Item><LinkTo @route='stick' {{b.link}}>Story stick</LinkTo></b.Item>
-                <b.Separator />
+                <b.Separator>/</b.Separator>
                 <b.Item><b.Page data-test-kiln-stick-plan-title>{{this.title}}</b.Page></b.Item>
                 <b.Item class='kiln-stick-repo'>{{@repo}}</b.Item>
               </b.List>

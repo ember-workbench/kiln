@@ -48,7 +48,7 @@ import {
   type Capabilities,
   type NetworkProfile,
 } from '@kiln/host'
-import { REST, type ListNode } from '@kiln/github'
+import { listSearch, REST, type ListNode } from '@kiln/github'
 import { LIVERY_PATH } from '@kiln/stacks'
 import type { LiveRecord, TeamHistory } from '@kiln/tracker'
 import { Flag } from 'kiln/enums'
@@ -125,11 +125,14 @@ export function polishHost(): FakeHost {
  * with the knowledge base of the plan "Playwright driver", the polish ladders (FR-14, FR-15) and
  * the report page of each round of #144 (FR-16).
  */
-export function stack5Host(capabilities: Capabilities = DESKTOP): FakeHost {
+export function stack5Host(
+  capabilities: Capabilities = DESKTOP,
+  accounts = gh('joegaudet'),
+): FakeHost {
   const tree = JSON.stringify(harnessedPolishTree())
   // The heads of the list, and the heads of the PR answers that the PR frame reads (FR-16).
   const heads = [141, 142, 144, 145].flatMap(n => [`${n}`.padStart(40, '0'), prNode(n).headRefOid])
-  const host = storyHost(stack5Nodes(), gh('joegaudet'), capabilities)
+  const host = storyHost(stack5Nodes(), accounts, capabilities)
     .respond('KilnLinks', linksAnswer({ 'joegaudet/harnessed': harnessedDocs() }))
     .respond('KilnLadders', laddersAnswer(Object.fromEntries(heads.map(h => [h, tree]))))
     .respond(
@@ -155,8 +158,11 @@ export function stack5Host(capabilities: Capabilities = DESKTOP): FakeHost {
  * Coder insights of the board InsightsCoder (FR-23). The insights screens use it: the boards
  * Main and PullRequest show no insights. The demo uses it too: the list shows #147 next to the stack.
  */
-export function harnessedInsightsHost(capabilities: Capabilities = DESKTOP): FakeHost {
-  return stack5Host(capabilities)
+export function harnessedInsightsHost(
+  capabilities: Capabilities = DESKTOP,
+  accounts = gh('joegaudet'),
+): FakeHost {
+  return stack5Host(capabilities, accounts)
     .respond('KilnList', listAnswer(harnessedInsightNodes()))
     .respond(
       'KilnLinks',
@@ -217,9 +223,29 @@ export function withStack5() {
  * The demo of the site (`/kiln/demo/`, from `demo/main.ts`): the PWA on the data of the stories,
  * with the clock at START. The app and the page of the site are next to the demo on the site.
  */
+/**
+ * The pull requests of a list of the demo. Inbox and Review requests show the pull requests of
+ * the review to do of Stack #5 (board Main of the ladders: "Re-review #142, then review #144"),
+ * and the Inbox also has #145. Stacks shows each node.
+ */
+function nodesOf(search: string, nodes: ListNode[]): ListNode[] {
+  const pick = (numbers: number[]) =>
+    nodes.filter(
+      node =>
+        node.repository.nameWithOwner === 'joegaudet/harnessed' && numbers.includes(node.number),
+    )
+  if (search === listSearch('inbox')) return pick([145, 144, 142])
+  if (search === listSearch('review-requests')) return pick([144, 142])
+  return nodes
+}
+
 export function siteDemo() {
   // The team HAR of the design data set, for the issues of the demo (Kiln Tracker WI-13).
-  const team = new MemoryTeamSource(harTeam(yjsEngine({ now: () => HAR_NOW })).doc, 'joegaudet')
+  // The demo has one clock (START): the history of HAR ends at it, as the Issues board draws it.
+  const team = new MemoryTeamSource(
+    harTeam(yjsEngine({ now: () => START }), START).doc,
+    'joegaudet',
+  )
   // The Issues board: agent-a has HAR-62 open, so the panel says "You and agent-a edit now".
   team.handle.awareness.applyRemoteState('agent-a', { user: 'agent-a', issue: harId(62) })
   // The data set of the design canvas: Stack #5 of joegaudet/harnessed, its plan, its polish
@@ -234,8 +260,17 @@ export function siteDemo() {
   })
   const nodes = [...stack12Nodes(), ...kilnStack3Nodes(), ...harnessedInsightNodes()]
   const pr = prAnswer()
-  const host = harnessedInsightsHost(PWA)
-    .respond('KilnList', () => listAnswer(store.list(nodes), { reviews: 2, inbox: 3 }))
+  // Board Sidebar: the avatar of the account has the initials "JG".
+  // The demo merges in its store (TP-9). The PWA and the desktop open the merge box of GitHub.
+  const host = harnessedInsightsHost({ ...PWA, merge: true }, [
+    { login: 'joegaudet', source: 'gh', name: 'Joe Gaudet' },
+  ])
+    // Board Sidebar: the four queries of the list leave 4,988 points, and a refresh spends more.
+    .countPoints(4992)
+    // Inbox and Review requests show the pull requests of their badges (3 and 2), not the list.
+    .respond('KilnList', variables =>
+      listAnswer(store.list(nodesOf(String(variables['search']), nodes)), { reviews: 2, inbox: 3 }),
+    )
     .respond('KilnPr', variables => {
       const answer = pr(variables)
       const repo = `${String(variables['owner'])}/${String(variables['name'])}`
@@ -289,6 +324,8 @@ export function siteDemo() {
     clock: new FakeClock(START),
     appUrl: '../app/',
     siteUrl: '../',
+    // Board Stacks: #229 is the current pull request.
+    currentPr: 'joegaudet/ember-lattice#229',
     // Kiln has no flags server in the demo: the demo turns on each screen of the joined nav.
     flags: Object.fromEntries(
       [

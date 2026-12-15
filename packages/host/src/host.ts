@@ -18,6 +18,11 @@ export interface Capabilities {
    */
   jobLogs: boolean
   documents: 'kiln-doc' | 'srcdoc'
+  /**
+   * Merge merges in the app. Kiln plan WI-6 (the merge box) is not built, so each build opens the
+   * merge box of GitHub. Only the demo merges in its store (three-pane plan TP-9).
+   */
+  merge: boolean
   /** Where a feature that this host does not have works. */
   whereItWorks: string
 }
@@ -25,6 +30,8 @@ export interface Capabilities {
 export interface Account {
   login: string
   source: 'gh' | 'app'
+  /** The name of the person, for example "Joe Gaudet", when the host knows it. */
+  name?: string
 }
 
 export interface GitHubPort {
@@ -144,6 +151,7 @@ export const DESKTOP: Capabilities = Object.freeze({
   mcp: true,
   jobLogs: true,
   documents: 'kiln-doc',
+  merge: false,
   whereItWorks: 'the Kiln desktop app',
 })
 
@@ -155,6 +163,7 @@ export const PWA: Capabilities = Object.freeze({
   mcp: false,
   jobLogs: false,
   documents: 'srcdoc',
+  merge: false,
   whereItWorks: 'the Kiln desktop app',
 })
 

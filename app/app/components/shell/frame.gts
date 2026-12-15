@@ -58,6 +58,13 @@ export default class ShellFrame extends Component<Signature> {
         {{/unless}}
         <shell.Main class='kiln-main' data-test-kiln-main>{{yield}}</shell.Main>
       </AppShell>
+      {{! The search dialog (⌘K) is here, not in the sidebar, so it opens with the sidebar hidden. }}
+      {{#if this.shell.SearchPanel}}
+        <this.shell.SearchPanel
+          @open={{this.shell.searchOpen}}
+          @onOpenChange={{this.shell.setSearchOpen}}
+        />
+      {{/if}}
     </div>
   </template>
 }

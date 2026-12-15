@@ -64,8 +64,9 @@ export class PrFrameHarness extends ComponentHarness {
   }
 
   /**
-   * The words of the five signals of the header: review, checks, restack, state and polish. The
-   * polish signal has its count of rounds in it, for example "Polish 81, 2 rounds".
+   * The words of the signals of the header: review, checks, restack, state, and polish when the
+   * pull request has rounds. The polish signal has its count of rounds in it, for example
+   * "Polish 81, 2 rounds".
    */
   async signals(): Promise<string[]> {
     return this.childHarness(FrameSignalsHarness).words()

@@ -132,6 +132,7 @@ export {
   loopOf,
   mainTeamOf,
   nearestOnScale,
+  nextBarOf,
   outlookOf,
   planItems,
   reasonsOf,

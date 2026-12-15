@@ -46,6 +46,8 @@ const TONE: ReadonlyMap<StateCategory, string> = new Map<StateCategory, string>(
 
 const iso = (at: number) => new Date(at).toISOString()
 const initialOf = (login: string) => login.charAt(0).toUpperCase()
+/** An agent has the soft blue avatar of board Issues. */
+const isAgent = (login: string) => login.startsWith('agent-')
 
 export interface IssuePanelSignature {
   Args: { row: IssueRow; now: number }
@@ -363,8 +365,13 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
         {{#if this.presence}}
           <span class='kiln-issue-presence' data-test-kiln-issue-presence>{{this.presence}}</span>
           {{#each (this.tracker.peersOn this.row.id) as |login|}}
-            <Avatar @size='sm' class='kiln-issue-avatar' aria-hidden='true' as |a|><a.Fallback
-              >{{initialOf login}}</a.Fallback></Avatar>
+            <Avatar
+              @size='sm'
+              class='kiln-issue-avatar'
+              data-agent={{if (isAgent login) 'true' 'false'}}
+              aria-hidden='true'
+              as |a|
+            ><a.Fallback>{{initialOf login}}</a.Fallback></Avatar>
           {{/each}}
         {{/if}}
       </div>
@@ -463,6 +470,7 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
                 <LinkTo
                   @route='issue-stick'
                   @query={{hash project=this.row.project cycle=null}}
+                  class='kiln-ink-link'
                   data-test-kiln-issue-plan-link
                 >{{this.row.project}}</LinkTo>
               {{else}}

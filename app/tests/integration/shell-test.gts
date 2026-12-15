@@ -20,7 +20,7 @@ module('Integration | the panes of the shell', function (hooks) {
         <ShellFrame>
           <ShellToolbar @inspector={{true}}><h1 data-test-kiln-title>Stacks</h1></ShellToolbar>
           <p>The list</p>
-          <ShellInspector @label='Inspector' @width={{340}}><p>Stack #12</p></ShellInspector>
+          <ShellInspector @label='Inspector' @width={{340}} @hideable={{true}}><p>Stack #12</p></ShellInspector>
         </ShellFrame>
       </template>,
     )
@@ -54,6 +54,23 @@ module('Integration | the panes of the shell', function (hooks) {
     await shell.inspectorPressed.should.equal(null)
     await shell.inspectorShown.should.equal(false)
     await shell.toolbar.should.equal('Plans')
+    await a11yAuditChecked()
+  })
+
+  // Only board Main has the inspector button: a pane that it does not hide stays.
+  test('the button does not hide an inspector that is not hideable', async function () {
+    await render(
+      <template>
+        <ShellFrame>
+          <ShellToolbar @inspector={{true}}><h1 data-test-kiln-title>Issues</h1></ShellToolbar>
+          <ShellInspector @label='Issue'><p>HAR-62</p></ShellInspector>
+        </ShellFrame>
+      </template>,
+    )
+    const shell = new ShellHarness(ember())
+
+    await shell.toggleInspector()
+    await shell.inspectorShown.should.equal(true)
     await a11yAuditChecked()
   })
 })

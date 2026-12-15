@@ -254,7 +254,7 @@ export default class WhiteLabel extends Component {
   <template>
     <div class='kiln-page kiln-white-label-page' data-test-kiln-white-label>
       <ShellToolbar>
-        <:default><Breadcrumb as |b|>
+        <:default><Breadcrumb class='kiln-crumbs' as |b|>
             <b.List>
               <b.Item>Settings</b.Item>
               <b.Separator>/</b.Separator>

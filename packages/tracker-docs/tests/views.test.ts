@@ -78,6 +78,16 @@ describe('the stages of an issue', () => {
   })
 })
 
+// The demo of the site has one clock: the team HAR takes it, so each time stays the same.
+describe('the team HAR at another time', () => {
+  it('moves each time of the history with the time that it gets', () => {
+    const now = HAR_NOW - 3 * 86_400_000
+    const doc = harTeam(engine, now)
+
+    expect(stagesOf(doc, harId(62), now)).toEqual(stagesOf(har(), harId(62), HAR_NOW))
+  })
+})
+
 describe('the history of the team', () => {
   it('reads each Live issue as a record of the forecast', () => {
     const records = liveRecords(har())

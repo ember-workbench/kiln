@@ -101,6 +101,71 @@ describe('the timeline (FR-10)', () => {
   })
 })
 
+// Board Main: the timeline of #229 has its failed check after the push.
+describe('the failed checks in the timeline', () => {
+  it('adds a check item for each failed check run of the head, in the order of time', () => {
+    const frame = fromPrNode(prNode(229), 'joegaudet')
+
+    expect(frame.timeline.map(item => [item.kind, item.text, item.short])).toEqual([
+      [TimelineKind.Commit, 'Measure rows with ResizeObserver', '2290000'],
+      [TimelineKind.Check, 'test (chrome)', '2290000'],
+    ])
+    expect(frame.timeline[1]).toMatchObject({ at: '2026-12-04T08:02:00Z', actor: null })
+    expect(frame.counts.conversation).toBe(1)
+  })
+
+  it('adds one item for the head commit when more checks fail, and counts it one time', () => {
+    const node = prNode(229)
+    const contexts = node.statusCheckRollup!.contexts.nodes
+    const failed = contexts[0]!
+    if (failed.__typename !== 'CheckRun') throw new Error('#229 starts with its failed check run')
+    contexts.push(
+      { ...failed, name: 'test (firefox)', completedAt: '2026-12-04T08:05:00Z' },
+      {
+        __typename: 'StatusContext',
+        context: 'ci/deploy-preview',
+        state: 'ERROR',
+        description: 'The preview did not build',
+        targetUrl: null,
+        createdAt: '2026-12-04T08:03:00Z',
+      },
+    )
+
+    const frame = fromPrNode(node, 'joegaudet')
+
+    expect(frame.timeline.map(item => [item.kind, item.text, item.short])).toEqual([
+      [TimelineKind.Commit, 'Measure rows with ResizeObserver', '2290000'],
+      [TimelineKind.Check, '3 checks', '2290000'],
+    ])
+    expect(frame.timeline[1]).toMatchObject({ at: '2026-12-04T08:05:00Z' })
+    expect(frame.counts.conversation).toBe(1)
+  })
+
+  it('adds an item for a failed status context', () => {
+    const node = prNode(224)
+    node.statusCheckRollup!.contexts.nodes.push({
+      __typename: 'StatusContext',
+      context: 'ci/deploy-preview',
+      state: 'FAILURE',
+      description: null,
+      targetUrl: null,
+      createdAt: '2026-12-04T08:03:00Z',
+    })
+
+    const frame = fromPrNode(node, 'joegaudet')
+
+    expect(
+      frame.timeline.filter(item => item.kind === TimelineKind.Check).map(item => item.text),
+    ).toEqual(['ci/deploy-preview'])
+  })
+
+  it('adds no check item when each check passes', () => {
+    const frame = fromPrNode(prNode(224), 'joegaudet')
+
+    expect(frame.timeline.some(item => item.kind === TimelineKind.Check)).toBe(false)
+  })
+})
+
 describe('the marker review of a polish round (FR-16)', () => {
   // The marker of skillsaw polishMarker: each < and > of the JSON is an escape.
   const marker = '<!-- skillsaw:polish {"round":2,"report":"quality/2026-12-05-a\\u003cb"} -->'

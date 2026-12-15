@@ -324,10 +324,10 @@ export default class PlanningPage extends Component {
 
   <template>
     <div class='kiln-page' data-test-kiln-planning>
-      <ShellToolbar><Breadcrumb as |b|>
+      <ShellToolbar><Breadcrumb class='kiln-crumbs' as |b|>
           <b.List>
             <b.Item><LinkTo @route='issues' data-test-kiln-planning-issues>Issues</LinkTo></b.Item>
-            <b.Separator />
+            <b.Separator>/</b.Separator>
             <b.Item><b.Page>{{this.teamKey}}</b.Page></b.Item>
           </b.List>
         </Breadcrumb></ShellToolbar>

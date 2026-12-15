@@ -127,6 +127,14 @@ export interface InsightTileSummary {
   note: string
 }
 
+/** "How a group becomes a fix": the inspector of the Coder insights screen (TP-10). */
+@Harness({ host: testId('kiln-insights-how') })
+class InsightsHowHarness extends ComponentHarness {
+  async steps(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-insights-step')).texts()).map(flat)
+  }
+}
+
 /**
  * The Coder insights screen of one repo (FR-23 of the ladders and insights PRD, board
  * InsightsCoder): the tabs of the Insights area, the tiles, the run bar, one card for each group,
@@ -177,9 +185,9 @@ export class CoderInsightsHarness extends ComponentHarness {
     return this.elementBy(testId('kiln-insights-run')).count()
   }
 
-  /** The titles of the steps of "How a group becomes a fix". */
+  /** The titles of the steps of "How a group becomes a fix": in the inspector (TP-10). */
   async steps(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-insights-step')).texts()).map(flat)
+    return new InsightsHowHarness(this._env).steps()
   }
 
   /** What each group shows, in the order of the screen: open, listed, merged, measured, dismissed. */

@@ -7,7 +7,6 @@ import type { TOC } from '@ember/component/template-only'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { service } from '@ember/service'
-import { waitForPromise } from '@ember/test-waiters'
 import { htmlSafe, type SafeString } from '@ember/template'
 import {
   Alert,
@@ -359,7 +358,7 @@ export default class IssuesPage extends Component {
   }
 
   get selection(): ReadonlySet<string> {
-    return new Set(this.tracker.selected ? [this.tracker.selected] : [])
+    return new Set(this.panelRow ? [this.panelRow.id] : [])
   }
 
   get selectedRow(): IssueRow | null {
@@ -399,16 +398,25 @@ export default class IssuesPage extends Component {
   }
 
   /**
-   * With no issue open, the panel opens the issue that another person has open now, else the first
-   * issue of the list (board Issues). The inspector then always has an issue, as board Stacks.
+   * The issue of the panel. With no issue open, the panel shows the issue that another person has
+   * open now, else the first issue of the list (board Issues), until the user closes the panel.
+   * The shown issue goes to the peers only when the user picks it or edits it (`claimShown`).
    */
-  openFirst = modifier(() => {
-    if (this.selectedRow || !this.tracker.team) return
+  get panelRow(): IssueRow | null {
+    if (this.selectedRow || this.tracker.selected !== null || this.tracker.closed)
+      return this.selectedRow
     const peer = this.rows.find(row => this.tracker.peersOn(row.id).length > 0)
-    const row = peer ?? this.groups[0]?.rows[0]
-    // The write waits for the end of the render: this render read the selection.
-    if (row) void waitForPromise(Promise.resolve().then(() => this.tracker.select(row.id)))
-  })
+    return peer ?? this.groups[0]?.rows[0] ?? null
+  }
+
+  /**
+   * A click or a change in the panel of the issue that it shows by default selects that issue,
+   * and tells the peers. It runs after the control, so a link to another issue opens that one.
+   */
+  claimShown = (): void => {
+    const row = this.panelRow
+    if (row && this.tracker.selected !== row.id) this.tracker.select(row.id)
+  }
 
   /** The pages that the board of Issues has no button for: planning, insights and settings. */
   get pages(): { name: string; route: string; query?: Record<string, unknown> }[] {
@@ -518,7 +526,7 @@ export default class IssuesPage extends Component {
   palette = this.#makePalette()
 
   #makePalette(): PaletteMachine {
-    const commands = () => issueCommands(this.tracker, this.selectedRow, this.workflow, this.people)
+    const commands = () => issueCommands(this.tracker, this.panelRow, this.workflow, this.people)
     return new PaletteMachine({
       // A getter: the palette reads it each time, so each title names the issue now.
       get commands() {
@@ -526,7 +534,10 @@ export default class IssuesPage extends Component {
       },
       // The palette closes after a run with the focus nowhere, so Mod+Z on the page would not
       // reach the page. The button of the palette takes the focus again.
-      onResult: () => this.#button?.focus(),
+      onResult: () => {
+        this.claimShown()
+        this.#button?.focus()
+      },
       search: {
         provider: new IssueSearch(this.tracker, remoteSearch(this.host.host?.kilnServer)),
         index: ISSUE_INDEX,
@@ -608,11 +619,11 @@ export default class IssuesPage extends Component {
     {{! The page takes Mod+Z for the undo of this person. }}
     {{! template-lint-disable no-invalid-interactive }}
     <div class='kiln-page' data-test-kiln-issues {{on 'keydown' this.onKey}}>
-      <ShellToolbar @inspector={{true}}>
-        <:default><Breadcrumb as |b|>
+      <ShellToolbar>
+        <:default><Breadcrumb class='kiln-crumbs' as |b|>
             <b.List>
               <b.Item>Issues</b.Item>
-              <b.Separator />
+              <b.Separator>/</b.Separator>
               <b.Item><b.Page data-test-kiln-issues-title>{{this.title}}</b.Page></b.Item>
             </b.List>
           </Breadcrumb></:default>
@@ -666,7 +677,7 @@ export default class IssuesPage extends Component {
           {{/if}}
         </:actions>
       </ShellToolbar>
-      <section class='kiln-issues' {{this.openFirst}}>
+      <section class='kiln-issues'>
         {{#if this.tracker.team}}
 
           {{#if this.paletteOn}}
@@ -769,7 +780,7 @@ export default class IssuesPage extends Component {
                   {{! A click selects the issue; the board has no selection of its own. }}
                   <div
                     class='kiln-issue-card'
-                    data-selected={{if (eq row.id this.tracker.selected) 'true' 'false'}}
+                    data-selected={{if (eq row.id this.panelRow.id) 'true' 'false'}}
                     {{on 'click' (fn this.tracker.select row.id)}}
                   >
                     <IssueLine @row={{row}} @peers={{this.tracker.peersOn row.id}} />
@@ -817,9 +828,14 @@ export default class IssuesPage extends Component {
         {{/if}}
       </section>
       {{#if this.tracker.team}}
-        {{#if this.selectedRow}}
-          <ShellInspector @label='Issue {{this.selectedRow.display}}' @width={{360}}>
-            <IssuePanel @row={{this.selectedRow}} @now={{this.now}} />
+        {{#if this.panelRow}}
+          <ShellInspector
+            @label='Issue {{this.panelRow.display}}'
+            @width={{360}}
+            {{on 'click' this.claimShown}}
+            {{on 'change' this.claimShown}}
+          >
+            <IssuePanel @row={{this.panelRow}} @now={{this.now}} />
           </ShellInspector>
         {{else}}
           <ShellInspector @label='Issue' @width={{360}}>

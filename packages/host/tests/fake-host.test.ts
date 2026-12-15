@@ -29,6 +29,18 @@ describe('FakeHost', () => {
     ])
   })
 
+  // The demo of the site: each GraphQL call spends a point, as GitHub counts them (NFR-6).
+  it('counts the points down from a start, one for each GraphQL call', async () => {
+    const host = new FakeHost({ accounts: [{ login: 'joegaudet', source: 'gh' }] })
+      .respond('KilnList', { data: {}, rateLimit: RATE })
+      .countPoints(4990)
+    const remaining = async () =>
+      (await host.github.graphql(LIST, {}, 'joegaudet')).rateLimit?.remaining
+
+    expect(await remaining()).toBe(4989)
+    expect(await remaining()).toBe(4988)
+  })
+
   it('answers by account, so a test can switch accounts (FR-2)', async () => {
     const host = new FakeHost({
       accounts: [

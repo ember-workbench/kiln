@@ -46,6 +46,8 @@ export default class TrackerService extends Service {
   @tracked source: TeamSource | null = null
   /** The issue of the panel. */
   @tracked selected: string | null = null
+  /** True after the user closes the panel: the issues page then opens no issue by itself. */
+  @tracked closed = false
   /** The words of each edit that waits to sync, for example "the estimate of HAR-62". */
   @tracked waiting: readonly string[] = []
   /** True when the last open of the team failed, for example when GET /teams failed. */
@@ -134,6 +136,7 @@ export default class TrackerService extends Service {
 
   select = (id: string | null): void => {
     this.selected = id
+    this.closed = id === null
     this.error = null
     this.source?.handle.awareness.setLocalStateField('issue', id)
   }

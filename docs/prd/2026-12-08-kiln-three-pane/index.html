@@ -903,6 +903,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <article class="req" id="FR-3"><h3><span class="req-id">FR-3</span>The PR frame in the panes</h3><details class="more"><summary>Show more</summary><div class="more-body"><ul class="ac">
     <li><b>Given</b> the user opens a PR<br><b>When</b> the PR frame renders<br><b>Then</b> the stack rail and the Back link are gone, and the sidebar tree shows the stack<br></li>
     <li><b>Given</b> the PR frame is open<br><b>When</b> the user looks at the inspector<br><b>Then</b> the inspector has the tabs Plan, Review and Details<br></li>
+    <li><b>Given</b> the PR frame is open<br><b>When</b> the user looks at the Plan tab<br><b>Then</b> the tab shows the plan and the work items with no acceptance criteria, and Kiln reads no PRD page for it (NFR-6). The Plan page keeps the acceptance criteria<br></li>
     <li><b>Given</b> the PR frame is open<br><b>When</b> the user looks at the centre<br><b>Then</b> the four PR tabs stay in the centre<br></li></ul></div></details></article>
   <article class="req" id="FR-4"><h3><span class="req-id">FR-4</span>The Stacks list in the centre</h3><details class="more"><summary>Show more</summary><div class="more-body"><ul class="ac">
     <li><b>Given</b> the user opens Stacks<br><b>When</b> the page renders<br><b>Then</b> the centre shows the list in the views Tree, Cards and Graph<br></li>
@@ -962,15 +963,15 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <div class="api"><h3 id="api">API</h3>
   <p>The Kiln server gets two endpoints for the team livery. The app reads the <code>livery</code> block of the repo with one GraphQL query.</p>
   <details class="endpoint" id="api-1" data-change="added" data-reqs="FR-7">
-    <summary><span class="method">GET</span><code class="route">/api/team/livery</code><span class="purpose">Read the team livery</span></summary>
+    <summary><span class="method">GET</span><code class="route">/team/livery</code><span class="purpose">Read the team livery</span></summary>
     <div class="semantics"><p>The app calls it at the start. It returns 404 when the team has no livery.</p></div>
     <div class="exchange">
-      <div><div class="overline">Request</div><pre class="request"><code>GET /api/team/livery</code></pre></div>
+      <div><div class="overline">Request</div><pre class="request"><code>GET /team/livery</code></pre></div>
       <div><div class="overline">Response</div><pre class="response"><code>{"name": "Acme Review", "accent": "#0f766e", "paper": "#faf7f2"}</code></pre></div>
     </div>
   </details>
   <details class="endpoint" id="api-2" data-change="added" data-reqs="FR-8">
-    <summary><span class="method">PUT</span><code class="route">/api/team/livery</code><span class="purpose">Save the team livery</span></summary>
+    <summary><span class="method">PUT</span><code class="route">/team/livery</code><span class="purpose">Save the team livery</span></summary>
     <div class="semantics"><p>The admin of the team calls it from the White label screen. The server rejects a bad value with 422.</p></div>
     <div class="exchange">
       <div><div class="overline">Request</div><pre class="request"><code>{"name": "Acme Review", "accent": "#0f766e", "paper": "#faf7f2"}</code></pre></div>

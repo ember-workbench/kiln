@@ -1,5 +1,8 @@
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
+import { LinkTo } from '@ember/routing'
+import { Tab } from 'kiln/enums'
+import { prModels } from 'kiln/components/stack-list/text'
 import { TimelineKind, ago, type PrFrame, type TimelineItem } from '@kiln/pr'
 import type ClockService from 'kiln/services/clock'
 import { safeHtmlOf } from 'kiln/modifiers/safe-html'
@@ -8,6 +11,8 @@ import { safeHtmlOf } from 'kiln/modifiers/safe-html'
 const lineOf = (item: TimelineItem): string =>
   item.text.charAt(0).toLowerCase() + item.text.slice(1)
 const isCommit = (item: TimelineItem) => item.kind === TimelineKind.Commit
+const isCheck = (item: TimelineItem) => item.kind === TimelineKind.Check
+const checksOf = (frame: PrFrame) => prModels(frame.pr, Tab.Checks)
 
 const actorOf = (item: TimelineItem) => item.actor ?? 'ghost'
 
@@ -56,15 +61,30 @@ export default class Conversation extends Component<{ Args: { frame: PrFrame } }
               data-test-kiln-timeline-item
             >
               <p class='kiln-timeline-line'>
-                <span data-test-kiln-timeline-line><b>{{actorOf item}}</b>
-                  {{#if (isCommit item)}}pushed
-                    <code>{{item.short}}</code>
-                    {{item.text}}{{else}}{{lineOf item}}{{/if}}</span>
+                {{#if (isCheck item)}}
+                  {{! Board Main: "✕ test (chrome) failed on 2290000 6 h ago · See the log". }}
+                  <span data-test-kiln-timeline-line><span class='kiln-timeline-fail'><span
+                        aria-hidden='true'
+                      >✕</span>
+                      {{item.text}}</span>
+                    failed on
+                    <code>{{item.short}}</code></span>
+                {{else}}
+                  <span data-test-kiln-timeline-line><b>{{actorOf item}}</b>
+                    {{#if (isCommit item)}}pushed
+                      <code>{{item.short}}</code>
+                      {{item.text}}{{else}}{{lineOf item}}{{/if}}</span>
+                {{/if}}
                 <time
                   class='kiln-muted'
                   datetime={{item.at}}
                   data-test-kiln-timeline-time
                 >{{this.agoOf item.at}}</time>
+                {{#if (isCheck item)}}
+                  <span aria-hidden='true'>·</span>
+                  <LinkTo @route='pr' @models={{checksOf @frame}} class='kiln-timeline-log'>See the
+                    log</LinkTo>
+                {{/if}}
               </p>
               {{#if item.html}}
                 <div

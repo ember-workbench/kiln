@@ -23,6 +23,7 @@ import {
 } from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln, withPrAnswers } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { stack5Host } from 'kiln/stories/seed'
 import { value } from 'kiln/tests/helpers/value'
 
 const URL_226 = '/pr/joegaudet/ember-lattice/226/conversation'
@@ -41,6 +42,17 @@ const notFound = () =>
 
 module('Acceptance | the PR frame (FR-9)', function (hooks) {
   setupApplicationTest(hooks)
+
+  // NFR-6: the Plan tab has no acceptance criteria now (the Plan page has them), so the frame
+  // reads no PRD page.
+  test('the frame of a pull request of a plan reads no PRD page', async function () {
+    const { host } = await startKiln(this.owner, stack5Host())
+    await visit('/pr/joegaudet/harnessed/144/conversation')
+
+    await new PrFrameHarness(ember()).title.should.contain('Playwright')
+    await value(() => callsOf(host)).should.not.contain('KilnPage joegaudet')
+    await a11yAuditChecked()
+  })
 
   test('a click on #226 opens it in place: "2 of 4 in stack #12", and the URL of its Conversation', async function () {
     const { host } = await startKiln(this.owner)
@@ -68,14 +80,8 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await frame.branches.should.equal(
       'joegaudet wants to merge 4 commits into virtual/package from virtual/port-tests',
     )
-    // The four signals of board Main as pills, and the polish signal of FR-14 after them.
-    await frame.signals.should.eql([
-      'Approved',
-      'Checks pass',
-      'Needs restack',
-      'Ready',
-      'No rounds',
-    ])
+    // The four signals of board Main as pills. #226 has no polish round, so no polish pill.
+    await frame.signals.should.eql(['Approved', 'Checks pass', 'Needs restack', 'Ready'])
     await frame.tabs.should.eql([
       'Conversation 2',
       'Commits 4',
@@ -98,7 +104,7 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
       ['Covers', 'FR-3, NFR-1'],
       ['Decisions', 'DEC-2'],
       ['ADRs', 'ADR-0003 Port the tests first'],
-      ['Project', 'https://linear.app/workbench/project/lattice'],
+      ['Project', 'Lattice in Linear ↗'],
     ])
     await a11yAuditChecked()
     // One query for the frame (NFR-6). The list had read the links of the repo.

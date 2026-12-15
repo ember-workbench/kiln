@@ -227,10 +227,10 @@ export default class TeamSettingsPage extends Component {
 
   <template>
     <div class='kiln-page' data-test-kiln-team-settings>
-      <ShellToolbar><Breadcrumb as |b|>
+      <ShellToolbar><Breadcrumb class='kiln-crumbs' as |b|>
           <b.List>
             <b.Item><LinkTo @route='issues'>Issues</LinkTo></b.Item>
-            <b.Separator />
+            <b.Separator>/</b.Separator>
             <b.Item><b.Page>{{this.teamKey}} settings</b.Page></b.Item>
           </b.List>
         </Breadcrumb></ShellToolbar>

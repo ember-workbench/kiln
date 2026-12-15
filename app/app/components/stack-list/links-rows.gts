@@ -1,7 +1,7 @@
 import type { TOC } from '@ember/component/template-only'
 import { sourceText, type PrLinks } from '@kiln/stacks'
 import LinkOut from './link-out.gts'
-import { trackerWord } from './links-text.ts'
+import { projectText, trackerWord } from './links-text.ts'
 
 const unique = (values: string[]) => [...new Set(values)]
 const reqsOf = (links: PrLinks) => unique(links.items.flatMap(item => item.reqs)).join(', ')
@@ -53,7 +53,7 @@ const LinksRows: TOC<{ Args: { links: PrLinks } }> = <template>
       {{#if @links.project}}
         <dt data-test-kiln-links-term>{{trackerWord @links.project}}</dt>
         <dd data-test-kiln-links-value>
-          <LinkOut @url={{@links.project.url}} @text={{@links.project.url}} />
+          <LinkOut @url={{@links.project.url}} @text={{projectText @links.project}} />
         </dd>
       {{/if}}
     </dl>

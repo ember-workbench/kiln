@@ -91,7 +91,7 @@ export default class PolishReport extends Component<{ Args: { model: PolishRepor
 
   <template>
     <div class='kiln-page' data-test-kiln-polish-report>
-      <ShellToolbar><Breadcrumb class='kiln-pr-crumbs' as |b|>
+      <ShellToolbar><Breadcrumb class='kiln-crumbs' as |b|>
           <b.List>
             <b.Item data-test-kiln-polish-report-crumb>
               <LinkTo @route='index' {{b.link}}>{{@model.ref.repo}}</LinkTo>

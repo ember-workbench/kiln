@@ -48,7 +48,8 @@ function fromOklab([L, a, b]: Rgb): Rgb {
 export function oklabMix(x: string, percent: number, y: string): Rgb {
   const [ax, bx] = [toOklab(parseHex(x)), toOklab(parseHex(y))]
   const t = percent / 100
-  return fromOklab([0, 1, 2].map(i => ax[i]! * t + bx[i]! * (1 - t)) as unknown as Rgb)
+  const mix = (i: 0 | 1 | 2) => ax[i] * t + bx[i] * (1 - t)
+  return fromOklab([mix(0), mix(1), mix(2)])
 }
 
 const luminance = ([r, g, b]: Rgb) =>

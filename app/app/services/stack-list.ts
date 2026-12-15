@@ -74,6 +74,8 @@ export default class StackListService extends Service {
   /** The list that the page reads: Created, or Review requests (FR-20). */
   @tracked kind: ListKind = 'created'
   @tracked list: LoadedList | null = null
+  /** The Created list while another list shows: the sidebar tree always has it (board Sidebar). */
+  @tracked createdList: LoadedList | null = null
   /** The message of the last read that failed, or null. */
   @tracked error: string | null = null
   /** The time of the last read that worked, in ms. */
@@ -105,8 +107,24 @@ export default class StackListService extends Service {
   /** Refresh reads the links again, with the list. */
   #forceLinks = false
 
-  /** Reads the list of the account. An answer for an account that is not current is dropped. */
-  load = async (): Promise<void> => {
+  /** The read in progress, by account and list, so a second caller waits for it (NFR-6). */
+  #reading: { key: string; read: Promise<void> } | null = null
+
+  /**
+   * Reads the list of the account. An answer for an account that is not current is dropped. A
+   * call while the same list reads waits for that read, unless Refresh asks for a new one.
+   */
+  load = (): Promise<void> => {
+    const key = `${this.host.account}|${this.kind}`
+    if (this.#reading?.key === key && !this.#forceLinks) return this.#reading.read
+    const read = this.#load().finally(() => {
+      if (this.#reading?.read === read) this.#reading = null
+    })
+    this.#reading = { key, read }
+    return read
+  }
+
+  async #load(): Promise<void> {
     const account = this.host.account
     const kind = this.kind
     const forceLinks = this.#forceLinks
@@ -123,8 +141,25 @@ export default class StackListService extends Service {
       this.error = error instanceof Error ? error.message : String(error)
       return
     }
+    if (kind !== 'created' && this.createdList === null) await this.#readCreated(account)
     await waitForPromise(this.#readLinks(account, forceLinks))
     await waitForPromise(this.#readPolish(account))
+  }
+
+  /** The stacks of the user: the list of the sidebar tree on each list (board Sidebar). */
+  get created(): LoadedList | null {
+    return this.kind === 'created' ? this.list : this.createdList
+  }
+
+  /** Reads the Created list once, while another list shows. A failed read leaves no tree. */
+  async #readCreated(account: string | null): Promise<void> {
+    try {
+      const list = await waitForPromise(loadList(this.host.graphql, 'created'))
+      if (account !== this.host.account) return
+      this.createdList = { ...list, groups: withPolish(list.groups, this.#polish) }
+    } catch {
+      // The tree stays empty; the next load tries again.
+    }
   }
 
   /**
@@ -158,7 +193,9 @@ export default class StackListService extends Service {
 
   /** Reads the links of the repos that are new, old, or failed. A failed read shows no chip. */
   async #readLinks(account: string | null, force: boolean): Promise<void> {
-    const repos = [...new Set(this.list?.groups.map(group => group.repo) ?? [])]
+    // The repos of the sidebar tree too: the Tracker group counts the plans of their links.
+    const groups = [...(this.list?.groups ?? []), ...(this.createdList?.groups ?? [])]
+    const repos = [...new Set(groups.map(group => group.repo))]
     await this.#readLinksOf(repos, account, force)
   }
 
@@ -303,6 +340,17 @@ export default class StackListService extends Service {
     return links?.state === 'ok' ? (links.docs.links.pages[prd]?.path ?? null) : null
   }
 
+  /** The last pull request that the user opened, as `owner/repo#number`, or null. */
+  @tracked openedPr: string | null = null
+
+  /**
+   * The current pull request (board Stacks tints its row): the last one that the user opened, or
+   * the first one of the demo.
+   */
+  get currentPr(): string | null {
+    return this.openedPr ?? this.host.demo?.currentPr ?? null
+  }
+
   /** The names of the failed checks of each pull request that the stack page read, by id. */
   @tracked failedChecks: Map<string, string[]> = new Map()
 
@@ -379,19 +427,6 @@ export default class StackListService extends Service {
     )
 
   /**
-   * Reads the PRD page of each plan of a pull request, once, after the links of its repo: the plan
-   * panel of the PR frame shows the acceptance criteria of its work item (board PullRequest).
-   */
-  readPlanPagesOf = (pr: PullRequest): Promise<void> =>
-    waitForPromise(
-      (async () => {
-        await this.ensureLinks(pr.repo)
-        const keys = new Set((this.linksOf(pr)?.items ?? []).map(item => item.prd.key))
-        for (const key of keys) await this.readPrdPage(pr.repo, key)
-      })(),
-    )
-
-  /**
    * Reads the report page of a polish round at a commit of the pull request (FR-16): the page is
    * on the branch, committed with the round. The text is untrusted HTML: show it only in a
    * sandboxed frame.
@@ -426,12 +461,19 @@ export default class StackListService extends Service {
     this.linksOpen = null
   }
 
+  /** The pull request that merges now, as "owner/repo#n", or null. */
+  @tracked merging: string | null = null
+
   /**
-   * Merges a pull request on GitHub (Kiln plan WI-6, three-pane plan TP-9), with the head SHA that
-   * Kiln shows, so GitHub refuses it when the head moved. Then Kiln reads the list again, and each
-   * screen shows the stack with one pull request less. The demo host merges it in its store.
+   * Merges a pull request with the head SHA that Kiln shows, so GitHub refuses it when the head
+   * moved. Then Kiln reads the list again, and each screen shows the stack with one pull request
+   * less. Only a host with `capabilities().merge` (the demo store, TP-9) calls it: Kiln plan WI-6
+   * (the merge box) is not built, so the app opens the merge box of GitHub. A second call while a
+   * merge runs does nothing.
    */
   merge = async (pr: PullRequest): Promise<void> => {
+    if (this.merging !== null) return
+    this.merging = `${pr.repo}#${pr.number}`
     const [owner = '', repo = ''] = pr.repo.split('/')
     try {
       await waitForPromise(
@@ -443,6 +485,8 @@ export default class StackListService extends Service {
       const why = error instanceof Error ? error.message : String(error)
       toast.error(`GitHub did not merge #${pr.number}: ${why}`)
       return
+    } finally {
+      this.merging = null
     }
     toast(`Merged #${pr.number}`)
     await this.load()
@@ -491,6 +535,7 @@ export default class StackListService extends Service {
     if (login === this.host.account) return
     this.host.account = login
     this.list = null
+    this.createdList = null
     this.error = null
     this.updatedAt = null
     this.#forgetLinks()
@@ -500,6 +545,7 @@ export default class StackListService extends Service {
   /** Shows another list. The rows of the old list go at once, and the links and ladders stay. */
   useKind(kind: ListKind): void {
     if (kind === this.kind) return
+    if (this.kind === 'created') this.createdList = this.list
     this.kind = kind
     this.list = null
     this.error = null
@@ -532,6 +578,7 @@ export default class StackListService extends Service {
   clear(): void {
     this.stop()
     this.list = null
+    this.createdList = null
     this.error = null
     this.updatedAt = null
     this.#forgetLinks()

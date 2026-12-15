@@ -88,7 +88,7 @@ export default class SidebarTree extends Component {
 
   get repos(): RepoRows[] {
     const byRepo = new Map<string, StackRows[]>()
-    for (const group of this.stackList.list?.groups ?? []) {
+    for (const group of this.stackList.created?.groups ?? []) {
       const stacks = byRepo.get(group.repo) ?? []
       stacks.push(stackRows(group))
       byRepo.set(group.repo, stacks)

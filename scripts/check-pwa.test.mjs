@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { MAX_SCRIPTS_GZIP, checkPwa } from './check-pwa.mjs'
+import { DEMO_STORE_MARK, FAKE_HOST_MARK, MAX_SCRIPTS_GZIP, checkPwa } from './check-pwa.mjs'
 
 const SERVER = 'https://kiln-auth.ember-workbench.dev'
 const POLICY = `default-src 'self'; script-src 'self'; connect-src https://api.github.com ${SERVER}`
@@ -139,6 +139,15 @@ test('no script of the build has the code of DemoStore, the store of the site de
   assert.deepEqual(problemsOf({ 'assets/app-1.js': script }), [
     'assets/app-1.js: the code of DemoStore, which only the site demo uses',
   ])
+})
+
+// The marks are texts of the sources. If a source changes its text, the check finds nothing, so
+// these tests read the sources.
+test('the marks of the check are in the sources of FakeHost and DemoStore', () => {
+  const source = name =>
+    readFileSync(new URL(`../packages/host/src/${name}`, import.meta.url), 'utf8')
+  assert.ok(source('fake-host.ts').includes(FAKE_HOST_MARK))
+  assert.ok(source('demo-store.ts').includes(DEMO_STORE_MARK))
 })
 
 /** The same build under the base /kiln/, as pages.yml builds it for GitHub Pages. */

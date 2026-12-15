@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   effectsOf,
+  keepsChoice,
   KEYS,
   leaving,
   readArgs,
@@ -118,4 +119,33 @@ test('the arguments: each screen in one page for each CPU (2 to 6) on Chrome, or
   )
   assert.throws(() => readArgs(['--screen', 'Nope']), /No screen Nope/)
   assert.throws(() => readArgs(['--workers', '0']), /--workers/)
+})
+
+test('the current choice stays only for a radio, a tab, an option and a pressed toggle item', () => {
+  const control = (role, attrs = {}) => ({
+    role,
+    checked: null,
+    selected: null,
+    pressed: false,
+    ...attrs,
+  })
+  assert.equal(keepsChoice(control('radio', { checked: 'true' })), true)
+  assert.equal(keepsChoice(control('input:radio', { checked: 'true' })), true)
+  assert.equal(keepsChoice(control('tab', { selected: 'true' })), true)
+  assert.equal(keepsChoice(control('option', { selected: 'true' })), true)
+  assert.equal(keepsChoice(control('menuitemradio', { checked: 'true' })), true)
+  assert.equal(keepsChoice(control('button', { pressed: true })), true)
+  assert.equal(keepsChoice(control('radio', { checked: 'false' })), false)
+  // A checked checkbox or switch, for example "Built on Kiln", must toggle.
+  assert.equal(keepsChoice(control('checkbox', { checked: 'true' })), false)
+  assert.equal(keepsChoice(control('input:checkbox', { checked: 'true' })), false)
+  assert.equal(keepsChoice(control('switch', { checked: 'true' })), false)
+  assert.equal(keepsChoice(control('menuitemcheckbox', { checked: 'true' })), false)
+})
+
+test('the keys of the sidebar: ⌘K, ⌘B, and ⌘K after ⌘B hides the sidebar', () => {
+  assert.deepEqual(
+    KEYS.map(([, keys]) => [keys].flat().join(' then ')),
+    ['ControlOrMeta+k', 'ControlOrMeta+b', 'ControlOrMeta+b then ControlOrMeta+k'],
+  )
 })

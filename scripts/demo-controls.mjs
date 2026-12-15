@@ -63,11 +63,31 @@ export const SCREENS = Object.freeze([
   ['White label', '/settings/white-label'],
 ])
 
-/** The keys of the sidebar (board Sidebar): the search, and the collapse of the sidebar. */
+/**
+ * The keys of the sidebar (board Sidebar): the search, the collapse of the sidebar, and the search
+ * with the sidebar hidden. With more keys, the effect of the last key counts.
+ */
 export const KEYS = Object.freeze([
   ['Stacks, Tree', 'ControlOrMeta+k'],
   ['Stacks, Tree', 'ControlOrMeta+b'],
+  ['Stacks, Tree', ['ControlOrMeta+b', 'ControlOrMeta+k']],
 ])
+
+/** The roles whose current choice stays when the user picks it again. */
+const CHOICES = new Set(['radio', 'input:radio', 'tab', 'option', 'menuitemradio'])
+
+/**
+ * True when a click on the control keeps the current choice, so no effect is right: a checked
+ * radio, a selected tab or option, or the pressed item of a toggle group. A checkbox or a switch
+ * is not a choice: a click must toggle it.
+ */
+export function keepsChoice({ role, checked, selected, pressed }) {
+  if (pressed) return true
+  return CHOICES.has(role) && [checked, selected].some(value => value === 'true')
+}
+
+/** A control that a click toggles: the script clicks it again, so the next control sees no change. */
+const TOGGLES = new Set(['checkbox', 'input:checkbox', 'switch', 'menuitemcheckbox'])
 
 /** A menu or a dialog that a control opens: its controls are controls of the screen too. */
 const DEPTH = 2
@@ -235,12 +255,13 @@ function findControls({ selector, fresh }) {
       target: el.getAttribute('target'),
       rel: el.getAttribute('rel'),
       download: el.hasAttribute('download'),
-      // The choice that shows now: a click on it keeps it.
-      current:
-        ['aria-checked', 'aria-selected', 'aria-current'].some(
-          name => !['false', null].includes(el.getAttribute(name)),
-        ) ||
-        (el.getAttribute('aria-pressed') === 'true' && el.closest('[role="group"]') !== null),
+      // The state of a choice: `keepsChoice` decides if a click on it keeps it.
+      checked:
+        el.type === 'radio' || el.type === 'checkbox'
+          ? String(el.checked)
+          : el.getAttribute('aria-checked'),
+      selected: el.getAttribute('aria-selected'),
+      pressed: el.getAttribute('aria-pressed') === 'true' && el.closest('[role="group"]') !== null,
       // The sidebar is the same on each screen: the script checks each of its controls one time.
       shared: el.closest('[data-test-kiln-sidebar]') !== null,
     })
@@ -485,8 +506,13 @@ async function activate(tab, control) {
 async function check(tab, demo, task) {
   await load(tab, demo, task.route)
   if (task.key) {
+    const keys = [task.key].flat()
+    for (const key of keys.slice(0, -1)) {
+      await tab.page.keyboard.press(key)
+      await tab.page.evaluate(quiet, SETTLE)
+    }
     const before = await snap(tab)
-    await tab.page.keyboard.press(task.key)
+    await tab.page.keyboard.press(keys.at(-1))
     await tab.page.evaluate(quiet, SETTLE)
     const effects = effectsOf(before, await snap(tab))
     return { pass: effects.length > 0, reason: effects.length ? effects.join(', ') : 'no effect' }
@@ -525,8 +551,13 @@ async function check(tab, demo, task) {
   // The current page link: it goes to the page that shows. The current choice: it stays.
   if (effects.length === 0 && control.href && control.href === before.url)
     return { pass: true, reason: 'links to the page that shows' }
-  if (effects.length === 0 && control.current)
+  if (effects.length === 0 && keepsChoice(control))
     return { pass: true, reason: 'the current choice stays' }
+  // Put a checkbox or a switch back, as the user would.
+  if (effects.length > 0 && TOGGLES.has(control.role)) {
+    await activate(tab, control)
+    await tab.page.evaluate(quiet, SETTLE)
+  }
   let opened = []
   if (task.path.length < DEPTH && after.url === before.url)
     opened = withNth(await tab.page.evaluate(findControls, { selector: CONTROLS, fresh: true }))
@@ -600,7 +631,13 @@ async function main() {
       }
       for (const [keyScreen, key] of KEYS)
         if (keyScreen === name)
-          queue.push({ screen: name, route, key, label: `key ${key}`, path: [] })
+          queue.push({
+            screen: name,
+            route,
+            key,
+            label: `key ${[key].flat().join(' then ')}`,
+            path: [],
+          })
       for (const problem of scout.problems) runProblems.add(`${name}: ${problem}`)
       scout.problems.length = 0
     }

@@ -6,6 +6,7 @@ import {
   bandOf,
   loopOf,
   mainTeamOf,
+  nextBarOf,
   planItems,
   planEndsText,
   reasonsOf,
@@ -135,6 +136,14 @@ describe('the story stick of a plan (Kiln Tracker FR-7)', () => {
     expect(stick.bars.filter(b => b.critical).map(b => b.id)).toEqual(['WI-1', 'WI-3', 'WI-4'])
     expect(bar('WI-2').slack).toBe(2)
     expect(bar('WI-1').blocks).toEqual(['WI-2', 'WI-3'])
+  })
+
+  // Board Stick opens with WI-7 selected: the first bar to do whose blockers are done or in review.
+  it('gives the next bar: the first to do whose blockers are done or in review', () => {
+    expect(nextBarOf(stickOf(items(), blockers))).toBe('WI-3')
+    const started = items().map(item => (item.id === 'WI-3' ? { ...item, state: 'started' } : item))
+    expect(nextBarOf(stickOf(started, blockers))).toBeNull()
+    expect(nextBarOf(stickOf(items(), { ...blockers, remaining: true }))).toBe('WI-3')
   })
 
   it('names each bar with its ID, and says its title, estimate, start and state', () => {

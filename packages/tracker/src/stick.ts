@@ -440,6 +440,16 @@ export interface StickReasons {
 }
 
 /**
+ * The bar to start next, which the panel shows first (board Stick): the first bar to do whose
+ * blockers are done or in review. A blocker with no bar is done work. Null when no bar is ready.
+ */
+export function nextBarOf(stick: Stick): string | null {
+  const tones = new Map(stick.bars.map(bar => [bar.id, bar.tone]))
+  const ready = (id: string) => ['done', 'review', undefined].includes(tones.get(id))
+  return stick.bars.find(bar => bar.tone === 'todo' && bar.after.every(ready))?.id ?? null
+}
+
+/**
  * Why a bar is where it is: its estimates, why it starts there, its slack, and how often it sets
  * the span. `share` is null while the simulation runs. Null for an item that is not in the plan.
  */

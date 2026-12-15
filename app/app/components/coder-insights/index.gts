@@ -1,7 +1,8 @@
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { on } from '@ember/modifier'
-import { Button, Card, Icon } from '@ember-joinery/ember'
+import { Button, Icon } from '@ember-joinery/ember'
+import ShellInspector from 'kiln/components/shell/inspector'
 import InsightsTabs from 'kiln/components/insights-tabs'
 import { ArrowRight, Play } from 'lucide'
 import type { InsightRow } from '@kiln/stacks'
@@ -158,35 +159,34 @@ export default class CoderInsights extends Component<{ Args: { repo: string } }>
             {{/if}}
           </section>
 
-          <Card class='kiln-card kiln-insights-how' as |c|>
-            <c.Header>
-              <c.Title><h2 class='kiln-insights-h2'>How a group becomes a fix</h2></c.Title>
-            </c.Header>
-            <c.Content>
-              <ol class='kiln-insights-kinds' aria-label='The kinds of fix, first that fits'>
-                {{#each KINDS as |kind index|}}
-                  <li>
-                    {{#unless (isFirst index)}}<Icon @icon={{ArrowRight}} />{{/unless}}
-                    <span class='kiln-insights-kind-chip'>{{kind}}</span>
-                  </li>
-                {{/each}}
-              </ol>
-              <ol class='kiln-insights-steps'>
-                {{#each STEPS as |step|}}
-                  <li>
-                    <strong data-test-kiln-insights-step>{{step.title}}</strong>
-                    {{step.text}}
-                  </li>
-                {{/each}}
-              </ol>
-              <p class='kiln-insights-how-foot'>The
-                <code>coder-insights</code>
-                skill writes each group to
-                <code>tree.json</code>. A dismissed group stays dismissed, with its reason.</p>
-            </c.Content>
-          </Card>
         </div>
       </div>
     </article>
+    {{! The three panes (TP-10): the side column of the ladders board is the inspector. }}
+    <ShellInspector @label='How a group becomes a fix' data-test-kiln-insights-how>
+      <div class='kiln-inspector-head'><h2>How a group becomes a fix</h2></div>
+      <div class='kiln-inspector-body kiln-insights-how'>
+        <ol class='kiln-insights-kinds' aria-label='The kinds of fix, first that fits'>
+          {{#each KINDS as |kind index|}}
+            <li>
+              {{#unless (isFirst index)}}<Icon @icon={{ArrowRight}} />{{/unless}}
+              <span class='kiln-insights-kind-chip'>{{kind}}</span>
+            </li>
+          {{/each}}
+        </ol>
+        <ol class='kiln-insights-steps'>
+          {{#each STEPS as |step|}}
+            <li>
+              <strong data-test-kiln-insights-step>{{step.title}}</strong>
+              {{step.text}}
+            </li>
+          {{/each}}
+        </ol>
+        <p class='kiln-insights-how-foot'>The
+          <code>coder-insights</code>
+          skill writes each group to
+          <code>tree.json</code>. A dismissed group stays dismissed, with its reason.</p>
+      </div>
+    </ShellInspector>
   </template>
 }

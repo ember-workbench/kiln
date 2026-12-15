@@ -357,14 +357,14 @@ export default class PlanPage extends Component<{
 
   <template>
     <div class='kiln-page' data-test-kiln-plan-page>
-      <ShellToolbar><Breadcrumb class='kiln-stack-crumbs' as |b|>
+      <ShellToolbar><Breadcrumb class='kiln-crumbs' as |b|>
           <b.List>
             <b.Item data-test-kiln-plan-page-crumb>
               <LinkTo @route='plans' {{b.link}}>Plans</LinkTo>
             </b.Item>
-            <b.Separator />
+            <b.Separator>/</b.Separator>
             <b.Item data-test-kiln-plan-page-crumb>{{@repo}}</b.Item>
-            <b.Separator />
+            <b.Separator>/</b.Separator>
             <b.Item data-test-kiln-plan-page-crumb><b.Page>{{this.title}}</b.Page></b.Item>
           </b.List>
         </Breadcrumb></ShellToolbar>

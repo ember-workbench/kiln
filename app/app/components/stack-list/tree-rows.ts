@@ -4,7 +4,7 @@
 import { GroupKind, type Group, type Member } from '@kiln/stacks'
 
 export type TreeRow =
-  | { kind: 'repo'; id: string; repo: string; count: number; children: TreeRow[] }
+  | { kind: 'repo'; id: string; repo: string; count: number; group: Group; children: TreeRow[] }
   | { kind: 'group'; id: string; group: Group; children: TreeRow[] }
   | { kind: 'pr'; id: string; group: Group; member: Member }
 
@@ -19,9 +19,21 @@ export function treeRows(groups: Group[]): TreeRow[] {
     }
     let repo = repos.get(group.repo)
     if (repo === undefined) {
-      repo = { kind: 'repo', id: `repo:${group.repo}`, repo: group.repo, count: 0, children: [] }
+      const id = `repo:${group.repo}`
+      repo = {
+        kind: 'repo',
+        id,
+        repo: group.repo,
+        count: 0,
+        group: { ...group, key: id },
+        children: [],
+      }
       repos.set(group.repo, repo)
       rows.push(repo)
+    } else {
+      // The group of a repo row has the single pull requests of each of its groups.
+      const members = [...repo.group.members, ...group.members]
+      repo.group = { ...repo.group, members, size: members.length, mergeLine: null }
     }
     repo.children.push(...prs)
     repo.count += group.members.length
@@ -29,9 +41,8 @@ export function treeRows(groups: Group[]): TreeRow[] {
   return rows
 }
 
-/** The group of a row: its own group, or the first group of a repo row. */
-export const groupOfRow = (row: TreeRow): Group | undefined =>
-  row.kind === 'repo' ? groupOfRow(row.children[0]!) : row.group
+/** The group of a row: its own group, or the single pull requests of a repo row. */
+export const groupOfRow = (row: TreeRow): Group => row.group
 
 function prRow(group: Group, member: Member): TreeRow {
   return { kind: 'pr', id: `pr:${member.pr.id}`, group, member }

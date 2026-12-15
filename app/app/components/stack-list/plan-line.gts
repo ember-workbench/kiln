@@ -19,20 +19,25 @@ export default class PlanLine extends Component<{ Args: { group: Group; inGrid?:
   }
 
   <template>
-    {{#each this.lines as |line|}}
-      <span class='kiln-plan-line' data-test-kiln-plan-line>
-        <b>Plan:</b>
-        <LinkOut @url={{line.prd.url}} @text={{line.prd.title}} @inGrid={{@inGrid}} />
-        <span>{{idsOf line}}</span>
-        {{#if line.project}}
-          <span aria-hidden='true'>·</span>
-          <LinkOut
-            @url={{line.project.url}}
-            @text={{trackerWord line.project}}
-            @inGrid={{@inGrid}}
-          />
-        {{/if}}
-      </span>
-    {{/each}}
+    {{#if @inGrid}}
+      {{! Board Stacks: the row of a group has the plan as plain text, with no project. }}
+      {{#each this.lines as |line|}}
+        <span class='kiln-plan-line' data-test-kiln-plan-line>· Plan:
+          {{line.prd.title}},
+          {{idsOf line}}</span>
+      {{/each}}
+    {{else}}
+      {{#each this.lines as |line|}}
+        <span class='kiln-plan-line' data-test-kiln-plan-line>
+          <b>Plan:</b>
+          <LinkOut @url={{line.prd.url}} @text={{line.prd.title}} />
+          <span>{{idsOf line}}</span>
+          {{#if line.project}}
+            <span aria-hidden='true'>·</span>
+            <LinkOut @url={{line.project.url}} @text={{trackerWord line.project}} />
+          {{/if}}
+        </span>
+      {{/each}}
+    {{/if}}
   </template>
 }

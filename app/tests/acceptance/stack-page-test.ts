@@ -5,6 +5,7 @@ import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
 import { setupToaster, ToasterHarness } from '@ember-joinery/test-support'
 import {
+  DESKTOP,
   DemoStore,
   latticePlanPage,
   listAnswer,
@@ -33,10 +34,13 @@ import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 import { stack5Host, HAR_HISTORY } from 'kiln/stories/seed'
 import type TeamHistoryService from 'kiln/services/team-history'
+import type StackListService from 'kiln/services/stack-list'
 
 const STACK = '/stack/joegaudet/ember-lattice'
 const PAGE = 'joegaudet/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html'
 const STACK5 = '/stack/joegaudet/harnessed/5'
+/** The capabilities of the demo: Merge merges in the store (TP-9). */
+const MERGES = { ...DESKTOP, merge: true }
 const HAR_PLAN = '/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver'
 
 /** Gives the history of HAR to Kiln: the forecast needs it (Kiln Tracker FR-24). */
@@ -335,10 +339,24 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
     await a11yAuditChecked()
   })
 
-  // Kiln plan WI-6, three-pane plan TP-9: Merge merges on GitHub, then Kiln reads the list again.
-  test('"Merge #141" merges the pull request on GitHub, and the stack closes the gap', async function () {
+  // Kiln plan WI-6 is not built: in the app, Merge opens the merge box of GitHub (the review found
+  // that a merge with one click, with no check and no merge method, is not safe).
+  test('with no in-app merge, "Merge #141" opens the pull request on GitHub in a new tab', async function () {
+    const { host } = await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+    const page = new StackPageHarness(ember())
+
+    await page.mergeUrl.should.equal('https://github.com/joegaudet/harnessed/pull/141')
+    await value(() => host.calls.map(call => call.operation)).should.not.include(
+      'PUT /repos/joegaudet/harnessed/pulls/141/merge',
+    )
+    await a11yAuditChecked()
+  })
+
+  // Three-pane plan TP-9: the demo merges in its store, then Kiln reads the list again.
+  test('with the merge of the demo, "Merge #141" merges the pull request, and the stack closes the gap', async function () {
     const store = new DemoStore()
-    const host = stack5Host()
+    const host = stack5Host(MERGES)
       .respond('KilnList', () => listAnswer(store.list(stack5Nodes())))
       .respond(`PUT ${REST.merge.path('joegaudet', 'harnessed', 141)}`, () => {
         store.merge('joegaudet/harnessed', 141)
@@ -361,7 +379,7 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
   })
 
   test('a refused merge says why, and the stack does not change', async function () {
-    const host = stack5Host().respond(
+    const host = stack5Host(MERGES).respond(
       `PUT ${REST.merge.path('joegaudet', 'harnessed', 141)}`,
       new Error('Head branch was modified. Review and try the merge again.'),
     )
@@ -375,6 +393,21 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
       'GitHub did not merge #141: Head branch was modified. Review and try the merge again.',
     ])
     await page.actions.should.eql(['Refresh', 'Open on GitHub', 'Merge #141'])
+    await a11yAuditChecked()
+  })
+
+  test('a second click while the merge runs sends no second merge', async function () {
+    const host = stack5Host(MERGES)
+    await startKiln(this.owner, host)
+    await visit(STACK5)
+    const stackList = this.owner.lookup('service:stack-list') as StackListService
+    const pr = stackList.memberOf('joegaudet/harnessed', 141)!.member.pr
+
+    await Promise.all([stackList.merge(pr), stackList.merge(pr)])
+
+    await value(
+      () => host.calls.filter(call => call.operation.endsWith('/pulls/141/merge')).length,
+    ).should.equal(1)
     await a11yAuditChecked()
   })
 

@@ -1,5 +1,12 @@
 import Service from '@ember/service'
 import { tracked } from '@glimmer/tracking'
+import { waitForPromise } from '@ember/test-waiters'
+import type { ComponentLike } from '@glint/template'
+
+/** The search dialog of the pull requests. It loads on the first open (NFR-1). */
+type SearchPanel = ComponentLike<{
+  Args: { open: boolean; onOpenChange: (open: boolean) => void }
+}>
 
 /** True when the key goes to a text field: there ⌘B is bold (the Scribe editors), not the sidebar. */
 const typing = (target: EventTarget | null): boolean =>
@@ -39,8 +46,22 @@ export default class ShellService extends Service {
     if (claim) this.#keyClaims--
   }
 
-  /** Opens the search of the sidebar: the sidebar gives it, because it loads the dialog. */
-  openSearch: (() => void) | null = null
+  /** The search dialog, after its first open. The frame renders it, also with no sidebar. */
+  @tracked SearchPanel: SearchPanel | null = null
+  @tracked searchOpen = false
+
+  /** Opens the search (the field of the sidebar, or ⌘K). The dialog loads on the first open. */
+  openSearch = (): Promise<void> =>
+    waitForPromise(
+      (async () => {
+        this.SearchPanel ??= (await import('kiln/components/bar-search-panel')).default
+        this.searchOpen = true
+      })(),
+    )
+
+  setSearchOpen = (open: boolean): void => {
+    this.searchOpen = open
+  }
 
   toggleSidebar = (): void => {
     this.sidebarHidden = !this.sidebarHidden
@@ -62,7 +83,7 @@ export default class ShellService extends Service {
       this.toggleSidebar()
     } else if (key === 'k' && !event.defaultPrevented && this.#keyClaims === 0) {
       event.preventDefault()
-      this.openSearch?.()
+      void this.openSearch()
     }
   }
 }
