@@ -3,6 +3,7 @@ import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { setupToaster, ToasterHarness } from '@ember-joinery/test-support'
+import { GridHarness } from '@ember-lattice/test-support'
 import {
   ShellHarness,
   SidebarHarness,
@@ -51,6 +52,7 @@ module('Acceptance | White label', function (hooks) {
     await page.accent.should.equal('#b45309')
     await page.swatches.should.eql(['Amber #b45309', 'Warm stone #f5f4f1'])
     await page.checks.should.eql(KILN_CHECKS)
+    await GridHarness.named(ember(), 'Contrast checks').rowCount().should.equal(5)
     await page.verdict.should.equal('Each check passes. You can save this livery.')
     await page.canSave.should.equal(true)
     await preview().builtOn.should.equal(true)

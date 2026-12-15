@@ -3,6 +3,7 @@ import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
 import { asButton, Breadcrumb, Collapsible, Icon } from '@ember-joinery/ember'
+import { LatticeGrid } from '@ember-lattice/ember'
 import { ChevronRight } from 'lucide'
 import {
   cardStateOf,
@@ -40,6 +41,10 @@ interface ReqRow {
   items: string
   prs: ReqPr[]
 }
+
+const reqId = (req: ReqRow) => req.id
+const prsText = (req: ReqRow) => req.prs.map(pr => `${pr.number} ${pr.word}`.trim()).join(' ')
+const healthText = (req: ReqRow) => req.prs.map(pr => pr.health).join(' ')
 
 /** One row of "Polish ladders of the plan": a pull request of a work item and its ladder. */
 interface LadderRow {
@@ -533,47 +538,40 @@ export default class PlanPage extends Component<{
                   >{{this.prd.message}}</p>
                 {{/if}}
                 {{#if this.requirements.length}}
-                  {{! The table scrolls on a phone, so the keyboard can focus it to scroll it. }}
-                  <div
-                    class='kiln-plan-page-table'
-                    role='region'
-                    aria-label='Requirements'
-                    tabindex='0'
-                  >
-                    <table>
-                      <thead>
-                        <tr><th scope='col'>ID</th><th scope='col'>Requirement</th><th
-                            scope='col'
-                          >Work item</th><th scope='col'>Pull request</th><th
-                            scope='col'
-                          >Health</th></tr>
-                      </thead>
-                      <tbody>
-                        {{#each this.requirements key='id' as |req|}}
-                          <tr data-test-kiln-plan-page-req>
-                            <th scope='row'>{{req.id}}</th>
-                            <td>{{req.title}}</td>
-                            <td><code>{{req.items}}</code></td>
-                            <td>
-                              {{#each req.prs key='key' as |pr|}}
-                                <span class='kiln-plan-page-req-pr'>
-                                  {{#if pr.number}}<code>{{pr.number}}</code>{{/if}}
-                                  <span
-                                    class='kiln-stack-state'
-                                    data-state={{pr.tone}}
-                                  >{{pr.word}}</span>
-                                </span>
-                              {{/each}}
-                            </td>
-                            <td>
-                              {{#each req.prs key='key' as |pr|}}
-                                <span class='kiln-plan-page-req-health'>{{pr.health}}</span>
-                              {{/each}}
-                            </td>
-                          </tr>
-                        {{/each}}
-                      </tbody>
-                    </table>
+                  <div class='kiln-plan-page-table'>
+                    <LatticeGrid
+                      @data={{this.requirements}}
+                      @getRowId={{reqId}}
+                      @label='Requirements'
+                      @rowHeight='auto'
+                      as |g|
+                    >
+                      <g.Column @id='id' @label='ID' @size={{80}} />
+                      <g.Column @id='title' @label='Requirement' @size={{280}} @flex={{1}} />
+                      <g.Column @id='items' @label='Work item' @size={{100}}>
+                        <:cell as |c|><code>{{c.data.items}}</code></:cell>
+                      </g.Column>
+                      <g.Column @id='prs' @label='Pull request' @size={{160}} @value={{prsText}}>
+                        <:cell as |c|><div class='kiln-plan-page-req-list'>
+                            {{#each c.data.prs key='key' as |pr|}}
+                              <span class='kiln-plan-page-req-pr'>
+                                {{#if pr.number}}<code>{{pr.number}}</code>{{/if}}
+                                <span
+                                  class='kiln-stack-state'
+                                  data-state={{pr.tone}}
+                                >{{pr.word}}</span>
+                              </span>
+                            {{/each}}
+                          </div></:cell>
+                      </g.Column>
+                      <g.Column @id='health' @label='Health' @size={{180}} @value={{healthText}}>
+                        <:cell as |c|><div class='kiln-plan-page-req-list'>
+                            {{#each c.data.prs key='key' as |pr|}}
+                              <span class='kiln-plan-page-req-health'>{{pr.health}}</span>
+                            {{/each}}
+                          </div></:cell>
+                      </g.Column>
+                    </LatticeGrid>
                   </div>
                 {{/if}}
               </section>

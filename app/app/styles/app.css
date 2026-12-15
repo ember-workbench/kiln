@@ -3976,23 +3976,9 @@ span.kiln-signal {
   margin-top: 1.5rem;
 }
 
-/* The requirements table scrolls by itself on a phone, so the page does not scroll to the side. */
+/* The requirements grid scrolls inside its frame on a phone, so the page does not scroll. */
 .kiln-plan-page-table {
-  overflow-x: auto;
-}
-
-.kiln-plan-page-table table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-.kiln-plan-page-table th,
-.kiln-plan-page-table td {
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--border);
-  text-align: start;
-  vertical-align: top;
+  contain: inline-size;
 }
 
 /* The Plan page of the board Plan: the list "On this page" at the side, then the forecast, the
@@ -4130,9 +4116,11 @@ span.kiln-signal {
   white-space: nowrap;
 }
 
-.kiln-plan-page-req-pr + .kiln-plan-page-req-pr,
-.kiln-plan-page-req-health + .kiln-plan-page-req-health {
-  margin-block-start: 0.25rem;
+/* A Lattice cell lays out its content in a row: the pull requests of a requirement stack. */
+.kiln-plan-page-req-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .kiln-plan-page-head {
@@ -7150,35 +7138,12 @@ img.kiln-white-label-mark {
   border-radius: 10px;
 }
 
-.kiln-white-label-table table {
-  inline-size: 100%;
-  min-inline-size: 520px;
-  border-collapse: collapse;
-  font-size: 13.5px;
-}
-
-.kiln-white-label-table th {
-  padding: 8px 12px;
-  background: var(--kiln-paper2);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-align: start;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-.kiln-white-label-table td {
-  padding: 10px 12px;
-  border-block-start: 1px solid var(--kiln-hair);
-}
-
 .kiln-white-label-table .kiln-num {
-  text-align: end;
+  margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
 }
 
-.kiln-white-label-table td.kiln-white-label-needs {
+.kiln-white-label-table .kiln-white-label-needs {
   color: var(--muted-foreground);
 }
 
