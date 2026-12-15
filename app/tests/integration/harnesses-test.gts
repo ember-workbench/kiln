@@ -3,6 +3,7 @@ import { setupRenderingTest } from 'ember-qunit'
 import { render } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
 import { Button, DropdownMenu } from '@ember-joinery/ember'
+import { LatticeGrid } from '@ember-lattice/ember'
 import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
 import {
@@ -40,9 +41,13 @@ import {
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
+/** One row of the requirements grid of the Plan page fixture. */
+const REQS = [{ id: 'FR-1', title: 'The job', items: 'WI-1', prs: '#401' }]
+
 // The reads of the Kiln harnesses that the other tests cannot show alone (rebuild WI-4). Each test
 // renders the markup that the harness reads, so a change of the markup breaks it here first. The
 // markup has no Kiln styles, so it gives its own colours to the contrast check of axe.
+
 module('Integration | the Kiln harnesses', function (hooks) {
   setupRenderingTest(hooks)
 
@@ -547,16 +552,12 @@ module('Integration | the Kiln harnesses', function (hooks) {
             </li>
           </ul>
           <p data-test-kiln-plan-page-prd-message>The PRD page is too large to read.</p>
-          <table>
-            <tbody>
-              <tr data-test-kiln-plan-page-req>
-                <th scope='row'>FR-1</th>
-                <td>The job</td>
-                <td>WI-1</td>
-                <td>#401</td>
-              </tr>
-            </tbody>
-          </table>
+          <LatticeGrid @data={{REQS}} @label='Requirements' @rowHeight='auto' as |g|>
+            <g.Column @id='id' @label='ID' @size={{80}} />
+            <g.Column @id='title' @label='Requirement' @size={{160}} />
+            <g.Column @id='items' @label='Work item' @size={{100}} />
+            <g.Column @id='prs' @label='Pull request' @size={{100}} />
+          </LatticeGrid>
           <ul>
             <li data-test-kiln-plan-page-polish-row>
               <p data-test-kiln-plan-page-polish-name>WI-1 The export job</p>
