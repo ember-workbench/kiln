@@ -30,14 +30,15 @@ ORG=Ember-Workbench
 NAMES=(kiln.test kiln-api.test kiln-auth.test lumberyard.test)
 
 CHECK=false DOWN=false WIPE=false CLEANUP=false INDEX=()
+value() { [ $# -ge 2 ] && [ -n "$2" ] || { echo "qa-kiln-local: $1 needs a value" >&2; exit 2; }; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --check) CHECK=true ;;
     --down) DOWN=true ;;
     --wipe) WIPE=true ;;
     --cleanup) CLEANUP=true DOWN=true ;;
-    --index) INDEX=(--index "$2"); shift ;;
-    --lumberyard) LUMBERYARD=$(cd "$2" && pwd); shift ;;
+    --index) value "$@"; INDEX=(--index "$2"); shift ;;
+    --lumberyard) value "$@"; LUMBERYARD=$(cd "$2" && pwd); shift ;;
     *) echo "qa-kiln-local: unknown option $1" >&2; exit 2 ;;
   esac
   shift
@@ -49,8 +50,13 @@ node24() { volta run --node 24.11.1 node "$@"; }
 compose() { docker compose --env-file "$KILN/.env.local" -f "$KILN/compose.local.yaml" "$@"; }
 
 if $DOWN; then
-  step "Stop the stack"
-  if $WIPE; then compose down -v; else compose down; fi
+  # Compose needs .env.local for the variables of the file. With no file, no stack runs.
+  if [ -f "$KILN/.env.local" ]; then
+    step "Stop the stack"
+    if $WIPE; then compose down -v; else compose down; fi
+  else
+    echo "No .env.local: no stack to stop"
+  fi
   if $CLEANUP; then
     step "Remove the .test callback URLs from the GitHub Apps"
     (cd "$KILN" && node24 scripts/qa-local-github.mjs --remove)
