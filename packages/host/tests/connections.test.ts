@@ -72,7 +72,10 @@ describe('ConnectionsFlow: the connections of the Kiln GitHub App', () => {
     expect(flow.state).toBe(ConnectionsState.Removing)
     await settle(flow)
     expect(flow.state).toBe(ConnectionsState.Done)
-    expect(flow.done).toEqual({ kind: 'remove', connection: expect.objectContaining({ id: 61002 }) })
+    expect(flow.done).toEqual({
+      kind: 'remove',
+      connection: expect.objectContaining({ id: 61002 }),
+    })
     expect(flow.connections.map(c => c.login)).toEqual(['joegaudet'])
     expect(host.serverCalls.at(-1)).toBe('POST /github/installations/61002/remove')
   })

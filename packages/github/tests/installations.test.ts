@@ -84,7 +84,8 @@ describe('the connections of the Kiln GitHub App', () => {
         kind: 'org',
         repositories: 'all',
         installedAt: '2026-12-06T10:00:00Z',
-        settingsUrl: 'https://github.com/organizations/ember-workbench/settings/installations/61002',
+        settingsUrl:
+          'https://github.com/organizations/ember-workbench/settings/installations/61002',
       },
     ])
   })

@@ -46,10 +46,9 @@ export function serveConnections(
   store: DemoStore,
   { server = true, remove = true, disconnect = true } = {},
 ): FakeHost {
-  host.respond(
-    `${REST.userInstallations.method.value} ${REST.userInstallations.path(1)}`,
-    () => ({ data: store.installations() }),
-  )
+  host.respond(`${REST.userInstallations.method.value} ${REST.userInstallations.path(1)}`, () => ({
+    data: store.installations(),
+  }))
   for (const [id, count] of Object.entries(REPOSITORY_COUNTS))
     host.respond(
       `${REST.installationRepositories.method.value} ${REST.installationRepositories.path(Number(id))}`,

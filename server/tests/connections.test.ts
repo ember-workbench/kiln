@@ -34,7 +34,12 @@ const empty = (status: number) => new Response(null, { status })
 /** GET /app/installations/{id}: the example, on the account `login` of `type`. */
 const install = (id: number, login: string, type: 'User' | 'Organization') => {
   const raw = example('base-installation')
-  return json({ ...raw, id, target_type: type, account: { ...(raw['account'] as object), login, type } })
+  return json({
+    ...raw,
+    id,
+    target_type: type,
+    account: { ...(raw['account'] as object), login, type },
+  })
 }
 
 /** GET /user/memberships/orgs/{org}: the active admin example, with another role or state. */
@@ -114,7 +119,9 @@ describe('the Connections routes', () => {
   describe('POST /github/installations/:id/remove', () => {
     it('answers 401 with no session, and calls no GitHub', async () => {
       const { call, calls } = setup([])
-      expect((await call('POST', '/github/installations/1/remove', { login: null })).status).toBe(401)
+      expect((await call('POST', '/github/installations/1/remove', { login: null })).status).toBe(
+        401,
+      )
       expect(calls).toEqual([])
     })
 
@@ -161,7 +168,9 @@ describe('the Connections routes', () => {
       expect(iss).toBe('6090073')
       expect(exp - iat).toBeLessThanOrEqual(600)
       expect(
-        createVerify('RSA-SHA256').update(`${head}.${claims}`).verify(publicKey, signature!, 'base64url'),
+        createVerify('RSA-SHA256')
+          .update(`${head}.${claims}`)
+          .verify(publicKey, signature!, 'base64url'),
       ).toBe(true)
       expect(calls[2]!.authorization).toBe(calls[1]!.authorization)
       expect(logs.join('\n')).toContain(`connection 7 removed by ${USER.login}`)
@@ -261,7 +270,9 @@ describe('the Connections routes', () => {
         `Basic ${Buffer.from('Iv23liKiln:kiln-client-secret').toString('base64')}`,
       )
       expect(calls[1]!.body).toEqual({ access_token: TOKEN })
-      expect(await db.selectFrom('kiln_sessions').selectAll().where('login', '=', USER.login).execute()).toEqual([])
+      expect(
+        await db.selectFrom('kiln_sessions').selectAll().where('login', '=', USER.login).execute(),
+      ).toEqual([])
     })
 
     it('answers 403 when the token is of another user, and deletes no grant', async () => {

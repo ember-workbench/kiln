@@ -48,7 +48,9 @@ const InstallationValue = defineValue<{
   account: { login?: string }
 }>('app-installation', {
   target_type: text(),
-  account: one(defineValue<{ login?: string }>('app-installation-account', { login: orMissing(text()) })),
+  account: one(
+    defineValue<{ login?: string }>('app-installation-account', { login: orMissing(text()) }),
+  ),
 })
 
 const MembershipValue = defineValue<{ role: string; state: string }>('org-membership', {
@@ -155,7 +157,9 @@ export function connectionRoutes(
       throw new HTTPException(429, { message: 'Too many changes. Try again in one hour.' })
     const user = await githubUser(deps.fetch, deps.env.KILN_GITHUB_API_URL, token)
     if (user.login.toLowerCase() !== login.toLowerCase())
-      throw new HTTPException(403, { message: 'The GitHub token is not of the user of the session' })
+      throw new HTTPException(403, {
+        message: 'The GitHub token is not of the user of the session',
+      })
   }
 
   app.get(CONNECTIONS_PATH, signedIn, c => c.json({ remove: canRemove, disconnect: canDisconnect }))
@@ -173,7 +177,8 @@ export function connectionRoutes(
 
     const jwt = { authorization: `Bearer ${appJwt(appId!, privateKey!, deps.now())}` }
     const found = await github(`/app/installations/${id}`, { headers: jwt })
-    if (found.status === 404) throw new HTTPException(404, { message: 'Kiln has no such connection' })
+    if (found.status === 404)
+      throw new HTTPException(404, { message: 'Kiln has no such connection' })
     if (!found.ok) throw new HTTPException(502, { message: `GitHub answered ${found.status}` })
     const installation = await readJson(found, InstallationValue)
     const owner = installation.account.login
@@ -215,7 +220,8 @@ export function connectionRoutes(
       headers: { authorization: `Basic ${basic}`, 'content-type': 'application/json' },
       body: JSON.stringify({ access_token: token }),
     })
-    if (res.status !== 204) throw new HTTPException(502, { message: `GitHub answered ${res.status}` })
+    if (res.status !== 204)
+      throw new HTTPException(502, { message: `GitHub answered ${res.status}` })
     // The grant is gone, so each Kiln session of the user ends too.
     await deps.db.deleteFrom('kiln_sessions').where('login', '=', login).execute()
     deps.log(`kiln disconnected by ${login}`)
