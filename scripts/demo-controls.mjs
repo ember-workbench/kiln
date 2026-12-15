@@ -13,8 +13,9 @@
 // - A link to another site must open in a new tab: `target="_blank"` and `rel` with noopener.
 // - A link to another page of the site (for example "About Kiln") must go to a file of the site.
 //
-// A control fails when it has no effect, and the run fails on a console error, an uncaught error,
-// or a request that leaves 127.0.0.1.
+// A control fails when it has no effect, or when a click acts on it and it shows the arrow cursor
+// (`arrowCursor`). The run fails on a console error, an uncaught error, or a request that leaves
+// 127.0.0.1.
 import { existsSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -92,6 +93,45 @@ const CHOICES = new Set(['radio', 'input:radio', 'tab', 'option', 'menuitemradio
 export function keepsChoice({ role, checked, selected, pressed }) {
   if (pressed) return true
   return CHOICES.has(role) && [checked, selected].some(value => value === 'true')
+}
+
+/**
+ * The roles that show the pointer: a click acts on them. A text field shows the text cursor, and a
+ * menu item or an option shows the arrow, as in a native menu.
+ */
+const POINTER = new Set([
+  'button',
+  'link',
+  'summary',
+  'select',
+  'tab',
+  'switch',
+  'checkbox',
+  'radio',
+  'treeitem',
+  'input:checkbox',
+  'input:radio',
+  'input:button',
+  'input:submit',
+  'input:reset',
+])
+
+/** The problem of a control that a click acts on and that shows the arrow, or null. */
+export function arrowCursor({ role, cursor }) {
+  return POINTER.has(role) && (cursor === 'default' || cursor === 'auto')
+    ? 'shows the arrow cursor, not the pointer'
+    : null
+}
+
+/** The result of a control, with the problem of its cursor. The controls that it opened stay. */
+export function withCursor(result, control) {
+  const arrow = arrowCursor(control)
+  if (!arrow) return result
+  return {
+    ...result,
+    pass: false,
+    reason: result.pass ? arrow : `${result.reason}; ${arrow}`,
+  }
 }
 
 /** A control that a click toggles: the script clicks it again, so the next control sees no change. */
@@ -253,7 +293,10 @@ function findControls({ selector, fresh }) {
     if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: false })) continue
     // A control inside a control (a button in a link) is one control.
     if (el.parentElement?.closest(selector)?.matches('a[href], button, [role="button"]')) continue
-    const disabled = el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true'
+    // As the cursor rule of Kiln (app/app/styles/cursor.css): data-disabled="false" is enabled.
+    const disabled = el.matches(
+      ':disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])',
+    )
     if (fresh && el.dataset.kilnCtl !== undefined) continue
     if (el.dataset.kilnCtl === undefined) el.dataset.kilnCtl = String(next++)
     found.push({
@@ -261,6 +304,7 @@ function findControls({ selector, fresh }) {
       role: roleOf(el),
       name: nameOf(el),
       disabled,
+      cursor: globalThis.getComputedStyle(el).cursor,
       href: el.tagName === 'A' ? el.href : null,
       target: el.getAttribute('target'),
       rel: el.getAttribute('rel'),
@@ -534,6 +578,11 @@ async function check(tab, demo, task) {
     return { pass: effects.length > 0, reason: effects.length ? effects.join(', ') : 'no effect' }
   }
   const control = await reach(tab, task.path)
+  return withCursor(await act(tab, demo, control, task), control)
+}
+
+/** Activates one control that `reach` found, and gives its result and the controls it opened. */
+async function act(tab, demo, control, task) {
   if (control.href) {
     const out = leaving(control.href, control.target, control.rel, demo)
     if (out?.kind === 'external')
