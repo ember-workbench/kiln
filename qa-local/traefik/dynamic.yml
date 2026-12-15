@@ -1,0 +1,50 @@
+# The routes of the local Q/A stack (compose.local.yaml): each .test name to its service, on
+# https with the mkcert certificate of scripts/qa-local-env.mjs. Traefik adds X-Forwarded-Proto
+# and passes WebSockets (the Dovetail rooms) through.
+http:
+  routers:
+    kiln-pwa:
+      rule: Host(`kiln.test`)
+      entryPoints: [websecure]
+      service: kiln-pwa
+      tls: {}
+    kiln-server:
+      rule: Host(`kiln-api.test`)
+      entryPoints: [websecure]
+      service: kiln-server
+      tls: {}
+    kiln-worker:
+      rule: Host(`kiln-auth.test`)
+      entryPoints: [websecure]
+      service: kiln-worker
+      tls: {}
+    lumberyard:
+      rule: Host(`lumberyard.test`)
+      entryPoints: [websecure]
+      service: lumberyard
+      tls: {}
+
+  services:
+    kiln-pwa:
+      loadBalancer:
+        servers:
+          - url: http://kiln-pwa:80
+    kiln-server:
+      loadBalancer:
+        servers:
+          - url: http://kiln-server:3000
+    kiln-worker:
+      loadBalancer:
+        servers:
+          - url: http://kiln-worker:3000
+    lumberyard:
+      loadBalancer:
+        servers:
+          - url: http://lumberyard:8787
+
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /certs/local.pem
+        keyFile: /certs/local-key.pem

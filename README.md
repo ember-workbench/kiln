@@ -51,6 +51,9 @@ KILN_BASE=/kiln/app/ pnpm build && pnpm site   # the site in dist-site, as GitHu
 
 `CLAUDE.md` has the rules of the repo and each step of the gate.
 
+To test Kiln, the Benchdog dashboard and Lumberyard together on your computer, with the real
+GitHub Apps, run `compose.local.yaml`. See "Local Q/A" in `CLAUDE.md`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
