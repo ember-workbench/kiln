@@ -1,10 +1,11 @@
 import Component from '@glimmer/component'
-import { cached } from '@glimmer/tracking'
+import { cached, tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import { htmlSafe, type SafeString } from '@ember/template'
 import type { TOC } from '@ember/component/template-only'
 import { Alert, Badge, ToggleGroup } from '@ember-joinery/ember'
 import { LatticeTimeline } from '@ember-lattice/ember'
+import { modifier } from 'ember-modifier'
 import {
   bandOf,
   loopOf,
@@ -26,6 +27,7 @@ import {
 import { LANE_CHOICES } from 'kiln/controllers/stick-plan'
 import { StickView } from 'kiln/enums'
 import ShellInspector from 'kiln/components/shell/inspector'
+import { axisEndOf, fitScale } from './scale.ts'
 import type StickRangeService from 'kiln/services/stick-range'
 
 export interface StickChartSignature {
@@ -65,6 +67,10 @@ const ROW = 32
 export const SCALE = 20
 /** On the page of the story stick, 55 points of a plan fit a chart of 860 px (board Stick). */
 const PAGE_SCALE = 10.5
+/** The width of the column of row titles of LatticeTimeline, in px (its default). */
+const HEADER = 280
+/** The step of the ticks of the axis. */
+const STEP = 5
 /** The px under the rows for the scroll bar of the track. */
 const SCROLLBAR = 16
 
@@ -283,8 +289,35 @@ export default class StickChart extends Component<StickChartSignature> {
     return htmlSafe(`--kiln-stick-height: ${rows * ROW + SCROLLBAR}px`)
   }
 
+  /** The inner width of the frame of the chart, in px: 0 before the first measure. */
+  @tracked frameWidth = 0
+
+  /** Measures the frame of the chart on the page, so that the chart fills it (board Stick). */
+  measure = modifier((element: HTMLElement) => {
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) this.frameWidth = entry.contentRect.width
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  })
+
+  /** On the page, the axis ends at a full step, as the 0 to 55 of board Stick. */
+  get axisEnd(): number | undefined {
+    return this.args.inspector ? axisEndOf(this.bars, this.band, STEP) : undefined
+  }
+
+  /**
+   * On the page, the chart fills the width of its frame (board Stick at 2560 px), with 860 px
+   * at the least. In the issues, the scale stays at SCALE.
+   */
   get scale(): number {
-    return this.args.inspector ? PAGE_SCALE : SCALE
+    if (!this.args.inspector) return SCALE
+    return fitScale({
+      frame: this.frameWidth,
+      header: HEADER,
+      axisEnd: this.axisEnd ?? 0,
+      least: PAGE_SCALE,
+    })
   }
 
   changeMode = (value: string | string[]): void => {
@@ -391,11 +424,12 @@ export default class StickChart extends Component<StickChartSignature> {
           <alert.Description>{{this.loop.text}}</alert.Description>
         </Alert>
       {{/if}}
-      <div class='kiln-stick-frame' style={{this.heightStyle}}>
+      <div class='kiln-stick-frame' style={{this.heightStyle}} {{this.measure}}>
         <LatticeTimeline
           @items={{this.bars}}
           @label={{this.label}}
           @scale={{this.scale}}
+          @max={{this.axisEnd}}
           @step={{5}}
           @itemHeader='Work item'
           @axisLabel='Points of difficulty'

@@ -99,6 +99,26 @@ module('Acceptance | the stack list', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('board Graph A: the colour of each node is the next step, and the key names it (TP-12)', async function () {
+    await useHost(this.owner)
+
+    await visit('/?view=graph')
+
+    const list = new StackListHarness(ember())
+    await list.lanes.nodes.should.eql(['wait', 'fail', 'restack', 'ready'])
+    await list.lanes.trunk.should.equal('main')
+    await list.graphKey.should.eql([
+      'Ready to merge',
+      'Checks fail',
+      'Needs restack',
+      'Waits for a review or checks',
+    ])
+    // The line under the title is the branch and the link words, as in board Stacks: no chips.
+    await list.lanes.meta(229).should.equal('virtual/measure · LAT-42 · WI-8')
+    await list.lanes.chips(229).should.eql([])
+    await a11yAuditChecked()
+  })
+
   test('a list with no stack data shows branch chains and the notice (FR-5)', async function () {
     const nodes = stack12Nodes().map(node => ({ ...node, stack: undefined, stackEntry: undefined }))
     await useHost(this.owner, nodes)

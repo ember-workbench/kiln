@@ -51,4 +51,15 @@ describe('safeHtml (FR-10, NFR-4)', () => {
     expect(html('<form action="/x"><button>b</button></form>')).toContain('&lt;form')
     expect(html('<svg onload="x()"></svg>')).toContain('&lt;svg')
   })
+
+  it('keeps the table in the table wrapper of GitHub, and drops only the wrapper', () => {
+    // GitHub writes each Markdown table of `bodyHTML` in this element (with this spelling).
+    expect(
+      html(
+        '<markdown-accessiblity-table data-x="1"><table><tbody><tr><td><code>pnpm lint</code></td></tr></tbody></table><script>x()</script></markdown-accessiblity-table>',
+      ),
+    ).toBe(
+      '<table><tbody><tr><td><code>pnpm lint</code></td></tr></tbody></table>&lt;script&gt;x()&lt;/script&gt;',
+    )
+  })
 })

@@ -158,7 +158,8 @@ export default class Tree extends Component<{
           @onCellActivate={{this.activate}}
           as |g|
         >
-          {{! The column sizes of board Stacks: the pull request takes the room that is left. }}
+          {{! The column sizes of board Stacks at 1440 px with the sidebar of 314 px (TP-13): the
+            pull request takes the room that is left. }}
           <g.Column
             @id='pr'
             @label='Pull request'
@@ -169,16 +170,16 @@ export default class Tree extends Component<{
           >
             <:cell as |c|><PrCell @row={{c.data}} @selected={{@selected}} /></:cell>
           </g.Column>
-          <g.Column @id='review' @label='Review' @size={{174}} @value={{word 'review'}}>
+          <g.Column @id='review' @label='Review' @size={{166}} @value={{word 'review'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='review' /></:cell>
           </g.Column>
-          <g.Column @id='checks' @label='Checks' @size={{154}} @value={{word 'checks'}}>
+          <g.Column @id='checks' @label='Checks' @size={{146}} @value={{word 'checks'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='checks' /></:cell>
           </g.Column>
-          <g.Column @id='restack' @label='Restack' @size={{164}} @value={{word 'restack'}}>
+          <g.Column @id='restack' @label='Restack' @size={{157}} @value={{word 'restack'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='restack' /></:cell>
           </g.Column>
-          <g.Column @id='state' @label='State' @size={{114}} @value={{word 'state'}}>
+          <g.Column @id='state' @label='State' @size={{96}} @value={{word 'state'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='state' /></:cell>
           </g.Column>
         </LatticeGrid>

@@ -6,6 +6,10 @@ import type Owner from '@ember/owner'
 import {
   OPERATE_NOW,
   cyclesAnswer,
+  demoDocs,
+  demoListNodes,
+  demoPrAnswer,
+  demoPrRest,
   operateAnswer,
   DemoStore,
   DESKTOP,
@@ -41,7 +45,6 @@ import {
   prRest,
   restackAnswer,
   PWA,
-  kilnStack3Nodes,
   stack12Nodes,
   stack5Nodes,
   type Account,
@@ -258,8 +261,10 @@ export function siteDemo() {
   const store = new DemoStore({
     operate: environment => operateAnswer({ waffle: 'one', environment }),
   })
-  const nodes = [...stack12Nodes(), ...kilnStack3Nodes(), ...harnessedInsightNodes()]
-  const pr = prAnswer()
+  // TP-11: each pull request of the demo has its description, commits, checks, files, reviews and
+  // the issue of a plan (demo-fixtures.ts of @kiln/host).
+  const nodes = demoListNodes()
+  const pr = demoPrAnswer()
   // Board Sidebar: the avatar of the account has the initials "JG".
   // The demo merges in its store (TP-9). The PWA and the desktop open the merge box of GitHub.
   const host = harnessedInsightsHost({ ...PWA, merge: true }, [
@@ -279,22 +284,15 @@ export function siteDemo() {
       return answer
     })
     .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
-    .respond(
-      'KilnLinks',
-      linksAnswer({
-        // The template plan of the Story stick board, and the plans of harnessed.
-        'joegaudet/ember-lattice': latticeDocs(latticeLinksV2()),
-        'joegaudet/harnessed': {
-          ...harnessedDocs(),
-          'docs/links.json': JSON.stringify(harnessedLinksWithInsights()),
-        },
-      }),
-    )
+    // The template plan of the Story stick board, the plans of harnessed and the three-pane plan
+    // of kiln.
+    .respond('KilnLinks', linksAnswer(demoDocs()))
     .withTeam(team)
     .serve('GET', '/cycles', 200, cyclesAnswer({ scenario: 'running' }))
     // The team of the demo has no livery on the server until a save of the White label screen.
     .serve('GET', LIVERY_PATH, () => store.livery('GET', undefined))
     .serve('PUT', LIVERY_PATH, body => store.livery('PUT', body))
+  for (const [operation, answer] of demoPrRest()) host.respond(operation, answer)
   // Merge on the stack page: GitHub merges the pull request, and the list has it no more.
   for (const node of nodes) {
     const repo = node.repository.nameWithOwner

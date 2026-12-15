@@ -52,12 +52,20 @@ const ALLOWED: Record<string, readonly string[]> = {
   var: [],
 }
 
+/**
+ * The wrappers of GitHub: Kiln drops the element and keeps its children (each one still goes
+ * through the allowlist). GitHub puts each Markdown table of `bodyHTML` in
+ * `markdown-accessiblity-table`, with this spelling.
+ */
+const UNWRAP = new Set(['markdown-accessiblity-table'])
+
 /** A link opens only an absolute http(s) or mailto address: `#` would change the route of Kiln. */
 const LINK = /^(?:https?:|mailto:)/i
 const IMAGE = /^https:/i
 
 function element(source: Element, doc: Document): Node | null {
   const tag = source.localName
+  if (UNWRAP.has(tag)) return children(source, doc.createDocumentFragment(), doc)
   const allowed = source.namespaceURI === 'http://www.w3.org/1999/xhtml' ? ALLOWED[tag] : undefined
   if (allowed === undefined) return doc.createTextNode(source.outerHTML)
   if (tag === 'input' && source.getAttribute('type') !== 'checkbox') return null
@@ -74,9 +82,13 @@ function element(source: Element, doc: Document): Node | null {
     out.setAttribute('rel', 'noopener noreferrer')
   }
   if (tag === 'input') out.setAttribute('disabled', '')
+  return children(source, out, doc)
+}
+
+function children<T extends Node>(source: Node, out: T, doc: Document): T {
   for (const child of source.childNodes) {
     const node = copy(child, doc)
-    if (node !== null) out.append(node)
+    if (node !== null) out.appendChild(node)
   }
   return out
 }
@@ -91,10 +103,5 @@ function copy(node: Node, doc: Document): Node | null {
 export function safeHtml(html: string, doc: Document): DocumentFragment {
   const template = doc.createElement('template')
   template.innerHTML = html
-  const out = doc.createDocumentFragment()
-  for (const child of template.content.childNodes) {
-    const node = copy(child, doc)
-    if (node !== null) out.append(node)
-  }
-  return out
+  return children(template.content, doc.createDocumentFragment(), doc)
 }
