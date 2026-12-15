@@ -49,10 +49,26 @@ keys:
     kind: server
     type: string
     production: env:KILN_ALLOWED_ORIGINS
-  KILN_OWNERS:
+  KILN_GITHUB_ORG:
     kind: server
     type: string
-    default: ''
+    default: 'Ember-Workbench'
+  KILN_TEAM_PREFIX:
+    kind: server
+    type: string
+    default: 'kiln-'
+  KILN_BENCHDOG_TEAM_PREFIX:
+    kind: server
+    type: string
+    default: 'benchdog-'
+  KILN_APP_ID:
+    kind: server
+    type: string
+    optional: true
+  KILN_PRIVATE_KEY:
+    kind: secret
+    type: string
+    optional: true
   CRON_SECRET:
     kind: secret
     type: string

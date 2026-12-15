@@ -30,10 +30,26 @@ export const serverManifest = defineManifest({
   /** The origins of the PWA and of the desktop app (`kiln://app`), with commas. */
   KILN_ALLOWED_ORIGINS: server(string),
   /**
-   * The GitHub logins of the owners, with commas. Only owners see Operate (FR-3), and the
-   * Benchdog group `owners` is these logins.
+   * The GitHub org whose teams give the roles of Kiln and of the Benchdog dashboard (ADR "Kiln
+   * takes roles from GitHub org teams"). The Kiln GitHub App must be installed on it with the
+   * organization permission Members: read.
    */
-  KILN_OWNERS: server(string, ''),
+  KILN_GITHUB_ORG: server(string, 'Ember-Workbench'),
+  /** The start of the Kiln teams of the org: `<prefix>admins` and `<prefix>members`. */
+  KILN_TEAM_PREFIX: server(string, 'kiln-'),
+  /**
+   * The start of the Benchdog teams of the org: `<prefix>admins`, `<prefix>approvers`,
+   * `<prefix>editors` and `<prefix>viewers` give the roles of the dashboard.
+   */
+  KILN_BENCHDOG_TEAM_PREFIX: server(string, 'benchdog-'),
+  /**
+   * The App ID of the Kiln GitHub App (a number), for the installation token of the role
+   * lookups. With no ID or no key, no person has a role (fail closed). It is text here, because
+   * `databaseConfig` reads this env as text.
+   */
+  KILN_APP_ID: server(string, undefined, optional),
+  /** The private key of the Kiln GitHub App (PEM). A value with `\n` for each line end works. */
+  KILN_PRIVATE_KEY: secret(string, undefined, optional),
   /** Vercel sends it in the `Authorization` header of each cron job (the poll of the flags). */
   CRON_SECRET: secret(string, undefined, optional),
   /**
@@ -112,8 +128,4 @@ export function allowedOrigins(env: ServerEnv): string[] {
 /** The origin of KILN_PUBLIC_URL, or null. */
 export function publicOrigin(env: ServerEnv): string | null {
   return env.KILN_PUBLIC_URL ? new URL(env.KILN_PUBLIC_URL).origin : null
-}
-
-export function owners(env: ServerEnv): string[] {
-  return commaList(env.KILN_OWNERS)
 }

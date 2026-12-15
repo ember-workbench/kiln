@@ -1,20 +1,23 @@
 // The access of the Kiln server (plan docs/plans/benchdog-iam.md, D3 and D4): who asks, and the
 // checks of Benchdog Authz. Each guard of a route asks `need` for one permission of the policy
-// (`policy.ts`). The grants of the store are the one source of truth for the roles.
+// (`policy.ts`). The teams of the GitHub org are the one source of truth for the roles
+// (`org-roles.ts`, ADR "Kiln takes roles from GitHub org teams"). The server writes no grant.
 //
 // - The principal of a request: the Kiln session of the bearer header, the session cookie of the
 //   dashboard (only on the routes that allow it), or the service token (KILN_BENCHDOG_TOKEN).
-// - KILN_OWNERS is a bootstrap: before the first check, the server grants `owner` to each login
-//   in it. It never removes a grant.
-// - The service principal (`kiln:server`) gets its role from the token only. Kiln ignores each
-//   store grant to it, and the store of the admin API refuses a new one (`refuseServiceGrants`).
+// - When GitHub or the installation token fails, the lookup throws a `GitHubOrgError`, and each
+//   guard answers 503: no access, and no role of before the error.
+// - The service principal (`kiln:server`) gets its role from the token only. It has no grant, and
+//   the server asks GitHub nothing for it.
 import { createHash, timingSafeEqual } from 'node:crypto'
 import {
   authorize,
   createAuthz,
+  GitHubOrgError,
   memoryEngine,
   type Authz,
   type AuthzStore,
+  type Grant,
   type Principal,
 } from '@benchdog-ts/authz'
 import { principalOf as requestPrincipal } from '@benchdog-ts/hono/authz'
@@ -22,8 +25,8 @@ import type { Context } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { parse } from 'hono/utils/cookie'
 import type { KilnDatabase } from '@kiln/db'
+import type { GrantSource } from './org-roles.ts'
 import {
-  BOOTSTRAP_AUDIT,
   KILN_POLICY,
   Role,
   SERVICE_ID,
@@ -62,76 +65,85 @@ export function cookieSession(request: Request): string | null {
   return parse(request.headers.get('cookie') ?? '', SESSION_COOKIE)[SESSION_COOKIE] || null
 }
 
-/** The message of the 400 for a grant to the service principal. */
-export const NO_SERVICE_GRANT = 'The service token gets no grant'
+/** The message of each refused write of a grant or a role: the org teams give the roles. */
+export const accessInGitHub = (org: string): string =>
+  `Access is managed in the GitHub org ${org}: add the person to a team`
+
+/** The message of the 503 when GitHub does not give the roles. */
+export const ROLES_UNAVAILABLE = 'GitHub did not give the roles, so the server refuses access'
 
 /**
- * The store of the admin API: `grant` refuses the service principal with a 400. Each other
- * call goes to `store`.
+ * The store of the Access pages of the dashboard (`authzAdmin`). It reads the grants of a login
+ * from the GitHub org, and lists none. Each write refuses with a 400: the teams of the org are
+ * the one source of truth, so the dashboard is not a second source of access.
  */
-export function refuseServiceGrants(store: AuthzStore): AuthzStore {
+export function githubManagedStore(grants: GrantSource, org: string): AuthzStore {
+  const refuse = async (): Promise<never> => {
+    throw new HTTPException(400, { message: accessInGitHub(org) })
+  }
   return {
-    grantsFor: subject => store.grantsFor(subject),
-    grant: async (grant, audit) => {
-      if (grant.subject === SERVICE_ID) throw new HTTPException(400, { message: NO_SERVICE_GRANT })
-      return store.grant(grant, audit)
-    },
-    revoke: (grant, audit) => store.revoke(grant, audit),
-    list: () => store.list(),
-    roles: () => store.roles(),
-    putRole: (name, role, audit) => store.putRole(name, role, audit),
-    deleteRole: (name, audit) => store.deleteRole(name, audit),
-    auditLog: () => store.auditLog(),
+    grantsFor: async subject => (subject === SERVICE_ID ? [] : grants.grantsFor(subject)),
+    grant: refuse,
+    revoke: refuse,
+    list: async () => [],
+    roles: async () => ({}),
+    putRole: refuse,
+    deleteRole: refuse,
+    auditLog: async () => [],
   }
 }
 
 export interface AccessOptions {
   db: KilnDatabase
-  /** The grants, the roles and the authz audit chain (`pgAuthzStore` on the `pg` pool). */
-  store: AuthzStore
-  /** The logins of KILN_OWNERS, for the bootstrap. */
-  owners: readonly string[]
+  /** The grants of each login, from the teams of the GitHub org (`orgRoles`). */
+  grants: GrantSource
   /** KILN_BENCHDOG_TOKEN. With no token, no request is the service. */
   serviceToken: string | undefined
   now: () => number
+  /** Gets the error of a failed role lookup: the status and the rate limit, no token. */
+  log: (line: string) => void
 }
 
 export interface Access {
-  /** Benchdog Authz with the policy of Kiln. Each check waits for the bootstrap. */
+  /** Benchdog Authz with the policy of Kiln, on the grants of the GitHub org. */
   authz: Authz
-  store: AuthzStore
-  /** The bootstrap of KILN_OWNERS. It runs once; a bootstrap that fails runs again. */
-  ready(): Promise<void>
+  /** The grants of each login, from the GitHub org. */
+  grants: GrantSource
   /** The principal of a request, or null. Only `cookie: true` reads the session cookie. */
   principalOf(request: Request, options?: { cookie?: boolean }): Promise<Principal | null>
-  /** The logins with an `owner` grant and no deny grant, in order: the Benchdog group `owners`. */
-  owners(): Promise<string[]>
+  /** True when the login has the role `owner`. Throws a `GitHubOrgError` when GitHub fails. */
+  isOwner(login: string): Promise<boolean>
+  /**
+   * True when the last lookup of the login in this process gave `owner`. The Benchdog group
+   * `owners` is a sync predicate, so it reads this. A login with no lookup is not an owner.
+   */
+  knownOwner(login: string): boolean
 }
 
 export function createAccess(options: AccessOptions): Access {
-  const { store } = options
-  let started: Promise<void> | undefined
-  const ready = () =>
-    (started ??= (async () => {
-      for (const login of options.owners)
-        await store.grant({ subject: login, role: Role.Owner }, BOOTSTRAP_AUDIT)
-    })().catch((error: unknown) => {
-      started = undefined
+  const owners = new Map<string, boolean>()
+  const grantsFor = async (subject: string): Promise<Grant[]> => {
+    // The role of the service principal comes from the token, never from a grant.
+    if (subject === SERVICE_ID) return []
+    let grants: Grant[]
+    try {
+      grants = await options.grants.grantsFor(subject)
+    } catch (error) {
+      if (error instanceof GitHubOrgError) options.log(`roles: ${error.message}`)
       throw error
-    }))
-
-  // The grants of the store, with no grant to the service principal: its role comes from the
-  // token. An owner grant to `kiln:server` would give the service token `authz.*`.
-  const listed = async () => (await store.list()).filter(grant => grant.subject !== SERVICE_ID)
+    }
+    owners.set(
+      subject.toLowerCase(),
+      grants.some(grant => grant.role === Role.Owner && grant.effect !== 'deny'),
+    )
+    return grants
+  }
+  const refuse = async (): Promise<never> => {
+    throw new HTTPException(400, { message: 'The server writes no grant' })
+  }
   const authz = createAuthz({
     engine: memoryEngine(KILN_POLICY),
-    grants: {
-      grantsFor: async subject =>
-        subject === SERVICE_ID ? [] : (await ready(), store.grantsFor(subject)),
-      grant: (grant, audit) => store.grant(grant, audit),
-      revoke: (grant, audit) => store.revoke(grant, audit),
-      list: async () => (await ready(), listed()),
-    },
+    grants: { grantsFor, grant: refuse, revoke: refuse, list: async () => [] },
   })
 
   async function principalOf(request: Request, { cookie = false } = {}) {
@@ -144,18 +156,13 @@ export function createAccess(options: AccessOptions): Access {
     return user ? userPrincipal(user.id) : null
   }
 
-  async function owners() {
-    await ready()
-    const grants = (await listed()).filter(
-      grant => grant.role === Role.Owner && grant.tenant === undefined && !grant.resource,
-    )
-    const denied = new Set(grants.filter(g => g.effect === 'deny').map(g => g.subject))
-    return [...new Set(grants.filter(g => g.effect !== 'deny').map(g => g.subject))]
-      .filter(login => !denied.has(login))
-      .sort()
+  return {
+    authz,
+    grants: { grantsFor },
+    principalOf,
+    isOwner: async login => (await grantsFor(login), owners.get(login.toLowerCase()) === true),
+    knownOwner: login => owners.get(login.toLowerCase()) === true,
   }
-
-  return { authz, store, ready, principalOf, owners }
 }
 
 /** `need` with the access of the app, as the route files get it. */
@@ -168,7 +175,8 @@ export type Need = (
 
 /**
  * The guard of a route: the login of the principal when the policy allows `permission` (in the
- * tenant `team`), else a 401 with no principal and a 403 with `denied`. The `authz()` middleware
+ * tenant `team`), else a 401 with no principal, a 403 with `denied`, and a 503 when GitHub does
+ * not give the roles. The `authz()` middleware
  * of `@benchdog-ts/hono/authz` reads the principal of the request first.
  */
 export async function need(
@@ -184,6 +192,10 @@ export async function need(
     ...(team === undefined ? {} : { tenant: team }),
     attributes: {},
   })
+  // Authz denies with the reason ERROR when the lookup of the roles fails (fail closed). The
+  // policy has no condition, so only the GitHub lookup gives this reason.
+  if (outcome.status === 403 && outcome.decision.reason === 'ERROR')
+    throw new HTTPException(503, { message: ROLES_UNAVAILABLE })
   if (outcome.status === 401) throw new HTTPException(401, { message: 'Sign in first' })
   if (outcome.status === 403) throw new HTTPException(403, { message: denied })
   return outcome.principal.id

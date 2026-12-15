@@ -45,7 +45,8 @@ import { randomUUID } from 'node:crypto'
 import { AGENT_COMMENTS, AGENT_THREADS, ToolError } from './agents.ts'
 import type { PullRequestMove } from './hooks.ts'
 import type { KilnUser } from './sessions.ts'
-import type { AuthzStore } from '@benchdog-ts/authz'
+import { GitHubOrgError } from '@benchdog-ts/authz'
+import type { GrantSource } from './org-roles.ts'
 import { hasRole, rolesIn, WRITER_ROLES } from './policy.ts'
 
 /** The one workspace of a Kiln server: the key ledger and the projection are for it. */
@@ -108,8 +109,8 @@ export interface TrackerOptions {
   log: (line: string) => void
   /** Runs after each pass of a team, for example the webhooks out (FR-29). */
   afterPass?: (team: string) => Promise<unknown>
-  /** The grants of Benchdog Authz: the one source of truth for the role of a member (D3). */
-  grants: Pick<AuthzStore, 'grantsFor'>
+  /** The grants of each login, from the teams of the GitHub org: the roles of a member. */
+  grants: GrantSource
 }
 
 export class Tracker {
@@ -238,19 +239,14 @@ export class Tracker {
   }
 
   /**
-   * Files an issue in the team OPS (FR-19), and lets the owners into its room. Gives the key of
-   * a new issue, or null when an open issue of the same kind and flag has it already.
+   * Files an issue in the team OPS (FR-19). The owners join its room with the team role that the
+   * GitHub org gives them. Gives the key of a new issue, or null when an open issue of the same
+   * kind and flag has it already.
    */
-  async fileOps(issue: OpsIssue, at: number, owners: readonly string[]): Promise<string | null> {
+  async fileOps(issue: OpsIssue, at: number): Promise<string | null> {
     const { id, filed } = await this.#change(OPS_TEAM, doc =>
       fileOpsIssue(doc, issue, benchdogAt(at)),
     )
-    if (owners.length > 0)
-      await this.#options.db
-        .insertInto('kiln_team_members')
-        .values(owners.map(login => ({ team: OPS_TEAM, login })))
-        .onConflict(conflict => conflict.columns(['team', 'login']).doNothing())
-        .execute()
     if (!filed) return null
     const row = await this.#options.db
       .selectFrom('tracker_issues')
@@ -263,10 +259,17 @@ export class Tracker {
 
   /**
    * True when the login writes the issue texts of the team (FR-29): its effective roles (deny
-   * grants applied) have `owner`, `team-admin` or `team-member`. Else false: fail closed.
+   * grants applied) have `owner`, `team-admin` or `team-member`. Else false: fail closed, also
+   * when GitHub does not give the roles.
    */
   async #writer(team: string, login: string): Promise<boolean> {
-    return hasRole(await rolesIn(this.#options.grants, team, login), WRITER_ROLES)
+    try {
+      return hasRole(await rolesIn(this.#options.grants, team, login), WRITER_ROLES)
+    } catch (error) {
+      if (!(error instanceof GitHubOrgError)) throw error
+      this.#options.log(`roles: ${error.message}`)
+      return false
+    }
   }
 
   /** True when Linear backs the team (FR-27). */

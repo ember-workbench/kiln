@@ -1,24 +1,37 @@
 // The Benchdog admin API and the dashboard in the Kiln server (plan docs/plans/benchdog-iam.md,
 // work items 2 and 6). `@benchdog-ts/api-tests` is not on npm, so a few route tests check the
-// mount: GET /me, a PUT of a flag, a 403 and a 401. Then the CSRF rule, the origins, the files of
-// the dashboard, and the in-process client of Kiln (D9).
+// mount: GET /me, a PUT of a flag, a 403 and a 401. The roles come from the teams of the GitHub
+// org (ADR "Kiln takes roles from GitHub org teams"), on the fake GitHub API of github-org.ts.
+// Then the CSRF rule, the origins, the files of the dashboard, and the in-process client of Kiln
+// (D9).
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { KilnDatabase } from '@kiln/db'
 import { SESSION_COOKIE } from '../src/access.ts'
 import { createApp } from '../src/app.ts'
+import { orgRoles } from '../src/org-roles.ts'
 import { createSession } from '../src/sessions.ts'
+import { fakeGitHub, GITHUB_API, INSTALLATION_TOKEN, ORG } from './github-org.ts'
 import { ENV, ORIGIN, migratedDatabase, serverDeps, T0 } from './support.ts'
 
 const PUBLIC = 'https://kiln-api.ember-workbench.dev'
 const SERVICE_TOKEN = 'bd_service_0123456789abcdef0123456789abcdef'
 const SOURCE = {
   ...ENV,
-  KILN_OWNERS: 'joe',
   KILN_PUBLIC_URL: PUBLIC,
   KILN_BENCHDOG_URL: `${PUBLIC}/benchdog/api`,
   KILN_BENCHDOG_TOKEN: SERVICE_TOKEN,
 }
 const FLAG = { key: 'list.dense', enabled: true, tags: ['client'], gates: { boolean: true } }
+/** The org: joe is in kiln-admins, ana in kiln-members, olga is an org owner. */
+const TEAMS = {
+  'kiln-admins': ['joe'],
+  'kiln-members': ['ana'],
+  'benchdog-admins': ['dee'],
+  'benchdog-approvers': ['eve'],
+  'benchdog-editors': ['fay', 'gus'],
+  'benchdog-viewers': ['gus', 'vic'],
+}
+const ORG_REFUSAL = 'Access is managed in the GitHub org Ember-Workbench: add the person to a team'
 
 describe('the Benchdog admin API and dashboard in the Kiln server', () => {
   let db: KilnDatabase
@@ -28,7 +41,20 @@ describe('the Benchdog admin API and dashboard in the Kiln server', () => {
 
   function server(source: Record<string, string> = SOURCE) {
     const made = serverDeps(db, [], source)
-    const app = createApp(made.deps)
+    const github = fakeGitHub({ owners: ['olga'], teams: structuredClone(TEAMS) })
+    let clock = T0
+    const app = createApp({
+      ...made.deps,
+      grants: orgRoles({
+        org: ORG,
+        kilnPrefix: 'kiln-',
+        benchdogPrefix: 'benchdog-',
+        apiUrl: GITHUB_API,
+        token: async () => INSTALLATION_TOKEN,
+        fetch: github.fetch,
+        now: () => clock,
+      }),
+    })
     const sessionOf = async (login: string) =>
       (await createSession(db, { login, node_id: `U_${login}` }, T0)).session
     const call = (
@@ -56,7 +82,8 @@ describe('the Benchdog admin API and dashboard in the Kiln server', () => {
         flag: FLAG,
         reason: 'Turn on the dense list',
       })
-    return { app, call, bearer, cookie, putFlag, ...made }
+    const later = (ms: number) => void (clock += ms)
+    return { app, call, bearer, cookie, putFlag, github, ...made, later }
   }
 
   describe('the admin API at /benchdog/api', () => {
@@ -102,11 +129,63 @@ describe('the Benchdog admin API and dashboard in the Kiln server', () => {
       expect((await call('GET', '/benchdog/api/authz/grants', headers)).status).toBe(403)
     })
 
-    it('gives an admin of a team no dashboard permission', async () => {
+    it('gives GET /me the role of each Benchdog team, the higher of two, and admin to an org owner', async () => {
+      const { call, bearer } = server()
+      const roleOf = async (login: string) =>
+        (
+          (await (await call('GET', '/benchdog/api/me', await bearer(login))).json()) as {
+            roles: Record<string, string>
+          }
+        ).roles
+      for (const [login, role] of [
+        ['dee', 'admin'],
+        ['eve', 'approver'],
+        ['fay', 'editor'],
+        ['gus', 'editor'],
+        ['vic', 'viewer'],
+        ['olga', 'admin'],
+      ] as const)
+        expect([login, await roleOf(login)]).toEqual([login, { production: role }])
+    })
+
+    it('lets an editor PUT a flag, and refuses a viewer', async () => {
+      const { bearer, putFlag } = server()
+      expect((await putFlag(await bearer('vic'))).status).toBe(403)
+      expect((await putFlag(await bearer('fay'))).status).toBe(200)
+    })
+
+    it('gives kiln-members no dashboard permission, and a Benchdog role no Kiln permission', async () => {
       const { call, bearer, putFlag } = server()
-      const joe = await bearer('joe')
-      await call('POST', '/teams/KLN/members', joe, { login: 'ana', role: 'admin' })
       expect((await putFlag(await bearer('ana'))).status).toBe(403)
+      expect((await call('GET', '/operate', await bearer('dee'))).status).toBe(403)
+    })
+
+    it('answers 503 when GitHub fails, with no role of before the error', async () => {
+      const { call, bearer, putFlag, github, later, logs } = server()
+      const fay = await bearer('fay')
+      expect((await putFlag(fay)).status).toBe(200)
+      github.org.failing = 502
+      later(5 * 60_000)
+      expect((await putFlag(fay)).status).toBe(503)
+      const me = await call('GET', '/benchdog/api/me', fay)
+      expect([me.status, await me.json()]).toEqual([
+        503,
+        { error: 'GitHub did not give the roles, so the server refuses access' },
+      ])
+      expect((await call('GET', '/operate', await bearer('joe'))).status).toBe(503)
+      expect(logs.some(line => line.startsWith('roles: GitHub GET /orgs/'))).toBe(true)
+      expect(logs.join('\n')).not.toContain(INSTALLATION_TOKEN)
+    })
+
+    it('ends the role of a person that leaves the team within the cache period of 5 minutes', async () => {
+      const { bearer, putFlag, github, later } = server()
+      const fay = await bearer('fay')
+      expect((await putFlag(fay)).status).toBe(200)
+      github.org.teams!['benchdog-editors'] = ['gus']
+      later(5 * 60_000 - 1)
+      expect((await putFlag(fay)).status).toBe(200)
+      later(1)
+      expect((await putFlag(fay)).status).toBe(403)
     })
 
     it('lets the service token write flags, and refuses each authz route to it', async () => {
@@ -129,24 +208,33 @@ describe('the Benchdog admin API and dashboard in the Kiln server', () => {
       expect(grant.status).toBe(403)
     })
 
-    it('refuses a grant to the service principal with a 400, and stores no grant', async () => {
+    it('refuses each grant and revoke of the Access pages with a 400: the GitHub org gives the roles', async () => {
       const { call, bearer } = server()
       const joe = await bearer('joe')
-      const res = await call('POST', '/benchdog/api/authz/grants', joe, {
-        grant: { subject: 'kiln:server', role: 'owner' },
-        reason: 'Give the service token each permission',
-      })
-      expect(res.status).toBe(400)
+      for (const [path, grant] of [
+        ['/grants', { subject: 'kiln:server', role: 'owner' }],
+        ['/grants', { subject: 'mallory', role: 'owner' }],
+        ['/grants/revoke', { subject: 'joe', role: 'owner' }],
+      ] as const) {
+        const res = await call('POST', `/benchdog/api/authz${path}`, joe, {
+          grant,
+          reason: 'Change the access',
+        })
+        expect([path, res.status, await res.json()]).toEqual([path, 400, { error: ORG_REFUSAL }])
+      }
       const read = await call('GET', '/benchdog/api/authz/grants?subject=kiln%3Aserver', joe)
       expect(await read.json()).toEqual({ grants: [] })
+      const mallory = await call('GET', '/benchdog/api/me', await bearer('mallory'))
+      expect(await mallory.json()).toEqual({ user: { id: 'mallory' }, roles: {} })
     })
 
-    it('lets an owner read the grants: the bootstrap of KILN_OWNERS is there', async () => {
+    it('shows an owner the grants of a login from the GitHub org on the Access pages', async () => {
       const { call, bearer } = server()
-      const res = await call('GET', '/benchdog/api/authz/grants', await bearer('joe'))
-      expect(res.status).toBe(200)
-      expect(await res.json()).toEqual({
-        grants: [{ subject: 'joe', role: 'owner', effect: 'allow' }],
+      const joe = await bearer('joe')
+      const res = await call('GET', '/benchdog/api/authz/grants?subject=ana', joe)
+      expect(await res.json()).toEqual({ grants: [{ subject: 'ana', role: 'team-member' }] })
+      expect(await (await call('GET', '/benchdog/api/authz/grants', joe)).json()).toEqual({
+        grants: [],
       })
     })
   })

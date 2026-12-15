@@ -10,7 +10,6 @@ import type { Tracker } from './tracker.ts'
 
 export interface BenchdogHookDeps {
   flagEnv: FlagEnv
-  owners: readonly string[]
   tracker?: Pick<Tracker, 'releaseFlag' | 'fileOps'>
   log: (line: string) => void
 }
@@ -53,7 +52,6 @@ export async function benchdogHook(
           dedupe: `benchdog/${entry.environment}/${flag}/${entry.at}`,
         },
         event.at,
-        deps.owners,
       )
   }
   // The log names the entry and the keys, never the reason or the flag state.

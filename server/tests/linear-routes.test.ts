@@ -11,7 +11,16 @@ import { ActorKind, Backing, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracke
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
 import { loadDoc, Tracker, WORKSPACE } from '../src/tracker.ts'
-import { addMembers, ENV, json, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
+import {
+  addMembers,
+  addOwners,
+  ENV,
+  json,
+  migratedDatabase,
+  serverDeps,
+  T0,
+  testGrants,
+} from './support.ts'
 
 const answer = (name: string) =>
   JSON.parse(readFileSync(new URL(`./answers/${name}`, import.meta.url), 'utf8')) as Record<
@@ -25,7 +34,6 @@ const DONE = '5f0e0d4c-1b2a-4c3d-8e9f-0a1b2c3d4e04'
 const HOOK_SECRET = 'It is the signing secret of the Linear webhook'
 const SOURCE = {
   ...ENV,
-  KILN_OWNERS: 'joe',
   KILN_LINEAR_TOKEN_KEY: Buffer.alloc(32, 7).toString('base64'),
   KILN_LINEAR_WEBHOOK_SECRET: HOOK_SECRET,
 }
@@ -40,6 +48,7 @@ describe('Linear-backed teams and imports', () => {
   beforeEach(async () => {
     const database = await migratedDatabase()
     db = database.db
+    await addOwners('joe')
     docs = new PostgresDocPersistence(database.pglite)
     logs = []
     tracker = new Tracker({

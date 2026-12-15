@@ -9,7 +9,7 @@ import { DEFAULT_WORKFLOW, workflowWire, type OpsIssue, type ReleaseStep } from 
 import type { KilnDatabase } from '@kiln/db'
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
-import { ENV, json, migratedDatabase, ORIGIN, serverDeps, T0 } from './support.ts'
+import { addOwners, ENV, json, migratedDatabase, ORIGIN, serverDeps, T0 } from './support.ts'
 
 const answer = (name: string) =>
   JSON.parse(readFileSync(new URL(`./answers/${name}`, import.meta.url), 'utf8')) as unknown
@@ -21,7 +21,6 @@ const CRON_SECRET = 'cron_0123456789abcdef'
 
 export const FLAG_ENV = {
   ...ENV,
-  KILN_OWNERS: 'joegaudet, monalisa',
   KILN_BENCHDOG_URL: BENCHDOG,
   KILN_BENCHDOG_TOKEN: BENCHDOG_TOKEN,
   KILN_WAFFLE_URL: 'https://harnessed.example.com/kiln/waffle',
@@ -97,6 +96,7 @@ describe('Operate on the Kiln server', () => {
   let member: string
   beforeEach(async () => {
     db = (await migratedDatabase()).db
+    await addOwners('joegaudet', 'monalisa')
     owner = (await createSession(db, { login: 'joegaudet', node_id: 'U_1' }, T0)).session
     member = (await createSession(db, { login: 'octocat', node_id: 'U_2' }, T0)).session
   }, 30_000)
@@ -458,6 +458,7 @@ describe('the flags of Kiln for the app (FR-2)', () => {
   let db: KilnDatabase
   beforeEach(async () => {
     db = (await migratedDatabase()).db
+    await addOwners('joegaudet', 'monalisa')
   }, 30_000)
 
   it('gives the client payload of Benchdog for the login of the session', async () => {
@@ -495,6 +496,7 @@ describe('the poll of the flag sources (a Vercel cron job)', () => {
   let db: KilnDatabase
   beforeEach(async () => {
     db = (await migratedDatabase()).db
+    await addOwners('joegaudet', 'monalisa')
   }, 30_000)
 
   const cron = (secret?: string) =>
@@ -557,8 +559,8 @@ describe('the poll of the flag sources (a Vercel cron job)', () => {
           calls.push(['release', flag, step.value, at])
           return { moved: [`KLN-${calls.length}`] }
         },
-        fileOps: async (issue: OpsIssue, at: number, owners: readonly string[]) => {
-          calls.push(['file', issue.kind.value, issue.flag, issue.title, issue.dedupe, at, owners])
+        fileOps: async (issue: OpsIssue, at: number) => {
+          calls.push(['file', issue.kind.value, issue.flag, issue.title, issue.dedupe, at])
           return 'OPS-1'
         },
       },
@@ -580,7 +582,6 @@ describe('the poll of the flag sources (a Vercel cron job)', () => {
         'Remove the flag pr.claude-panel',
         'stale/benchdog/pr.claude-panel',
         T0,
-        ['joegaudet', 'monalisa'],
       ],
     ])
     expect(await res.json()).toEqual(expect.objectContaining({ filed: ['OPS-1'] }))
