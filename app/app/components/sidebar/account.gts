@@ -1,6 +1,7 @@
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
+import type RouterService from '@ember/routing/router-service'
 import { Dialog, DropdownMenu } from '@ember-joinery/ember'
 import type HostService from 'kiln/services/host'
 import type PwaService from 'kiln/services/pwa'
@@ -10,8 +11,8 @@ import { logoSrc } from '@kiln/stacks'
 
 /**
  * The head of the sidebar (board Sidebar): the mark, the name of the brand and the account. The
- * button opens the account menu: the accounts of the host to switch between (FR-2), Install
- * Kiln and Sign out (FR-3, FR-4). In the demo of the site it says that the data is recorded, and
+ * button opens the account menu: the accounts of the host to switch between (FR-2), the
+ * Connections settings, Install Kiln and Sign out (FR-3, FR-4). In the demo of the site it says that the data is recorded, and
  * links to the site and to the app: the boards have no banner.
  */
 export default class SidebarAccount extends Component {
@@ -19,6 +20,7 @@ export default class SidebarAccount extends Component {
   @service declare pwa: PwaService
   @service('stack-list') declare stackList: StackListService
   @service declare livery: LiveryService
+  @service declare router: RouterService
 
   /** The dialog with the steps of Safari is open. */
   @tracked installSteps = false
@@ -69,6 +71,11 @@ export default class SidebarAccount extends Component {
     this.installSteps = open
   }
 
+  /** The Connections settings: the installs of the Kiln GitHub App. */
+  openConnections = (): void => {
+    void this.router.transitionTo('connections')
+  }
+
   signOut = (): void => {
     void this.host.signOut()
   }
@@ -114,6 +121,10 @@ export default class SidebarAccount extends Component {
           <m.Label data-test-kiln-demo-note>This is a demo: recorded data, no calls to GitHub.</m.Label>
           <a href={{this.host.demo.siteUrl}} {{m.item}}>About Kiln</a>
           <a href={{this.host.demo.appUrl}} {{m.item}}>Open Kiln</a>
+        {{/if}}
+        {{#if this.login}}
+          <m.Separator />
+          <m.Item @onSelect={{this.openConnections}}>Connections</m.Item>
         {{/if}}
         {{#if this.pwa.installable}}
           <m.Separator />

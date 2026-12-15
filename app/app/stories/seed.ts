@@ -3,6 +3,7 @@
 // modules of the app: only the Jig page and the story tests (jig/stories.ts) load it. The check of
 // the PWA build refuses a build with the code of FakeHost.
 import type Owner from '@ember/owner'
+import type ConnectionsService from 'kiln/services/connections'
 import {
   OPERATE_NOW,
   cyclesAnswer,
@@ -13,6 +14,7 @@ import {
   operateAnswer,
   DemoStore,
   DESKTOP,
+  serveConnections,
   FakeClock,
   FakeHost,
   fakeMainProcess,
@@ -304,6 +306,9 @@ export function siteDemo() {
       }
     })
   }
+  // Connections: the two installs of the Kiln GitHub App of board Connections. Remove removes
+  // an install from the store until a reload.
+  serveConnections(host, store)
   // Operate: the Waffle flag of the board, and Step, Halt and Restart on each Benchdog flag.
   host.serve('GET', '/operate', () => ({ status: 200, body: store.answer('production') }))
   for (const environment of ['development', 'beta', 'production']) {
@@ -538,6 +543,20 @@ export function withOperate(scenario: 'running' | 'halted' | 'not-owner' = 'runn
       )
     await lookup<HostService>(owner, 'service:host').use(host)
     await lookup<OperateService>(owner, 'service:operate').load()
+  }
+}
+
+/**
+ * The Connections settings (board Connections): the two installs of the Kiln GitHub App. With
+ * `remove: false`, the Kiln server has no private key of the app.
+ */
+export function withConnections(options: { remove?: boolean; server?: boolean } = {}) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const host = serveConnections(storyHost(), new DemoStore(), options)
+    await lookup<HostService>(owner, 'service:host').use(host)
+    await lookup<ConnectionsService>(owner, 'service:connections').load()
   }
 }
 

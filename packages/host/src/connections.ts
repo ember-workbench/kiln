@@ -5,15 +5,15 @@ import { always, invoke, Machine, State, transition } from '@switchyard-ts/core'
 import {
   connectionsOf,
   defineValue,
-  Method,
   readInstallations,
   readRepositoryCount,
   readValue,
   REST,
-  text,
   bool,
+  text,
   type Connection,
   type InstallationWire,
+  type Method,
   type RestAnswer,
 } from '@kiln/github'
 import type { Host, KilnServerAnswer } from './host.ts'
@@ -113,6 +113,7 @@ export class ConnectionsFlow extends Machine<ConnectionsState> {
       ConnectionsState.Ready,
       ConnectionsState.Done,
       ConnectionsState.Failed,
+      ConnectionsState.Disconnected,
     ],
     to: ConnectionsState.Loading,
   })
@@ -120,7 +121,10 @@ export class ConnectionsFlow extends Machine<ConnectionsState> {
     this.done = null
   }
 
-  @transition({ from: [ConnectionsState.Ready, ConnectionsState.Done], to: ConnectionsState.Confirming })
+  @transition({
+    from: [ConnectionsState.Ready, ConnectionsState.Done],
+    to: ConnectionsState.Confirming,
+  })
   ask(target: ConnectionTarget): void {
     this.target = target
     this.done = null
@@ -174,9 +178,8 @@ export class ConnectionsFlow extends Machine<ConnectionsState> {
       this.error = 'This build of Kiln cannot remove a connection.'
       throw new Error(this.error)
     }
-    const answer = await (target.kind === 'remove'
-      ? port.remove(target.connection.id)
-      : port.disconnect()
+    const answer = await (
+      target.kind === 'remove' ? port.remove(target.connection.id) : port.disconnect()
     ).catch(() => ({ status: 0, body: null }))
     if (answer.status !== 200) {
       this.error = answer.status === 0 ? 'The Kiln server did not answer.' : errorOf(answer)
@@ -200,7 +203,10 @@ export class ConnectionsFlow extends Machine<ConnectionsState> {
     const all: InstallationWire[] = []
     this.dropped = 0
     for (let page = 1; page <= MAX_PAGES; page++) {
-      const answer = await this.#deps.rest(REST.userInstallations.method, REST.userInstallations.path(page))
+      const answer = await this.#deps.rest(
+        REST.userInstallations.method,
+        REST.userInstallations.path(page),
+      )
       const { installations, dropped } = readInstallations(answer.data)
       const total = (answer.data as { total_count: number }).total_count
       all.push(...installations)

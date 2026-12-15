@@ -60,6 +60,11 @@ export class AccountMenuContentHarness extends ComponentHarness {
     return (await note.count()) === 0 ? '' : joined(await note.text())
   }
 
+  /** Selects an item of the open menu, for example "Connections". */
+  async choose(name: string): Promise<void> {
+    await this.elementBy(role('menuitem', { name })).click()
+  }
+
   /** The URL of a link item of the open menu, for example "About Kiln". */
   async linkUrl(name: string): Promise<string> {
     return (await this.elementBy(role('menuitem', { name })).attribute('href')) ?? ''
