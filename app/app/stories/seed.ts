@@ -261,6 +261,8 @@ export function demoLoadingOf(search: string): DemoLoading | null {
  */
 class DemoListCache extends ListCache {
   readonly #ready: Promise<void>
+  /** True when the list of the account is in the cache. */
+  seeded = false
 
   constructor(host: FakeHost) {
     super(new MemoryKeyStore())
@@ -269,7 +271,11 @@ class DemoListCache extends ListCache {
       const answer = await host.github.graphql(query, variables, 'joegaudet')
       answers.push({ query, variables, answer })
       return answer
-    }, 'created').then(() => this.put('joegaudet', 'created', { at: LAST_LIST_AT, answers }))
+    }, 'created')
+      .then(() => this.put('joegaudet', 'created', { at: LAST_LIST_AT, answers }))
+      .then(() => {
+        this.seeded = true
+      })
   }
 
   override async get(login: string, kind: ListKind, now: number): Promise<CachedList | null> {
@@ -332,9 +338,14 @@ export function siteDemo(loading: DemoLoading | null = null) {
   // Board Loading A: GitHub does not answer the list, so the three panes keep their skeleton
   // bars. Board Loading B: the last list shows from the cache, and the first update does not end.
   // Refresh reads the list again, and that read ends.
+  // The cache records its list first, so the hold counts only the reads of the app.
   let reads = 0
+  let cache: DemoListCache | null = null
   if (loading === 'first') host.hold('KilnList')
-  if (loading === 'repeat') host.hold('KilnList', () => ++reads === 1)
+  if (loading === 'repeat') {
+    cache = new DemoListCache(host)
+    host.hold('KilnList', () => cache!.seeded && ++reads === 1)
+  }
   // Merge on the stack page: GitHub merges the pull request, and the list has it no more.
   for (const node of nodes) {
     const repo = node.repository.nameWithOwner
@@ -360,7 +371,7 @@ export function siteDemo(loading: DemoLoading | null = null) {
   }
   return {
     host,
-    ...(loading === 'repeat' ? { listCache: new DemoListCache(host) } : {}),
+    ...(cache === null ? {} : { listCache: cache }),
     teams: { HAR: { history: HAR_HISTORY, live: HAR_LIVE } },
     clock: new FakeClock(START),
     appUrl: '../app/',
@@ -443,8 +454,8 @@ export function withFirstRead(host: () => FakeHost = () => storyHost()) {
   }
 }
 
-/** 8:02 AM in New York: the time of the last list of the account, one hour before START. */
-export const LAST_LIST_AT = START - 60 * 60 * 1000
+/** The time of the last list of the account: 9:02 AM in New York, as board Loading B draws it. */
+export const LAST_LIST_AT = START
 
 /**
  * A story setup of board Loading B: the last list of the account shows from the cache, and Kiln

@@ -40,7 +40,7 @@
 
 /* The list (board Loading A): the table of the board, with its column widths. */
 .kiln-list-skeleton {
-  padding: 24px;
+  padding-block: 24px;
 }
 
 .kiln-skeleton-table {
@@ -56,6 +56,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--muted-foreground);
   border-block-end: 1px solid var(--kiln-line);
 }
@@ -217,6 +218,15 @@
   background: var(--kiln-soft2);
 }
 
+/* The bar takes the place of the gap under the toolbar: it is full width, and the list stays put. */
+:is(.kiln-main, .kiln-page) > .kiln-list-track {
+  margin: 0 0 -2px;
+}
+
+:is(.kiln-main, .kiln-page) > .kiln-list-track + * {
+  margin-block-start: 20px;
+}
+
 .kiln-list-run {
   inline-size: 40%;
   block-size: 2px;
@@ -251,4 +261,11 @@
   .kiln-skeleton-table td + td {
     display: none;
   }
+}
+
+/* The state of the list in the sidebar foot stays on one line, so the foot keeps its height. */
+.kiln-sidebar-updated {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }

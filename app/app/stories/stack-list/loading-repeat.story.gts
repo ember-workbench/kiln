@@ -16,7 +16,7 @@ export const story = {
     const list = new StackListHarness(env)
     await step('The last list shows', () => list.prs.count.should.equal(4))
     await step('The toolbar says when Kiln read it', () =>
-      list.state.status.should.equal('From 8:02 AM · Kiln updates the list'),
+      list.state.status.should.equal('From 9:02 AM · Kiln updates the list'),
     )
     await step('The bar under the toolbar runs', () => list.progress.should.equal(true))
   },

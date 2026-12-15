@@ -188,6 +188,10 @@ export default class StackListService extends Service {
     // A repeat visit: the last list of the account shows at once (board Loading B).
     if (this.loadState === LoadState.Empty) await waitForPromise(this.#restore(account, kind))
     if (stale()) return
+    // The chips and the plans of the cached list: the links of its repos, read again after 15
+    // minutes (FR-7), while the update runs.
+    if (this.loadState === LoadState.Cached)
+      void waitForPromise(this.#readLinks(account, false)).catch(() => undefined)
     if (this.loading.can.read) this.loading.read()
     else this.loading.refresh()
     try {

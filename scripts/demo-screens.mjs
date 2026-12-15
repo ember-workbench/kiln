@@ -198,7 +198,10 @@ function readMain() {
   // Text and boxes that a screen reader does not hear are not content, except the skeleton bars
   // of the loading state (boards Loading A and Loading B): they take the place of the content.
   const hidden = el => el.closest('[aria-hidden="true"]') !== null
-  const skeleton = el => el.matches('[data-slot="skeleton"], .kiln-skeleton')
+  const skeleton = el =>
+    el.closest(
+      '[data-test-kiln-list-skeleton], [data-test-kiln-rows-skeleton], [data-test-kiln-stick-plans-skeleton]',
+    ) !== null
   const boxes = []
   const texts = []
   // The nearest box that cuts its content: hidden overflow with no ellipsis and no scroll.
@@ -249,6 +252,8 @@ function readMain() {
     const style = getComputedStyle(el)
     const painted =
       style.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+      // A skeleton bar paints a gradient (the shimmer), with no background colour.
+      style.backgroundImage !== 'none' ||
       ['Top', 'Bottom', 'Left', 'Right'].some(
         side =>
           style[`border${side}Style`] !== 'none' && parseFloat(style[`border${side}Width`]) > 0,
