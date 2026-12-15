@@ -3,6 +3,8 @@ import compatModules from '@embroider/virtual/compat-modules'
 import Resolver from 'ember-resolver'
 import loadInitializers from 'ember-load-initializers'
 import config from 'kiln/config/environment'
+// The pointer cursor of each control, first in the layer of Joinery (styles/cursor.css).
+import './styles/cursor.css'
 // The Joinery tokens and styles. Each Kiln component builds on them.
 import '@ember-joinery/ember/tokens.css'
 import '@ember-joinery/ember/themes/zinc.css'

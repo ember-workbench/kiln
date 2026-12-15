@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  arrowCursor,
   demoUrl,
+  withCursor,
   effectsOf,
   keepsChoice,
   KEYS,
@@ -164,4 +166,49 @@ test('the keys of the sidebar: ⌘K, ⌘B, and ⌘K after ⌘B hides the sidebar
     KEYS.map(([, keys]) => [keys].flat().join(' then ')),
     ['ControlOrMeta+k', 'ControlOrMeta+b', 'ControlOrMeta+b then ControlOrMeta+k'],
   )
+})
+
+test('a control that a click acts on must not show the arrow cursor', () => {
+  for (const role of ['button', 'link', 'tab', 'switch', 'checkbox', 'radio', 'summary', 'select'])
+    assert.equal(
+      arrowCursor({ role, cursor: 'default' }),
+      'shows the arrow cursor, not the pointer',
+      role,
+    )
+  assert.equal(
+    arrowCursor({ role: 'input:checkbox', cursor: 'auto' }),
+    'shows the arrow cursor, not the pointer',
+  )
+  for (const role of ['treeitem', 'input:radio', 'input:button', 'input:submit', 'input:reset'])
+    assert.equal(
+      arrowCursor({ role, cursor: 'default' }),
+      'shows the arrow cursor, not the pointer',
+    )
+  assert.equal(arrowCursor({ role: 'button', cursor: 'pointer' }), null)
+  // A control with its own cursor keeps it: a grab handle, a resize handle.
+  assert.equal(arrowCursor({ role: 'button', cursor: 'grab' }), null)
+  // A text field shows the text cursor, and a menu item the arrow, as in a native menu.
+  assert.equal(arrowCursor({ role: 'input:text', cursor: 'auto' }), null)
+  assert.equal(arrowCursor({ role: 'menuitem', cursor: 'default' }), null)
+  assert.equal(arrowCursor({ role: 'option', cursor: 'default' }), null)
+})
+
+test('the cursor problem joins the result of the click, and keeps the controls that it opened', () => {
+  const opened = [{ nth: 0, role: 'menuitem', name: 'Copy' }]
+  const arrow = { role: 'button', cursor: 'default' }
+  const pointer = { role: 'button', cursor: 'pointer' }
+  assert.deepEqual(withCursor({ pass: true, reason: 'menu', opened }, arrow), {
+    pass: false,
+    reason: 'shows the arrow cursor, not the pointer',
+    opened,
+  })
+  assert.deepEqual(withCursor({ pass: false, reason: 'no visible effect' }, arrow), {
+    pass: false,
+    reason: 'no visible effect; shows the arrow cursor, not the pointer',
+  })
+  assert.deepEqual(withCursor({ pass: true, reason: 'menu', opened }, pointer), {
+    pass: true,
+    reason: 'menu',
+    opened,
+  })
 })
