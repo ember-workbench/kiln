@@ -5,6 +5,7 @@ import { service } from '@ember/service'
 import { on } from '@ember/modifier'
 import { htmlSafe } from '@ember/template'
 import { Breadcrumb, Button, Checkbox, Input, toast, ToggleGroup } from '@ember-joinery/ember'
+import { LatticeGrid } from '@ember-lattice/ember'
 import {
   KILN_LIVERY,
   LIVERY_PRESETS,
@@ -58,6 +59,12 @@ interface CheckRow extends ContrastCheck {
   ratioText: string
   sample: ReturnType<typeof htmlSafe>
 }
+
+const checkId = (check: CheckRow) => check.where
+const sampleText = () => 'Aa'
+const ratioOf = (check: CheckRow) => check.ratioText
+const needsOf = (check: CheckRow) => `${check.needs}:1`
+const resultOf = (check: CheckRow) => (check.pass ? '✓ Pass' : '✕ Fail')
 
 /**
  * The White label settings (TP-8 of the three-pane plan, FR-8, board Branding). Each change shows
@@ -414,38 +421,36 @@ export default class WhiteLabel extends Component {
           <section class='kiln-white-label-group' aria-labelledby='wl-h-checks'>
             <h2 id='wl-h-checks' class='kiln-white-label-h2'>Contrast checks
               <span class='kiln-white-label-aside'>· WCAG 2.2 AA</span></h2>
-            {{! A plain table: five fixed rows with no sort and no selection, so a Lattice grid adds
-            nothing. }}
             <div class='kiln-white-label-table'>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope='col'>Where</th>
-                    <th scope='col'>Sample</th>
-                    <th scope='col' class='kiln-num'>Ratio</th>
-                    <th scope='col' class='kiln-num'>Needs</th>
-                    <th scope='col'>Result</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {{#each this.checks as |check|}}
-                    <tr data-test-kiln-white-label-check>
-                      <td>{{check.where}}</td>
-                      <td><span
-                          class='kiln-white-label-sample'
-                          style={{check.sample}}
-                        >Aa</span></td>
-                      <td class='kiln-num'>{{check.ratioText}}</td>
-                      <td class='kiln-num kiln-white-label-needs'>{{check.needs}}:1</td>
-                      <td><span class='kiln-white-label-result' data-pass={{check.pass}}>{{if
-                            check.pass
-                            '✓ Pass'
-                            '✕ Fail'
-                          }}</span></td>
-                    </tr>
-                  {{/each}}
-                </tbody>
-              </table>
+              <LatticeGrid
+                @data={{this.checks}}
+                @getRowId={{checkId}}
+                @label='Contrast checks'
+                @rowHeight='auto'
+                as |g|
+              >
+                <g.Column @id='where' @label='Where' @size={{240}} @flex={{1}} />
+                <g.Column @id='sample' @label='Sample' @size={{90}} @value={{sampleText}}>
+                  <:cell as |c|><span
+                      class='kiln-white-label-sample'
+                      style={{c.data.sample}}
+                    >Aa</span></:cell>
+                </g.Column>
+                <g.Column @id='ratio' @label='Ratio' @size={{90}} @value={{ratioOf}}>
+                  <:cell as |c|><span class='kiln-num'>{{c.data.ratioText}}</span></:cell>
+                </g.Column>
+                <g.Column @id='needs' @label='Needs' @size={{80}} @value={{needsOf}}>
+                  <:cell as |c|><span
+                      class='kiln-num kiln-white-label-needs'
+                    >{{c.data.needs}}:1</span></:cell>
+                </g.Column>
+                <g.Column @id='result' @label='Result' @size={{100}} @value={{resultOf}}>
+                  <:cell as |c|><span
+                      class='kiln-white-label-result'
+                      data-pass={{c.data.pass}}
+                    >{{resultOf c.data}}</span></:cell>
+                </g.Column>
+              </LatticeGrid>
             </div>
             <p
               role='status'

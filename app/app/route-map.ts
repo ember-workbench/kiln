@@ -50,5 +50,7 @@ export function kilnRoutes(this: RouterDsl): void {
   // The probe of FW-7: the screens of the iPhone Duo and what iOS keeps (#/fw7).
   // The White label settings (three-pane plan TP-8). The settings link of the sidebar opens it.
   this.route('white-label', { path: '/settings/white-label' })
+  // The Connections settings: the installs of the Kiln GitHub App. The account menu opens it.
+  this.route('connections', { path: '/settings/connections' })
   this.route('fw7')
 }
