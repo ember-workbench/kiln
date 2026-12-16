@@ -1,6 +1,6 @@
 import Service, { service } from '@ember/service'
 import { tracked } from '@glimmer/tracking'
-import { ChatSession, LocalConnection } from '@foreman-ts/ember'
+import type { ChatSession } from '@foreman-ts/ember'
 import { foremanAgent, type ForemanPort } from '@kiln/host'
 import type { InterviewKind } from 'kiln/enums'
 import type HostService from 'kiln/services/host'
@@ -47,6 +47,8 @@ export default class InterviewsService extends Service {
     const port = this.port
     const opened = await port?.open()
     if (!port || !opened) return null
+    // The chat of Foreman loads with the first interview, so the start of Kiln does not load it.
+    const { ChatSession, LocalConnection } = await import('@foreman-ts/ember')
     const user = this.host.account ?? 'you'
     const connection = new LocalConnection({
       session: opened.id,
