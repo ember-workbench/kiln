@@ -57,7 +57,7 @@ function payloadOf(values: Readonly<Record<string, boolean>>): ClientPayload {
 /**
  * The Benchdog flags of Kiln (Kiln Tracker FR-2), on the Benchdog browser client. The Kiln
  * server gives the payload of Benchdog for the user (`loadFrom`, WI-6). With no server, each
- * flag is off, and the demo of the site turns the story stick on (`siteDemo()`). The service
+ * flag is off, and the demo of the site sets its own flags (`siteDemo()`). The service
  * moves to `@benchdog-ts/ember` when a release of it accepts Harnessed 0.11 (the PRD records it).
  */
 export default class FlagsService extends Service {
