@@ -11,7 +11,7 @@ const MOCKUPS = `${SITE}docs/one-pagers/2026-12-05-kiln-tracker/ui/`
 
 /**
  * The pages of the contents, in order: the name, the heading, and the status. A page of a feature
- * that Kiln does not have yet says so at the top (CLAUDE.md: the guide describes only what Kiln
+ * that Kiln does not have yet says so at the top (AGENTS.md: the guide describes only what Kiln
  * has). A page of a feature that Kiln has shows no status.
  */
 const PAGES: [name: string, heading: string, status: string][] = [
