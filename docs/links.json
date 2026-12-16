@@ -1572,6 +1572,13 @@
       "title": "The source order of the livery",
       "tracker": null
     },
+    "adr/0013-foreman-in-the-main-process": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0013-foreman-in-the-main-process/index.html",
+      "title": "Foreman Runs in the Main Process of the Desktop App",
+      "tracker": null
+    },
     "one-pager/2026-12-04-kiln": {
       "kind": "one-pager",
       "onePager": null,
