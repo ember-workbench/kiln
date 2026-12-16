@@ -2,12 +2,12 @@ import Route from '@ember/routing/route'
 import { service } from '@ember/service'
 import type RouterService from '@ember/routing/router-service'
 import type InterviewPage from 'kiln/components/interviews/page'
-import type { default as InterviewsService, Interview } from 'kiln/services/interviews'
+import type { default as InterviewsService, Feature } from 'kiln/services/interviews'
 
 export interface InterviewModel {
   /** The page of an interview, with the chat of Foreman. It loads with the route. */
   Page: typeof InterviewPage
-  interview: Interview
+  interview: Feature
 }
 
 /**

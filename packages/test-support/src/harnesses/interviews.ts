@@ -88,3 +88,66 @@ export class InterviewDraftHarness extends ComponentHarness {
     return (await element.count()) === 0 ? '' : flat(await element.text())
   }
 }
+
+/**
+ * The page of one feature (design A of the plan "Kiln, pared down"): the steps Idea, PRD, ADRs
+ * and Stack, the interview of the step, and at the Stack step the documents and the sessions.
+ */
+@Harness({ host: testId('kiln-interview') })
+export class FeatureHarness extends ComponentHarness {
+  /** Each step with its state: "Idea (now)", "PRD (later)", "ADRs (done)". */
+  async steps(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-feature-step')).texts()).map(flat)
+  }
+
+  /** Opens a step that has an interview, or the Stack step. */
+  async openStep(name: string): Promise<void> {
+    await this.elementBy(role('button', { name: new RegExp(`^(\\d |✓ )?${name} `) })).click()
+  }
+
+  /** The button that starts the next interview of the feature, or an empty text. */
+  async next(): Promise<string> {
+    const button = this.elementBy(testId('kiln-feature-next'))
+    return (await button.count()) === 0 ? '' : flat(await button.text())
+  }
+
+  async startNext(): Promise<void> {
+    await this.elementBy(testId('kiln-feature-next')).click()
+  }
+
+  /**
+   * Approves the write that waits. An answered approval stays in the chat with no button, so the
+   * interview has one Approve button at most.
+   */
+  async approve(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Approve' })).click()
+  }
+
+  /** The documents of the Stack step: "Idea docs/ideas/…/index.html Approved". */
+  async documents(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-feature-document')).texts()).map(flat)
+  }
+
+  /** The interviews of the feature, at the Stack step: "Idea interview", "PRD interview". */
+  async sessions(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-feature-session')).texts()).map(flat)
+  }
+}
+
+/** The documents of a feature, in the inspector: a tab for the idea, the PRD and the ADRs. */
+@Harness({ host: testId('kiln-interview-draft') })
+export class FeatureDocumentsHarness extends ComponentHarness {
+  /** Each tab with its state: "Idea Approved", "PRD Not started", "ADRs 1 of 1". */
+  async tabs(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-feature-tab')).texts()).map(flat)
+  }
+
+  async openTab(name: string): Promise<void> {
+    await this.elementBy(role('radio', { name: new RegExp(`^${name} `) })).click()
+  }
+
+  /** The path of each document of the open tab. */
+  async paths(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-interview-draft-path')).texts()).map(flat)
+  }
+}

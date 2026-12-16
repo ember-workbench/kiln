@@ -71,6 +71,15 @@ describe('the Foreman port: an interview in the main process (K-4)', () => {
     expect(folders).toEqual([FOLDER])
   })
 
+  it('opens a second interview in the folder of the first, with no dialog (design A)', async () => {
+    const { sessions, folders } = setup(writer)
+    const first = (await sessions.open())!
+
+    expect(await sessions.open(first.id)).toEqual({ id: 'interview-2', folder: FOLDER })
+    expect(folders).toEqual([FOLDER, FOLDER])
+    await expect(sessions.open('interview-9')).rejects.toThrow('Kiln has no interview interview-9')
+  })
+
   it('opens no interview when the user picks no folder', async () => {
     const { sessions, folders } = setup(writer, null)
 

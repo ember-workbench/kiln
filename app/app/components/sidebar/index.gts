@@ -356,6 +356,24 @@ export default class KilnSidebar extends Component {
             </li>
           {{/each}}
         </ul>
+        {{#if this.interviews.list.length}}
+          {{! The features of the interviews, each with its stage (design A). }}
+          <ul class='kiln-nav kiln-nav-features' aria-label='Features'>
+            {{#each this.interviews.list as |feature|}}
+              <li>
+                <LinkTo
+                  @route='interview'
+                  @model={{feature.id}}
+                  class='kiln-nav-link'
+                  data-test-kiln-feature-link
+                >
+                  <span class='kiln-nav-name'>{{feature.text}}</span>
+                  <span class='kiln-nav-meta'>{{feature.stage}}</span>
+                </LinkTo>
+              </li>
+            {{/each}}
+          </ul>
+        {{/if}}
         {{#if this.trackerNav.length}}
           <div class='kiln-nav-group'>
             <div class='kiln-nav-group-head'>

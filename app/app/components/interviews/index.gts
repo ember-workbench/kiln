@@ -76,11 +76,12 @@ export default class Interviews extends Component {
 
           <form class='kiln-interviews-form' aria-labelledby='iv-h-new' {{on 'submit' this.start}}>
             <h2 id='iv-h-new' class='kiln-interviews-eyebrow'>New interview</h2>
+            <span class='kiln-interviews-label'>Start from</span>
             <ToggleGroup
               @type='single'
               @value={{this.kind.value}}
               @onValueChange={{this.pickKind}}
-              aria-label='Kind'
+              aria-label='Start from'
               class='kiln-interviews-kinds'
               as |g|
             >
@@ -115,7 +116,7 @@ export default class Interviews extends Component {
                     as |i|
                   >
                     <i.Content>
-                      <i.Title><Badge @variant='outline'>{{interview.kind.label}}</Badge>
+                      <i.Title><Badge @variant='outline'>{{interview.stage}}</Badge>
                         <LinkTo
                           @route='interview'
                           @model={{interview.id}}

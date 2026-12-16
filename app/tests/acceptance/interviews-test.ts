@@ -3,7 +3,12 @@ import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { ChatHarness } from '@foreman-ts/test-support'
-import { fakeForeman, INTERVIEW_FOLDER, INTERVIEW_QUESTION } from '@kiln/host'
+import {
+  fakeForeman,
+  INTERVIEW_FOLDER,
+  INTERVIEW_PRD_QUESTION,
+  INTERVIEW_QUESTION,
+} from '@kiln/host'
 import { InterviewsHarness, ShellHarness } from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
@@ -76,7 +81,7 @@ module('Acceptance | Interviews (K-5)', function (hooks) {
 
     await new ChatHarness(ember()).thread.bodies.should.eql([
       `/skillsaw:prd ${LINE}`,
-      INTERVIEW_QUESTION,
+      INTERVIEW_PRD_QUESTION,
     ])
   })
 

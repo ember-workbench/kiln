@@ -24,9 +24,11 @@ export interface ForemanEvents {
 export interface ForemanPort {
   /**
    * Starts an interview in a repo folder. The user picks the folder in a dialog of the system, so
-   * the page never sends a path. Null when the user picks no folder.
+   * the page never sends a path. Null when the user picks no folder. With `like`, the interview
+   * starts in the folder of that interview, with no dialog: a feature has an interview for its
+   * idea, and one for its PRD.
    */
-  open(): Promise<Interview | null>
+  open(like?: string): Promise<Interview | null>
   /** Starts a turn of the agent. The events come with `next`. */
   start(id: string, input: TurnInput): Promise<void>
   /** The next events of the turn. It waits until one event comes, or the turn ends. */
@@ -58,7 +60,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 
 /** The interviews of the main process. `closeAll` stops the process of each agent. */
 export function foremanSessions(deps: ForemanDeps): ForemanPort & { closeAll(): void } {
-  const sessions = new Map<string, { agent: Agent; turn: Turn | null }>()
+  const sessions = new Map<string, { agent: Agent; folder: string; turn: Turn | null }>()
   let count = 0
 
   const sessionOf = (id: string) => {
@@ -90,11 +92,11 @@ export function foremanSessions(deps: ForemanDeps): ForemanPort & { closeAll(): 
   }
 
   return {
-    async open() {
-      const folder = await deps.pickFolder()
+    async open(like) {
+      const folder = like === undefined ? await deps.pickFolder() : sessionOf(like).folder
       if (folder === null) return null
       const id = `interview-${++count}`
-      sessions.set(id, { agent: deps.agentFor(folder), turn: null })
+      sessions.set(id, { agent: deps.agentFor(folder), folder, turn: null })
       return { id, folder }
     },
     async start(id, input) {

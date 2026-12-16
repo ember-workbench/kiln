@@ -1,7 +1,7 @@
 import type { PlayContext } from '@jig-ts/harnessed'
 import { ApprovalHarness, ChatHarness } from '@foreman-ts/test-support'
 import { INTERVIEW_DRAFT_PATH, INTERVIEW_QUESTION } from '@kiln/host'
-import { InterviewDraftHarness } from '@kiln/test-support'
+import { FeatureHarness, InterviewDraftHarness } from '@kiln/test-support'
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import InterviewPage from 'kiln/components/interviews/page'
@@ -43,6 +43,12 @@ export const story = {
       await chat.composer.write('The row keeps its place.')
       await new ApprovalHarness(env).prompt.should.equal('Run Write?')
       await draft.path.should.equal(INTERVIEW_DRAFT_PATH)
+    })
+    await step('After the approval, the idea is done and the PRD interview can start', async () => {
+      await new ApprovalHarness(env).approve()
+      const feature = new FeatureHarness(env)
+      await feature.next.should.equal('Start the PRD interview')
+      await feature.steps.should.contain('✓ Idea (done)')
     })
   },
 }

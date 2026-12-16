@@ -117,7 +117,7 @@ export class DesktopHost implements Host {
 
   /** The interviews with Foreman (K-4). The agent runs in the main process. */
   foreman: ForemanPort = {
-    open: () => this.#call('foreman:open', {}),
+    open: like => this.#call('foreman:open', like === undefined ? {} : { like }),
     start: (id, input) => this.#call('foreman:start', { id, input }),
     next: id => this.#call('foreman:next', { id }),
     answer: (id, toolCall, approved) => this.#call('foreman:answer', { id, toolCall, approved }),

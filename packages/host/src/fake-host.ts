@@ -395,7 +395,7 @@ export function fakeMainProcess(host: Host): { invoke: Invoke; channels: Channel
     'auth:device-wait': () => device().wait(),
     'auth:device-cancel': () => device().cancel(),
     'auth:sign-out': (p: { account: string }) => device().signOut(p.account),
-    'foreman:open': () => foreman().open(),
+    'foreman:open': (p: { like?: string }) => foreman().open(p.like),
     'foreman:start': (p: { id: string; input: TurnInput }) => foreman().start(p.id, p.input),
     'foreman:next': (p: { id: string }) => foreman().next(p.id),
     'foreman:answer': (p: { id: string; toolCall: string; approved: boolean }) =>

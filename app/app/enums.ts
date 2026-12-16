@@ -31,9 +31,17 @@ export class Tab extends Enum {
 export class InterviewKind extends Enum {
   static Idea = InterviewKind.of('idea')
   static Prd = InterviewKind.of('prd')
+  /** One decision: the interview writes only an ADR. */
+  static Adr = InterviewKind.of('adr')
 
   override get label(): string {
-    return this === InterviewKind.Prd ? 'PRD' : super.label
+    return this === InterviewKind.Idea ? super.label : this.value.toUpperCase()
+  }
+
+  /** The kind of a page of the knowledge base, from its folder: `docs/adr/`, `docs/prd/`, or an idea. */
+  static ofPath(path: string): InterviewKind {
+    if (/(^|\/)adr\//.test(path)) return InterviewKind.Adr
+    return /(^|\/)prd\//.test(path) ? InterviewKind.Prd : InterviewKind.Idea
   }
 
   /** The command that starts the interview, before the line of the user. */

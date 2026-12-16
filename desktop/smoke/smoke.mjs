@@ -98,6 +98,9 @@ const logs = []
 app.process().stdout?.on('data', data => logs.push(String(data)))
 app.process().stderr?.on('data', data => logs.push(String(data)))
 
+/** Texts with one space for each run of white space. */
+const flat = texts => texts.map(text => text.replace(/\s+/g, ' ').trim())
+
 try {
   const page = await app.firstWindow()
   await page.waitForSelector('[data-test-kiln-gh-sign-in]', { timeout: 20_000 })
@@ -296,6 +299,70 @@ try {
       globalThis.kiln.invoke('foreman:start', { id: 'interview-1', command: 'sh', cwd: '/' }),
     )
     check('the main process refuses a turn with a command and no input', path === null)
+
+    // Design A: a feature goes from its idea to its PRD and its ADR in the window, with the fake
+    // agent in the main process. Each page has its own approval.
+    // With KILN_SMOKE_SHOTS, the test writes a picture of each screen of design A to that folder.
+    const shot = async name => {
+      const folder = process.env.KILN_SMOKE_SHOTS
+      if (folder) await page.screenshot({ path: join(folder, `${name}.png`) })
+    }
+    const tabs = () => page.locator('[data-test-kiln-feature-tab]').allInnerTexts().then(flat)
+    const steps = () => page.locator('[data-test-kiln-feature-step]').allInnerTexts().then(flat)
+    const answer = async text => {
+      await page.locator('.kiln-interview-chat textarea').fill(text)
+      await page.keyboard.press('Enter')
+      await page.getByRole('button', { name: 'Approve' }).waitFor()
+    }
+    const approve = async state => {
+      await page.getByRole('button', { name: 'Approve' }).click()
+      await page.getByText(state, { exact: true }).first().waitFor()
+    }
+    await page.evaluate(() => (globalThis.location.hash = '#/interviews'))
+    await page.locator('#iv-text').fill('A smoke feature')
+    await shot('a1-start')
+    await page.getByRole('button', { name: 'Choose the repo and start' }).click()
+    await page.getByText('The fake agent runs in').waitFor()
+    check(
+      'a new feature is at the Idea step, with no document',
+      (await steps()).join() === '1 Idea (now),2 PRD (later),3 ADRs (later),4 Stack (later)' &&
+        (await tabs()).join() === 'Idea Not started,PRD Not started,ADRs Not started',
+      `${await steps()} / ${await tabs()}`,
+    )
+    await shot('a2-idea')
+    await answer('The first answer')
+    await shot('a3-approve')
+    check('the idea page waits for an approval', (await tabs())[0] === 'Idea Waits for you')
+    await approve('Start the PRD interview')
+    check('after the approval, the idea is approved', (await tabs())[0] === 'Idea Approved')
+
+    await page.getByRole('button', { name: 'Start the PRD interview' }).click()
+    await page.getByText('/skillsaw:prd docs/ideas/2026-12-16-smoke/index.html').waitFor()
+    await page.getByText('The fake agent runs in').waitFor()
+    await shot('a4-prd')
+    await answer('The second answer')
+    await approve('PRD Approved')
+    await shot('a5-adr')
+    await approve('ADRs 1 of 1')
+    check(
+      'the PRD interview starts from the idea page, and its PRD and ADR have one approval each',
+      (await tabs()).join() === 'Idea Approved,PRD Approved,ADRs 1 of 1' &&
+        (await steps()).join() === '✓ Idea (done),✓ PRD (done),✓ ADRs (done),4 Stack (now)',
+      `${await steps()} / ${await tabs()}`,
+    )
+    check(
+      'a turn that ends well shows no toast over the documents',
+      (await page.getByText('The answer is done.').count()) === 0,
+    )
+    await page.getByRole('button', { name: /Stack/ }).click()
+    await shot('a6-feature')
+    const documents = await page.locator('[data-test-kiln-feature-document]').allInnerTexts()
+    check(
+      'the Stack step lists the three documents of the feature',
+      flat(documents).join() ===
+        'Idea docs/ideas/2026-12-16-smoke/index.html Approved,PRD docs/prd/2026-12-16-smoke/index.html Approved,ADR docs/adr/0001-smoke/index.html Approved',
+      flat(documents).join(),
+    )
   }
 
   if (process.env.KILN_SMOKE_SHOT) await page.screenshot({ path: process.env.KILN_SMOKE_SHOT })

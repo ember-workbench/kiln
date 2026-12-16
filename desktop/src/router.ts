@@ -99,6 +99,10 @@ const isAccountCall = (p: unknown): p is { account: string } =>
 const isInterview = (p: unknown): p is Record<string, unknown> & { id: string } =>
   isObject(p) && typeof p.id === 'string'
 
+/** A new interview: no field, or the ID of an interview with the same folder. Never a path. */
+const isOpen = (p: unknown): p is { like?: string } =>
+  isObject(p) && Object.keys(p).every(key => key === 'like' && typeof p.like === 'string')
+
 /** A turn of an interview. The page sends the history as text, and never a command or a path. */
 const isTurnStart = (p: unknown): p is { id: string; input: Parameters<ForemanPort['start']>[1] } =>
   isInterview(p) &&
@@ -226,7 +230,7 @@ export function createRouter({
     'auth:device-cancel': payload =>
       isObject(payload) ? Promise.resolve(cancel()).then(() => null) : null,
     'auth:sign-out': payload => (isAccountCall(payload) ? signOut(payload.account) : null),
-    'foreman:open': payload => (isObject(payload) ? foreman.open() : null),
+    'foreman:open': payload => (isOpen(payload) ? foreman.open(payload.like) : null),
     'foreman:start': payload =>
       isTurnStart(payload) ? foreman.start(payload.id, payload.input) : null,
     'foreman:next': payload => (isInterview(payload) ? foreman.next(payload.id) : null),

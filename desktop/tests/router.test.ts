@@ -402,6 +402,8 @@ describe('the sign-in with the Kiln GitHub App on the desktop (FR-2, DEC-25)', (
     const { route, log } = setup()
 
     expect(await route('foreman:open', 'x', APP_FRAME)).toBeNull()
+    expect(await route('foreman:open', { like: '/etc', folder: '/etc' }, APP_FRAME)).toBeNull()
+    expect(await route('foreman:open', { like: 7 }, APP_FRAME)).toBeNull()
     expect(await route('foreman:start', { id: 'interview-1' }, APP_FRAME)).toBeNull()
     expect(
       await route(
@@ -419,7 +421,7 @@ describe('the sign-in with the Kiln GitHub App on the desktop (FR-2, DEC-25)', (
       ),
     ).toBeNull()
     expect(await route('foreman:stop', { id: 7 }, APP_FRAME)).toBeNull()
-    expect(log).toHaveLength(6)
+    expect(log).toHaveLength(8)
   })
 
   it('gives the error of an interview that Kiln did not open as data (K-4)', async () => {
