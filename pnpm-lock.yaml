@@ -25,6 +25,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
+      '@foreman-ts/agent-acp':
+        specifier: 0.2.0
+        version: 0.2.0(@real-enums/core@2.3.1)(zod@4.6.7)
       '@harnessed-ts/eslint-plugin':
         specifier: 0.11.0
         version: 0.11.0(@babel/core@7.29.17(supports-color@7.2.0))(@babel/plugin-proposal-decorators@7.29.17(@babel/core@7.29.17(supports-color@7.2.0))(supports-color@7.2.0))(@babel/plugin-transform-class-static-block@7.29.17(@babel/core@7.29.17(supports-color@7.2.0))(supports-color@7.2.0))(@babel/plugin-transform-typescript@7.29.17(@babel/core@7.29.17(supports-color@7.2.0))(supports-color@7.2.0))(esbuild@0.27.7)(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(typescript@6.0.3)
@@ -769,6 +772,15 @@ importers:
         version: 0.27.7
 
 packages:
+
+  '@agentclientprotocol/sdk@2.15.0':
+    resolution: {integrity: sha512-mB6TH8bRutv8sIO6/nfUzPbTGU+8wYgrK/YCl77CZppBw+LJngYIWVqho5W5ZdkUc7gApjw973HrRIAwfu6Cbg==}
+    peerDependencies:
+      '@modelcontextprotocol/server': ^2.4.0
+      zod: ^3.25.76 || ^4.0.0
+    peerDependenciesMeta:
+      '@modelcontextprotocol/server':
+        optional: true
 
   '@asamuzakjp/css-color@3.2.0':
     resolution: {integrity: sha512-K1A6z8tS3XsmCMM86xoWdn7Fkdn9m6RSVtocUrJYIwZnFVkng/PvkEoWtOWmP+Scc6saYWHWZYbndEEXxl24jw==}
@@ -1933,6 +1945,24 @@ packages:
 
   '@fontsource-variable/jetbrains-mono@5.3.0':
     resolution: {integrity: sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw==}
+
+  '@foreman-ts/agent-acp@0.2.0':
+    resolution: {integrity: sha512-cHUGSDrAjybEQfvhYtDtsEG86J/Keott1zkOtOdPQLz6FcN1bCa2XSA6WrPJ8/MOtiOHp+uD//gSwuB/GMvnQQ==}
+    engines: {node: '>=22.12.0'}
+
+  '@foreman-ts/core@0.2.0':
+    resolution: {integrity: sha512-+/W2MXC7qYrynY+hzP6nwqjgDbgRs9AItCKqR5EqiJjqQv6JWtFpalLmoCEjL2+yL+ePr9IH4rVrsckU+uDgVQ==}
+    engines: {node: '>=22.12.0'}
+
+  '@foreman-ts/machines@0.2.0':
+    resolution: {integrity: sha512-EeAcy6XO23JyC39eqVWVjEad39R4b5OEjJxWmJACg7a7iouHDR6z3BJDUNq5GqTa0SU5gskje+w4sUweIs0C9w==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      '@real-enums/core': ^2.2.0
+
+  '@foreman-ts/protocol@0.2.0':
+    resolution: {integrity: sha512-I5X55tNXc6re00pJE0Po8pIoV+nWi2Bi5/pcPTb1NayZaXF4lQ87KWwuQHbCoPLyAfDHsTUiSdI+TjP88PEjuw==}
+    engines: {node: '>=22.12.0'}
 
   '@glimmer/component@2.2.1':
     resolution: {integrity: sha512-EfbDXxqz/50uM0DqiqFi1cwZifN8M2Zqe1vEpLirImZTaAVGul3WJDgE8fhItF+SQ63Lnbru/gFO4Kb+I90zZg==}
@@ -7486,6 +7516,10 @@ packages:
 
 snapshots:
 
+  '@agentclientprotocol/sdk@2.15.0(zod@4.6.7)':
+    dependencies:
+      zod: 4.6.7
+
   '@asamuzakjp/css-color@3.2.0':
     dependencies:
       '@csstools/css-calc': 2.1.4(@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4))(@csstools/css-tokenizer@3.0.4)
@@ -9105,6 +9139,32 @@ snapshots:
   '@fontsource-variable/inter@5.3.0': {}
 
   '@fontsource-variable/jetbrains-mono@5.3.0': {}
+
+  '@foreman-ts/agent-acp@0.2.0(@real-enums/core@2.3.1)(zod@4.6.7)':
+    dependencies:
+      '@agentclientprotocol/sdk': 2.15.0(zod@4.6.7)
+      '@foreman-ts/core': 0.2.0(@real-enums/core@2.3.1)
+      '@foreman-ts/protocol': 0.2.0
+    transitivePeerDependencies:
+      - '@modelcontextprotocol/server'
+      - '@real-enums/core'
+      - zod
+
+  '@foreman-ts/core@0.2.0(@real-enums/core@2.3.1)':
+    dependencies:
+      '@foreman-ts/machines': 0.2.0(@real-enums/core@2.3.1)
+      '@foreman-ts/protocol': 0.2.0
+      ajv: 8.20.0
+    transitivePeerDependencies:
+      - '@real-enums/core'
+
+  '@foreman-ts/machines@0.2.0(@real-enums/core@2.3.1)':
+    dependencies:
+      '@foreman-ts/protocol': 0.2.0
+      '@real-enums/core': 2.3.1
+      '@switchyard-ts/core': 0.8.0(@real-enums/core@2.3.1)
+
+  '@foreman-ts/protocol@0.2.0': {}
 
   '@glimmer/component@2.2.1':
     dependencies:
