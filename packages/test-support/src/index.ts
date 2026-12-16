@@ -85,4 +85,4 @@ export {
   ConnectionRowHarness,
   ConnectionsHarness,
 } from './harnesses/connections'
-export { InterviewsHarness } from './harnesses/interviews'
+export { InterviewDraftHarness, InterviewsHarness } from './harnesses/interviews'

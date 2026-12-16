@@ -7714,3 +7714,25 @@ img.kiln-white-label-mark {
   height: calc(100dvh - 52px);
   min-height: 0;
 }
+
+/* The draft page of an interview, in the inspector (K-6). */
+.kiln-interview-draft {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 16px;
+}
+
+.kiln-interview-draft p {
+  margin: 0;
+}
+
+.kiln-interview-draft-frame {
+  flex: 1;
+  min-height: 480px;
+  border: 1px solid var(--kiln-line);
+  border-radius: 8px;
+  background: #fff;
+}

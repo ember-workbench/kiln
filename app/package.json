@@ -22,6 +22,7 @@
     "@ember-formwright/ember": "4.1.0",
     "@ember-lattice/core": "^1.2.0",
     "@ember-lattice/theme": "^1.2.0",
+    "@foreman-ts/core": "0.2.0",
     "@foreman-ts/ember": "0.2.0",
     "@foreman-ts/livery": "0.2.0",
     "@kiln/flags": "workspace:*",

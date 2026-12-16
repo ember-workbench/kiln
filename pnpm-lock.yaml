@@ -79,6 +79,9 @@ importers:
       '@ember-lattice/theme':
         specifier: ^1.2.0
         version: 1.4.0(@ember-joinery/ember@1.1.0(@babel/core@7.29.17(supports-color@7.2.0))(@glimmer/component@2.2.1)(@glint/template@1.11.1)(@switchyard-ts/graph@0.8.0(@switchyard-ts/core@0.8.0(@real-enums/core@2.3.1)))(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1)(supports-color@7.2.0))(supports-color@7.2.0))
+      '@foreman-ts/core':
+        specifier: 0.2.0
+        version: 0.2.0(@real-enums/core@2.3.1)
       '@foreman-ts/ember':
         specifier: 0.2.0
         version: 0.2.0(b06068bd31e9fd8503cafb71f51bcf77)

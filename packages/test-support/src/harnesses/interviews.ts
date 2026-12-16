@@ -55,3 +55,36 @@ export class InterviewsHarness extends ComponentHarness {
     return this.elementBy(role('button', { name: 'Choose the repo and start' }))
   }
 }
+
+/**
+ * The draft page of an interview, in the inspector (plan "Kiln, pared down", K-6): the page that
+ * Foreman asks to write, in a sandboxed frame, before the user approves the write.
+ */
+@Harness({ host: testId('kiln-interview-draft') })
+export class InterviewDraftHarness extends ComponentHarness {
+  /** The path of the page in the repo, or an empty text with no page. */
+  async path(): Promise<string> {
+    return this.#text('kiln-interview-draft-path')
+  }
+
+  /** The text in the place of the page while Foreman has none, or an empty text. */
+  async note(): Promise<string> {
+    return this.#text('kiln-interview-draft-note')
+  }
+
+  /** The document that the frame shows, or an empty text with no page. */
+  async doc(): Promise<string> {
+    const frame = this.elementBy(testId('kiln-interview-draft-frame'))
+    return (await frame.count()) === 0 ? '' : ((await frame.attribute('srcdoc')) ?? '')
+  }
+
+  /** The value of the `sandbox` attribute of the frame: empty for a frame that runs no script. */
+  async sandbox(): Promise<string | null> {
+    return this.elementBy(testId('kiln-interview-draft-frame')).attribute('sandbox')
+  }
+
+  async #text(id: string): Promise<string> {
+    const element = this.elementBy(testId(id))
+    return (await element.count()) === 0 ? '' : flat(await element.text())
+  }
+}
