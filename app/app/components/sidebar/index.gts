@@ -15,6 +15,7 @@ import { plansOf, workItemsOf, type LinkedPlan, type RepoLinks } from '@kiln/sta
 import { Flag } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
+import type InterviewsService from 'kiln/services/interviews'
 import type LiveryService from 'kiln/services/livery'
 import { OperateState, type default as OperateService } from 'kiln/services/operate'
 import type PreferencesService from 'kiln/services/preferences'
@@ -63,6 +64,7 @@ const ISSUE_ROUTES = new Set(['issues', 'planning', 'team-settings'])
 const STICK_ROUTES = new Set(['issue-stick', 'stick', 'stick-plan'])
 /** The pages of a stack and of its pull requests: board Main marks Stacks on them. */
 const STACK_ROUTES = new Set(['stack', 'pr', 'polish-report'])
+const INTERVIEW_ROUTES = new Set(['interviews', 'interview'])
 
 /**
  * The sidebar of the three panes (board Sidebar): the head, the search (⌘K), the nav of the
@@ -76,6 +78,7 @@ export default class KilnSidebar extends Component {
   @service declare flags: FlagsService
   @service declare livery: LiveryService
   @service declare host: HostService
+  @service declare interviews: InterviewsService
   @service declare operate: OperateService
   @service declare preferences: PreferencesService
   @service declare router: RouterService
@@ -134,7 +137,27 @@ export default class KilnSidebar extends Component {
             : 'false',
       meta: count > 0 ? String(count) : '',
     })
+    // Only a host that runs Foreman has the interviews (K-5): the desktop app.
+    const interviews: NavLink[] =
+      this.interviews.port === null
+        ? []
+        : [
+            {
+              name: 'Interviews',
+              glyph: '✎',
+              route: 'interviews',
+              query: {},
+              current:
+                this.route === 'interviews'
+                  ? 'page'
+                  : INTERVIEW_ROUTES.has(this.route)
+                    ? 'true'
+                    : 'false',
+              meta: this.interviews.list.length > 0 ? String(this.interviews.list.length) : '',
+            },
+          ]
     return [
+      ...interviews,
       link('Stacks', '≡', 'created', 0),
       link('Inbox', '↧', 'inbox', list?.inbox ?? 0),
       link('Review requests', '◎', 'review-requests', list?.reviewRequests ?? 0),

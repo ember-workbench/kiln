@@ -27,6 +27,21 @@ export class Tab extends Enum {
   }
 }
 
+/** The kinds of an interview with Foreman (K-5). Each kind starts the Skillsaw skill of its name. */
+export class InterviewKind extends Enum {
+  static Idea = InterviewKind.of('idea')
+  static Prd = InterviewKind.of('prd')
+
+  override get label(): string {
+    return this === InterviewKind.Prd ? 'PRD' : super.label
+  }
+
+  /** The command that starts the interview, before the line of the user. */
+  get command(): string {
+    return `/skillsaw:${this.value}`
+  }
+}
+
 /** The layout of the list. `Phone`: one column, three lines for each pull request (FR-24). */
 export class Layout extends Enum {
   static Phone = Layout.of('phone')

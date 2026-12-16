@@ -7651,3 +7651,66 @@ img.kiln-white-label-mark {
 .dark .kiln-connection-avatar[data-kind='org'] [data-slot='avatar-fallback'] {
   background: #44403c;
 }
+
+/* The interviews with Foreman (plan "Kiln, pared down", K-5). */
+.kiln-page > .kiln-interviews-frame {
+  margin: 0;
+  padding: 28px 24px 48px;
+}
+
+.kiln-interviews,
+.kiln-interviews-form,
+.kiln-interviews-group,
+.kiln-interviews-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kiln-interviews {
+  gap: 28px;
+  max-width: 720px;
+  font-size: 14px;
+}
+
+.kiln-interviews-head h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.kiln-interviews-head p {
+  max-width: 62ch;
+  margin: 0;
+  line-height: 1.55;
+}
+
+.kiln-interviews-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.kiln-interviews-kinds.jn-toggle-group,
+.kiln-interviews-form .jn-button {
+  align-self: flex-start;
+}
+
+.kiln-interviews-field label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.kiln-interview-folder {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+}
+
+/* The chat fills the centre pane under the toolbar, and scrolls inside it. */
+.kiln-interview-chat {
+  height: calc(100dvh - 52px);
+  min-height: 0;
+}
