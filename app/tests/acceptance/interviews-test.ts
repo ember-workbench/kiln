@@ -79,10 +79,9 @@ module('Acceptance | Interviews (K-5)', function (hooks) {
     await page.fillText(LINE)
     await page.start()
 
-    await new ChatHarness(ember()).thread.bodies.should.eql([
-      `/skillsaw:prd ${LINE}`,
-      INTERVIEW_PRD_QUESTION,
-    ])
+    const chat = new ChatHarness(ember())
+    await value(async () => (await chat.thread.bodies())[0]).should.equal(`/skillsaw:prd ${LINE}`)
+    await value(async () => (await chat.thread.bodies())[1]).should.contain(INTERVIEW_PRD_QUESTION)
   })
 
   test('with no folder, no interview starts', async function () {

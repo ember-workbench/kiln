@@ -7,13 +7,16 @@ import {
   fakeForeman,
   INTERVIEW_ADR_PATH,
   INTERVIEW_DRAFT_PATH,
+  INTERVIEW_PRD_CHOICES,
   INTERVIEW_PRD_PATH,
+  INTERVIEW_PRD_WHY,
   INTERVIEW_PRD_QUESTION,
   INTERVIEW_QUESTION,
 } from '@kiln/host'
 import {
   FeatureDocumentsHarness,
   FeatureHarness,
+  InterviewQuestionHarness,
   InterviewsHarness,
   SidebarHarness,
 } from '@kiln/test-support'
@@ -55,6 +58,7 @@ module('Acceptance | the flow of a feature (design A)', function (hooks) {
     await feature.next.should.equal('')
     await sidebar.features.should.eql([`${LINE} Idea`])
     await lastBody(chat).should.equal(INTERVIEW_QUESTION)
+    await feature.hasQuestion.should.equal(false)
 
     // A3: the idea waits for an approval, then it is approved.
     await chat.composer.write('The row keeps its place.')
@@ -82,10 +86,23 @@ module('Acceptance | the flow of a feature (design A)', function (hooks) {
     await value(async () => (await chat.thread.bodies())[0]).should.equal(
       `/skillsaw:prd ${INTERVIEW_DRAFT_PATH}`,
     )
-    await lastBody(chat).should.equal(INTERVIEW_PRD_QUESTION)
+    await lastBody(chat).should.contain(INTERVIEW_PRD_QUESTION)
 
-    // A5: the PRD and its ADR have one approval each.
-    await chat.composer.write('A row of the estimated height.')
+    // A4: the question of Foreman is a card with its reason and its choices.
+    const question = new InterviewQuestionHarness(ember())
+    await question.prompt.should.equal(INTERVIEW_PRD_QUESTION)
+    await question.why.should.equal(`Why I ask: ${INTERVIEW_PRD_WHY}`)
+    await question.choices.should.eql(
+      INTERVIEW_PRD_CHOICES.map((choice, index) => `${index + 1} ${choice}`),
+    )
+    await a11yAuditChecked()
+
+    // A5: a choice is the answer. The PRD and its ADR have one approval each.
+    await question.choose(INTERVIEW_PRD_CHOICES[1]!)
+    await feature.hasQuestion.should.equal(false)
+    await value(async () => (await chat.thread.bodies()).at(-2)).should.equal(
+      INTERVIEW_PRD_CHOICES[1],
+    )
     await docs.tabs.should.eql(['Idea Approved', 'PRD Waits for you', 'ADRs Not started'])
     await feature.approve()
     await docs.tabs.should.eql(['Idea Approved', 'PRD Approved', 'ADRs Waits for you'])

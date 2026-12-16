@@ -89,5 +89,6 @@ export {
   FeatureDocumentsHarness,
   FeatureHarness,
   InterviewDraftHarness,
+  InterviewQuestionHarness,
   InterviewsHarness,
 } from './harnesses/interviews'

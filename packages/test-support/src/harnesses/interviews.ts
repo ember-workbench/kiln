@@ -115,6 +115,11 @@ export class FeatureHarness extends ComponentHarness {
     await this.elementBy(testId('kiln-feature-next')).click()
   }
 
+  /** True when the interview shows a question card with choices. */
+  async hasQuestion(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-interview-question')).count()) > 0
+  }
+
   /**
    * Approves the write that waits. An answered approval stays in the chat with no button, so the
    * interview has one Approve button at most.
@@ -149,5 +154,29 @@ export class FeatureDocumentsHarness extends ComponentHarness {
   /** The path of each document of the open tab. */
   async paths(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-interview-draft-path')).texts()).map(flat)
+  }
+}
+
+/** The question card of an interview (board A2): the last question of Foreman, with its choices. */
+@Harness({ host: testId('kiln-interview-question') })
+export class InterviewQuestionHarness extends ComponentHarness {
+  async prompt(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-interview-question-prompt')).text())
+  }
+
+  /** The reason for the question, or an empty text. */
+  async why(): Promise<string> {
+    const why = this.elementBy(testId('kiln-interview-question-why'))
+    return (await why.count()) === 0 ? '' : flat(await why.text())
+  }
+
+  /** Each choice with its number: "1 A skeleton row". */
+  async choices(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-interview-choice')).texts()).map(flat)
+  }
+
+  /** Answers the question with a choice. */
+  async choose(choice: string): Promise<void> {
+    await this.elementBy(role('button', { name: new RegExp(`^\\d+ ${choice}$`) })).click()
   }
 }

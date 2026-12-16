@@ -36,7 +36,10 @@ async function prompt(id, params) {
   const text = params.prompt.map(part => part.text ?? '').join('')
   if (first === null) {
     first = text
-    say(`The fake agent runs in ${process.cwd()}`)
+    // The question ends with numbered choices: Kiln shows them as a question card.
+    say(
+      `The fake agent runs in ${process.cwd()}\n\nWhich answer?\n\nWhy I ask: the test needs a card.\n\n1. The first choice\n2. The second choice`,
+    )
   } else {
     for (const [index, [path, content]] of pagesOf(first).entries()) {
       const toolCallId = `write-${index + 1}`

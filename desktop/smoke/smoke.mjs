@@ -339,8 +339,27 @@ try {
     await page.getByRole('button', { name: 'Start the PRD interview' }).click()
     await page.getByText('/skillsaw:prd docs/ideas/2026-12-16-smoke/index.html').waitFor()
     await page.getByText('The fake agent runs in').waitFor()
+    // Board A4: the question is a card, and a click on a choice is the answer.
+    const card = page.locator('[data-test-kiln-interview-question]')
+    const choices = flat(await card.locator('[data-test-kiln-interview-choice]').allInnerTexts())
+    check(
+      'the question of the agent is a card with its reason and its numbered choices',
+      flat([await card.locator('[data-test-kiln-interview-question-prompt]').innerText()])[0] ===
+        'Which answer?' &&
+        (await card.getByText('Why I ask: the test needs a card.').count()) === 1 &&
+        choices.join() === '1 The first choice,2 The second choice',
+      choices.join(),
+    )
     await shot('a4-prd')
-    await answer('The second answer')
+    await card.getByRole('button', { name: 'The second choice' }).click()
+    await page.getByRole('button', { name: 'Approve' }).waitFor()
+    // The text is in the question of the agent, and now in the answer of the user.
+    const said = await page.locator('.kiln-interview-chat').getByText('The second choice').count()
+    check(
+      'a click on a choice sends it as the answer, and the card goes away',
+      (await card.count()) === 0 && said === 2,
+      `${await card.count()} cards, ${said} texts`,
+    )
     await approve('PRD Approved')
     await shot('a5-adr')
     await approve('ADRs 1 of 1')

@@ -7819,12 +7819,7 @@ img.kiln-white-label-mark {
   height: auto;
 }
 
-/* An interview has one agent, so the session panel of Foreman (agents, turn mode, skills) has no
-   use here. The thread takes the full width and scrolls; the composer stays at the bottom. */
-.kiln-interview-chat .foreman-chat-side {
-  display: none;
-}
-
+/* The thread takes the full width and scrolls; the composer stays at the bottom. */
 .kiln-interview-chat {
   overflow-y: auto;
 }
@@ -7871,4 +7866,45 @@ img.kiln-white-label-mark {
 
 .kiln-interview-chat .foreman-thread * {
   min-width: 0;
+}
+
+/* The question card of an interview (board A2). */
+.kiln-interview-question {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--kiln-line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.kiln-interview-question p {
+  margin: 0;
+}
+
+.kiln-interview-question-prompt {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.kiln-interview-choice {
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  text-align: left;
+  white-space: normal;
+}
+
+.kiln-interview-choice-number {
+  flex: none;
+  width: 22px;
+  border: 1px solid var(--kiln-line);
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted-foreground);
 }

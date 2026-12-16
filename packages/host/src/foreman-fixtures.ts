@@ -11,6 +11,19 @@ export const INTERVIEW_DRAFT = `<!doctype html><html lang="en"><head><title>Virt
 
 export const INTERVIEW_PRD_QUESTION =
   'FR-3: what does the grid show while it measures a row for the first time?'
+export const INTERVIEW_PRD_WHY =
+  'the idea says "no slow frame", and a first measure takes one frame.'
+export const INTERVIEW_PRD_CHOICES = [
+  'A row of the estimated height, then the real row',
+  'A skeleton row',
+  'Nothing: measure before the first paint',
+]
+/** The PRD question as the agent sends it: the question, the reason, then numbered choices. */
+export const INTERVIEW_PRD_ASK = [
+  INTERVIEW_PRD_QUESTION,
+  `Why I ask: ${INTERVIEW_PRD_WHY}`,
+  INTERVIEW_PRD_CHOICES.map((choice, index) => `${index + 1}. ${choice}`).join('\n'),
+].join('\n\n')
 export const INTERVIEW_PRD_PATH = 'docs/prd/2026-12-16-virtual-scroll/index.html'
 export const INTERVIEW_ADR_PATH = 'docs/adr/0004-scroll-anchor/index.html'
 
@@ -50,7 +63,7 @@ const interviewer: Agent = {
         )
       const [skill, pages] = PAGES.find(([name]) => (lines[0] ?? '').startsWith(name))!
       if (lines.length < 2) {
-        yield* turn.text(skill === '' ? INTERVIEW_QUESTION : INTERVIEW_PRD_QUESTION)
+        yield* turn.text(skill === '' ? INTERVIEW_QUESTION : INTERVIEW_PRD_ASK)
         return
       }
       yield* turn.text('I have what the page needs.')
