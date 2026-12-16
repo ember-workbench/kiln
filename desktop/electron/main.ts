@@ -8,7 +8,18 @@ import { execFile } from 'node:child_process'
 import { readFile, rename, writeFile } from 'node:fs/promises'
 import { delimiter, join } from 'node:path'
 import { promisify } from 'node:util'
-import { app, BrowserWindow, ipcMain, protocol, safeStorage, session, shell } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  protocol,
+  safeStorage,
+  session,
+  shell,
+} from 'electron'
+import { AcpAgent } from '@foreman-ts/agent-acp'
+import { foremanSessions } from '@kiln/host'
 import { APP_SCHEME, APP_URL, appDir } from '../src/app.ts'
 import { AppAccounts, type VaultFile } from '../src/app-accounts.ts'
 import { desktopConfig } from '../src/config.ts'
@@ -103,6 +114,20 @@ void app.whenReady().then(() => {
     now: Date.now,
     log,
   })
+  // The interviews with Foreman (K-4). The page picks no command and no path: the command is a
+  // setting of the build, and the folder comes from the folder dialog of the system.
+  const [command = '', ...args] = settings.agent
+  const foreman = foremanSessions({
+    agentFor: cwd => new AcpAgent({ name: 'claude', command, args, cwd, keepSession: true }),
+    pickFolder: async () => {
+      const { canceled, filePaths } = await dialog.showOpenDialog({
+        title: 'The repo of the interview',
+        properties: ['openDirectory'],
+      })
+      return canceled ? null : (filePaths[0] ?? null)
+    },
+  })
+  app.on('before-quit', () => foreman.closeAll())
   const route = createRouter({
     accounts: gh,
     app: appAccounts,
@@ -113,6 +138,7 @@ void app.whenReady().then(() => {
       ...(settings.githubUrl === undefined ? {} : { githubUrl: settings.githubUrl }),
     },
     fetch: globalThis.fetch,
+    foreman,
     ...(settings.apiUrl === undefined ? {} : { apiUrl: settings.apiUrl }),
     log,
   })

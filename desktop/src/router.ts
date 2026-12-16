@@ -11,7 +11,14 @@ import {
   Method,
   type RestOptions,
 } from '@kiln/github'
-import { CHANNELS, errorData, type Account, type Channel, type Reply } from '@kiln/host'
+import {
+  CHANNELS,
+  errorData,
+  type Account,
+  type Channel,
+  type ForemanPort,
+  type Reply,
+} from '@kiln/host'
 import { APP_ORIGIN } from './app.ts'
 import type { AppAccounts } from './app-accounts.ts'
 import {
@@ -35,6 +42,8 @@ export interface RouterDeps {
   /** The device flow. With no client ID, the build cannot sign in with the app. */
   device: Omit<DeviceFlowDeps, 'fetch' | 'clientId'> & { clientId: string | null }
   fetch: typeof globalThis.fetch
+  /** The interviews with Foreman (K-4). The main process fixes the command of the agent. */
+  foreman: ForemanPort
   /** api.github.com. The smoke test gives the URL of its fake GitHub. */
   apiUrl?: string
   log: (line: string) => void
@@ -87,7 +96,28 @@ export type Route = (
 const isAccountCall = (p: unknown): p is { account: string } =>
   isObject(p) && typeof p.account === 'string'
 
-export function createRouter({ accounts, app, device, fetch, apiUrl, log }: RouterDeps): Route {
+const isInterview = (p: unknown): p is Record<string, unknown> & { id: string } =>
+  isObject(p) && typeof p.id === 'string'
+
+/** A turn of an interview. The page sends the history as text, and never a command or a path. */
+const isTurnStart = (p: unknown): p is { id: string; input: Parameters<ForemanPort['start']>[1] } =>
+  isInterview(p) &&
+  isObject(p.input) &&
+  typeof p.input.turnId === 'string' &&
+  Array.isArray(p.input.history)
+
+const isApprovalAnswer = (p: unknown): p is { id: string; toolCall: string; approved: boolean } =>
+  isInterview(p) && typeof p.toolCall === 'string' && typeof p.approved === 'boolean'
+
+export function createRouter({
+  accounts,
+  app,
+  device,
+  fetch,
+  foreman,
+  apiUrl,
+  log,
+}: RouterDeps): Route {
   /** The accounts of the last list. A GitHub call needs one of them. */
   let known: Promise<Account[]> | null = null
   /** The accounts of gh first. A login in gh and in the app is one account of gh. */
@@ -196,6 +226,15 @@ export function createRouter({ accounts, app, device, fetch, apiUrl, log }: Rout
     'auth:device-cancel': payload =>
       isObject(payload) ? Promise.resolve(cancel()).then(() => null) : null,
     'auth:sign-out': payload => (isAccountCall(payload) ? signOut(payload.account) : null),
+    'foreman:open': payload => (isObject(payload) ? foreman.open() : null),
+    'foreman:start': payload =>
+      isTurnStart(payload) ? foreman.start(payload.id, payload.input) : null,
+    'foreman:next': payload => (isInterview(payload) ? foreman.next(payload.id) : null),
+    'foreman:answer': payload =>
+      isApprovalAnswer(payload)
+        ? foreman.answer(payload.id, payload.toolCall, payload.approved)
+        : null,
+    'foreman:stop': payload => (isInterview(payload) ? foreman.stop(payload.id) : null),
   }
 
   return async (channel, payload, sender) => {

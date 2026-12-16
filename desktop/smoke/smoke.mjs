@@ -90,6 +90,8 @@ const app = await electron.launch({
     KILN_CLIENT_ID: 'Iv23liSmoke',
     KILN_DEV_GITHUB_URL: githubUrl,
     KILN_DEV_API_URL: `${githubUrl}/api`,
+    // The agent of an interview (K-4): a build that is not packaged runs this fake one.
+    KILN_DEV_AGENT: join(here, 'fake-agent.mjs'),
   },
 })
 const logs = []
@@ -261,6 +263,40 @@ try {
     windows === 1 && page.url().startsWith('kiln://app/'),
     `${windows} windows, ${page.url()}`,
   )
+
+  // An interview with Foreman (K-4). A packaged app runs only the real agent, so the test does
+  // not start a turn there. The test answers the folder dialog of the system.
+  if (!packed) {
+    await app.evaluate(({ dialog }, folder) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] })
+    }, fake)
+    const turn = await page.evaluate(async () => {
+      const call = async (channel, payload) => {
+        const reply = await globalThis.kiln.invoke(channel, payload)
+        if (reply?.ok !== true) throw new Error(JSON.stringify(reply))
+        return reply.value
+      }
+      const { id, folder } = await call('foreman:open', {})
+      const history = [{ role: 'user', content: [{ type: 'text', text: 'An idea' }] }]
+      await call('foreman:start', { id, input: { turnId: 't1', history } })
+      let text = ''
+      for (let done = false; !done;) {
+        const next = await call('foreman:next', { id })
+        for (const event of next.events) if (event.type === 'text-delta') text += event.text
+        done = next.done
+      }
+      return { folder, text }
+    })
+    check(
+      'the agent of an interview runs in the main process, in the folder of the dialog',
+      turn.folder === fake && turn.text.startsWith('The fake agent runs in '),
+      JSON.stringify(turn),
+    )
+    const path = await page.evaluate(() =>
+      globalThis.kiln.invoke('foreman:start', { id: 'interview-1', command: 'sh', cwd: '/' }),
+    )
+    check('the main process refuses a turn with a command and no input', path === null)
+  }
 
   if (process.env.KILN_SMOKE_SHOT) await page.screenshot({ path: process.env.KILN_SMOKE_SHOT })
 } catch (error) {

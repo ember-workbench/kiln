@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@dovetail-ts/crdt": "1.1.1",
+    "@foreman-ts/core": "0.2.0",
     "@kiln/github": "workspace:*",
     "@real-enums/core": "2.3.1",
     "@switchyard-ts/core": "0.8.0"

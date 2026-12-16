@@ -317,6 +317,12 @@ importers:
 
   desktop:
     devDependencies:
+      '@foreman-ts/agent-acp':
+        specifier: 0.2.0
+        version: 0.2.0(@real-enums/core@2.3.1)(zod@4.6.7)
+      '@foreman-ts/core':
+        specifier: 0.2.0
+        version: 0.2.0(@real-enums/core@2.3.1)
       '@kiln/github':
         specifier: workspace:*
         version: link:../packages/github
@@ -554,6 +560,9 @@ importers:
       '@dovetail-ts/crdt':
         specifier: 1.1.1
         version: 1.1.1
+      '@foreman-ts/core':
+        specifier: 0.2.0
+        version: 0.2.0(@real-enums/core@2.3.1)
       '@kiln/github':
         specifier: workspace:*
         version: link:../github
@@ -778,6 +787,15 @@ importers:
         version: 0.27.7
 
 packages:
+
+  '@agentclientprotocol/sdk@2.15.0':
+    resolution: {integrity: sha512-mB6TH8bRutv8sIO6/nfUzPbTGU+8wYgrK/YCl77CZppBw+LJngYIWVqho5W5ZdkUc7gApjw973HrRIAwfu6Cbg==}
+    peerDependencies:
+      '@modelcontextprotocol/server': ^2.4.0
+      zod: ^3.25.76 || ^4.0.0
+    peerDependenciesMeta:
+      '@modelcontextprotocol/server':
+        optional: true
 
   '@asamuzakjp/css-color@3.2.0':
     resolution: {integrity: sha512-K1A6z8tS3XsmCMM86xoWdn7Fkdn9m6RSVtocUrJYIwZnFVkng/PvkEoWtOWmP+Scc6saYWHWZYbndEEXxl24jw==}
@@ -2103,6 +2121,10 @@ packages:
 
   '@fontsource-variable/jetbrains-mono@5.3.0':
     resolution: {integrity: sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw==}
+
+  '@foreman-ts/agent-acp@0.2.0':
+    resolution: {integrity: sha512-cHUGSDrAjybEQfvhYtDtsEG86J/Keott1zkOtOdPQLz6FcN1bCa2XSA6WrPJ8/MOtiOHp+uD//gSwuB/GMvnQQ==}
+    engines: {node: '>=22.12.0'}
 
   '@foreman-ts/core@0.2.0':
     resolution: {integrity: sha512-+/W2MXC7qYrynY+hzP6nwqjgDbgRs9AItCKqR5EqiJjqQv6JWtFpalLmoCEjL2+yL+ePr9IH4rVrsckU+uDgVQ==}
@@ -7930,6 +7952,10 @@ packages:
 
 snapshots:
 
+  '@agentclientprotocol/sdk@2.15.0(zod@4.6.7)':
+    dependencies:
+      zod: 4.6.7
+
   '@asamuzakjp/css-color@3.2.0':
     dependencies:
       '@csstools/css-calc': 2.1.4(@csstools/css-parser-algorithms@3.0.5(@csstools/css-tokenizer@3.0.4))(@csstools/css-tokenizer@3.0.4)
@@ -9738,6 +9764,16 @@ snapshots:
   '@fontsource-variable/inter@5.3.0': {}
 
   '@fontsource-variable/jetbrains-mono@5.3.0': {}
+
+  '@foreman-ts/agent-acp@0.2.0(@real-enums/core@2.3.1)(zod@4.6.7)':
+    dependencies:
+      '@agentclientprotocol/sdk': 2.15.0(zod@4.6.7)
+      '@foreman-ts/core': 0.2.0(@real-enums/core@2.3.1)
+      '@foreman-ts/protocol': 0.2.0
+    transitivePeerDependencies:
+      - '@modelcontextprotocol/server'
+      - '@real-enums/core'
+      - zod
 
   '@foreman-ts/core@0.2.0(@real-enums/core@2.3.1)':
     dependencies:
