@@ -8,6 +8,10 @@ Work proceeds one release step at a time, one pull request for each work item, t
 not reopen a decision that the plan records without a question to Joe. If a prototype shows
 that a decision is wrong, say so, and record the change in the plan (see "Plans and decisions").
 
+## Skillsaw
+
+When working in this repository, use the Skillsaw skills that apply to your task.
+
 ## The gate
 
 Run the gate; do not assume it. Use Node 24 (`volta run --node 24.11.1`, or Node 24 first in
