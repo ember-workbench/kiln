@@ -103,7 +103,7 @@ export default class Interviews extends Component {
           </form>
 
           <section class='kiln-interviews-group' aria-labelledby='iv-h-list'>
-            <h2 id='iv-h-list' class='kiln-interviews-eyebrow'>Interviews of this run</h2>
+            <h2 id='iv-h-list' class='kiln-interviews-eyebrow'>Features</h2>
             {{#if this.interviews.list.length}}
               {{! Joinery ItemGroup: a short list with no sort and no selection, so a Lattice grid
               adds nothing. }}
@@ -129,8 +129,8 @@ export default class Interviews extends Component {
                 {{/each}}
               </ItemGroup>
             {{else}}
-              <p class='kiln-muted' data-test-kiln-interviews-empty>Kiln holds no interview. An
-                interview stays until you close Kiln.</p>
+              <p class='kiln-muted' data-test-kiln-interviews-empty>Kiln holds no feature. Kiln
+                keeps each feature for the next start.</p>
             {{/if}}
           </section>
         </section>
