@@ -62,6 +62,8 @@ body {
  * Joinery. The paper and the lines are the Joinery greys.
  */
 .dark {
+  /* The scrollbars and the controls of the browser use their dark colours. */
+  color-scheme: dark;
   --kiln-accent: var(--livery-accent-dark);
   --kiln-ink: color-mix(in oklab, var(--kiln-accent) 70%, #fff);
   --kiln-surface: var(--background);

@@ -191,7 +191,7 @@ export default class InterviewsService extends Service {
   @service declare host: HostService
   @service declare preferences: PreferencesService
 
-  /** The features of this run of Kiln, the newest first. */
+  /** The features that Kiln holds, the newest first. */
   @tracked list: readonly Feature[] = []
 
   /** The Foreman port of the host, or null: the PWA and the demo have none. */

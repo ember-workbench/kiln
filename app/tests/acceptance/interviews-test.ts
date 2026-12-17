@@ -47,7 +47,7 @@ module('Acceptance | Interviews (K-5)', function (hooks) {
     await shell.toolbar.should.equal('Interviews')
     await shell.navCurrent.should.equal('Interviews')
     await page.empty.should.equal(
-      'Kiln holds no interview. An interview stays until you close Kiln.',
+      'Kiln holds no feature. Kiln keeps each feature for the next start.',
     )
     await page.kind.should.equal('Idea')
     await page.canStart.should.equal(false)
