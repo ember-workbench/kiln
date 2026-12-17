@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kiln stacks, Graph A: lanes beside the rows</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1c1917}a:hover{color:var(--k-ink,#8a3f06)}
+.k-btn:hover{background:#f1efeb}
+.k-pr:hover{background:#faf9f7}
+.k-btn:focus-visible,a:focus-visible{outline:2px solid var(--k-accent,#b45309);outline-offset:2px}
+</style>
+</helmet>
+<div style="{{ lv.vars }} display: flex; flex-wrap: wrap; min-height: 900px; background: #ffffff; font-family: Inter, system-ui, sans-serif; color: #1c1917; font-size: 14px">
+
+<div style="flex: 0 0 314px; display: flex">
+<dc-import name="Sidebar" livery="custom" brand-name="{{ lv.name }}" accent="{{ lv.accent }}" paper="{{ lv.paper }}"active-nav="stacks" active-pr="{{ none }}" hint-size="100%,900px" style="flex: 1"></dc-import>
+</div>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px 6px 24px; border-bottom: 1px solid var(--k-line,#e6e3de); box-sizing: border-box">
+<h1 style="flex: 1; margin: 0; font-size: 15px; font-weight: 700">Stacks</h1>
+<div role="group" aria-label="View" style="display: inline-flex; padding: 3px; gap: 2px; background: #f1efeb; border-radius: 8px">
+<button type="button" aria-pressed="false" style="min-height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: inherit; font-size: 13px; color: #44403c; cursor: pointer">Tree</button>
+<button type="button" aria-pressed="false" style="min-height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: inherit; font-size: 13px; color: #44403c; cursor: pointer">Cards</button>
+<button type="button" aria-pressed="true" style="min-height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: #ffffff; box-shadow: 0 1px 2px rgba(28,25,23,.12); font: inherit; font-size: 13px; font-weight: 600; color: #1c1917; cursor: pointer">Graph</button>
+</div>
+<button class="k-btn" type="button" style="min-height: 36px; padding: 0 12px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 8px; background: #ffffff; font: inherit; font-size: 13px; font-weight: 600; color: #1c1917; cursor: pointer">Refresh</button>
+</header>
+
+<div style="flex: 1; overflow: auto; padding: 24px">
+<section aria-label="joegaudet/ember-lattice" style="border: 1px solid var(--k-line,#e6e3de); border-radius: 10px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--k-line,#e6e3de)">
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; font-weight: 600">joegaudet/ember-lattice</span>
+<span style="font-size: 12.5px; color: #5f5851">4 pull requests</span>
+<a href="#" style="font-size: 12.5px; font-weight: 600">Coder insights</a>
+</div>
+<div style="padding: 10px 12px; background: var(--k-paper2,#f8f7f5); border-bottom: 1px solid var(--k-line,#e6e3de); font-size: 13.5px">
+<span style="font-weight: 700">Stack #12</span> <span style="color: #5f5851">· 4 pull requests into main ·</span> <b style="color: #15803d">Ready to merge: #224</b> <span style="color: #5f5851">· Plan: Lattice plan, WI-7, WI-8</span>
+</div>
+<ol aria-label="Stack #12, top first" style="list-style: none; margin: 0; padding: 0">
+<sc-for list="{{ prs }}" as="p" hint-placeholder-count="4">
+<li class="k-pr" style="position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0 12px; padding: 10px 12px 10px 48px; border-bottom: 1px solid var(--k-line,#e6e3de)">
+<span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 12px; width: 24px">
+<span style="{{ p.edgeStyle }}"></span>
+<span style="{{ p.nodeStyle }}"></span>
+</span>
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; line-height: 1.5; color: #5f5851; padding: 1px 6px; border: 1px solid var(--k-line,#e6e3de); border-radius: 4px">{{ p.pos }}</span>
+<span style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13.5px">
+<a href="Main.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none">{{ p.title }} <span style="font-weight: 400">#{{ p.n }}</span></a>
+<span style="{{ p.reviewTone }}">{{ p.review }}</span>
+<span style="{{ p.checksTone }}">{{ p.checks }}</span>
+<span style="{{ p.restackTone }}">{{ p.restack }}</span>
+<span style="font-size: 12.5px; padding: 0 8px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 999px">{{ p.state }}</span>
+</span>
+<span style="color: #5f5851; font-size: 12.5px"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace">{{ p.branch }}</span> · {{ p.links }}</span>
+</span>
+</li>
+</sc-for>
+</ol>
+<div style="display: flex; align-items: center; gap: 12px; padding: 8px 12px 12px">
+<span aria-hidden="true" style="width: 24px; height: 8px; border-radius: 4px; background: #44403c"></span>
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; color: #5f5851">main</span>
+</div>
+</section>
+<ul aria-label="Key" style="list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 24px 0 0; padding: 0; font-size: 12.5px; color: #44403c">
+<sc-for list="{{ key }}" as="k" hint-placeholder-count="4">
+<li style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="{{ k.style }}"></span>{{ k.label }}</li>
+</sc-for>
+</ul>
+</div>
+</main>
+
+<aside aria-label="Inspector" style="flex: 1 1 320px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: var(--k-paper2,#f8f7f5); border-left: 1px solid var(--k-line,#e6e3de)">
+<div style="min-height: 52px; padding: 0 16px; display: flex; align-items: center; border-bottom: 1px solid var(--k-line,#e6e3de); box-sizing: border-box">
+<h2 style="margin: 0; font-size: 14px; font-weight: 700">Stack #12</h2>
+</div>
+<div style="padding: 16px 12px; display: flex; flex-direction: column; gap: 12px">
+<section style="background: #ffffff; border: 1px solid var(--k-line,#e6e3de); border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center">
+<div><div style="font-size: 24px; font-weight: 700; color: #15803d; font-variant-numeric: tabular-nums">1</div><div style="font-size: 12px; color: #5f5851">ready</div></div>
+<div><div style="font-size: 24px; font-weight: 700; color: #b91c1c; font-variant-numeric: tabular-nums">1</div><div style="font-size: 12px; color: #5f5851">failing</div></div>
+<div><div style="font-size: 24px; font-weight: 700; color: #a16207; font-variant-numeric: tabular-nums">1</div><div style="font-size: 12px; color: #5f5851">to restack</div></div>
+</section>
+<section style="background: #ffffff; border: 1px solid var(--k-line,#e6e3de); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5f5851">Next step</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.5">Merge <b>#224</b>, then restack <b>#226</b> on main. <b>#229</b> waits for a fix to <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px">test (chrome)</span>.</p>
+</section>
+<section style="background: #ffffff; border: 1px solid var(--k-line,#e6e3de); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5f5851">Plan</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.5">Lattice plan · WI-7, WI-8 · LAT-41, LAT-42</p>
+</section>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"livery":{"editor":"enum","options":["kiln","acme","northwind","custom"],"default":"kiln","section":"White label"},"brandName":{"editor":"text","default":"Kiln","section":"White label"},"accent":{"editor":"color","default":"#b45309","options":["#b45309","#2f5bd3","#0f766e","#7c3aed"],"section":"White label"},"paper":{"editor":"color","default":"#f5f4f1","options":["#f5f4f1","#f2f4f8","#eff5f3"],"section":"White label"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  // The livery of a team (proposed): the name, the accent and the paper. Each tint comes from them, as in Skillsaw.
+  livery(p) {
+    const presets = { kiln: { name: 'Kiln', accent: '#b45309', paper: '#f5f4f1' }, acme: { name: 'Acme Review', accent: '#2f5bd3', paper: '#f2f4f8' }, northwind: { name: 'Northwind', accent: '#0f766e', paper: '#eff5f3' } };
+    const b = p.livery === 'custom' ? { name: p.brandName || 'Kiln', accent: p.accent || '#b45309', paper: p.paper || '#f5f4f1' } : (presets[p.livery] || presets.kiln);
+    const m = (x, pc, y) => 'color-mix(in oklab, ' + x + ' ' + pc + '%, ' + y + ')';
+    const a = b.accent, q = b.paper;
+    return Object.assign({}, b, {
+      mark: b.name.trim().charAt(0).toUpperCase(),
+      vars: '--k-accent: ' + a + '; --k-ink: ' + m(a, 72, '#000') + '; --k-on: #ffffff; --k-soft: ' + m(a, 13, '#fff') + '; --k-soft2: ' + m(a, 7, '#fff') + '; --k-mid: ' + m(a, 45, '#fff') + '; --k-faint: ' + m(a, 22, '#fff') + '; --k-paper: ' + q + '; --k-paper2: ' + m(q, 55, '#fff') + '; --k-hover: ' + m(q, 94, '#1c1917') + '; --k-line: ' + m(q, 92, '#1c1917') + '; --k-line2: ' + m(q, 86, '#1c1917') + ';',
+    });
+  }
+  renderVals() {
+    const cell = 'padding: 10px 12px; border-bottom: 1px solid #f1efeb; ';
+    const tone = { ok: 'color: #15803d;', bad: 'color: #b91c1c; font-weight: 600;', wait: 'color: #a16207;', plain: 'color: #44403c;' };
+    // The node of a pull request (Graph): ready to merge, checks fail, needs restack, or waits.
+    const node = { ready: '#15803d', fail: '#b91c1c', restack: '#a16207', wait: '#78716c' };
+    const pr = (n, pos, title, branch, links, review, rv, checks, ck, restack, rs, state, kind) => ({
+      n, pos, title, branch, links, review, checks, restack, state, kind,
+      reviewTone: tone[rv], checksTone: tone[ck], restackTone: tone[rs],
+      reviewStyle: cell + tone[rv], checksStyle: cell + tone[ck], restackStyle: cell + tone[rs],
+      color: node[kind],
+    });
+    const prs = [
+      pr(231, '4/4', 'Add row pinning to the virtualizer', 'virtual/pinning', 'No issue', '○ Review required', 'plain', '◌ Checks run', 'wait', '– Up to date', 'plain', 'Draft', 'wait'),
+      pr(229, '3/4', 'Measure rows with ResizeObserver', 'virtual/measure', 'LAT-42 · WI-8', '○ Review required', 'plain', '✕ Checks fail', 'bad', '– Up to date', 'plain', 'Ready', 'fail'),
+      pr(226, '2/4', 'Port the virtualizer test file', 'virtual/port-tests', 'LAT-42 · WI-8', '✓ Approved', 'ok', '✓ Checks pass', 'ok', '↻ Needs restack', 'wait', 'Ready', 'restack'),
+      pr(224, '1/4', 'Add the virtual package', 'virtual/package', 'LAT-41 · WI-7', '✓ Approved', 'ok', '✓ Checks pass', 'ok', '– Up to date', 'plain', 'Ready', 'ready'),
+    ];
+
+    // Option A, lanes: a lane beside the rows of each stack, top first, down to the trunk of its base.
+    const dot = c => 'position: absolute; left: 5px; top: 17px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 7px; border: 2px solid ' + c + '; background: ';
+    for (const p of prs) {
+      p.nodeStyle = dot(p.color) + (p.kind === 'wait' ? '#ffffff;' : p.kind === 'restack' ? 'var(--k-soft,#fbeedd);' : p.color + ';');
+      p.edgeStyle = 'position: absolute; left: 11px; top: 24px; bottom: -24px; width: 2px; background: #a8a29e;';
+    }
+    prs[prs.length - 1].edgeStyle = 'position: absolute; left: 11px; top: 24px; bottom: -8px; width: 2px; background: #a8a29e;';
+    const key = [['ready', 'Ready to merge'], ['fail', 'Checks fail'], ['restack', 'Needs restack'], ['wait', 'Waits for a review or checks']].map(([kind, label]) => ({
+      label, style: dot(node[kind]).replace('position: absolute; left: 5px; top: 17px; ', 'display: inline-block; ') + (kind === 'wait' ? '#ffffff;' : kind === 'restack' ? 'var(--k-soft,#fbeedd);' : node[kind] + ';'),
+    }));
+    return { lv: this.livery(this.props), prs, key, none: 0 };
+  }
+}
+</script>
+</body>
+</html>
