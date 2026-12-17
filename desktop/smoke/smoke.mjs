@@ -384,6 +384,19 @@ try {
         'Idea docs/ideas/2026-12-16-smoke/index.html Approved,PRD docs/prd/2026-12-16-smoke/index.html Approved,ADR docs/adr/0001-smoke/index.html Approved',
       flat(documents).join(),
     )
+    // Features on disk: after a reload of the page, Kiln still has the feature and its documents.
+    await page.reload()
+    await page.locator('[data-test-kiln-feature-link]').first().click()
+    await page.locator('[data-test-kiln-feature-document]').first().waitFor()
+    const kept = await page.locator('[data-test-kiln-feature-document]').allInnerTexts()
+    check(
+      'after a reload, Kiln shows the feature with its three approved documents, no chat and no next interview',
+      flat(kept).join() === flat(documents).join() &&
+        (await page.locator('[data-test-kiln-feature-next]').count()) === 0 &&
+        (await page.locator('[data-test-kiln-feature-session]').count()) === 0,
+      flat(kept).join(),
+    )
+    await shot('a7-kept')
   }
 
   if (process.env.KILN_SMOKE_SHOT) await page.screenshot({ path: process.env.KILN_SMOKE_SHOT })

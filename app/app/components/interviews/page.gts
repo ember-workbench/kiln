@@ -217,6 +217,8 @@ export default class InterviewPage extends Component<{ Args: { interview: Featur
           <ul class='kiln-feature-sessions'>
             {{#each this.feature.sessions as |session|}}
               <li data-test-kiln-feature-session>{{session.kind.label}} interview</li>
+            {{else}}
+              <li class='kiln-muted'>The chats of this feature ended when Kiln closed.</li>
             {{/each}}
           </ul>
         </section>

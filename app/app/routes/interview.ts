@@ -11,8 +11,8 @@ export interface InterviewModel {
 }
 
 /**
- * One interview with Foreman (plan "Kiln, pared down", K-5). Kiln holds an interview only while
- * it runs, so an ID that it does not hold opens the list of interviews.
+ * One feature with its interviews (plan "Kiln, pared down", K-5). An ID that Kiln does not hold
+ * opens the list of interviews.
  */
 export default class InterviewRoute extends Route<InterviewModel | null> {
   @service declare interviews: InterviewsService

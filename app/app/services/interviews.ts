@@ -5,9 +5,17 @@ import type { Agent, AgentEvent } from '@foreman-ts/core'
 import { foremanAgent, type ForemanPort } from '@kiln/host'
 import { InterviewKind } from 'kiln/enums'
 import type HostService from 'kiln/services/host'
+import type PreferencesService from 'kiln/services/preferences'
 
 /** The ID of Foreman in the chat of an interview. */
 const FOREMAN = 'foreman'
+/** The key of the kept features in the storage of the preferences. */
+const KEPT = 'kiln.features'
+/** Kiln keeps this many features, the newest first. */
+const KEPT_LIMIT = 20
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
 
 /** A page that Foreman asks to write: its path in the repo, and its HTML. */
 export class FeatureDocument {
@@ -40,6 +48,8 @@ export class Feature {
   @tracked documents: readonly FeatureDocument[] = []
   /** The step that the page shows: the interview of a kind, or null for the Stack step. */
   @tracked step: InterviewKind | null = null
+  /** The kind of the last interview of an earlier run of Kiln: a kept feature has no session. */
+  kept: InterviewKind = InterviewKind.Idea
   /** The document of each write that waits for its result, by tool call. */
   readonly #writes = new Map<string, FeatureDocument>()
 
@@ -67,7 +77,7 @@ export class Feature {
 
   /** The kind of the interview that started last. */
   get current(): InterviewKind {
-    return this.sessions.at(-1)?.kind ?? InterviewKind.Idea
+    return this.sessions.at(-1)?.kind ?? this.kept
   }
 
   /** True when the kind has documents, and the user approved each one. */
@@ -90,11 +100,41 @@ export class Feature {
     return this.ready ? 'Ready' : this.current.label
   }
 
-  /** The PRD interview comes after an approved idea. */
+  /** The PRD interview comes after an approved idea, when the feature is still at its idea. */
   get next(): InterviewKind | null {
-    return this.done(InterviewKind.Idea) && this.sessionOf(InterviewKind.Prd) === null
+    return this.current === InterviewKind.Idea && this.done(InterviewKind.Idea)
       ? InterviewKind.Prd
       : null
+  }
+
+  /** The feature as the storage keeps it: only the approved documents are in the repo. */
+  toJSON(): unknown {
+    return {
+      folder: this.folder,
+      text: this.text,
+      kind: this.current.value,
+      documents: this.documents
+        .filter(document => document.approved)
+        .map(({ path, html }) => ({ path, html })),
+    }
+  }
+
+  /** A feature from the storage, or null when the value is not a feature. */
+  static from(id: string, value: unknown): Feature | null {
+    if (!isRecord(value) || typeof value.folder !== 'string' || typeof value.text !== 'string')
+      return null
+    const feature = new Feature(id, value.folder, value.text)
+    feature.kept = InterviewKind.valueFor(String(value.kind)) ?? InterviewKind.Idea
+    const documents = Array.isArray(value.documents) ? value.documents : []
+    feature.documents = documents.flatMap(document => {
+      if (!isRecord(document)) return []
+      const { path, html } = document
+      if (typeof path !== 'string' || typeof html !== 'string') return []
+      const kept = new FeatureDocument(InterviewKind.ofPath(path), path, html)
+      kept.approved = true
+      return [kept]
+    })
+    return feature
   }
 
   /**
@@ -142,11 +182,14 @@ function watched(agent: Agent, see: (event: AgentEvent) => void): Agent {
  * The interviews with Foreman (plan "Kiln, pared down", K-5 and design A). The agent of an
  * interview runs in the main process of the desktop, behind the port `foreman` of the host. The
  * chat is the `LocalConnection` of Foreman, so the page keeps the turns.
- * shortcut: the features stay in memory and a reload loses them, keep them on disk when users
- * want a feature of an earlier day.
+ * Kiln keeps each feature and its approved documents for the next start. The chat of an interview
+ * does not come back: its agent stopped with Kiln.
+ * shortcut: `localStorage` keeps the features, with the HTML of each document. Its limit is about
+ * 5 MB, so a full storage keeps nothing new. Read the pages from the repo folder when that occurs.
  */
 export default class InterviewsService extends Service {
   @service declare host: HostService
+  @service declare preferences: PreferencesService
 
   /** The features of this run of Kiln, the newest first. */
   @tracked list: readonly Feature[] = []
@@ -154,6 +197,33 @@ export default class InterviewsService extends Service {
   /** The Foreman port of the host, or null: the PWA and the demo have none. */
   get port(): ForemanPort | null {
     return this.host.ready ? (this.host.host?.foreman ?? null) : null
+  }
+
+  constructor(...args: ConstructorParameters<typeof Service>) {
+    super(...args)
+    this.restore()
+  }
+
+  /**
+   * Reads the features from the storage, as a start of Kiln does. A kept feature gets a new ID,
+   * because the main process starts its interview IDs again with each run.
+   */
+  restore(): readonly Feature[] {
+    let kept: unknown = []
+    try {
+      kept = JSON.parse(this.preferences.read(KEPT) ?? '[]')
+    } catch {
+      // A value that is not JSON is no feature.
+    }
+    this.list = (Array.isArray(kept) ? kept : []).flatMap((value, index) => {
+      const feature = Feature.from(`kept-${index + 1}`, value)
+      return feature === null ? [] : [feature]
+    })
+    return this.list
+  }
+
+  #keep(): void {
+    this.preferences.write(KEPT, JSON.stringify(this.list.slice(0, KEPT_LIMIT)))
   }
 
   find(id: string): Feature | null {
@@ -174,13 +244,16 @@ export default class InterviewsService extends Service {
     return feature
   }
 
-  /** Starts the next interview of a feature, in its repo folder: the PRD, from the idea page. */
+  /**
+   * Starts the next interview of a feature, in its repo folder: the PRD, from the idea page. The
+   * main process does not know the folder of a kept feature, so the user picks the folder again.
+   */
   async continue(feature: Feature): Promise<void> {
     const port = this.port
     const kind = feature.next
     const idea = feature.documentsOf(InterviewKind.Idea)[0]
     if (!port || kind === null || idea === undefined) return
-    const opened = await port.open(feature.id)
+    const opened = await port.open(feature.sessions[0]?.id)
     if (opened) await this.#interview(port, feature, opened.id, kind, idea.path)
   }
 
@@ -198,7 +271,12 @@ export default class InterviewsService extends Service {
       session: id,
       agent: FOREMAN,
       user,
-      agentFor: () => watched(foremanAgent(port, id, FOREMAN), event => feature.see(event)),
+      agentFor: () =>
+        watched(foremanAgent(port, id, FOREMAN), event => {
+          feature.see(event)
+          // The result of a write changes the documents that Kiln keeps.
+          if (event.type === 'tool-result') this.#keep()
+        }),
     })
     const chat = ChatSession.for(this, {
       id,
@@ -208,6 +286,7 @@ export default class InterviewsService extends Service {
     })
     feature.sessions = [...feature.sessions, { id, kind, chat }]
     feature.step = kind
+    this.#keep()
     await chat.send(`${kind.command} ${line}`)
   }
 }

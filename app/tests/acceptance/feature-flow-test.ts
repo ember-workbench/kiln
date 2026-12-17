@@ -24,6 +24,7 @@ import {
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { value } from 'kiln/tests/helpers/value'
+import type InterviewsService from 'kiln/services/interviews'
 
 const LINE = 'Virtual scroll for long lists'
 
@@ -151,5 +152,66 @@ module('Acceptance | the flow of a feature (design A)', function (hooks) {
       '3 ADRs (now)',
       '4 Stack (later)',
     ])
+  })
+
+  // Features on disk: Kiln keeps a feature and its approved documents for the next start. The
+  // chat of an interview does not come back, because its agent stopped with Kiln.
+  test('a feature and its approved documents stay after a restart of Kiln', async function () {
+    const host = fakeHost()
+    host.foreman = fakeForeman()
+    await startKiln(this.owner, host)
+    await visit('/interviews')
+    const list = new InterviewsHarness(ember())
+    await list.fillText(LINE)
+    await list.start()
+    await new ChatHarness(ember()).composer.write('The row keeps its place.')
+    const feature = new FeatureHarness(ember())
+    const docs = new FeatureDocumentsHarness(ember())
+    await feature.approve()
+    await docs.tabs.should.eql(['Idea Approved', 'PRD Not started', 'ADRs Not started'])
+
+    // A restart: the service reads the features again from the storage.
+    const [kept] = (this.owner.lookup('service:interviews') as InterviewsService).restore()
+    await visit(`/interview/${kept!.id}`)
+
+    await new SidebarHarness(ember()).features.should.eql([`${LINE} Idea`])
+    await feature.steps.should.eql([
+      '✓ Idea (done)',
+      '2 PRD (later)',
+      '3 ADRs (later)',
+      '4 Stack (later)',
+    ])
+    await docs.tabs.should.eql(['Idea Approved', 'PRD Not started', 'ADRs Not started'])
+    await docs.paths.should.eql([INTERVIEW_DRAFT_PATH])
+    await feature.documents.should.eql([`Idea ${INTERVIEW_DRAFT_PATH} Approved`])
+    await feature.sessions.should.eql([])
+    await a11yAuditChecked()
+
+    // The PRD interview can start from the idea page that Kiln kept.
+    await feature.startNext()
+    await feature.steps.should.eql([
+      '✓ Idea (done)',
+      '2 PRD (now)',
+      '3 ADRs (later)',
+      '4 Stack (later)',
+    ])
+  })
+
+  test('a document that waits for an approval does not stay after a restart', async function () {
+    const host = fakeHost()
+    host.foreman = fakeForeman()
+    await startKiln(this.owner, host)
+    await visit('/interviews')
+    const list = new InterviewsHarness(ember())
+    await list.fillText(LINE)
+    await list.start()
+    await new ChatHarness(ember()).composer.write('The row keeps its place.')
+    const docs = new FeatureDocumentsHarness(ember())
+    await docs.tabs.should.eql(['Idea Waits for you', 'PRD Not started', 'ADRs Not started'])
+
+    const [kept] = (this.owner.lookup('service:interviews') as InterviewsService).restore()
+    await visit(`/interview/${kept!.id}`)
+
+    await docs.tabs.should.eql(['Idea Not started', 'PRD Not started', 'ADRs Not started'])
   })
 })
