@@ -55,7 +55,7 @@ pnpm --filter docs-app start   # the guide
 KILN_BASE=/kiln/app/ pnpm build && pnpm site   # the site in dist-site, as GitHub Pages serves it
 ```
 
-`CLAUDE.md` has the rules of the repo and each step of the gate.
+`AGENTS.md` has the rules of the repo and each step of the gate.
 
 ## License
 

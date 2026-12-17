@@ -84,7 +84,7 @@ the Benchdog hook) then work against a real Benchdog.
 5. Audit sink to `benchdogHook` (D6).
 6. In-process client (D9). `@benchdog-ts/api-tests` is not on npm: test the mount with a few
    route tests (GET /me, PUT flag as admin, 403 for a non-owner, 401 with no session).
-7. Docs: CLAUDE.md server section (the policy, the roles, the bootstrap), guide pages
+7. Docs: AGENTS.md server section (the policy, the roles, the bootstrap), guide pages
    `own-server`, `operate` and `teams-roles`, and one ADR: "Kiln checks access with Benchdog Authz".
 
 ## Deploy (user runs one script after review)
@@ -107,7 +107,7 @@ the GitHub App `kiln-github`.
   - 3b: one commit for each file. The server tests did not change their status codes or
     messages. The tracker reads the guest role from the grants too.
   - 4: `src/benchdog-sign-in.ts`. 5: `benchdogStore` in `src/benchdog-mount.ts`.
-  - 7: CLAUDE.md, the guide pages `own-server`, `operate`, `teams-roles`, and ADR 0009.
+  - 7: AGENTS.md, the guide pages `own-server`, `operate`, `teams-roles`, and ADR 0009.
 - [ ] Review
   - [x] Security review fixes (cloud task), 2026-12-12, on kiln#75, one commit for each item:
     1. The rooms and the tracker read the grants and fail closed. A person joins a team room
