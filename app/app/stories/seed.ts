@@ -17,6 +17,7 @@ import {
   serveConnections,
   FakeClock,
   FakeHost,
+  fakeForeman,
   fakeMainProcess,
   MemoryTeamSource,
   FOUR_G,
@@ -342,6 +343,9 @@ export function siteDemo(loading: DemoLoading | null = null, tracker = true) {
     .serve('GET', LIVERY_PATH, () => store.livery('GET', undefined))
     .serve('PUT', LIVERY_PATH, body => store.livery('PUT', body))
   for (const [operation, answer] of demoPrRest()) host.respond(operation, answer)
+  // Design A: the demo has the recorded interview of the fixtures, so the site shows the flow of a
+  // feature with no desktop app and no agent.
+  host.foreman = fakeForeman('~/dev/ember-lattice')
   // Board Loading A: GitHub does not answer the list, so the three panes keep their skeleton
   // bars. Board Loading B: the last list shows from the cache, and the first update does not end.
   // Refresh reads the list again, and that read ends.

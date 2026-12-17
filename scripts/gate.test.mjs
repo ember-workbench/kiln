@@ -15,6 +15,7 @@ test('the gate runs each step in the order of CI', () => {
       'site',
       'controls',
       'screens',
+      'interviews',
       'lint',
       'typecheck',
       'unit',
@@ -77,6 +78,13 @@ test('the screens step checks the screens of the demo after the click test', () 
   assert.deepEqual(
     STEPS.find(([name]) => name === 'screens'),
     ['screens', 'node scripts/demo-screens.mjs'],
+  )
+})
+
+test('the interviews step drives the interview flow of the demo in a browser', () => {
+  assert.deepEqual(
+    STEPS.find(([name]) => name === 'interviews'),
+    ['interviews', 'node scripts/demo-interviews.mjs'],
   )
 })
 
