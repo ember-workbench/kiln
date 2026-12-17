@@ -38,7 +38,7 @@ async function prompt(id, params) {
     first = text
     // The question ends with numbered choices: Kiln shows them as a question card.
     say(
-      `The fake agent runs in ${process.cwd()}\n\nWhich answer?\n\nWhy I ask: the test needs a card.\n\n1. The first choice\n2. The second choice`,
+      `The fake agent runs in ${process.cwd()}\n\nQuestion 1 of 2. Which answer?\n\nWhy I ask: the test needs a card.\n\n1. The first choice\n2. The second choice`,
     )
   } else {
     for (const [index, [path, content]] of pagesOf(first).entries()) {

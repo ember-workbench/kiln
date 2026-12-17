@@ -343,9 +343,11 @@ try {
     const card = page.locator('[data-test-kiln-interview-question]')
     const choices = flat(await card.locator('[data-test-kiln-interview-choice]').allInnerTexts())
     check(
-      'the question of the agent is a card with its reason and its numbered choices',
+      'the question of the agent is a card with its count, its reason and its numbered choices',
       flat([await card.locator('[data-test-kiln-interview-question-prompt]').innerText()])[0] ===
         'Which answer?' &&
+        (await card.locator('[data-test-kiln-interview-question-count]').textContent()) ===
+          '1 of 2' &&
         (await card.getByText('Why I ask: the test needs a card.').count()) === 1 &&
         choices.join() === '1 The first choice,2 The second choice',
       choices.join(),

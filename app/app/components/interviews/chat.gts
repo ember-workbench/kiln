@@ -1,14 +1,8 @@
 import Component from '@glimmer/component'
-import { on } from '@ember/modifier'
-import { fn } from '@ember/helper'
-import { Button, toastsFor } from '@ember-joinery/ember'
+import { toastsFor } from '@ember-joinery/ember'
 import { Chat, type ChatSession } from '@foreman-ts/ember'
+import InterviewQuestion from 'kiln/components/interviews/question'
 import { questionOf, type Question } from 'kiln/components/interviews/question-text'
-
-interface Choice {
-  number: number
-  text: string
-}
 
 /**
  * The interview screen (plan "Kiln, pared down", K-6): the chat of Foreman for one interview.
@@ -33,13 +27,9 @@ export default class InterviewChat extends Component<{ Args: { session: ChatSess
     return last?.author === 'agent' && session.canSend ? questionOf(last.text) : null
   }
 
-  get choices(): Choice[] {
-    return (this.question?.choices ?? []).map((text, index) => ({ number: index + 1, text }))
-  }
-
   /** A choice is the answer of the user, as a typed message is. */
-  choose = (choice: Choice): void => {
-    void this.args.session.send(choice.text)
+  choose = (choice: string): void => {
+    void this.args.session.send(choice)
   }
 
   <template>
@@ -54,35 +44,7 @@ export default class InterviewChat extends Component<{ Args: { session: ChatSess
             <p class='foreman-error' role='alert'>{{chat.commandError}}</p>
           {{/if}}
           {{#if this.question}}
-            {{! No Joinery or Lattice part is a question with choices: a group of Joinery buttons. }}
-            <div
-              class='kiln-interview-question'
-              role='group'
-              aria-labelledby='iv-question'
-              data-test-kiln-interview-question
-            >
-              <p class='kiln-interviews-eyebrow'>Foreman asks</p>
-              <p
-                id='iv-question'
-                class='kiln-interview-question-prompt'
-                data-test-kiln-interview-question-prompt
-              >
-                {{this.question.prompt}}</p>
-              {{#if this.question.why}}
-                <p class='kiln-muted' data-test-kiln-interview-question-why>Why I ask:
-                  {{this.question.why}}</p>
-              {{/if}}
-              {{#each this.choices as |choice|}}
-                <Button
-                  @variant='outline'
-                  class='kiln-interview-choice'
-                  data-test-kiln-interview-choice
-                  {{on 'click' (fn this.choose choice)}}
-                ><span class='kiln-interview-choice-number'>{{choice.number}}</span>
-                  <span>{{choice.text}}</span></Button>
-              {{/each}}
-              <p class='kiln-muted'>Or write your own answer in the message field.</p>
-            </div>
+            <InterviewQuestion @question={{this.question}} @onChoose={{this.choose}} />
           {{/if}}
           <chat.TurnBar />
           <chat.Composer />

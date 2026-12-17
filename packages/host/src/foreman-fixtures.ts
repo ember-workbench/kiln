@@ -18,8 +18,11 @@ export const INTERVIEW_PRD_CHOICES = [
   'A skeleton row',
   'Nothing: measure before the first paint',
 ]
-/** The PRD question as the agent sends it: the question, the reason, then numbered choices. */
+/** The place of the PRD question in the interview. */
+export const INTERVIEW_PRD_COUNT = '1 of 3'
+/** The PRD question as the agent sends it: its place, the question, the reason, then numbered choices. */
 export const INTERVIEW_PRD_ASK = [
+  `Question ${INTERVIEW_PRD_COUNT}.`,
   INTERVIEW_PRD_QUESTION,
   `Why I ask: ${INTERVIEW_PRD_WHY}`,
   INTERVIEW_PRD_CHOICES.map((choice, index) => `${index + 1}. ${choice}`).join('\n'),

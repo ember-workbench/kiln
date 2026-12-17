@@ -170,6 +170,17 @@ export class InterviewQuestionHarness extends ComponentHarness {
     return (await why.count()) === 0 ? '' : flat(await why.text())
   }
 
+  /** The place of the question in the interview ("4 of 9"), or an empty text. */
+  async place(): Promise<string> {
+    const count = this.elementBy(testId('kiln-interview-question-count'))
+    return (await count.count()) === 0 ? '' : flat(await count.text())
+  }
+
+  /** Presses a key on the card: the number key of a choice answers the question. */
+  async press(key: string): Promise<void> {
+    await this.self.press(key)
+  }
+
   /** Each choice with its number: "1 A skeleton row". */
   async choices(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-interview-choice')).texts()).map(flat)

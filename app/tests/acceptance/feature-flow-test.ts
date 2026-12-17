@@ -8,6 +8,7 @@ import {
   INTERVIEW_ADR_PATH,
   INTERVIEW_DRAFT_PATH,
   INTERVIEW_PRD_CHOICES,
+  INTERVIEW_PRD_COUNT,
   INTERVIEW_PRD_PATH,
   INTERVIEW_PRD_WHY,
   INTERVIEW_PRD_QUESTION,
@@ -92,13 +93,14 @@ module('Acceptance | the flow of a feature (design A)', function (hooks) {
     const question = new InterviewQuestionHarness(ember())
     await question.prompt.should.equal(INTERVIEW_PRD_QUESTION)
     await question.why.should.equal(`Why I ask: ${INTERVIEW_PRD_WHY}`)
+    await question.place.should.equal(INTERVIEW_PRD_COUNT)
     await question.choices.should.eql(
       INTERVIEW_PRD_CHOICES.map((choice, index) => `${index + 1} ${choice}`),
     )
     await a11yAuditChecked()
 
-    // A5: a choice is the answer. The PRD and its ADR have one approval each.
-    await question.choose(INTERVIEW_PRD_CHOICES[1]!)
+    // A5: the number key of a choice is the answer. The PRD and its ADR have one approval each.
+    await question.press('2')
     await feature.hasQuestion.should.equal(false)
     await value(async () => (await chat.thread.bodies()).at(-2)).should.equal(
       INTERVIEW_PRD_CHOICES[1],

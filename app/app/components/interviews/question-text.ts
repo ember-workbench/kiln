@@ -4,10 +4,13 @@ export interface Question {
   /** The reason for the question, from a paragraph "Why I ask: …", or an empty text. */
   why: string
   choices: string[]
+  /** The place of the question in the interview, from "Question 4 of 9", or an empty text. */
+  count: string
 }
 
 const CHOICE = /^\s*\d+[.)]\s+(.+)$/
 const WHY = /^why i ask:\s*/i
+const COUNT = /\bquestion (\d+ of \d+)\b[.:]?\s*/i
 /** Markdown marks for bold, italic and code. The card shows plain text. */
 const plain = (text: string) => text.replace(/\*\*|__|`/g, '').trim()
 
@@ -33,6 +36,8 @@ export function questionOf(text: string): Question | null {
     .map(paragraph => plain(paragraph.replace(/\s+/g, ' ')))
     .filter(paragraph => paragraph !== '')
   const why = paragraphs.find(paragraph => WHY.test(paragraph)) ?? ''
-  const prompt = paragraphs.findLast(paragraph => !WHY.test(paragraph)) ?? ''
-  return prompt === '' ? null : { prompt, why: why.replace(WHY, ''), choices }
+  // The card shows the count beside its heading, so the prompt leaves it out.
+  const prompt = (paragraphs.findLast(paragraph => !WHY.test(paragraph)) ?? '').replace(COUNT, '')
+  const count = COUNT.exec(text)?.[1] ?? ''
+  return prompt === '' ? null : { prompt, why: why.replace(WHY, ''), choices, count }
 }
