@@ -7651,3 +7651,260 @@ img.kiln-white-label-mark {
 .dark .kiln-connection-avatar[data-kind='org'] [data-slot='avatar-fallback'] {
   background: #44403c;
 }
+
+/* The interviews with Foreman (plan "Kiln, pared down", K-5). */
+.kiln-page > .kiln-interviews-frame {
+  margin: 0;
+  padding: 28px 24px 48px;
+}
+
+.kiln-interviews,
+.kiln-interviews-form,
+.kiln-interviews-group,
+.kiln-interviews-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kiln-interviews {
+  gap: 28px;
+  max-width: 720px;
+  font-size: 14px;
+}
+
+.kiln-interviews-head h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.kiln-interviews-head p {
+  max-width: 62ch;
+  margin: 0;
+  line-height: 1.55;
+}
+
+.kiln-interviews-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.kiln-interviews-kinds.jn-toggle-group,
+.kiln-interviews-form .jn-button {
+  align-self: flex-start;
+}
+
+.kiln-interviews-field label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.kiln-interview-folder {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+}
+
+/* The chat fills the centre pane under the toolbar, and scrolls inside it. */
+.kiln-interview-chat {
+  height: calc(100dvh - 52px);
+  min-height: 0;
+}
+
+/* The draft page of an interview, in the inspector (K-6). */
+.kiln-interview-draft {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 16px;
+}
+
+.kiln-interview-draft p {
+  margin: 0;
+}
+
+.kiln-interview-draft-frame {
+  flex: 1;
+  min-height: 480px;
+  border: 1px solid var(--kiln-line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* The steps and the documents of a feature (design A). */
+.kiln-feature-steps {
+  display: flex;
+  /* On a narrow pane, the button of the next interview goes under the steps. */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--kiln-line);
+}
+
+.kiln-feature-steps ol,
+.kiln-feature-sessions {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-feature-step[aria-current='step'] {
+  background: var(--accent);
+  font-weight: 600;
+}
+
+.kiln-feature-step[data-state='done'] .kiln-feature-step-mark {
+  color: var(--primary);
+}
+
+.kiln-feature-step-state,
+.kiln-feature-tab-state {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.kiln-feature-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+  padding: 28px 24px 48px;
+  font-size: 14px;
+}
+
+.kiln-feature-summary h1,
+.kiln-feature-summary p {
+  margin: 0;
+}
+
+.kiln-feature-summary h1 {
+  font-size: 22px;
+}
+
+.kiln-feature-sessions {
+  flex-direction: column;
+}
+
+.kiln-interview-draft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kiln-interviews-label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* The page is a column, so the chat takes the height that the steps leave. */
+.kiln-interview-page {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.kiln-interview-page .kiln-interview-chat {
+  flex: 1;
+  height: auto;
+}
+
+/* The thread takes the full width and scrolls; the composer stays at the bottom. */
+.kiln-interview-chat {
+  overflow-y: auto;
+}
+
+.kiln-interview-chat .foreman-chat,
+.kiln-interview-chat .foreman-chat-main {
+  display: block;
+  box-sizing: border-box;
+  /* A long path of the repo wraps, so the thread is never wider than its pane. */
+  overflow-wrap: anywhere;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 24px 24px;
+}
+
+.kiln-interview-chat .foreman-chat-main {
+  padding: 0;
+}
+
+/* Three tabs of the same width, the state under the name: they fit a narrow inspector on one row. */
+.kiln-feature-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-size: 13px;
+}
+
+.kiln-feature-tabs > * {
+  flex-direction: column;
+  gap: 0;
+  height: auto;
+  padding-block: 6px;
+}
+
+.kiln-feature-tab-state {
+  font-size: 12px;
+}
+
+/* The thread is a grid: its column must shrink, or a long path makes it wider than the pane. */
+.kiln-interview-chat .foreman-thread,
+.kiln-interview-chat .foreman-thread-turns {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.kiln-interview-chat .foreman-thread * {
+  min-width: 0;
+}
+
+/* The question card of an interview (board A2). */
+.kiln-interview-question {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--kiln-line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.kiln-interview-question p {
+  margin: 0;
+}
+
+.kiln-interview-question-prompt {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.kiln-interview-choice {
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  text-align: left;
+  white-space: normal;
+}
+
+.kiln-interview-choice-number {
+  flex: none;
+  width: 22px;
+  border: 1px solid var(--kiln-line);
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--muted-foreground);
+}

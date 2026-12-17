@@ -17,6 +17,19 @@ import {
 
 const DEMO = 'http://127.0.0.1:4500/demo/'
 
+test('each tracker screen opens the demo with the tracker on, and no other screen does', () => {
+  const tracker = SCREENS.filter(([, route]) =>
+    /#\/(issues|stick|operate|insights\/(cycles|estimates))/.test(`#${route.split('#').pop()}`),
+  )
+  assert.equal(tracker.length, 8)
+  for (const [name, route] of SCREENS)
+    assert.equal(
+      route.startsWith('?tracker=on#'),
+      tracker.some(([n]) => n === name),
+      name,
+    )
+})
+
 test('the screens are the screens that the sidebar reaches, each with its own route', () => {
   const names = SCREENS.map(([name]) => name)
   for (const name of [

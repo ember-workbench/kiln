@@ -17,6 +17,7 @@ import {
   serveConnections,
   FakeClock,
   FakeHost,
+  fakeForeman,
   fakeMainProcess,
   MemoryTeamSource,
   FOUR_G,
@@ -255,6 +256,14 @@ export function demoLoadingOf(search: string): DemoLoading | null {
 }
 
 /**
+ * True when the demo shows the tracker: `?tracker=on` in the address of the demo page
+ * (demo/main.ts). With no query, the demo of the site hides the tracker.
+ */
+export function demoTrackerOf(search: string): boolean {
+  return new URLSearchParams(search).get('tracker') === 'on'
+}
+
+/**
  * The cache of the last list in the demo (board Loading B), in memory. The list of the account
  * goes in at the start, so each read of the cache waits for it.
  */
@@ -283,7 +292,7 @@ class DemoListCache extends ListCache {
   }
 }
 
-export function siteDemo(loading: DemoLoading | null = null) {
+export function siteDemo(loading: DemoLoading | null = null, tracker = true) {
   // The team HAR of the design data set, for the issues of the demo (Kiln Tracker WI-13).
   // The demo has one clock (START): the history of HAR ends at it, as the Issues board draws it.
   const team = new MemoryTeamSource(
@@ -334,6 +343,9 @@ export function siteDemo(loading: DemoLoading | null = null) {
     .serve('GET', LIVERY_PATH, () => store.livery('GET', undefined))
     .serve('PUT', LIVERY_PATH, body => store.livery('PUT', body))
   for (const [operation, answer] of demoPrRest()) host.respond(operation, answer)
+  // Design A: the demo has the recorded interview of the fixtures, so the site shows the flow of a
+  // feature with no desktop app and no agent.
+  host.foreman = fakeForeman('~/dev/ember-lattice')
   // Board Loading A: GitHub does not answer the list, so the three panes keep their skeleton
   // bars. Board Loading B: the last list shows from the cache, and the first update does not end.
   // Refresh reads the list again, and that read ends.
@@ -381,19 +393,23 @@ export function siteDemo(loading: DemoLoading | null = null) {
     // Board Stacks: #229 is the current pull request.
     currentPr: 'joegaudet/ember-lattice#229',
     // Kiln has no flags server in the demo: the demo turns on each screen of the joined nav.
-    flags: Object.fromEntries(
-      [
-        Flag.StoryStick,
-        Flag.Issues,
-        Flag.Operate,
-        Flag.Cycles,
-        Flag.Forecast,
-        Flag.Palette,
-        Flag.Planning,
-        Flag.IssueStick,
-        Flag.Import,
-      ].map(flag => [flag.value, true]),
-    ),
+    // With `tracker` false, the flag `tracker` turns each of them off again.
+    flags: {
+      ...Object.fromEntries(
+        [
+          Flag.StoryStick,
+          Flag.Issues,
+          Flag.Operate,
+          Flag.Cycles,
+          Flag.Forecast,
+          Flag.Palette,
+          Flag.Planning,
+          Flag.IssueStick,
+          Flag.Import,
+        ].map(flag => [flag.value, true]),
+      ),
+      ...(tracker ? {} : { [Flag.Tracker.value]: false }),
+    },
   }
 }
 

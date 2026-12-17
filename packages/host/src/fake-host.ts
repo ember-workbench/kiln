@@ -2,6 +2,8 @@ import type { CallOptions, GraphQLAnswer, Method, RestOptions } from '@kiln/gith
 import { transferMs, type NetworkProfile } from './network.ts'
 import { DISCONNECT_PATH, removePath } from './connections.ts'
 import { errorData, type Channel, type Invoke, type Reply } from './desktop-host.ts'
+import type { ForemanPort } from './foreman.ts'
+import type { TurnInput } from '@foreman-ts/core'
 import {
   DESKTOP,
   Unsupported,
@@ -61,12 +63,19 @@ export class FakeHost implements Host {
 
   /** With `network`, each answer waits the time that it takes on that network (NFR-5). */
   constructor(
-    options: { capabilities?: Capabilities; accounts?: Account[]; network?: FakeNetwork } = {},
+    options: {
+      capabilities?: Capabilities
+      accounts?: Account[]
+      network?: FakeNetwork
+      /** The interviews with Foreman, for example `foremanSessions` with a test agent. */
+      foreman?: ForemanPort
+    } = {},
   ) {
     this.#capabilities = options.capabilities ?? DESKTOP
     this.#accounts = [...(options.accounts ?? [])]
     this.#network = options.network ?? null
     if (this.#capabilities.build === 'desktop') this.deviceSignIn = this.#deviceSignIn()
+    if (options.foreman) this.foreman = options.foreman
   }
 
   /** The code that `deviceSignIn.start` gives. */
@@ -81,6 +90,9 @@ export class FakeHost implements Host {
 
   /** The device flow of the desktop (FR-2, DEC-25). The PWA host has none. */
   deviceSignIn?: DeviceSignInPort
+
+  /** The interviews with Foreman (K-4). A FakeHost has them only from its options. */
+  foreman?: ForemanPort
 
   /** The page of the app, in a PWA test (FR-9). */
   installUrl?: () => Promise<string | null>
@@ -366,6 +378,10 @@ export function fakeMainProcess(host: Host): { invoke: Invoke; channels: Channel
     if (host.deviceSignIn === undefined) throw new Unsupported('This host has no device flow')
     return host.deviceSignIn
   }
+  const foreman = () => {
+    if (host.foreman === undefined) throw new Unsupported('This host has no Foreman')
+    return host.foreman
+  }
   const calls: Record<Channel, (payload: never) => Promise<unknown>> = {
     'accounts:list': () => host.accounts.list(),
     'github:graphql': graphql,
@@ -379,6 +395,12 @@ export function fakeMainProcess(host: Host): { invoke: Invoke; channels: Channel
     'auth:device-wait': () => device().wait(),
     'auth:device-cancel': () => device().cancel(),
     'auth:sign-out': (p: { account: string }) => device().signOut(p.account),
+    'foreman:open': (p: { like?: string }) => foreman().open(p.like),
+    'foreman:start': (p: { id: string; input: TurnInput }) => foreman().start(p.id, p.input),
+    'foreman:next': (p: { id: string }) => foreman().next(p.id),
+    'foreman:answer': (p: { id: string; toolCall: string; approved: boolean }) =>
+      foreman().answer(p.id, p.toolCall, p.approved),
+    'foreman:stop': (p: { id: string }) => foreman().stop(p.id),
   }
   const invoke: Invoke = async (channel, payload): Promise<Reply> => {
     channels.push(channel)

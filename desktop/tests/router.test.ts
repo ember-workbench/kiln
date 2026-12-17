@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Account } from '@kiln/host'
+import { runAgentTurn } from '@foreman-ts/core'
+import { foremanSessions, type Account } from '@kiln/host'
 import { APP_ORIGIN } from '../src/app.ts'
 import type { AppToken } from '../src/device-flow.ts'
 import { createRouter, type SenderFrame } from '../src/router.ts'
@@ -91,6 +92,16 @@ function setup(
         )
       return answer()
     }) as typeof globalThis.fetch,
+    foreman: foremanSessions({
+      agentFor: () => ({
+        name: 'claude',
+        run: (input, options = {}) =>
+          runAgentTurn(input, options, {}, async function* (turn) {
+            yield* turn.text('What is the idea?')
+          }),
+      }),
+      pickFolder: async () => '/repos/ember-lattice',
+    }),
     log: line => void log.push(line),
   })
   return { route, log, tokens, requests, methods, app, signals }
@@ -363,5 +374,62 @@ describe('the sign-in with the Kiln GitHub App on the desktop (FR-2, DEC-25)', (
       error: { kind: 'auth', message: 'Kiln does not sign out of gh. Run gh auth logout.' },
     })
     expect(await route('auth:sign-out', { account: 1 }, APP_FRAME)).toBeNull()
+  })
+
+  it('runs a turn of an interview with Foreman (K-4)', async () => {
+    const { route } = setup()
+    const input = { turnId: 't1', history: [] }
+
+    const open = await route('foreman:open', {}, APP_FRAME)
+    expect(open).toEqual({ ok: true, value: { id: 'interview-1', folder: '/repos/ember-lattice' } })
+    await route('foreman:start', { id: 'interview-1', input }, APP_FRAME)
+    const types: string[] = []
+    for (let done = false; !done;) {
+      const reply = await route('foreman:next', { id: 'interview-1' }, APP_FRAME)
+      const value = (reply as { value: { events: { type: string }[]; done: boolean } }).value
+      types.push(...value.events.map(event => event.type))
+      done = value.done
+    }
+
+    expect(types).toContain('text-delta')
+    expect(types.at(-1)).toBe('done')
+    expect(await route('foreman:stop', { id: 'interview-1' }, APP_FRAME)).toMatchObject({
+      ok: true,
+    })
+  })
+
+  it('refuses a Foreman payload with the wrong shape, as a path or a command (K-4)', async () => {
+    const { route, log } = setup()
+
+    expect(await route('foreman:open', 'x', APP_FRAME)).toBeNull()
+    expect(await route('foreman:open', { like: '/etc', folder: '/etc' }, APP_FRAME)).toBeNull()
+    expect(await route('foreman:open', { like: 7 }, APP_FRAME)).toBeNull()
+    expect(await route('foreman:start', { id: 'interview-1' }, APP_FRAME)).toBeNull()
+    expect(
+      await route(
+        'foreman:start',
+        { id: 'interview-1', input: { turnId: 1, history: [] } },
+        APP_FRAME,
+      ),
+    ).toBeNull()
+    expect(await route('foreman:next', {}, APP_FRAME)).toBeNull()
+    expect(
+      await route(
+        'foreman:answer',
+        { id: 'interview-1', toolCall: 'w1', approved: 'yes' },
+        APP_FRAME,
+      ),
+    ).toBeNull()
+    expect(await route('foreman:stop', { id: 7 }, APP_FRAME)).toBeNull()
+    expect(log).toHaveLength(8)
+  })
+
+  it('gives the error of an interview that Kiln did not open as data (K-4)', async () => {
+    const { route } = setup()
+
+    expect(await route('foreman:next', { id: 'interview-9' }, APP_FRAME)).toMatchObject({
+      ok: false,
+      error: { message: 'Kiln has no interview interview-9' },
+    })
   })
 })

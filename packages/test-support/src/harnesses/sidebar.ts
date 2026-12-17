@@ -9,6 +9,11 @@ const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
  */
 @Harness({ host: testId('kiln-sidebar') })
 export class SidebarHarness extends ComponentHarness {
+  /** The features of the interviews, each with its stage: "Virtual scroll for long lists Idea". */
+  async features(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-feature-link')).texts()).map(flat)
+  }
+
   /** The note "Built on Kiln" at the bottom of the sidebar, or an empty text. */
   async builtOn(): Promise<string> {
     const note = this.elementBy(testId('kiln-built-on'))

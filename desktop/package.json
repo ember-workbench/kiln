@@ -12,6 +12,8 @@
     "package": "electron-builder --mac --arm64 --publish never"
   },
   "devDependencies": {
+    "@foreman-ts/agent-acp": "0.2.0",
+    "@foreman-ts/core": "0.2.0",
     "@kiln/github": "workspace:*",
     "@kiln/host": "workspace:*",
     "electron": "45.6.1",

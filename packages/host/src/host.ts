@@ -3,6 +3,7 @@
 // FakeHost answers tests. WI-1 has the capabilities, the accounts, GitHub and the restack;
 // the later work items add the documents (WI-5) and Claude (WI-7).
 import type { DocHandle } from '@dovetail-ts/crdt'
+import type { ForemanPort } from './foreman.ts'
 import type { CallOptions, GraphQLAnswer, Method, RestAnswer, RestOptions } from '@kiln/github'
 
 export interface Capabilities {
@@ -150,6 +151,8 @@ export interface Host {
   tracker?: TrackerPort
   /** The writes of the Connections settings. Only a build with a Kiln server has them. */
   connections?: ConnectionsPort
+  /** The interviews with Foreman (plan "Kiln, pared down", K-4). Only the desktop has them. */
+  foreman?: ForemanPort
 }
 
 /** A call that this host cannot do. */

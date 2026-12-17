@@ -9,6 +9,8 @@ import { DropdownMenuHarness } from '@ember-joinery/test-support'
 import {
   AccountMenuContentHarness,
   CyclesHarness,
+  FeatureHarness,
+  InterviewsHarness,
   IssuesHarness,
   FlagInspectorHarness,
   OperateHarness,
@@ -136,6 +138,25 @@ module('Acceptance | the demo of the site', function (hooks) {
     await a11yAuditChecked()
   })
 
+  // Design A of the plan "Kiln, pared down": the demo has the interview of the fixtures, so the
+  // site shows the flow of a feature with no desktop app and no agent.
+  test('the demo starts an interview with Foreman from the sidebar', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/')
+    await new ShellHarness(ember()).openNav('Interviews')
+    const list = new InterviewsHarness(ember())
+    await list.fillText('Virtual scroll for long lists')
+    await list.start()
+
+    await new FeatureHarness(ember()).steps.should.eql([
+      '1 Idea (now)',
+      '2 PRD (later)',
+      '3 ADRs (later)',
+      '4 Stack (later)',
+    ])
+    await new SidebarHarness(ember()).features.should.eql(['Virtual scroll for long lists Idea'])
+  })
+
   // Board Sidebar: the nav with the counts, the Tracker group, the search and the account.
   test('the sidebar of the demo has the nav, the Tracker group, the search and the account', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
@@ -143,6 +164,7 @@ module('Acceptance | the demo of the site', function (hooks) {
     const shell = new ShellHarness(ember())
 
     await shell.nav.should.eql([
+      'Interviews',
       'Stacks',
       'Inbox 3',
       'Review requests 2',

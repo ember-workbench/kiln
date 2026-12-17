@@ -90,11 +90,16 @@ const app = await electron.launch({
     KILN_CLIENT_ID: 'Iv23liSmoke',
     KILN_DEV_GITHUB_URL: githubUrl,
     KILN_DEV_API_URL: `${githubUrl}/api`,
+    // The agent of an interview (K-4): a build that is not packaged runs this fake one.
+    KILN_DEV_AGENT: join(here, 'fake-agent.mjs'),
   },
 })
 const logs = []
 app.process().stdout?.on('data', data => logs.push(String(data)))
 app.process().stderr?.on('data', data => logs.push(String(data)))
+
+/** Texts with one space for each run of white space. */
+const flat = texts => texts.map(text => text.replace(/\s+/g, ' ').trim())
 
 try {
   const page = await app.firstWindow()
@@ -261,6 +266,138 @@ try {
     windows === 1 && page.url().startsWith('kiln://app/'),
     `${windows} windows, ${page.url()}`,
   )
+
+  // An interview with Foreman (K-4). A packaged app runs only the real agent, so the test does
+  // not start a turn there. The test answers the folder dialog of the system.
+  if (!packed) {
+    await app.evaluate(({ dialog }, folder) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] })
+    }, fake)
+    const turn = await page.evaluate(async () => {
+      const call = async (channel, payload) => {
+        const reply = await globalThis.kiln.invoke(channel, payload)
+        if (reply?.ok !== true) throw new Error(JSON.stringify(reply))
+        return reply.value
+      }
+      const { id, folder } = await call('foreman:open', {})
+      const history = [{ role: 'user', content: [{ type: 'text', text: 'An idea' }] }]
+      await call('foreman:start', { id, input: { turnId: 't1', history } })
+      let text = ''
+      for (let done = false; !done;) {
+        const next = await call('foreman:next', { id })
+        for (const event of next.events) if (event.type === 'text-delta') text += event.text
+        done = next.done
+      }
+      return { folder, text }
+    })
+    check(
+      'the agent of an interview runs in the main process, in the folder of the dialog',
+      turn.folder === fake && turn.text.startsWith('The fake agent runs in '),
+      JSON.stringify(turn),
+    )
+    const path = await page.evaluate(() =>
+      globalThis.kiln.invoke('foreman:start', { id: 'interview-1', command: 'sh', cwd: '/' }),
+    )
+    check('the main process refuses a turn with a command and no input', path === null)
+
+    // Design A: a feature goes from its idea to its PRD and its ADR in the window, with the fake
+    // agent in the main process. Each page has its own approval.
+    // With KILN_SMOKE_SHOTS, the test writes a picture of each screen of design A to that folder.
+    const shot = async name => {
+      const folder = process.env.KILN_SMOKE_SHOTS
+      if (folder) await page.screenshot({ path: join(folder, `${name}.png`) })
+    }
+    const tabs = () => page.locator('[data-test-kiln-feature-tab]').allInnerTexts().then(flat)
+    const steps = () => page.locator('[data-test-kiln-feature-step]').allInnerTexts().then(flat)
+    const answer = async text => {
+      await page.locator('.kiln-interview-chat textarea').fill(text)
+      await page.keyboard.press('Enter')
+      await page.getByRole('button', { name: 'Approve' }).waitFor()
+    }
+    const approve = async state => {
+      await page.getByRole('button', { name: 'Approve' }).click()
+      await page.getByText(state, { exact: true }).first().waitFor()
+    }
+    await page.evaluate(() => (globalThis.location.hash = '#/interviews'))
+    await page.locator('#iv-text').fill('A smoke feature')
+    await shot('a1-start')
+    await page.getByRole('button', { name: 'Choose the repo and start' }).click()
+    await page.getByText('The fake agent runs in').waitFor()
+    check(
+      'a new feature is at the Idea step, with no document',
+      (await steps()).join() === '1 Idea (now),2 PRD (later),3 ADRs (later),4 Stack (later)' &&
+        (await tabs()).join() === 'Idea Not started,PRD Not started,ADRs Not started',
+      `${await steps()} / ${await tabs()}`,
+    )
+    await shot('a2-idea')
+    await answer('The first answer')
+    await shot('a3-approve')
+    check('the idea page waits for an approval', (await tabs())[0] === 'Idea Waits for you')
+    await approve('Start the PRD interview')
+    check('after the approval, the idea is approved', (await tabs())[0] === 'Idea Approved')
+
+    await page.getByRole('button', { name: 'Start the PRD interview' }).click()
+    await page.getByText('/skillsaw:prd docs/ideas/2026-12-16-smoke/index.html').waitFor()
+    await page.getByText('The fake agent runs in').waitFor()
+    // Board A4: the question is a card, and a click on a choice is the answer.
+    const card = page.locator('[data-test-kiln-interview-question]')
+    const choices = flat(await card.locator('[data-test-kiln-interview-choice]').allInnerTexts())
+    check(
+      'the question of the agent is a card with its count, its reason and its numbered choices',
+      flat([await card.locator('[data-test-kiln-interview-question-prompt]').innerText()])[0] ===
+        'Which answer?' &&
+        (await card.locator('[data-test-kiln-interview-question-count]').textContent()) ===
+          '1 of 2' &&
+        (await card.getByText('Why I ask: the test needs a card.').count()) === 1 &&
+        choices.join() === '1 The first choice,2 The second choice',
+      choices.join(),
+    )
+    await shot('a4-prd')
+    await card.getByRole('button', { name: 'The second choice' }).click()
+    await page.getByRole('button', { name: 'Approve' }).waitFor()
+    // The text is in the question of the agent, and now in the answer of the user.
+    const said = await page.locator('.kiln-interview-chat').getByText('The second choice').count()
+    check(
+      'a click on a choice sends it as the answer, and the card goes away',
+      (await card.count()) === 0 && said === 2,
+      `${await card.count()} cards, ${said} texts`,
+    )
+    await approve('PRD Approved')
+    await shot('a5-adr')
+    await approve('ADRs 1 of 1')
+    check(
+      'the PRD interview starts from the idea page, and its PRD and ADR have one approval each',
+      (await tabs()).join() === 'Idea Approved,PRD Approved,ADRs 1 of 1' &&
+        (await steps()).join() === '✓ Idea (done),✓ PRD (done),✓ ADRs (done),4 Stack (now)',
+      `${await steps()} / ${await tabs()}`,
+    )
+    check(
+      'a turn that ends well shows no toast over the documents',
+      (await page.getByText('The answer is done.').count()) === 0,
+    )
+    await page.getByRole('button', { name: /Stack/ }).click()
+    await shot('a6-feature')
+    const documents = await page.locator('[data-test-kiln-feature-document]').allInnerTexts()
+    check(
+      'the Stack step lists the three documents of the feature',
+      flat(documents).join() ===
+        'Idea docs/ideas/2026-12-16-smoke/index.html Approved,PRD docs/prd/2026-12-16-smoke/index.html Approved,ADR docs/adr/0001-smoke/index.html Approved',
+      flat(documents).join(),
+    )
+    // Features on disk: after a reload of the page, Kiln still has the feature and its documents.
+    await page.reload()
+    await page.locator('[data-test-kiln-feature-link]').first().click()
+    await page.locator('[data-test-kiln-feature-document]').first().waitFor()
+    const kept = await page.locator('[data-test-kiln-feature-document]').allInnerTexts()
+    check(
+      'after a reload, Kiln shows the feature with its three approved documents, no chat and no next interview',
+      flat(kept).join() === flat(documents).join() &&
+        (await page.locator('[data-test-kiln-feature-next]').count()) === 0 &&
+        (await page.locator('[data-test-kiln-feature-session]').count()) === 0,
+      flat(kept).join(),
+    )
+    await shot('a7-kept')
+  }
 
   if (process.env.KILN_SMOKE_SHOT) await page.screenshot({ path: process.env.KILN_SMOKE_SHOT })
 } catch (error) {
