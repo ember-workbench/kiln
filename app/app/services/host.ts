@@ -201,7 +201,9 @@ export default class HostService extends Service {
     this.#web = new WebHost(
       signIn,
       fetch,
-      typeof trackerServer === 'string' ? { trackerServer } : {},
+      typeof trackerServer === 'string'
+        ? { trackerServer: new URL(trackerServer, window.location.origin).href }
+        : {},
     )
     signIn.subscribe(machine => this.#follow(machine))
     signIn.start()
@@ -393,8 +395,10 @@ export default class HostService extends Service {
 
   /** The sign-in of the PWA in a browser: the hosted server, IndexedDB and sessionStorage. */
   #browserSignIn(): SignIn {
+    const server = config.APP['server']
     return new SignIn({
-      server: HOSTED_SERVER,
+      server: new URL(typeof server === 'string' ? server : HOSTED_SERVER, window.location.origin)
+        .href,
       redirectUri: new URL(config.rootURL, window.location.origin).href,
       fetch: globalThis.fetch.bind(globalThis),
       tokens: new TokenStore(new IdbKeyStore()),

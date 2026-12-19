@@ -4,7 +4,6 @@
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { getRequestListener } from '@hono/node-server'
 import { nodeServer, type DovetailServer } from '@dovetail-ts/server'
-import type { Hono } from 'hono'
 import type { KilnUser } from './sessions.ts'
 
 /** The path of the Dovetail rooms, as in vercel.json. */
@@ -19,7 +18,7 @@ export interface Standalone {
 }
 
 export interface StandaloneOptions {
-  app: Hono
+  app: { fetch(request: Request): Response | Promise<Response> }
   rooms: DovetailServer<KilnUser>
 }
 

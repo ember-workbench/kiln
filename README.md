@@ -57,6 +57,26 @@ KILN_BASE=/kiln/app/ pnpm build && pnpm site   # the site in dist-site, as GitHu
 
 `AGENTS.md` has the rules of the repo and each step of the gate.
 
+## Container releases
+
+A version tag publishes `ghcr.io/ember-workbench/kiln-server:<tag>` and
+`ghcr.io/ember-workbench/kiln-worker:<tag>` for Linux amd64 and arm64. Use the same tag for both.
+The published server image uses the `self-hosted` Docker build target. It includes the portable
+PWA build and serves it on port 3000. Railway and Docker Compose use the default API target.
+
+Route the public HTTPS origin as follows:
+
+| Public path         | Service     | Path at the service |
+| ------------------- | ----------- | ------------------- |
+| `/identity/*`       | kiln-worker | Strip `/identity`   |
+| `/api/*`            | kiln-server | Strip `/api`        |
+| `/` and other paths | kiln-server | Preserve the path   |
+
+The API route must support WebSocket upgrades. Set `KILN_PUBLIC_URL` on the server and include
+the public origin in `KILN_ALLOWED_ORIGINS` on both services. Register the root of the origin as
+the GitHub App callback URL. Supply the database settings and GitHub App credentials with the
+deployment. See `server/till.yml` and `worker/src/config.ts` for the settings.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

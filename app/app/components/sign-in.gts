@@ -2,7 +2,7 @@ import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { on } from '@ember/modifier'
 import { Alert, Button, Card, Spinner } from '@ember-joinery/ember'
-import { REVOKE_URL, SignInState } from '@kiln/web'
+import { HOSTED_SERVER, REVOKE_URL, SignInState } from '@kiln/web'
 import type HostService from 'kiln/services/host'
 
 /** The sign-in screen of the PWA (FR-3): one button, the server and the last message. */
@@ -21,6 +21,11 @@ export default class SignInScreen extends Component {
 
   get error(): string | null {
     return this.host.signIn?.error ?? null
+  }
+
+  get serverLabel(): string {
+    const server = this.host.signIn?.server ?? HOSTED_SERVER
+    return server === HOSTED_SERVER ? 'Hosted (Kiln)' : server
   }
 
   signIn = (): void => {
@@ -71,7 +76,7 @@ export default class SignInScreen extends Component {
             approve it one time.</p>
         </c.Content>
         <c.Footer>
-          <p class='kiln-muted' data-test-kiln-sign-in-server>Server: Hosted (Kiln)</p>
+          <p class='kiln-muted' data-test-kiln-sign-in-server>Server: {{this.serverLabel}}</p>
         </c.Footer>
       </Card>
     </section>

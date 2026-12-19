@@ -94,7 +94,9 @@ test('connect-src must have only GitHub and the server (NFR-4)', () => {
 
 test('connect-src must have the tracker server when the build sets it (Kiln Railway plan R1)', () => {
   const TRACKER = 'https://kiln-api.ember-workbench.dev'
-  const { dir, done } = built({ 'index.html': page(HEAD.replace(SERVER, `${SERVER} ${TRACKER}`)) })
+  const { dir, done } = built({
+    'index.html': page(HEAD.replace(SERVER, `${SERVER} ${TRACKER}`)),
+  })
   try {
     assert.deepEqual(checkPwa(dir, SERVER, '/', TRACKER), [])
   } finally {
@@ -120,6 +122,22 @@ test('a page with no policy is refused', () => {
     problemsOf({ 'index.html': page('<link rel="manifest" href="/manifest.webmanifest">') }),
     ['index.html: no Content-Security-Policy meta tag'],
   )
+})
+
+test('header delivery requires the build to omit a conflicting meta policy', () => {
+  const { dir, done } = built({
+    'index.html': page('<link rel="manifest" href="/manifest.webmanifest">'),
+  })
+  try {
+    assert.deepEqual(checkPwa(dir, SERVER, '/', null, 'header'), [])
+    writeFileSync(join(dir, 'index.html'), page(HEAD))
+    assert.deepEqual(checkPwa(dir, SERVER, '/', null, 'header'), [
+      'index.html: header CSP delivery must not include a meta policy',
+    ])
+    assert.throws(() => checkPwa(dir, SERVER, '/', null, 'none'), /CSP delivery/)
+  } finally {
+    done()
+  }
 })
 
 test('an inline script would not run under the policy', () => {
