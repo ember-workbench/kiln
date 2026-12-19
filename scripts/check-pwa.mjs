@@ -96,13 +96,23 @@ export function staticShellProblems(html) {
 }
 
 /** The problems of the PWA in `dir`, one line each. No problem: an empty list. */
-export function checkPwa(dir, server = HOSTED_SERVER, base = '/', trackerServer = null) {
+export function checkPwa(
+  dir,
+  server = HOSTED_SERVER,
+  base = '/',
+  trackerServer = null,
+  csp = 'meta',
+) {
+  if (csp !== 'meta' && csp !== 'header') throw new Error('CSP delivery must be meta or header')
   const problems = []
   const read = path => readFileSync(join(dir, path), 'utf8')
   const html = read('index.html')
 
   const policy = policyOf(html)
-  if (policy === undefined) problems.push('index.html: no Content-Security-Policy meta tag')
+  if (csp === 'header') {
+    if (policy !== undefined)
+      problems.push('index.html: header CSP delivery must not include a meta policy')
+  } else if (policy === undefined) problems.push('index.html: no Content-Security-Policy meta tag')
   else {
     const rules = directives(policy)
     const want = {
@@ -195,6 +205,7 @@ function main() {
     process.env.KILN_SERVER ?? HOSTED_SERVER,
     base,
     process.env.KILN_TRACKER_SERVER || null,
+    process.argv.includes('--csp-header') ? 'header' : 'meta',
   )
   if (problems.length === 0) {
     console.log(`${dir}: ok`)

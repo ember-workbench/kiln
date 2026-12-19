@@ -46,6 +46,66 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm gate
 
+  # Build and smoke the release images without publishing them.
+  images:
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [server, worker]
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+        include:
+          - component: server
+            target: self-hosted
+    runs-on: ${{ matrix.runner }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kiln
+          POSTGRES_PASSWORD: kiln
+          POSTGRES_DB: kiln
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U kiln -d kiln"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: ${{ matrix.component }}/Dockerfile
+          target: ${{ matrix.target }}
+          load: true
+          push: false
+          tags: kiln-${{ matrix.component }}:smoke
+          cache-from: type=gha,scope=ci-${{ matrix.component }}-${{ matrix.runner }}
+          cache-to: type=gha,mode=max,scope=ci-${{ matrix.component }}-${{ matrix.runner }}
+      - name: Smoke the image
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: |
+          set -euo pipefail
+          docker run -d --name kiln-smoke --network host \
+            -e KILN_DATABASE_URL=postgres://kiln:kiln@localhost:5432/kiln \
+            -e KILN_DATABASE_TLS=off \
+            -e KILN_ALLOWED_ORIGINS=https://kiln.example.test \
+            -e KILN_PUBLIC_URL=https://kiln.example.test \
+            "kiln-$COMPONENT:smoke"
+          trap 'docker logs kiln-smoke; docker rm -f kiln-smoke' EXIT
+          curl --retry 30 --retry-connrefused --retry-delay 1 -sS http://127.0.0.1:3000/health > health.json
+          if [[ "$COMPONENT" == server ]]; then
+            jq -e '.status == "ok"' health.json
+            curl -fsS -D headers.txt http://127.0.0.1:3000/ > index.html
+            grep -i '^content-security-policy:.*wss://kiln.example.test' headers.txt
+            grep -q 'manifest.webmanifest' index.html
+            curl -fsS http://127.0.0.1:3000/manifest.webmanifest | jq -e '.start_url == "/"'
+            curl -fsS http://127.0.0.1:3000/sw.js > /dev/null
+          else
+            # The worker answers with missing settings in this smoke test, without calling GitHub.
+            jq -e '.error | contains("KILN_APP_ID")' health.json
+          fi
+
   # The smoke test of the desktop (NFR-1) in real Electron, with a fake gh and no network to
   # GitHub. It is a job of its own because it downloads Electron and needs a display. `pnpm gate`
   # does not run it.
