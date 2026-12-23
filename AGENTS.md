@@ -356,7 +356,7 @@ The Electron binary downloads when it starts for the first time.
     PUT reads the body with `LiveryValue` and `readLivery` of `@kiln/stacks`, and answers 422 for a
     bad value. The row keeps `accentDark` and `builtOnKiln`.
   - The Connections settings (`src/connections.ts`): `GET /github/connections` says if the server
-    can remove an install (`KILN_APP_ID` and `KILN_APP_PRIVATE_KEY`) and disconnect
+    can remove an install (`KILN_APP_ID` and `KILN_PRIVATE_KEY`) and disconnect
     (`KILN_CLIENT_ID` and `KILN_CLIENT_SECRET`). `POST /github/installations/:id/remove` and
     `POST /github/disconnect` need a session and the GitHub token of the same user in the body.
     GitHub decides who may remove an install: the user of a personal account, or an active admin
