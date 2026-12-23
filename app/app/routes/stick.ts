@@ -24,7 +24,8 @@ export default class StickRoute extends Route<StackListService | null> {
       void this.router.replaceWith('index')
       return null
     }
-    if (this.stackList.list === null) await this.stackList.load()
+    // The page shows skeleton items until the list and its links are read (board Loading A).
+    if (this.stackList.list === null) void this.stackList.load()
     return this.stackList
   }
 }

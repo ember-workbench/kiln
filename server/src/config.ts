@@ -44,7 +44,8 @@ export const serverManifest = defineManifest({
   KILN_BENCHDOG_TEAM_PREFIX: server(string, 'benchdog-'),
   /**
    * The App ID of the Kiln GitHub App (a number), for the installation token of the role
-   * lookups. With no ID or no key, no person has a role (fail closed). It is text here, because
+   * lookups and for the Remove button of the Connections settings. With no ID or no key, no person
+   * has a role (fail closed), and the app shows no Remove button. It is text here, because
    * `databaseConfig` reads this env as text.
    */
   KILN_APP_ID: server(string, undefined, optional),

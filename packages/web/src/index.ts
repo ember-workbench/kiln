@@ -15,3 +15,4 @@ export {
   type Rum,
   type RumConfig,
 } from './rum.ts'
+export * from './list-cache.ts'

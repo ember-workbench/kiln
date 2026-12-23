@@ -1,6 +1,6 @@
 // The schedule engine of the story stick (Kiln Tracker PRD FR-4). A pure function: the same
 // items and options give the same bars. The shared vectors in `spec/vectors` fix its output
-// (NFR-2). The axis is in points: no bar has a date.
+// (NFR-2). The axis is in days: no bar has a date.
 import { PlaceMode, StateCategory, WaitKind } from './enums.ts'
 import type { Estimate } from './estimate.ts'
 
@@ -41,7 +41,7 @@ export interface Bar {
   /** The lane of the bar in the lane mode, or null. */
   lane: string | null
   wait: Wait
-  /** The points that the bar can move with no change to the span. Null in the lane mode. */
+  /** The days that the bar can move with no change to the span. Null in the lane mode. */
   slack: number | null
   /** True when the bar is on the chain that sets the span. */
   critical: boolean
@@ -52,7 +52,7 @@ export interface Bar {
 export interface Schedule {
   /** One bar for each placed item, in the order of the blockers. */
   bars: Bar[]
-  /** From the start of the first bar to the end of the last bar, in points. */
+  /** From the start of the first bar to the end of the last bar, in days. */
   span: number
   /** The names of the lanes in the lane mode, in order. */
   lanes: string[]

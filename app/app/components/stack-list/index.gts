@@ -6,6 +6,8 @@ import { Alert, Button, Empty, Spinner } from '@ember-joinery/ember'
 import { GroupKind, type Group } from '@kiln/stacks'
 import ShellInspector from 'kiln/components/shell/inspector'
 import StackInspector from './inspector.gts'
+import InspectorSkeleton from 'kiln/components/shell/inspector-skeleton'
+import ListSkeleton from './skeleton.gts'
 import type StackListService from 'kiln/services/stack-list'
 import Cards from './cards.gts'
 import Graph from './graph.gts'
@@ -20,6 +22,18 @@ interface StackListSignature {
 }
 
 const is = (a: View, b: View) => a === b
+
+const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
+
+/**
+ * The state of the list in the toolbar (board Loading B): while Kiln updates a list that shows,
+ * "From 9:02 AM · Kiln updates the list"; after the update, "Updated just now"; else nothing.
+ */
+function stateText(state: StackListService): string {
+  if (state.updating && state.updatedAt !== null)
+    return `From ${TIME.format(state.updatedAt)} · Kiln updates the list`
+  return state.justUpdated ? 'Updated just now' : ''
+}
 
 /** A read that failed: with no list, Kiln could not read it; with a list, it did not refresh. */
 const errorText = (state: StackListService) =>
@@ -120,13 +134,42 @@ export default class StackList extends Component<StackListSignature> {
               GitHub points are low: refresh by hand
             </span>
           {{/if}}
-          <Button @variant='outline' {{on 'click' @state.refreshNow}}>Refresh</Button>
+          {{#let (stateText @state) as |text|}}
+            {{#if text}}
+              <span class='kiln-list-state' data-test-kiln-list-state>
+                <span role='status' class='kiln-list-status'>
+                  {{#if @state.updating}}
+                    <Spinner
+                      class='kiln-list-spinner'
+                      aria-hidden='true'
+                      data-test-kiln-list-spinner
+                    />
+                  {{/if}}
+                  <span>{{text}}</span>
+                </span>
+              </span>
+            {{/if}}
+          {{/let}}
+          <Button
+            @variant='outline'
+            disabled={{@state.firstRead}}
+            {{on 'click' @state.refreshNow}}
+          >Refresh</Button>
         </:actions>
       </ShellToolbar>
+      {{#if @state.updating}}
+        {{! The bar of 2 px of board Loading B. Joinery Progress shows a value, and this bar runs
+          with no value, so it is markup. }}
+        <div class='kiln-list-track' aria-hidden='true'>
+          <div class='kiln-list-run' data-test-kiln-list-progress></div>
+        </div>
+      {{/if}}
       <section
         class='kiln-list'
         data-view={{this.view.value}}
         data-layout={{this.layout.value}}
+        aria-busy={{if @state.firstRead 'true' 'false'}}
+        data-test-kiln-list-section
         {{watchWidth this.setWidth}}
       >
         {{#if @state.error}}
@@ -178,17 +221,18 @@ export default class StackList extends Component<StackListSignature> {
               </e.Header>
             </Empty>
           {{/if}}
-        {{else}}{{#unless @state.error}}
-            <p class='kiln-loading'>
-              <Spinner @label='Kiln reads the list' />
-              <span aria-hidden='true'>Kiln reads the list.</span>
-            </p>
-          {{/unless}}{{/if}}
+        {{else if @state.firstRead}}
+          <ListSkeleton />
+        {{/if}}
         <LinksDialog />
       </section>
       {{#if this.selected}}
         <ShellInspector @label='Inspector' data-test-kiln-stack-inspector>
           <StackInspector @group={{this.selected.group}} />
+        </ShellInspector>
+      {{else if @state.firstRead}}
+        <ShellInspector @label='Inspector' aria-busy='true'>
+          <InspectorSkeleton />
         </ShellInspector>
       {{/if}}
     </div>

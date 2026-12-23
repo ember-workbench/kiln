@@ -13,7 +13,7 @@ export const story = {
     const bars = TimelineHarness.named(env, 'The story stick of The template is the configuration')
     await step('Done work has no bar', () => bars.renderedBarIds.should.not.contain('WI-1'))
     await step('The span of the medians is shorter', () =>
-      new StoryStickHarness(env).stats.should.contain('The medians alone 24 points'),
+      new StoryStickHarness(env).stats.should.contain('The medians alone 24 days'),
     )
   },
 }

@@ -110,6 +110,24 @@ export default class PreferencesService extends Service {
     }
   }
 
+  /** A value that a service kept for this start of Kiln, or null. */
+  read(key: string): string | null {
+    try {
+      return this.#storage?.getItem(key) ?? null
+    } catch {
+      return null
+    }
+  }
+
+  /** Keeps a value of a service for the next start of Kiln. */
+  write(key: string, value: string): void {
+    try {
+      this.#storage?.setItem(key, value)
+    } catch {
+      // A full or a blocked storage keeps the value until Kiln closes.
+    }
+  }
+
   setDiffView(view: DiffView): void {
     this.diffView = view
     try {

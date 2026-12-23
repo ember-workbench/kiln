@@ -352,6 +352,22 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
       await db.schema.dropTable('kiln_team_liveries').execute()
     },
   },
+  // An estimate is in days from the start to Live (the time-estimates plan, 2026-12-14). The
+  // scale of points goes, and the projection forgets the old estimates in points. The next pass
+  // of each room writes the estimates in days again from the field `time` of the document.
+  '2026-12-14-01-time-estimates': {
+    async up(db: Kysely<unknown>) {
+      await db.schema.alterTable('tracker_teams').dropColumn('scale').execute()
+      await sql`update tracker_issues
+        set estimate_min = null, estimate_median = null, estimate_max = null`.execute(db)
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema
+        .alterTable('tracker_teams')
+        .addColumn('scale', 'jsonb', column => column.notNull().defaultTo(sql`'[]'::jsonb`))
+        .execute()
+    },
+  },
 }
 
 /** The Migrator of Kysely on the list, with tables of its own: Benchdog can share the database. */

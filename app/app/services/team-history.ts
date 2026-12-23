@@ -19,13 +19,12 @@ export default class TeamHistoryService extends Service {
   checkOf = (team: string): RangeCheck | null => this.checks.get(team) ?? null
 
   /**
-   * The history of a team. With its Live issues, the service also checks their ranges at the
-   * median build time of one point of the history.
+   * The history of a team. With its Live issues, the service also checks their ranges: the days
+   * to Live against the optimistic and the pessimistic time.
    */
   use(team: string, history: TeamHistory, live: readonly LiveRecord[] = []): void {
     this.histories = new Map(this.histories).set(team, history)
-    if (live.length > 0)
-      this.checks = new Map(this.checks).set(team, rangeCheck(live, history.perPoint.median))
+    if (live.length > 0) this.checks = new Map(this.checks).set(team, rangeCheck(live))
   }
 }
 

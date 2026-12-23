@@ -304,4 +304,34 @@ describe('FakeHost: the Kiln server of the tracker', () => {
       'FakeHost has no answer for GET /operate',
     )
   })
+
+  // The loading state (board Loading A): a test holds the Kiln server and the team room too, so
+  // it sees the page while they load.
+  it('holds a request to the Kiln server until the test releases it', async () => {
+    const host = new FakeHost().serve('GET', '/operate', 200, { flags: [] })
+    const release = host.hold('GET /operate')
+    let answered = false
+    const request = host.kilnServer!.request('GET', '/operate').then(answer => {
+      answered = true
+      return answer
+    })
+    await new Promise(resolve => setTimeout(resolve, 5))
+    expect(answered).toBe(false)
+    release()
+    await expect(request).resolves.toEqual({ status: 200, body: { flags: [] } })
+  })
+
+  it('holds the open of the team room until the test releases it', async () => {
+    const host = new FakeHost().withTeam(null)
+    const release = host.hold('openTeam')
+    let opened = false
+    const open = host.tracker!.openTeam().then(team => {
+      opened = true
+      return team
+    })
+    await new Promise(resolve => setTimeout(resolve, 5))
+    expect(opened).toBe(false)
+    release()
+    await expect(open).resolves.toBe(null)
+  })
 })

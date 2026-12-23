@@ -31,7 +31,7 @@ export interface Percentiles {
   p90: number
 }
 
-/** The points of one bin of the runs of a plan, on the board Plan of the design canvas. */
+/** The days of one bin of the runs of a plan, on the board Plan of the design canvas. */
 export const BIN_POINTS = 1.5
 
 /** The runs with a span from `from` (inclusive) to `to` (exclusive). */
@@ -116,7 +116,7 @@ export function runPlan(
 }
 
 /**
- * The range of the span of a plan, in points (FR-6). Finished work keeps its median, and in the
+ * The range of the span of a plan, in days (FR-6). Finished work keeps its median, and in the
  * view of what is left it has no length. Each other item gets a draw from its range.
  */
 export function simulate(items: readonly PlanItem[], options: SimulateOptions): SpanRange {

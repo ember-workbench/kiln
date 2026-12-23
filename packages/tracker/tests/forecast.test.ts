@@ -5,7 +5,7 @@ import {
   PlaceMode,
   RANGE_TARGET,
   StateCategory,
-  buildTimes,
+  liveTimes,
   chanceWithin,
   describeDuration,
   forecast,
@@ -56,12 +56,34 @@ describe('the delivery forecast (Kiln Tracker FR-24)', () => {
     })
   }
 
-  it('says "lands in 1.5 to 4.5 weeks, most likely 2.5" for a team with 50 Live issues', () => {
+  it('says "lands in 1 to 4 weeks, most likely 2" for a team with 50 Live issues', () => {
     const result = forecast(itemsOf(), history, { mode: PlaceMode.Blockers, defaultEstimate })
 
     expect(result.ready && sayDuration(describeDuration(result.days))).toBe(
-      'lands in 1.5 to 4.5 weeks, most likely 2.5',
+      'lands in 1 to 4 weeks, most likely 2',
     )
+  })
+
+  it('draws the estimate in days times the bias, and the review time for an item in review', () => {
+    const item = (state: StateCategory): PlanItem => ({
+      id: 'A',
+      team: 'HAR',
+      state,
+      estimate: { min: 2, median: 2, max: 2 },
+      blockers: [],
+    })
+    const fixed: TeamHistory = {
+      live: 20,
+      bias: { min: 1.5, median: 1.5, max: 1.5 },
+      review: { min: 0.5, median: 0.5, max: 0.5 },
+    }
+    const options = { mode: PlaceMode.Blockers, defaultEstimate }
+
+    const todo = forecast([item(StateCategory.Todo)], fixed, options)
+    const review = forecast([item(StateCategory.Review)], fixed, options)
+
+    expect(todo.ready && todo.days).toEqual({ p10: 3, p50: 3, p90: 3 })
+    expect(review.ready && review.days).toEqual({ p10: 0.5, p50: 0.5, p90: 0.5 })
   })
 
   it('gives no forecast to a team with fewer than 20 Live issues', () => {
@@ -98,17 +120,20 @@ describe('the delivery forecast (Kiln Tracker FR-24)', () => {
 })
 
 describe('the history of a team (Kiln Tracker FR-24 and FR-25)', () => {
-  it('gives the build time of a point, the review time and the ship time in calendar days', () => {
-    const records = Array.from({ length: 10 }, (_, index) =>
-      record(2, 2 * (index + 1), index + 1, index + 1),
-    )
+  it('gives the bias (the days to Live over the likely days) and the review time', () => {
+    // Likely 2 days. Each issue takes (index + 1) days to merge and 1 more day to Live.
+    const records = Array.from({ length: 10 }, (_, index) => record(2, index + 1, index + 1, 1))
 
     expect(teamHistory(records)).toEqual({
       live: 10,
-      perPoint: { min: 2, median: 6, max: 10 },
+      bias: { min: 1.5, median: 3.5, max: 5.5 },
       review: { min: 2, median: 6, max: 10 },
-      ship: { min: 2, median: 6, max: 10 },
     })
+  })
+
+  it('gives a bias of 1 to a team that lands each issue on its likely time', () => {
+    const records = Array.from({ length: 5 }, () => record(3, 2, 1, 1))
+    expect(teamHistory(records).bias).toEqual({ min: 1, median: 1, max: 1 })
   })
 
   it('reads an issue with no review as no review time', () => {
@@ -119,22 +144,21 @@ describe('the history of a team (Kiln Tracker FR-24 and FR-25)', () => {
   it('gives a team with no Live issue an empty history', () => {
     expect(teamHistory([])).toEqual({
       live: 0,
-      perPoint: { min: 0, median: 0, max: 0 },
+      bias: { min: 0, median: 0, max: 0 },
       review: { min: 0, median: 0, max: 0 },
-      ship: { min: 0, median: 0, max: 0 },
     })
   })
 })
 
 describe('the check of the ranges (Kiln Tracker FR-25)', () => {
   it('gives 74% for 37 of 50 Live issues inside their range, against the target of 80%', () => {
-    // One point takes 1 day. A range of 3 to 8 points is 3 to 8 days of build time.
-    const inside = Array.from({ length: 37 }, () => record(5, 5, 1, 1, 3, 8))
+    // A range of 3 to 8 days. Each issue is Live 1 day after its merge.
+    const inside = Array.from({ length: 37 }, () => record(5, 4, 1, 1, 3, 8))
     const outside = Array.from({ length: 13 }, (_, index) =>
-      record(5, index % 2 === 0 ? 2 : 13, 1, 1, 3, 8),
+      record(5, index % 2 === 0 ? 1 : 12, 1, 1, 3, 8),
     )
 
-    const check = rangeCheck([...inside, ...outside], 1)
+    const check = rangeCheck([...inside, ...outside])
 
     expect(check).toMatchObject({ count: 50, inside: 37, rate: 0.74 })
     expect(RANGE_TARGET).toBe(0.8)
@@ -143,7 +167,7 @@ describe('the check of the ranges (Kiln Tracker FR-25)', () => {
   })
 
   it('checks each size apart', () => {
-    const check = rangeCheck([record(2, 2, 1, 1, 1, 3), record(5, 20, 1, 1, 3, 8)], 1)
+    const check = rangeCheck([record(2, 1, 1, 1, 1, 3), record(5, 20, 1, 1, 3, 8)])
 
     expect(check.sizes).toEqual([
       { median: 2, count: 1, inside: 1, rate: 1 },
@@ -151,11 +175,12 @@ describe('the check of the ranges (Kiln Tracker FR-25)', () => {
     ])
   })
 
-  it('gives the build times of the issues of one size, for the hint of the form', () => {
+  it('gives the days to Live of the issues of one likely time, for the hint of the form', () => {
+    // Ship time 2 days: the days to Live are 3 to 12.
     const records = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(build => record(5, build))
 
-    expect(buildTimes([...records, record(3, 30)], 5)).toEqual({ p10: 2, p50: 6, p90: 10 })
-    expect(buildTimes(records, 8)).toBeNull()
+    expect(liveTimes([...records, record(3, 30)], 5)).toEqual({ p10: 4, p50: 8, p90: 12 })
+    expect(liveTimes(records, 8)).toBeNull()
   })
 })
 

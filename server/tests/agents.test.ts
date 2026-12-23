@@ -69,7 +69,7 @@ describe('agents take ready work (FR-28)', () => {
     doc.giveTeamKey('KLN')
     const issue = (title: string, state: string) => {
       const id = doc.createIssue({ title }, joe)
-      doc.set(id, 'estimate', FULL, joe)
+      doc.set(id, 'time', FULL, joe)
       doc.move(id, state, joe)
       doc.giveKey(id, `KLN-${doc.issues().issues.length}`)
       return id

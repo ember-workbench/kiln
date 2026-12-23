@@ -21,7 +21,7 @@ export interface LiveryDraft {
 }
 
 /**
- * The livery of the app (FR-7 of the three-pane PRD, ADR-0009): the team livery of the Kiln
+ * The livery of the app (FR-7 of the three-pane PRD, ADR-0012): the team livery of the Kiln
  * server, then the livery block of the repo, then the Kiln look. `LiveryStyle` puts it on the
  * page: the CSS variables and the window title. The sidebar shows its name and its logo. The
  * White label screen shows a draft on the whole app, and saves it for the team (FR-8).

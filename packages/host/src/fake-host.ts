@@ -1,11 +1,15 @@
 import type { CallOptions, GraphQLAnswer, Method, RestOptions } from '@kiln/github'
 import { transferMs, type NetworkProfile } from './network.ts'
+import { DISCONNECT_PATH, removePath } from './connections.ts'
 import { errorData, type Channel, type Invoke, type Reply } from './desktop-host.ts'
+import type { ForemanPort } from './foreman.ts'
+import type { TurnInput } from '@foreman-ts/core'
 import {
   DESKTOP,
   Unsupported,
   type Account,
   type Capabilities,
+  type ConnectionsPort,
   type DeviceCode,
   type DeviceSignInPort,
   type Host,
@@ -59,12 +63,19 @@ export class FakeHost implements Host {
 
   /** With `network`, each answer waits the time that it takes on that network (NFR-5). */
   constructor(
-    options: { capabilities?: Capabilities; accounts?: Account[]; network?: FakeNetwork } = {},
+    options: {
+      capabilities?: Capabilities
+      accounts?: Account[]
+      network?: FakeNetwork
+      /** The interviews with Foreman, for example `foremanSessions` with a test agent. */
+      foreman?: ForemanPort
+    } = {},
   ) {
     this.#capabilities = options.capabilities ?? DESKTOP
     this.#accounts = [...(options.accounts ?? [])]
     this.#network = options.network ?? null
     if (this.#capabilities.build === 'desktop') this.deviceSignIn = this.#deviceSignIn()
+    if (options.foreman) this.foreman = options.foreman
   }
 
   /** The code that `deviceSignIn.start` gives. */
@@ -80,6 +91,9 @@ export class FakeHost implements Host {
   /** The device flow of the desktop (FR-2, DEC-25). The PWA host has none. */
   deviceSignIn?: DeviceSignInPort
 
+  /** The interviews with Foreman (K-4). A FakeHost has them only from its options. */
+  foreman?: ForemanPort
+
   /** The page of the app, in a PWA test (FR-9). */
   installUrl?: () => Promise<string | null>
 
@@ -89,9 +103,23 @@ export class FakeHost implements Host {
   /** The team rooms of the tracker. A FakeHost has them after `withTeam`. */
   tracker?: TrackerPort
 
-  /** Opens this team source for the tracker (WI-13), or no team with null. */
+  /**
+   * The writes of the Connections settings. A FakeHost has them after the first `serve`: each one
+   * is a POST to the Kiln server, with no token.
+   */
+  connections?: ConnectionsPort
+
+  /**
+   * Opens this team source for the tracker (WI-13), or no team with null. `hold('openTeam')`
+   * holds the open.
+   */
   withTeam(team: TeamSource | null): this {
-    this.tracker = { openTeam: async () => team }
+    this.tracker = {
+      openTeam: async () => {
+        await this.#heldGate('openTeam', {})
+        return team
+      },
+    }
     return this
   }
   /** Each request to the Kiln server, as `METHOD /path`. */
@@ -114,11 +142,17 @@ export class FakeHost implements Host {
       `${method} ${path}`,
       typeof status === 'function' ? status : () => ({ status, body }),
     )
+    this.connections ??= {
+      remove: id => this.kilnServer!.request('POST', removePath(id)),
+      disconnect: () => this.kilnServer!.request('POST', DISCONNECT_PATH),
+    }
     this.kilnServer ??= {
       request: async (m, p, body) => {
         const key = `${m} ${p}`
         this.serverCalls.push(key)
         if (body !== undefined) this.serverBodies.push(structuredClone(body))
+        // `hold('GET /operate')` holds the request.
+        await this.#heldGate(key, {})
         const answer = this.#served.get(key)
         if (!answer) throw new Error(`FakeHost has no answer for ${key}`)
         return structuredClone(answer(structuredClone(body)))
@@ -177,7 +211,8 @@ export class FakeHost implements Host {
   }[] = []
 
   /**
-   * Holds each call of the operation whose variables match, until the test calls the release.
+   * Holds each call of the operation whose variables match, until the test calls the release:
+   * a GraphQL operation, a request to the Kiln server (`GET /operate`) or `openTeam`.
    * A held call that stops still fails at once. It is not a test waiter: the test releases it, or
    * stops it (rebuild FR-9).
    */
@@ -193,6 +228,12 @@ export class FakeHost implements Host {
       this.#holds.splice(this.#holds.indexOf(hold), 1)
       release()
     }
+  }
+
+  /** Waits while the test holds this operation: a GraphQL operation, `METHOD /path` or openTeam. */
+  async #heldGate(operation: string, variables: Record<string, unknown>): Promise<void> {
+    const held = this.#holds.find(h => h.operation === operation && h.when(variables))
+    if (held !== undefined) await held.gate
   }
 
   /** The GraphQL points that remain, when the host counts them down (`countPoints`). */
@@ -337,6 +378,10 @@ export function fakeMainProcess(host: Host): { invoke: Invoke; channels: Channel
     if (host.deviceSignIn === undefined) throw new Unsupported('This host has no device flow')
     return host.deviceSignIn
   }
+  const foreman = () => {
+    if (host.foreman === undefined) throw new Unsupported('This host has no Foreman')
+    return host.foreman
+  }
   const calls: Record<Channel, (payload: never) => Promise<unknown>> = {
     'accounts:list': () => host.accounts.list(),
     'github:graphql': graphql,
@@ -350,6 +395,12 @@ export function fakeMainProcess(host: Host): { invoke: Invoke; channels: Channel
     'auth:device-wait': () => device().wait(),
     'auth:device-cancel': () => device().cancel(),
     'auth:sign-out': (p: { account: string }) => device().signOut(p.account),
+    'foreman:open': (p: { like?: string }) => foreman().open(p.like),
+    'foreman:start': (p: { id: string; input: TurnInput }) => foreman().start(p.id, p.input),
+    'foreman:next': (p: { id: string }) => foreman().next(p.id),
+    'foreman:answer': (p: { id: string; toolCall: string; approved: boolean }) =>
+      foreman().answer(p.id, p.toolCall, p.approved),
+    'foreman:stop': (p: { id: string }) => foreman().stop(p.id),
   }
   const invoke: Invoke = async (channel, payload): Promise<Reply> => {
     channels.push(channel)

@@ -1,4 +1,4 @@
-// The livery of a team (D3 of the three-pane plan, FR-7, ADR-0009): the name, the accent, the
+// The livery of a team (D3 of the three-pane plan, FR-7, ADR-0012): the name, the accent, the
 // paper and the logo. Kiln reads it from the Kiln server first, then from the `livery` block of
 // `.skillsaw/config.json` of the repo, then it uses the Kiln look. Each source is input from
 // outside, so each value is strict: a bad value is dropped, and the next source gives that value.
@@ -177,7 +177,7 @@ export const LIVERY_PATH = '/team/livery'
 /**
  * The team livery of the Kiln server, and its choice of "Built on Kiln" (null with no choice). A
  * build with no server, a 404, another status or a throw gives no value, so the next source
- * decides (D-3 of ADR-0009).
+ * decides (D-3 of ADR-0012).
  */
 export async function loadTeamLivery(
   server: KilnServerPort | undefined,

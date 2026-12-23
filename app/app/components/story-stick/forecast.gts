@@ -7,7 +7,7 @@ import {
   DEFAULT_RUNS,
   RANGE_TARGET,
   describeDuration,
-  formatPoints,
+  formatDays,
   sayDuration,
   type Outlook,
   type RangeTally,
@@ -28,7 +28,7 @@ export interface StickForecastSignature {
     team: string
     /**
      * The flag tracker.forecast (Tracker WI-23): with it off, the panel shows only where the plan
-     * ends in points, with no time and no range check.
+     * ends in estimated days, with no bias and no range check.
      */
     inTime: boolean
   }
@@ -80,11 +80,10 @@ export default class StickForecast extends Component<StickForecastSignature> {
     const mode = MODE_WORDS[request.mode] ?? request.mode
     const runs = `${RUNS} seeded runs of the ranges, ${mode}.`
     if (history.live === 0) return runs
-    const { perPoint, ship } = history
+    const { bias } = history
     return (
-      `${runs} Build time ${tenth(perPoint.min)} to ${tenth(perPoint.max)} days for each point, ` +
-      `most likely ${tenth(perPoint.median)}, from ${history.live} Live issues of ${team}. ` +
-      `Ship time from merge to Live ${tenth(ship.min) === tenth(ship.max) ? tenth(ship.min) : `${tenth(ship.min)} to ${tenth(ship.max)}`} days.`
+      `${runs} ${team} takes ${tenth(bias.min)} to ${tenth(bias.max)} times its likely time to ` +
+      `Live, most likely ${tenth(bias.median)}, from ${history.live} Live issues.`
     )
   }
 
@@ -112,16 +111,16 @@ export default class StickForecast extends Component<StickForecastSignature> {
     if (!range || ends.length === 0) return 'The runs of the plan end come next.'
     return (
       `Histogram of the end of the plan in ${RUNS} runs. 10% of the runs end before ` +
-      `${formatPoints(range.p10)} points, half before ${formatPoints(range.p50)}, and 10% after ` +
-      `${formatPoints(range.p90)}. The runs go from ${formatPoints(ends[0]!.from)} to ` +
-      `${formatPoints(ends.at(-1)!.to)} points.`
+      `${formatDays(range.p10)}, half before ${formatDays(range.p50)}, and 10% after ` +
+      `${formatDays(range.p90)}. The runs go from ${formatDays(ends[0]!.from)} to ` +
+      `${formatDays(ends.at(-1)!.to)}, in estimated days.`
     )
   }
 
   get width(): string {
     const ends = this.outlook?.ends ?? []
     const first = ends[0]
-    return first ? `one bar for each ${tenth(first.to - first.from)} points` : ''
+    return first ? `one bar for each ${tenth(first.to - first.from)} days` : ''
   }
 
   @cached
@@ -132,7 +131,7 @@ export default class StickForecast extends Component<StickForecastSignature> {
     return ends.map(bin => ({
       style: htmlSafe(`block-size: ${Math.round((bin.runs / most) * 100)}%`),
       outside: range !== null && (bin.to <= range.p10 || bin.from >= range.p90),
-      tip: `${bin.runs} runs end from ${tenth(bin.from)} to ${tenth(bin.to)} points`,
+      tip: `${bin.runs} runs end from ${tenth(bin.from)} to ${tenth(bin.to)} days`,
     }))
   }
 
@@ -145,9 +144,9 @@ export default class StickForecast extends Component<StickForecastSignature> {
     const span = Math.max(ends.at(-1)!.to - lo, 1)
     const at = (value: number) => htmlSafe(`inset-inline-start: ${((value - lo) / span) * 100}%`)
     return [
-      { style: at(range.p10), label: `P10 ${formatPoints(range.p10)}` },
-      { style: at(range.p50), label: `median ${formatPoints(range.p50)}` },
-      { style: at(range.p90), label: `P90 ${formatPoints(range.p90)}` },
+      { style: at(range.p10), label: `P10 ${formatDays(range.p10)}` },
+      { style: at(range.p50), label: `median ${formatDays(range.p50)}` },
+      { style: at(range.p90), label: `P90 ${formatDays(range.p90)}` },
     ]
   }
 
@@ -181,7 +180,7 @@ export default class StickForecast extends Component<StickForecastSignature> {
     const { min, max } = top.estimate
     return (
       `${top.id} sets the span in ${percent(share[top.id] ?? 0)} of the runs: its range is ` +
-      `${min} to ${max} points. A smaller range for ${top.id} makes the forecast shorter.`
+      `${min} to ${max} days. A smaller range for ${top.id} makes the forecast shorter.`
     )
   }
 
@@ -198,8 +197,8 @@ export default class StickForecast extends Component<StickForecastSignature> {
           <span class='kiln-muted'>Lengths of time, not dates. The forecast runs again on each
             change to the plan.</span>
         {{else}}
-          <span class='kiln-muted' data-test-kiln-forecast-off>Where the plan ends, in points only.
-            The forecast in time is off for this account.</span>
+          <span class='kiln-muted' data-test-kiln-forecast-off>Where the plan ends, in estimated
+            days only. The forecast in time is off for this account.</span>
         {{/if}}
       </div>
       {{#if @inTime}}
@@ -218,7 +217,7 @@ export default class StickForecast extends Component<StickForecastSignature> {
             <figure class='kiln-forecast-figure'>
               <figcaption class='kiln-forecast-caption'>
                 <span class='kiln-label'>Where the plan ends in {{RUNS}} runs</span>
-                <span class='kiln-muted'>Points of difficulty · {{this.width}}</span>
+                <span class='kiln-muted'>Estimated days · {{this.width}}</span>
               </figcaption>
               <div
                 class='kiln-forecast-bins'

@@ -4,7 +4,7 @@ import {
   PlaceMode,
   blockerChoices,
   chancesOf,
-  nearestOnScale,
+  snapDays,
   withMedian,
   endBins,
   forecast,
@@ -170,9 +170,9 @@ describe('the edits of the stick (FR-16)', () => {
     })
   })
 
-  it('puts a dragged length on the nearest number of the scale', () => {
-    expect(nearestOnScale([1, 2, 3, 5, 8, 13], 7.1)).toBe(8)
-    expect(nearestOnScale([1, 2, 3, 5, 8, 13], 6.4)).toBe(5)
-    expect(nearestOnScale([1, 2, 3, 5, 8, 13], -4)).toBe(1)
+  it('puts a dragged length on the nearest half day, and never under a half day', () => {
+    expect(snapDays(7.1)).toBe(7)
+    expect(snapDays(6.3)).toBe(6.5)
+    expect(snapDays(-4)).toBe(0.5)
   })
 })

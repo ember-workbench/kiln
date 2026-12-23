@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import type { DocHandle } from '@dovetail-ts/crdt'
-import { DEFAULT_SCALE, StateCategory } from '@kiln/tracker'
+import { StateCategory } from '@kiln/tracker'
 import {
   ActorKind,
   checkUpdate,
@@ -63,11 +63,11 @@ describe('the names of the documents', () => {
 })
 
 describe('teams (FR-8)', () => {
-  it('gives a new team the default scale and the default workflow', () => {
+  it('gives a new team the default workflow, and no scale: an estimate is in days', () => {
     const t = team().team()
     expect(t.name).toBe('Kiln')
     expect(t.key).toBeNull()
-    expect(t.scale).toEqual(DEFAULT_SCALE)
+    expect(t).not.toHaveProperty('scale')
     expect(t.workflow.map(s => s.category)).toEqual([
       StateCategory.Triage,
       StateCategory.Backlog,
@@ -112,7 +112,7 @@ describe('issues (FR-9 and FR-37)', () => {
   it('refuses a move out of Triage with no minimum', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
-    doc.set(id, 'estimate', { min: null, median: 3, max: 5 }, ana)
+    doc.set(id, 'time', { min: null, median: 3, max: 5 }, ana)
     expect(() => doc.move(id, 'todo', ana)).toThrow(DocRefused)
     try {
       doc.move(id, 'todo', ana)
@@ -120,7 +120,7 @@ describe('issues (FR-9 and FR-37)', () => {
       expect(problems((error as DocRefused).problems)).toEqual([DocProblem.Estimate])
     }
     expect(doc.issue(id)!.state).toBe('triage')
-    doc.set(id, 'estimate', { min: 2, median: 3, max: 5 }, ana)
+    doc.set(id, 'time', { min: 2, median: 3, max: 5 }, ana)
     doc.move(id, 'todo', ana)
     expect(doc.issue(id)!.state).toBe('todo')
   })
@@ -144,6 +144,26 @@ describe('issues (FR-9 and FR-37)', () => {
     expect(issues.map(i => i.id)).toEqual([id])
     expect(issues[0]!.priority).toBe(Priority.None)
     expect(dropped).toBe(2)
+  })
+
+  it('reads the estimate in days from the field time, and ignores an old estimate in points', () => {
+    const doc = team()
+    const id = doc.createIssue({ title: 'A', estimate: { min: 1, median: 2, max: 4 } }, ana)
+    doc.doc.map('issues').set(`${id}/estimate`, { min: 3, median: 5, max: 8 })
+
+    const { issues, dropped } = doc.issues()
+
+    expect(doc.doc.map('issues').get(`${id}/time`)).toEqual({ min: 1, median: 2, max: 4 })
+    expect(issues[0]!.estimate).toEqual({ min: 1, median: 2, max: 4 })
+    expect(dropped).toBe(0)
+  })
+
+  it('gives an issue with only an old estimate in points no estimate', () => {
+    const doc = team()
+    const id = doc.createIssue({ title: 'A' }, ana)
+    doc.doc.map('issues').set(`${id}/estimate`, { min: 3, median: 5, max: 8 })
+
+    expect(doc.issue(id)!.estimate).toEqual({ min: null, median: null, max: null })
   })
 })
 
@@ -186,7 +206,7 @@ describe('the history of states (FR-11)', () => {
   it('records the old state, the new state, the time and the actor', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
-    doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+    doc.set(id, 'time', { min: 1, median: 2, max: 3 }, ana)
     doc.move(id, 'todo', ana)
     doc.set(id, 'assignee', 'claude', agent)
     doc.move(id, 'started', agent)
@@ -226,7 +246,7 @@ describe('the history of states (FR-11)', () => {
   it('keeps the history when a person undoes a move (FR-31)', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
-    doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+    doc.set(id, 'time', { min: 1, median: 2, max: 3 }, ana)
     const undo = doc.doc.undoScope!('bo')
     doc.move(id, 'todo', bo)
     undo.undo()
@@ -304,7 +324,7 @@ describe('checkUpdate, for validateUpdate of the server', () => {
   it('refuses a change or a delete of an old change of state', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
-    doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+    doc.set(id, 'time', { min: 1, median: 2, max: 3 }, ana)
     doc.move(id, 'todo', ana)
     const [event] = doc.doc.map('events').entries()
     const changed = updateOf(doc.doc, d =>
@@ -380,7 +400,7 @@ describe('the actor of a change', () => {
   it('refuses a move to Done by an agent (FR-28)', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
-    doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+    doc.set(id, 'time', { min: 1, median: 2, max: 3 }, ana)
     doc.move(id, 'review', ana)
     doc.set(id, 'assignee', 'claude', ana)
     expect(() => doc.move(id, 'done', agent)).toThrow(DocRefused)
@@ -393,7 +413,7 @@ describe('the actor of a change', () => {
   it('refuses a move by an agent past Done, to In release or Live (FR-28)', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
-    doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+    doc.set(id, 'time', { min: 1, median: 2, max: 3 }, ana)
     doc.move(id, 'review', ana)
     doc.set(id, 'assignee', 'claude', ana)
     for (const state of ['in-release', 'live']) {
@@ -406,7 +426,7 @@ describe('the actor of a change', () => {
   it('lets an agent take an issue, move it to In progress or In review, and nothing more (FR-28)', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
-    doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+    doc.set(id, 'time', { min: 1, median: 2, max: 3 }, ana)
     doc.move(id, 'todo', ana)
     doc.set(id, 'assignee', 'claude', agent)
     doc.move(id, 'started', agent)
@@ -418,7 +438,7 @@ describe('the actor of a change', () => {
       problems(checkUpdate(doc.doc, updateOf(doc.doc, change), agent.actor))
     expect(refused(d => d.set(id, 'assignee', 'ana', ana))).toEqual([DocProblem.AgentOnly])
     expect(refused(d => d.set(id, 'title', 'B', ana))).toEqual([DocProblem.AgentOnly])
-    expect(refused(d => d.set(id, 'estimate', { min: 1, median: 1, max: 1 }, ana))).toEqual([
+    expect(refused(d => d.set(id, 'time', { min: 1, median: 1, max: 1 }, ana))).toEqual([
       DocProblem.AgentOnly,
     ])
     expect(refused(d => d.move(id, 'canceled', ana))).toContain(DocProblem.AgentOnly)
@@ -442,7 +462,7 @@ describe('the actor of a change', () => {
     const anas = doc.createIssue({ title: 'Of Ana' }, ana)
     const free = doc.createIssue({ title: 'Nobody' }, ana)
     for (const id of [mine, anas, free]) {
-      doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+      doc.set(id, 'time', { min: 1, median: 2, max: 3 }, ana)
       doc.move(id, 'todo', ana)
     }
     doc.set(anas, 'assignee', 'ana', ana)
@@ -466,7 +486,7 @@ describe('the actor of a change', () => {
   it('refuses a move by a person to In release or Live: GitHub and Benchdog move them', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
-    doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+    doc.set(id, 'time', { min: 1, median: 2, max: 3 }, ana)
     doc.move(id, 'done', ana)
     const benchdog: Author = { actor: { kind: ActorKind.Benchdog, id: 'benchdog' }, at: 4000 }
     for (const state of ['in-release', 'live']) {

@@ -137,6 +137,17 @@ describe('the shell of the PWA (FR-4, NFR-8)', () => {
     expect(shellVersion(shellFiles(built.map(f => f.replace('3f2a', '77d0'))))).not.toBe(version)
   })
 
+  // The loading state (work item 5): the static shell of board Loading A is inline in the page, so
+  // a change of the page alone must give a new version, or the old shell stays in the cache.
+  it('has a version that changes when the page changes, also with the same files', () => {
+    const files = shellFiles(built)
+    const version = shellVersion(files, '<div id="kiln-boot">A</div>')
+
+    expect(shellVersion(files, '<div id="kiln-boot">A</div>')).toBe(version)
+    expect(shellVersion(files, '<div id="kiln-boot">B</div>')).not.toBe(version)
+    expect(shellVersion(files, '<div id="kiln-boot">A</div>')).not.toBe(shellVersion(files))
+  })
+
   it('has a manifest that installs at the root, as a standalone app', () => {
     const manifest = webManifest()
 

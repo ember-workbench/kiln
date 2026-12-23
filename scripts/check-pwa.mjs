@@ -56,6 +56,45 @@ const directives = policy =>
       .map(([name, ...values]) => [name, values.join(' ')]),
   )
 
+/** The status of the static shell: a screen reader hears it while the page loads. */
+export const BOOT_STATUS = 'Kiln reads your pull requests from GitHub.'
+
+/**
+ * The problems of the static shell of the page (board Loading A): inline HTML and CSS of the
+ * three panes before the first script, so the panes show before the JavaScript runs. The shell
+ * runs no script and loads no file: no image, no style sheet and no web font.
+ */
+export function staticShellProblems(html) {
+  const problems = []
+  const start = html.search(/<div\b[^>]*\bid="kiln-boot"/i)
+  const body = html.search(/<body\b/i)
+  const firstScript = body === -1 ? -1 : html.indexOf('<script', body)
+  const end = html.indexOf('<!-- /kiln-boot -->')
+  if (start === -1 || end === -1 || (firstScript !== -1 && start > firstScript))
+    return ['index.html: no static shell (#kiln-boot) before the first script']
+  const boot = html.slice(start, end)
+  if (!/<nav\b/i.test(boot)) problems.push('index.html: the static shell has no sidebar (<nav>)')
+  if (!/<main\b[^>]*aria-busy="true"/i.test(boot))
+    problems.push('index.html: the static shell has no busy centre pane (<main aria-busy="true">)')
+  if (!/<aside\b[^>]*aria-label="Inspector"/i.test(boot))
+    problems.push('index.html: the static shell has no inspector (<aside aria-label="Inspector">)')
+  if (!/<button\b[^>]*\bdisabled\b[^>]*>\s*Refresh\s*</i.test(boot))
+    problems.push('index.html: the static shell has no disabled Refresh button')
+  if (!new RegExp(`role="status"[^>]*>\\s*${BOOT_STATUS.replace('.', '\\.')}`).test(boot))
+    problems.push(`index.html: the static shell has no status "${BOOT_STATUS}"`)
+  if (/<script\b/i.test(boot)) problems.push('index.html: the static shell has a script')
+  for (const load of ['src=', 'href='])
+    if (boot.includes(load)) problems.push(`index.html: the static shell loads a file (${load})`)
+  const style = /<style\b[^>]*\bid="kiln-boot-style"[^>]*>([\s\S]*?)<\/style>/i.exec(html)?.[1]
+  if (style === undefined)
+    problems.push('index.html: no inline style of the static shell (<style id="kiln-boot-style">)')
+  else
+    for (const load of ['url(', '@import', '@font-face'])
+      if (style.includes(load))
+        problems.push(`index.html: the style of the static shell loads a file (${load})`)
+  return problems
+}
+
 /** The problems of the PWA in `dir`, one line each. No problem: an empty list. */
 export function checkPwa(
   dir,
@@ -86,6 +125,7 @@ export function checkPwa(
       if (got !== value) problems.push(`index.html: ${name} is ${got}, not ${value}`)
     }
   }
+  problems.push(...staticShellProblems(html))
   for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))
     if (!/\bsrc=/.test(attrs) && body.trim() !== '')
       problems.push('index.html: an inline script, which the policy blocks')

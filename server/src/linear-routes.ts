@@ -12,7 +12,7 @@ import type { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { anyJson, defineValue, list, readValue, text, UnreadableAnswer } from '@kiln/github'
 import { PREFIX } from '@kiln/tracker'
-import { FIELDS, Priority, readEstimate, type ImportSource } from '@kiln/tracker-docs'
+import { FIELDS, Priority, type ImportSource } from '@kiln/tracker-docs'
 import type { ServerDeps } from './app.ts'
 import { importedIssues } from './imports.ts'
 import {
@@ -81,13 +81,6 @@ function editOf(field: string, value: unknown): LinearEdit | null {
     case 'priority': {
       const priority = typeof value === 'string' ? Priority.valueFor(value) : undefined
       return priority ? { priority: linearPriority(priority) } : null
-    }
-    case 'estimate': {
-      // Linear keeps one Int estimate: the median of Kiln, rounded.
-      const estimate = FIELDS.estimate(value) ? readEstimate(value) : undefined
-      return estimate
-        ? { estimate: estimate.median === null ? null : Math.round(estimate.median) }
-        : null
     }
     default:
       return null
@@ -177,17 +170,16 @@ export function linearRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     const body = await bodyOf<{ field: string; value: unknown }>(
       c.req.raw,
       EditValue,
-      'Send { "field": "<title, state, priority or estimate>", "value": <the value> }',
+      'Send { "field": "<title, state or priority>", "value": <the value> }',
     )
     const edit = editOf(body.field, body.value)
     if (!edit)
       throw new HTTPException(400, {
-        message: 'Kiln sends only the title, the state, the priority and the estimate to Linear',
+        message: 'Kiln sends only the title, the state and the priority to Linear',
       })
     const key = sealKey()
     const issue = await linear(() => client(openToken(link.token, key)).update(id, edit))
-    const kiln = body.field === 'estimate' ? readEstimate(body.value) : undefined
-    const keyNow = await tracker().mirrorLinear(team, issue, kiln)
+    const keyNow = await tracker().mirrorLinear(team, issue)
     deps.log(`linear: ${login} sent ${body.field} of ${keyNow}`)
     return c.json({ key: keyNow })
   })

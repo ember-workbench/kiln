@@ -266,7 +266,6 @@ describe('Operate on the Kiln server', () => {
         team: 'OPS',
         key: 'OPS',
         name: 'Operations',
-        scale: JSON.stringify([1, 2, 3]),
         workflow: JSON.stringify(workflowWire(DEFAULT_WORKFLOW)),
         projected_at: new Date(T0),
       })
@@ -290,7 +289,7 @@ describe('Operate on the Kiln server', () => {
         category: 'triage',
         priority: 'urgent',
         kind: 'rollout-halted',
-        points: null,
+        likelyDays: null,
         at: new Date(T0).toISOString(),
       },
       {
@@ -301,7 +300,7 @@ describe('Operate on the Kiln server', () => {
         category: 'backlog',
         priority: 'low',
         kind: 'stale-flag',
-        points: 1,
+        likelyDays: 1,
         at: new Date(T0 - 9e6).toISOString(),
       },
     ])

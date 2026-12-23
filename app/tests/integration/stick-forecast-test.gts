@@ -9,7 +9,7 @@ import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 
 const DAY = 86_400_000
 
-/** A Live issue of 3 points: it builds in 3 days and ships in 2. */
+/** A Live issue of 3 days: it builds in 3 days and ships in 2. */
 const live = (n: number): LiveRecord => ({
   estimate: { min: 2, median: 3, max: 5 },
   startedAt: n * DAY,
@@ -33,11 +33,11 @@ const request: StickRequest = {
 }
 
 // The forecast panel of a team with too little history (Kiln Tracker FR-24): it gives no
-// length of time, but it still shows where the plan ends in points.
+// length of time, but it still shows where the plan ends in estimated days.
 module('Integration | the forecast panel (Tracker WI-16, FR-24)', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('a team with 6 Live issues gets no forecast, and the ends in points only', async function () {
+  test('a team with 6 Live issues gets no forecast, and the ends in estimated days only', async function () {
     const history = teamHistory(Array.from({ length: 6 }, (_, n) => live(n)))
     const tally = { count: 6, inside: 5, rate: 5 / 6 }
 

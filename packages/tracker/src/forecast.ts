@@ -1,7 +1,7 @@
-// The delivery forecast (Kiln Tracker PRD FR-24) and the check of the ranges (FR-25). The
-// history of a team comes from its Live issues: the build time from In progress to the merge,
-// the review time, and the ship time from the merge to Live. All times are calendar time
-// (DEC-8), and a forecast is a length of time with no date (DEC-3).
+// The delivery forecast (Kiln Tracker PRD FR-24) and the check of the ranges (FR-25). An estimate
+// is in days from In progress to Live (time-estimates plan, D1). The history of a team comes from
+// its Live issues: the bias (the real days to Live over the likely days) and the review time. All
+// times are calendar time (DEC-8), and a forecast is a length of time with no date (DEC-3).
 import { DurationUnit, StateCategory } from './enums.ts'
 import { drawEstimate, type Estimate } from './estimate.ts'
 import { prepare, type PlanItem } from './schedule.ts'
@@ -22,7 +22,7 @@ export const FORECAST_MIN_LIVE = 20
 /** The share of Live issues that must land inside their range (FR-25). */
 export const RANGE_TARGET = 0.8
 
-/** A Live issue: its estimate and the times of its stages, in milliseconds. */
+/** A Live issue: its estimate in days and the times of its stages, in milliseconds. */
 export interface LiveRecord {
   estimate: Estimate
   /** The first move to a started state. */
@@ -35,17 +35,15 @@ export interface LiveRecord {
 }
 
 /**
- * The history of a team, in calendar days. Each stage has the 10th, 50th and 90th percentile as
- * an estimate, so a run draws from it as from the estimate of an item.
+ * The history of a team. Each value has the 10th, 50th and 90th percentile as an estimate, so a
+ * run draws from it as from the estimate of an item.
  */
 export interface TeamHistory {
   live: number
-  /** The build time of one point. */
-  perPoint: Estimate
-  /** The time from the first review to the merge. */
+  /** The real days to Live over the likely days: 1.5 is a team that takes half again as long. */
+  bias: Estimate
+  /** The calendar days from the first review to the merge. */
   review: Estimate
-  /** The time from the merge to Live. */
-  ship: Estimate
 }
 
 function estimateOf(values: number[]): Estimate {
@@ -58,15 +56,14 @@ export function teamHistory(records: readonly LiveRecord[]): TeamHistory {
   const days = (from: number, to: number) => (to - from) / DAY
   return {
     live: records.length,
-    perPoint: estimateOf(
-      records.map(record => days(record.startedAt, record.mergedAt) / record.estimate.median),
+    bias: estimateOf(
+      records.map(record => days(record.startedAt, record.liveAt) / record.estimate.median),
     ),
     review: estimateOf(
       records.flatMap(record =>
         record.reviewAt === null ? [] : [days(record.reviewAt, record.mergedAt)],
       ),
     ),
-    ship: estimateOf(records.map(record => days(record.mergedAt, record.liveAt))),
   }
 }
 
@@ -113,9 +110,9 @@ export function chancesOf(days: readonly number[]): Chance[] {
 }
 
 /**
- * What is left of a plan, as calendar days (FR-24). Each run draws the points of each item that
- * is not finished and the build time of a point. An item in review draws the review time. The
- * last bar then draws a ship time. A team with fewer than 20 Live issues gets no forecast.
+ * What is left of a plan, as calendar days (FR-24). Each run draws the days of each item that is
+ * not finished, times the bias of the team. An item in review draws the review time. A team with
+ * fewer than 20 Live issues gets no forecast.
  */
 export function forecast(
   items: readonly PlanItem[],
@@ -133,8 +130,7 @@ export function forecast(
         ? 0
         : node.item.state === StateCategory.Review
           ? drawEstimate(random, history.review)
-          : drawEstimate(random, node.estimate) * drawEstimate(random, history.perPoint),
-    after: random => drawEstimate(random, history.ship),
+          : drawEstimate(random, node.estimate) * drawEstimate(random, history.bias),
   })
   return { ready: true, days: percentilesOf(spans), spans, chances: chancesOf(spans) }
 }
@@ -179,7 +175,7 @@ export function sayRangeCheck(team: string, tally: RangeTally): string {
   return `${tally.inside} of ${tally.count} Live issues of ${team} landed inside their range (${percent(tally.rate)}). The target is ${percent(RANGE_TARGET)}, so ${next}.`
 }
 
-/** The open item that sets the span most often, and its range in points. */
+/** The open item that sets the span most often, and its range in days. */
 export interface SpanDriver {
   id: string
   share: number
@@ -210,7 +206,7 @@ export function spanDriver(
   return best
 }
 
-/** The tally of one size: the issues with one median. */
+/** The tally of one likely time: the issues with one median. */
 export interface SizeCheck extends RangeTally {
   median: number
 }
@@ -222,15 +218,13 @@ export interface RangeCheck extends RangeTally {
 }
 
 /**
- * How often a Live issue landed inside its range (FR-25). The build time of an issue is inside
- * when it is from the minimum to the maximum of its estimate, at `daysPerPoint` days for each
- * point (the median build time of one point of the team).
+ * How often a Live issue landed inside its range (FR-25): its real days from the start to Live are
+ * from the optimistic time to the pessimistic time of its estimate.
  */
-export function rangeCheck(records: readonly LiveRecord[], daysPerPoint: number): RangeCheck {
+export function rangeCheck(records: readonly LiveRecord[]): RangeCheck {
   const isInside = (record: LiveRecord) => {
-    const build = (record.mergedAt - record.startedAt) / DAY
-    const { min, max } = record.estimate
-    return build >= min * daysPerPoint && build <= max * daysPerPoint
+    const toLive = (record.liveAt - record.startedAt) / DAY
+    return toLive >= record.estimate.min && toLive <= record.estimate.max
   }
   const tally = (list: readonly LiveRecord[]): RangeTally => {
     const inside = list.filter(isInside).length
@@ -250,11 +244,11 @@ export function rangeCheck(records: readonly LiveRecord[], daysPerPoint: number)
   }
 }
 
-/** The build times in days of the Live issues with this median, for the hint of the form. */
-export function buildTimes(records: readonly LiveRecord[], median: number): Percentiles | null {
-  const builds = records
+/** The real days to Live of the Live issues with this likely time, for the hint of the form. */
+export function liveTimes(records: readonly LiveRecord[], median: number): Percentiles | null {
+  const times = records
     .filter(record => record.estimate.median === median)
-    .map(record => (record.mergedAt - record.startedAt) / DAY)
+    .map(record => (record.liveAt - record.startedAt) / DAY)
     .sort((a, b) => a - b)
-  return builds.length === 0 ? null : percentilesOf(builds)
+  return times.length === 0 ? null : percentilesOf(times)
 }

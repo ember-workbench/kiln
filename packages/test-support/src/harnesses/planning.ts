@@ -91,7 +91,7 @@ export class PlanningHarness extends ComponentHarness {
     await this.elementBy(label('New cycle')).fill(name)
     await this.elementBy(label('Start')).fill(start)
     await this.elementBy(label('End')).fill(end)
-    await this.elementBy(label('Capacity in points')).fill(capacity)
+    await this.elementBy(label('Capacity in days')).fill(capacity)
     await this.elementBy(role('button', { name: 'Make the cycle' })).click()
   }
 

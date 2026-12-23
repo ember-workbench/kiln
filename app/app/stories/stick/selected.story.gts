@@ -13,7 +13,7 @@ export const story = {
     await step('WI-7 is selected', () => bars.selectedBarId.should.equal('WI-7'))
     await step('The panel says why it starts at 8', () =>
       new StickInspectorHarness(env).lines.should.contain(
-        'It starts at 8 points, after WI-4 (Engine options and features as grid args).',
+        'It starts at 8 days, after WI-4 (Engine options and features as grid args).',
       ),
     )
   },

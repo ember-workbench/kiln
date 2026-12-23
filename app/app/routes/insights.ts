@@ -34,7 +34,9 @@ export default class InsightsRoute extends Route<InsightsModel | null> {
     }
     const params = raw as unknown as Params
     const repo = `${params.owner}/${params.repo}`
+    // With no list, the page waits for it. A list of the cache shows at once, and its update runs.
     if (this.stackList.list === null) await this.stackList.load()
+    else if (!this.stackList.fresh) void this.stackList.load()
     await this.stackList.ensureLinks(repo)
     await this.stackList.readInsightStates(repo)
     this.preferences.markInsightsSeen(

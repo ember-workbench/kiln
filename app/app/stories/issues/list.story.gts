@@ -16,7 +16,7 @@ export const story = {
     await step('The toolbar names the team', () => page.title.should.equal('HAR · Harnessed'))
     await step('The panel shows the three estimates and the effect on the plan', async () => {
       await panel.estimate.should.equal('3 / 5 / 13')
-      await panel.effect.should.contain('0 to 8 points')
+      await panel.effect.should.contain('0 to 8 days')
     })
     await step('The panel says who else has the issue open', () =>
       panel.presence.should.contain('You and agent-a edit now'),

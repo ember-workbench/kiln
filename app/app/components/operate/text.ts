@@ -209,7 +209,7 @@ export function sourceDetail(source: OperateSource, now: number): string {
 export function filedMeta(item: OperateFiled, when: string): string {
   const team = `Team ${item.team}`
   if (item.kind === 'stale-flag')
-    return `${team} · ${item.points ?? 1} point${item.points === 1 ? '' : 's'} · filed by the stale-flag report`
+    return `${team} · ${item.likelyDays ?? 1} day${(item.likelyDays ?? 1) === 1 ? '' : 's'} · filed by the stale-flag report`
   // The words of the priorities of the issues page; Operate does not load @kiln/tracker-docs.
   const name =
     item.priority === 'none' ? '' : item.priority[0]!.toUpperCase() + item.priority.slice(1)

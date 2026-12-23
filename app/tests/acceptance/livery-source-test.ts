@@ -29,7 +29,7 @@ const brand = async () => {
   return { mark, sidebar }
 }
 
-// The source of the livery (TP-7 of the three-pane plan, FR-7, ADR-0009): the team on the Kiln
+// The source of the livery (TP-7 of the three-pane plan, FR-7, ADR-0012): the team on the Kiln
 // server, then the livery block of the repo, then the Kiln look.
 module('Acceptance | the livery source', function (hooks) {
   setupApplicationTest(hooks)

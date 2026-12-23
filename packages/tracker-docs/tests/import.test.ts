@@ -117,16 +117,19 @@ describe('importPlan', () => {
     expect(report.outside).toEqual(['WI-2'])
   })
 
-  it('puts a work item in Triage when its estimate is not full or not on the scale', async () => {
+  it('puts a work item in Triage when its estimate is not full, and takes any time in days', async () => {
     const doc = team()
     await importPlan(
       doc,
-      plan({ 'WI-8': { estimate: null }, 'WI-12': { estimate: { min: 4, median: 6, max: 9 } } }),
+      plan({
+        'WI-8': { estimate: null },
+        'WI-12': { estimate: { min: 0.5, median: 1.5, max: 4 } },
+      }),
       owner,
     )
     const ids = await importIds(PLAN, ['WI-8', 'WI-12'])
     expect(doc.issue(ids.get('WI-8')!)!.state).toBe('triage')
-    expect(doc.issue(ids.get('WI-12')!)!.state).toBe('triage')
+    expect(doc.issue(ids.get('WI-12')!)!.state).toBe('backlog')
   })
 
   it('puts a new issue in the first Backlog state of the workflow of the team', async () => {

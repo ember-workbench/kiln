@@ -92,6 +92,31 @@ describe('the service worker of the PWA (FR-4, NFR-4, NFR-8)', () => {
     expect(await (await callback.response!).text()).toBe('shell /')
   })
 
+  // The loading state (work item 5): a repeat visit and the start of the installed PWA show the
+  // static shell of board Loading A with no network.
+  it('with no network, the start of the PWA gets the page with its static shell and the scripts', async () => {
+    const { send } = worker('v1', ['/kiln/app/', '/kiln/app/assets/app-3f2a.js'])
+    await send('install')
+    const fetched: string[] = []
+    const online = globalThis.fetch
+    globalThis.fetch = async input => {
+      fetched.push(String(input instanceof Request ? input.url : input))
+      throw new TypeError('Failed to fetch')
+    }
+    try {
+      const start = await send('fetch', get('/kiln/app/'))
+      const page = await send('fetch', get('/kiln/app/index.html'))
+      const script = await send('fetch', get('/kiln/app/assets/app-3f2a.js'))
+
+      expect(await (await start.response!).text()).toBe('shell /kiln/app/')
+      expect(await (await page.response!).text()).toBe('shell /kiln/app/')
+      expect(await (await script.response!).text()).toBe('shell /kiln/app/assets/app-3f2a.js')
+      expect(fetched).toEqual([])
+    } finally {
+      globalThis.fetch = online
+    }
+  })
+
   it('never answers a call to GitHub, to the server or to /docs/', async () => {
     const { send } = worker()
     await send('install')

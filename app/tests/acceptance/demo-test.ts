@@ -9,6 +9,8 @@ import { DropdownMenuHarness } from '@ember-joinery/test-support'
 import {
   AccountMenuContentHarness,
   CyclesHarness,
+  FeatureHarness,
+  InterviewsHarness,
   IssuesHarness,
   FlagInspectorHarness,
   OperateHarness,
@@ -136,6 +138,25 @@ module('Acceptance | the demo of the site', function (hooks) {
     await a11yAuditChecked()
   })
 
+  // Design A of the plan "Kiln, pared down": the demo has the interview of the fixtures, so the
+  // site shows the flow of a feature with no desktop app and no agent.
+  test('the demo starts an interview with Foreman from the sidebar', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/')
+    await new ShellHarness(ember()).openNav('Interviews')
+    const list = new InterviewsHarness(ember())
+    await list.fillText('Virtual scroll for long lists')
+    await list.start()
+
+    await new FeatureHarness(ember()).steps.should.eql([
+      '1 Idea (now)',
+      '2 PRD (later)',
+      '3 ADRs (later)',
+      '4 Stack (later)',
+    ])
+    await new SidebarHarness(ember()).features.should.eql(['Virtual scroll for long lists Idea'])
+  })
+
   // Board Sidebar: the nav with the counts, the Tracker group, the search and the account.
   test('the sidebar of the demo has the nav, the Tracker group, the search and the account', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
@@ -143,11 +164,12 @@ module('Acceptance | the demo of the site', function (hooks) {
     const shell = new ShellHarness(ember())
 
     await shell.nav.should.eql([
+      'Interviews',
       'Stacks',
       'Inbox 3',
       'Review requests 2',
       'Issues 9',
-      'Story stick 38 pt',
+      'Story stick 38 d',
       'Operate 5 flags',
     ])
     await new SidebarHarness(ember()).trackerState.should.equal('HAR · Synced')
@@ -231,7 +253,7 @@ module('Acceptance | the demo of the site', function (hooks) {
     for (const repo of ['joegaudet/ember-lattice', 'joegaudet/kiln', 'joegaudet/harnessed'])
       await value(() => tree.some(row => row.startsWith(repo))).should.be.true()
     // The Tracker group counts the plan of ember-lattice, which is in the tree, not in the list.
-    await new ShellHarness(ember()).nav.should.contain('Story stick 38 pt')
+    await new ShellHarness(ember()).nav.should.contain('Story stick 38 d')
     await a11yAuditChecked()
   })
 
@@ -260,9 +282,9 @@ module('Acceptance | the demo of the site', function (hooks) {
     await new StickPlansHarness(ember()).open('Playwright driver')
 
     await new StoryStickHarness(ember()).stats.should.eql([
-      'Span 13 to 28 points, median 18',
-      'The medians alone 16 points',
-      'Work 18 points · done 3 · left 15',
+      'Span 13 to 28 days, median 18',
+      'The medians alone 16 days',
+      'Work 18 days · done 3 · left 15',
     ])
     await TimelineHarness.named(
       ember(),

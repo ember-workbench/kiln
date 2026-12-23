@@ -1,6 +1,6 @@
 // The rows of the Benchdog Authz store on Kysely, for a migration only. A Kysely migration runs
 // in a transaction, and Drizzle cannot join it. These are the queries of `pgAuthzStore`
-// (`@benchdog-ts/authz-drizzle` 0.9.0, dist/index.js `rowsOf`) on the same tables. Since ADR 0013
+// (`@benchdog-ts/authz-drizzle` 0.9.0, dist/index.js `rowsOf`) on the same tables. Since ADR 0014
 // ("Kiln takes roles from GitHub org teams"), the server reads no grant of these tables.
 import type { AuthzDatabase, AuthzRows } from '@benchdog-ts/authz-drizzle'
 import type { Kysely } from 'kysely'

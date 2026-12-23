@@ -230,7 +230,7 @@ async function filedIssues(db: KilnDatabase): Promise<OperateFiled[]> {
         category: state.category.value,
         priority: row.priority,
         kind: typeof kind === 'string' ? kind : null,
-        points: row.estimate_median,
+        likelyDays: row.estimate_median,
         at: row.created_at.toISOString(),
       },
     ]

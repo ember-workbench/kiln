@@ -262,7 +262,7 @@ describe('the feature cycles of a team (WI-32)', () => {
     expect(current?.elapsed).toBe(4)
     expect(current?.exposure).toBe(0.25)
     expect(current?.halted).toBe(false)
-    expect(current?.signals).toMatchObject({ points: 2, min: 1, max: 3, issues: 1, halts: 0 })
+    expect(current?.signals).toMatchObject({ likelyDays: 2, min: 1, max: 3, issues: 1, halts: 0 })
   })
 
   it('keeps the exposure of the last step of a halted rollout', () => {

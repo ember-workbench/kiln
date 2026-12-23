@@ -11,15 +11,15 @@ import { DEMO_STICK, MOCKUPS } from 'docs-app/pages'
       built.
     </GuideStatus>
     <p>
-      A Gantt chart turns points into days. The story stick does not: it shows the plan in points,
-      by difficulty. The time comes later, from the forecast.
+      The story stick shows the plan in estimated days, with no dates. The forecast then corrects
+      the days with the real history of the team.
     </p>
 
     <h2>Three estimates</h2>
     <p>
-      Each item has a minimum, a median and a maximum difficulty, on the scale of its team. The
-      default scale is 1, 2, 3, 5, 8, 13 and 21. The minimum is the 10th percentile, and the maximum
-      is the 90th percentile. For example: 3, 5 and 13 points.
+      Each item has three times in calendar days, from the start of the work to Live: optimistic,
+      likely and pessimistic. The optimistic time is the 10th percentile, and the pessimistic time
+      is the 90th percentile. For example: 3, 5 and 13 days. Kiln has no points and no scale.
     </p>
 
     <h2>The schedule</h2>
@@ -31,7 +31,7 @@ import { DEMO_STICK, MOCKUPS } from 'docs-app/pages'
 
     <h2>The range of a plan</h2>
     <p>
-      The engine runs the plan 2,000 times. Each run draws a difficulty for each item from its three
+      The engine runs the plan 2,000 times. Each run draws a time for each item from its three
       estimates. The seed is fixed, so the same plan always gives the same numbers. The result is
       the 10th, the 50th and the 90th percentile of the span of the plan. For each item, it also
       gives the share of the runs in which the item sets the span.
@@ -39,11 +39,12 @@ import { DEMO_STICK, MOCKUPS } from 'docs-app/pages'
 
     <h2>The story stick</h2>
     <p>
-      The stick draws each item as a bar with the length of its median. A line under the bar goes
-      from the minimum to the maximum. Kiln reads the plan from
+      The stick draws each item as a bar with the length of its likely time. A line under the bar
+      goes from the optimistic time to the pessimistic time. Kiln reads the plan from
       <code>links.json</code>
-      version 2 of the knowledge base of each repo in your stacks. Version 2 adds the three
-      estimates, the team and the state of each item.
+      version 3 of the knowledge base of each repo in your stacks. Version 3 gives the three
+      estimates in days, the team and the state of each item. Kiln reads version 2 with no
+      estimates, because its estimates are points.
     </p>
     <ol>
       <li>Select <strong>Story stick</strong> in the bar of Kiln.</li>
@@ -77,17 +78,19 @@ import { DEMO_STICK, MOCKUPS } from 'docs-app/pages'
       <li>Open an issue in <strong>Issues</strong>.</li>
       <li>Select the plan of the issue, for example
         <strong>Playwright driver</strong>. Kiln opens the stick of that project.</li>
-      <li>Drag the end of a bar to change the median. Or select the bar, then press Shift and the
-        Right or the Left arrow key.</li>
+      <li>Drag the end of a bar to change the likely time. Or select the bar, then press Shift and
+        the Right or the Left arrow key to add or remove a half day.</li>
       <li>Select a bar. In the panel, set the
-        <strong>Median</strong>, move the issue to another
+        <strong>Likely</strong>
+        time (for example 2, 6h, 2d or 1w), move the issue to another
         <strong>Lane</strong>, or
         <strong>Add a blocker</strong>.</li>
       <li>Press Mod+Z to undo your last edit. The undo does not change the edits of other people.</li>
     </ol>
     <p>
-      A new median snaps to the scale of the team. When the median goes above the maximum, the
-      maximum moves to the median. The panel offers only blockers that make no loop.
+      A dragged likely time snaps to the nearest half day. When the likely time goes above the
+      pessimistic time, the pessimistic time moves to it. The panel offers only blockers that make
+      no loop.
     </p>
     <p>
       The address of the stick of a project is

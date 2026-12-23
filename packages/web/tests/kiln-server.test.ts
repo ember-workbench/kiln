@@ -111,3 +111,37 @@ describe('WebHost: the Kiln server of the tracker', () => {
     expect(sent).toHaveLength(1)
   })
 })
+
+describe('WebHost: the writes of the Connections settings', () => {
+  it('has no port when the build has no Kiln server', () => {
+    const host = new WebHost({ token: 'ghu_1', login: 'joegaudet' }, globalThis.fetch)
+    expect(host.connections).toBeUndefined()
+  })
+
+  it('sends the GitHub token of the sign-in with a remove and a disconnect, with the session', async () => {
+    const { host, sent } = setup([
+      json({ session: 's_1', login: 'joegaudet', expires: 86400 }),
+      json({ removed: 61002 }),
+      json({ disconnected: true }),
+    ])
+    expect(await host.connections!.remove(61002)).toEqual({
+      status: 200,
+      body: { removed: 61002 },
+    })
+    await host.connections!.disconnect()
+    expect(sent.slice(1)).toEqual([
+      {
+        method: 'POST',
+        url: `${SERVER}/github/installations/61002/remove`,
+        authorization: 'Bearer s_1',
+        body: { token: 'ghu_1' },
+      },
+      {
+        method: 'POST',
+        url: `${SERVER}/github/disconnect`,
+        authorization: 'Bearer s_1',
+        body: { token: 'ghu_1' },
+      },
+    ])
+  })
+})

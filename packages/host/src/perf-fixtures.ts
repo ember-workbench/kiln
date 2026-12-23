@@ -1,6 +1,6 @@
 // The data of the performance test of NFR-5: a Created list of 100 open pull requests in 12
 // repos, and a diff of 3,000 changed lines in 40 files. Also the plan of 1,000 work items of
-// NFR-1 of the Tracker PRD, as links.json version 2. The shapes are the recorded answers of
+// NFR-1 of the Tracker PRD, as links.json version 3. The shapes are the recorded answers of
 // the other fixtures: the list nodes of the KilnList query, and the entries of the REST list of
 // the files of a pull request.
 // https://docs.github.com/en/rest/pulls/pulls#list-pull-requests-files
@@ -52,7 +52,7 @@ const PERF_MEDIANS = [1, 2, 3, 5, 8]
 const PERF_OPEN = ['review', 'started', 'todo', 'todo', 'todo']
 
 /**
- * links.json version 2 with one plan of 1,000 work items in 5 teams (Tracker NFR-1). Each item
+ * links.json version 3 with one plan of 1,000 work items in 5 teams (Tracker NFR-1). Each item
  * waits on one or two items with a lower number, so the plan has no loop. The first 20% are
  * done.
  */
@@ -78,7 +78,7 @@ export function perfPlanLinks(count = 1000) {
     }
   }
   return {
-    version: 2,
+    version: 3,
     tracker: { kind: 'linear', space: 'PERF', issueUrl: 'https://linear.app/workbench/issue/{id}' },
     issues: {},
     items,

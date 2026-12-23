@@ -1,7 +1,6 @@
 import type { TOC } from '@ember/component/template-only'
 import { LinkTo } from '@ember/routing'
 import type { Group } from '@kiln/stacks'
-import InsightsLink from './insights-link.gts'
 import PlanLine from './plan-line.gts'
 import { groupSummary, mergeLineText } from './text.ts'
 
@@ -13,15 +12,13 @@ export const stackModels = (group: Group): [string, string, string] | null => {
 }
 
 /**
- * The head of a group in the Cards and the Graph views: the repo, the label, the merge line and
- * the plan line, and the Coder insights link of the repo (FR-23, FR-25). The label of a GitHub
- * stack opens its stack page.
+ * The head of a group in the Cards and the Graph views: one band, as the group row of board
+ * Stacks has it. The label, the summary, the merge line and the plan line (FR-7). The label of a
+ * GitHub stack opens its stack page. The repo header above it names the repo.
  */
 const GroupHead: TOC<{ Args: { group: Group } }> = <template>
   <div class='kiln-group-head'>
-    <code class='kiln-repo'>{{@group.repo}}</code>
-    <InsightsLink @repo={{@group.repo}} />
-    <h2 class='kiln-group-label' data-test-kiln-group-label>
+    <h3 class='kiln-group-label' data-test-kiln-group-label>
       {{#let (stackModels @group) as |models|}}
         {{#if models}}
           <LinkTo @route='stack' @models={{models}} data-test-kiln-stack-link>
@@ -31,8 +28,8 @@ const GroupHead: TOC<{ Args: { group: Group } }> = <template>
           {{@group.label}}
         {{/if}}
       {{/let}}
-    </h2>
-    <span class='kiln-muted'>{{groupSummary @group}}</span>
+    </h3>
+    <span class='kiln-muted'>· {{groupSummary @group}} ·</span>
     <span
       class='kiln-merge-line'
       data-ready={{if @group.mergeLine 'true'}}

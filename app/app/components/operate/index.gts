@@ -8,6 +8,7 @@ import { LatticeGrid } from '@ember-lattice/ember'
 import { Lock } from 'lucide'
 import ShellInspector from 'kiln/components/shell/inspector'
 import ShellToolbar from 'kiln/components/shell/toolbar'
+import RowsSkeleton from 'kiln/components/shell/rows-skeleton'
 import { ago } from '@kiln/pr'
 import {
   FlagSourceKind,
@@ -79,6 +80,10 @@ const FlagCell: TOC<{ Args: { flag: OperateFlag; selected: boolean } }> = <templ
 </template>
 
 const eq = (a: unknown, b: unknown) => a === b
+
+/** True while Operate waits for the Kiln server (board Loading A). */
+const reading = (state: OperateState) =>
+  state === OperateState.Idle || state === OperateState.Loading
 
 /** The name, the state and the level of a source, and its line. */
 const SourceHead: TOC<{ Args: { item: SourceItem } }> = <template>
@@ -417,6 +422,8 @@ export default class OperatePage extends Component<OperateSignature> {
               </p>
             {{/if}}
           </section>
+        {{else if (reading @state)}}
+          <RowsSkeleton @status='Kiln reads the flags.' />
         {{else if (eq @state OperateState.OwnersOnly)}}
           <Empty class='kiln-empty' data-test-kiln-operate-empty as |e|>
             <e.Header>

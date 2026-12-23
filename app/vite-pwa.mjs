@@ -57,7 +57,11 @@ export function kilnPwa({
         [...Object.keys(bundle), ...filesIn(PUBLIC), manifest, 'index.html'],
         base,
       )
-      const version = shellVersion(shell)
+      // The text of the page: its static shell (board Loading A) is part of the version.
+      const page = Object.values(bundle).find(
+        file => file.type === 'asset' && file.fileName === 'index.html',
+      )
+      const version = shellVersion(shell, page === undefined ? '' : String(page.source))
       const worker = await build({
         entryPoints: [SW_ENTRY],
         bundle: true,
