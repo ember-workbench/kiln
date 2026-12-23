@@ -29,6 +29,35 @@ export interface DiffEntry {
 
 export const REST = {
   /**
+   * The installs of the Kiln GitHub App that the user can see, 100 on a page (Connections).
+   * https://docs.github.com/rest/apps/installations#list-app-installations-accessible-to-the-user-access-token
+   */
+  userInstallations: {
+    method: Method.Get,
+    template: '/user/installations',
+    status: 200,
+    reads: {
+      installation: ['id', 'account', 'target_type', 'repository_selection', 'created_at'],
+      'simple-user': ['login'],
+    },
+    path: (page: number) => `/user/installations?per_page=100&page=${page}`,
+  } satisfies RestCall<[number]>,
+
+  /**
+   * The repositories of one install that the user can see. Kiln reads only `total_count`, so it
+   * asks for one repository.
+   * https://docs.github.com/rest/apps/installations#list-repositories-accessible-to-the-user-access-token
+   */
+  installationRepositories: {
+    method: Method.Get,
+    template: '/user/installations/{installation_id}/repositories',
+    status: 200,
+    reads: {},
+    path: (installationId: number) =>
+      `/user/installations/${installationId}/repositories?per_page=1`,
+  } satisfies RestCall<[number]>,
+
+  /**
    * The files of a pull request, with their patches, 100 on a page (3,000 at most).
    * https://docs.github.com/rest/pulls/pulls#list-pull-requests-files
    */

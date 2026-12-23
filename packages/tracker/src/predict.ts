@@ -19,8 +19,8 @@ export const DEFAULT_NEIGHBOURS = 10
 
 /** The signals of a feature (FR-33). Each one is known before the feature starts, but the halts. */
 export interface FeatureSignals {
-  /** The sum of the medians of its issues. */
-  points: number
+  /** The sum of the likely days of its issues. */
+  likelyDays: number
   /** The sum of the maximums over the sum of the minimums: the risk that the people see. */
   spread: number
   issues: number
@@ -42,7 +42,7 @@ export function signalsOf(
     issues.reduce((total, issue) => total + issue.estimate[field], 0)
   const min = sum('min')
   return {
-    points: sum('median'),
+    likelyDays: sum('median'),
     spread: min > 0 ? sum('max') / min : 1,
     issues: issues.length,
     teams: new Set(issues.map(issue => issue.team)).size,
@@ -73,7 +73,7 @@ export interface CurrentFeature {
 /** The signals as numbers. The halts count only when `withHalts` is true. */
 function vectorOf(signals: FeatureSignals, withHalts: boolean): number[] {
   return [
-    Math.log1p(signals.points),
+    Math.log1p(signals.likelyDays),
     Math.log(signals.spread),
     Math.log1p(signals.issues),
     signals.teams,
@@ -163,8 +163,8 @@ const daysOf = (days: StageDays, stage: TimedStage) => days[stage] ?? 0
 
 /**
  * The days left to Live of a feature (FR-34), from the past features most like it. A run takes
- * one of them. The build that is left is its build time for each point, times a draw of the
- * points that are left. Each later stage is its time for that stage. The current stage draws
+ * one of them. The build that is left is its build days for each likely day, times a draw of the
+ * likely days that are left. Each later stage is its time for that stage. The current stage draws
  * only from the features that took longer than the time so far, and gives what is left.
  */
 export function predictFeature(
@@ -225,11 +225,11 @@ export function predictFeature(
     const past = pool[Math.floor(random() * pool.length)] as PastFeature
     let build = 0
     if (building) {
-      const perPoint =
-        past.signals.points > 0 ? (past.cycle.days.build ?? 0) / past.signals.points : 0
-      let points = 0
-      for (const estimate of feature.remaining) points += drawEstimate(random, estimate)
-      build = perPoint * points
+      const perDay =
+        past.signals.likelyDays > 0 ? (past.cycle.days.build ?? 0) / past.signals.likelyDays : 0
+      let days = 0
+      for (const estimate of feature.remaining) days += drawEstimate(random, estimate)
+      build = perDay * days
     }
     const left = (timed: CycleStage, name: TimedStage) =>
       stage.order > timed.order

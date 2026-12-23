@@ -27,6 +27,29 @@ export class Tab extends Enum {
   }
 }
 
+/** The kinds of an interview with Foreman (K-5). Each kind starts the Skillsaw skill of its name. */
+export class InterviewKind extends Enum {
+  static Idea = InterviewKind.of('idea')
+  static Prd = InterviewKind.of('prd')
+  /** One decision: the interview writes only an ADR. */
+  static Adr = InterviewKind.of('adr')
+
+  override get label(): string {
+    return this === InterviewKind.Idea ? super.label : this.value.toUpperCase()
+  }
+
+  /** The kind of a page of the knowledge base, from its folder: `docs/adr/`, `docs/prd/`, or an idea. */
+  static ofPath(path: string): InterviewKind {
+    if (/(^|\/)adr\//.test(path)) return InterviewKind.Adr
+    return /(^|\/)prd\//.test(path) ? InterviewKind.Prd : InterviewKind.Idea
+  }
+
+  /** The command that starts the interview, before the line of the user. */
+  get command(): string {
+    return `/skillsaw:${this.value}`
+  }
+}
+
 /** The layout of the list. `Phone`: one column, three lines for each pull request (FR-24). */
 export class Layout extends Enum {
   static Phone = Layout.of('phone')
@@ -49,6 +72,11 @@ export class FrameLayout extends Enum {
  * flag. The value is the flag key in Benchdog.
  */
 export class Flag extends Enum {
+  /**
+   * The switch of the whole tracker. When Benchdog gives it as off, each `tracker.*` flag is off.
+   * A payload that does not have it changes nothing.
+   */
+  static Tracker = Flag.of('tracker')
   /** The story stick of a plan (FR-7, release step 2). */
   static StoryStick = Flag.of('tracker.story-stick')
   /** The Operate area of the owners (FR-3, release step 1). */

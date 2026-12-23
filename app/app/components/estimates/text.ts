@@ -4,6 +4,7 @@ import { RANGE_TARGET, type Percentiles } from '@kiln/tracker'
 import type { EstimateInsights, ScopeProgress } from '@kiln/tracker-docs'
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
+const tenth = (value: number) => Math.round(value * 10) / 10
 const live = (count: number) => (count === 1 ? '1 Live issue' : `${count} Live issues`)
 const issues = (count: number) => (count === 1 ? '1 issue' : `${count} issues`)
 
@@ -22,8 +23,9 @@ export function checkWords(insights: EstimateInsights, name: string): string {
       : 'so the range hints stay as they are'
   return (
     `${insights.inside} of ${insights.live} Live issues of ${name} landed inside their range: ` +
-    `${percent(insights.rate)}. The target is ${percent(RANGE_TARGET)}, ${then}. The maximum of ` +
-    `a range is ${Math.round(insights.width * 10) / 10} times its minimum, as a median.`
+    `${percent(insights.rate)}. The target is ${percent(RANGE_TARGET)}, ${then}. The pessimistic ` +
+    `time is ${tenth(insights.width)} times the optimistic time, as a median. The team takes ` +
+    `${tenth(insights.bias)} times its likely time to Live, as a median.`
   )
 }
 
@@ -36,13 +38,13 @@ export function daysWords(days: Percentiles): string {
 export const insideWords = (inside: number, count: number): string =>
   `${inside} (${percent(count === 0 ? 0 : inside / count)})`
 
-/** "0 of 18 points done · 18 left · 5 issues", or "No issues" (FR-26). */
+/** "0 of 18 days done · 18 left · 5 issues", or "No issues" (FR-26). */
 export function progressWords(progress: ScopeProgress): string {
   if (progress.issues === 0) return 'No issues'
   const unestimated =
     progress.unestimated === 0 ? '' : ` · ${progress.unestimated} with no estimate`
   return (
-    `${progress.done} of ${progress.done + progress.left} points done · ${progress.left} left · ` +
+    `${progress.done} of ${progress.done + progress.left} days done · ${progress.left} left · ` +
     `${issues(progress.issues)}${unestimated}`
   )
 }

@@ -13,7 +13,15 @@ import {
 } from '@kiln/host'
 import { PointsLedger, type Clock } from '@kiln/stacks'
 import type { LiveRecord, TeamHistory } from '@kiln/tracker'
-import { HOSTED_SERVER, IdbKeyStore, SignIn, SignInState, TokenStore, WebHost } from '@kiln/web'
+import {
+  HOSTED_SERVER,
+  IdbKeyStore,
+  ListCache,
+  SignIn,
+  SignInState,
+  TokenStore,
+  WebHost,
+} from '@kiln/web'
 import { waitFor } from '@switchyard-ts/core'
 // Machine reads are tracked, and each @invoke promise is a test waiter.
 import '@switchyard-ts/ember'
@@ -44,9 +52,17 @@ export interface KilnDemo {
    * of board Stacks until the user opens another one.
    */
   currentPr?: string
+  /**
+   * The cache of the last lists in the demo, in memory: the screen of board Loading B has one.
+   * The other screens have none.
+   */
+  listCache?: ListCache
   /** The history of each team in the demo, by team key, for the forecast of a plan. */
   teams?: Readonly<Record<string, { history: TeamHistory; live: readonly LiveRecord[] }>>
 }
+
+/** The IndexedDB database of the cache of the last lists (board Loading B). */
+const LIST_CACHE_DB = 'kiln-lists'
 
 /** The states in which the sign-in has not decided yet. The page waits for them at the start. */
 const DECIDING = [
@@ -80,6 +96,11 @@ export default class HostService extends Service {
   @tracked signedOut = false
   /** The demo of the site, or null in the app. */
   @tracked demo: KilnDemo | null = null
+  /**
+   * The cache of the last list of each account (board Loading B), sealed in IndexedDB, or null:
+   * a test gives its own, and the demo keeps its lists in memory.
+   */
+  listCache: ListCache | null = null
   /** The platform of the desktop window (`darwin`, `win32`, `linux`), or null in the PWA. */
   @tracked platform: string | null = null
 
@@ -112,6 +133,9 @@ export default class HostService extends Service {
     if (this.host === null && this.signIn === null && config.environment !== 'test') {
       // The demo of the site: the page of the demo gives its host, and no sign-in starts.
       if (window.kilnDemo !== undefined) return this.startDemo(window.kilnDemo)
+      this.listCache ??= new ListCache(new IdbKeyStore(LIST_CACHE_DB))
+      // The lists older than the limit go, also of an account that does not come back.
+      void this.listCache.sweep(Date.now()).catch(() => undefined)
       // The desktop build: the preload script gives the page only `window.kiln` (NFR-1).
       if (window.kiln !== undefined) return this.startDesktop(window.kiln)
       this.signIn = this.#browserSignIn()
@@ -127,6 +151,7 @@ export default class HostService extends Service {
    */
   async startDemo(demo: KilnDemo): Promise<void> {
     this.demo = demo
+    this.listCache = demo.listCache ?? null
     this.flags.use(demo.flags ?? {})
     for (const [team, { history, live }] of Object.entries(demo.teams ?? {}))
       this.teamHistory.use(team, history, live)
@@ -159,6 +184,9 @@ export default class HostService extends Service {
     const host = this.host
     if (host === null) return false
     const accounts = await host.accounts.list()
+    // The lists of an account that left the host leave the device too (board Loading B).
+    for (const gone of this.accounts.filter(a => !accounts.some(b => b.login === a.login)))
+      await waitForPromise(this.#forgetLists(gone.login))
     this.accounts = accounts
     if (this.account === null || !accounts.some(a => a.login === this.account))
       this.account = accounts[0]?.login ?? null
@@ -194,6 +222,7 @@ export default class HostService extends Service {
   /** A sign-in with the app on the desktop ended: the lists are for that account. */
   async signedInWithApp(account: Account): Promise<void> {
     this.signedOut = false
+    this.#signedOutLogins.delete(account.login)
     this.account = account.login
     await this.checkAccounts()
   }
@@ -207,6 +236,12 @@ export default class HostService extends Service {
     this.metrics.stop()
     const device = this.deviceSignIn
     const account = this.appAccount
+    // The last lists of the account leave the device (board Loading B).
+    const login = account ?? this.signIn?.login ?? this.account
+    if (login !== null) {
+      this.#signedOutLogins.add(login)
+      await waitForPromise(this.#forgetLists(login))
+    }
     if (device !== null && account !== null)
       return waitForPromise(
         device.signOut(account).then(async () => {
@@ -215,6 +250,23 @@ export default class HostService extends Service {
         }),
       )
     await this.signIn?.signOut()
+  }
+
+  /** The logins that signed out in this session: a read that ends late keeps no list of them. */
+  #signedOutLogins = new Set<string>()
+
+  /** True when the account signed out in this session and did not sign in again. */
+  isSignedOut(login: string): boolean {
+    return this.#signedOutLogins.has(login)
+  }
+
+  /** Deletes the last lists of the account. A cache that fails does not stop the sign-out. */
+  async #forgetLists(login: string): Promise<void> {
+    try {
+      await this.listCache?.forget(login)
+    } catch {
+      // IndexedDB is blocked or full: the lists stay sealed under the login.
+    }
   }
 
   /**
@@ -314,8 +366,12 @@ export default class HostService extends Service {
   #follow(machine: SignIn): void {
     if (machine.matches(SignInState.SignedIn) && this.#using === null) {
       this.signedOut = false
+      if (machine.login !== null) this.#signedOutLogins.delete(machine.login)
       this.#using = waitForPromise(this.use(this.#web!).then(() => this.#reload()))
     } else if (machine.matches(SignInState.SignedOut) && this.#using !== null) {
+      // A sign-out, or a refresh that the server refused: the lists of the account go.
+      const gone = this.account
+      if (gone !== null) void waitForPromise(this.#forgetLists(gone))
       this.#using = null
       this.host = null
       this.accounts = []

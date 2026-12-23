@@ -1,4 +1,5 @@
 import { ComponentHarness, Harness, label, role, testId } from '@harnessed-ts/core'
+import { gridRows } from './grid-rows'
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
@@ -60,9 +61,9 @@ export class WhiteLabelHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-white-label-accent-help')).text())
   }
 
-  /** Each check: "Text on an accent button 5.90:1 4.5:1 ✓ Pass". */
+  /** Each row of the Lattice grid "Contrast checks": "Text on an accent button Aa 5.90:1 4.5:1 ✓ Pass". */
   async checks(): Promise<string[]> {
-    return this.#texts('kiln-white-label-check')
+    return gridRows(this, 'Contrast checks')
   }
 
   /** The result note under the checks. */

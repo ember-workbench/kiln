@@ -1,0 +1,271 @@
+/*
+ * The loading state of the three panes (boards Loading A and Loading B, chosen by the owner on
+ * 2026-12-14). A: the first read shows skeleton bars in the sidebar, the list and the inspector.
+ * B: the last list shows at once from the cache, and a bar of 2 px runs under the toolbar while
+ * Kiln updates it.
+ */
+
+/* The Joinery Skeleton pulses. The board draws a shimmer from the start to the end instead. */
+.kiln-skeleton {
+  --kiln-skeleton-base: color-mix(in oklab, var(--kiln-paper) 70%, var(--kiln-line2));
+  --kiln-skeleton-high: color-mix(in oklab, var(--kiln-paper) 40%, var(--kiln-surface));
+
+  display: block;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--kiln-skeleton-base) 25%,
+    var(--kiln-skeleton-high) 50%,
+    var(--kiln-skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: kiln-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes kiln-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiln-skeleton {
+    animation: none;
+  }
+}
+
+/* The list (board Loading A): the table of the board, with its column widths. */
+.kiln-list-skeleton {
+  padding-block: 24px;
+}
+
+.kiln-skeleton-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.kiln-skeleton-table th {
+  padding: 8px 12px;
+  text-align: start;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  border-block-end: 1px solid var(--kiln-line);
+}
+
+.kiln-skeleton-table th:nth-child(2) {
+  width: 150px;
+}
+
+.kiln-skeleton-table th:nth-child(3) {
+  width: 130px;
+}
+
+.kiln-skeleton-table th:nth-child(4) {
+  width: 140px;
+}
+
+.kiln-skeleton-table th:nth-child(5) {
+  width: 90px;
+}
+
+.kiln-skeleton-table td {
+  padding: 12px;
+  border-block-end: 1px solid var(--kiln-hair);
+}
+
+.kiln-skeleton-band td {
+  background: var(--kiln-paper2);
+  border-block-end-color: var(--kiln-line);
+}
+
+.kiln-skeleton-pr {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.kiln-skeleton-pos {
+  flex: none;
+  width: 30px;
+  height: 18px;
+}
+
+.kiln-skeleton-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.kiln-skeleton-pill {
+  width: 52px;
+  height: 20px;
+  border-radius: 999px;
+}
+
+/* The inspector (board Loading A): a bar in the place of the title, then three cards. */
+.kiln-inspector-skeleton-head {
+  min-height: 52px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  border-block-end: 1px solid var(--kiln-line);
+}
+
+.kiln-inspector-skeleton-cards {
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kiln-inspector-skeleton-card {
+  background: var(--kiln-surface);
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kiln-inspector-skeleton-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  justify-items: center;
+}
+
+.kiln-inspector-skeleton-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+
+/* The sidebar (board Sidebar, the loading mode): seven bars in the place of the tree. */
+.kiln-side-tree-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px 12px;
+}
+
+/* The plans of the Story stick: three items of bars while Kiln reads the list. */
+.kiln-stick-plan-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--kiln-line);
+  border-radius: 8px;
+}
+
+.kiln-stick-plan-skeleton-meta {
+  width: 24%;
+  height: 10px;
+}
+
+/* Skeleton rows of a page that waits for its data: the issues and Operate. */
+.kiln-rows-skeleton-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-rows-skeleton-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-block-end: 1px solid var(--kiln-hair);
+}
+
+/* The state of the list in the toolbar (board Loading B). */
+.kiln-list-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.kiln-list-spinner {
+  inline-size: 12px;
+  block-size: 12px;
+  color: var(--kiln-accent);
+}
+
+/*
+ * The bar of 2 px under the toolbar while Kiln updates the list (board Loading B). It overlaps
+ * the top of the content, so the list does not move when the update starts or ends.
+ */
+.kiln-list-track {
+  position: relative;
+  z-index: 1;
+  block-size: 2px;
+  margin-block-end: -2px;
+  overflow: hidden;
+  background: var(--kiln-soft2);
+}
+
+/* The bar takes the place of the gap under the toolbar: it is full width, and the list stays put. */
+:is(.kiln-main, .kiln-page) > .kiln-list-track {
+  margin: 0 0 -2px;
+}
+
+:is(.kiln-main, .kiln-page) > .kiln-list-track + * {
+  margin-block-start: 20px;
+}
+
+.kiln-list-run {
+  inline-size: 40%;
+  block-size: 2px;
+  background: var(--kiln-accent);
+  animation: kiln-run 1.2s ease-in-out infinite;
+}
+
+@keyframes kiln-run {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiln-list-run,
+  .kiln-list-spinner {
+    animation: none;
+  }
+}
+
+/* Under 600 CSS px (FR-24) the skeleton has one column: the pull requests, as the phone list. */
+@container kiln-frame (width < 600px) {
+  .kiln-list-skeleton {
+    padding: 16px 0;
+  }
+
+  .kiln-skeleton-table thead,
+  .kiln-skeleton-table td + td {
+    display: none;
+  }
+}
+
+/* The state of the list in the sidebar foot stays on one line, so the foot keeps its height. */
+.kiln-sidebar-updated {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

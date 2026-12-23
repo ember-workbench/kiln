@@ -28,6 +28,7 @@ import { agentRoutes, type AgentTracker } from './agents.ts'
 import { linearRoutes, type LinearTracker } from './linear-routes.ts'
 import { memberRoutes } from './members.ts'
 import { liveryRoutes } from './livery.ts'
+import { connectionRoutes } from './connections.ts'
 import { webhookRoutes } from './webhooks.ts'
 import { searchIssues } from './search.ts'
 import { createSession, findSession } from './sessions.ts'
@@ -328,6 +329,8 @@ export function createApp(given: ServerDeps): Hono {
   webhookRoutes(app, deps, { loginOf, need: guard })
   // The team livery of the White label screen (TP-9).
   liveryRoutes(app, deps, { loginOf, need: guard })
+  // The Connections settings: remove an install of the Kiln GitHub App, or the grant of the user.
+  connectionRoutes(app, deps, { loginOf })
 
   app.notFound(c => c.json({ error: 'No such route' }, 404))
   app.onError((error, c) => {

@@ -15,11 +15,18 @@ import type {
   TimelineNode,
 } from '@kiln/github'
 import { kilnStack3Nodes, stack12Nodes, stack5Nodes } from './fixtures.ts'
+import { insightPr147 } from './insight-fixtures.ts'
 
 const REPO = 'joegaudet/ember-lattice'
-const oid = (seed: string) => seed.padEnd(40, '0')
+export const oid = (seed: string) => seed.padEnd(40, '0')
 
-function commit(seed: string, headline: string, at: string, login = 'joegaudet'): CommitNode {
+/** A commit of a pull request, with green checks. */
+export function commit(
+  seed: string,
+  headline: string,
+  at: string,
+  login = 'joegaudet',
+): CommitNode {
   return {
     oid: oid(seed),
     abbreviatedOid: seed.slice(0, 7),
@@ -134,13 +141,15 @@ const COMMENTS_144: TimelineNode[] = [
   bodyHTML: `<p>${text}</p>`,
 }))
 
-function job(
+/** A job of GitHub Actions in the workflow CI of the repo. A null conclusion is a job that runs. */
+export function job(
   id: number,
   name: string,
   conclusion: 'SUCCESS' | 'FAILURE' | null,
   annotations: NonNullable<
     Extract<ContextNode, { __typename: 'CheckRun' }>['annotations']
   >['nodes'] = [],
+  repo = REPO,
 ): ContextNode {
   return {
     __typename: 'CheckRun',
@@ -148,7 +157,7 @@ function job(
     name,
     status: conclusion === null ? 'IN_PROGRESS' : 'COMPLETED',
     conclusion,
-    detailsUrl: `https://github.com/${REPO}/actions/runs/7001/job/${id}`,
+    detailsUrl: `https://github.com/${repo}/actions/runs/7001/job/${id}`,
     startedAt: '2026-12-04T08:31:00Z',
     completedAt: conclusion === null ? null : '2026-12-04T08:35:00Z',
     checkSuite: { workflowRun: { databaseId: 7001, workflow: { name: 'CI' } } },
@@ -160,7 +169,7 @@ function job(
 export const FAILED_JOB = 9001
 
 /** The counts of the PR query for these contexts. The state of a run is its conclusion or status. */
-function countsOf(nodes: ContextNode[]): CheckCounts {
+export function countsOf(nodes: ContextNode[]): CheckCounts {
   const tally = (states: string[]) =>
     [...new Set(states)].map(state => ({ state, count: states.filter(s => s === state).length }))
   const runs = nodes.flatMap(n => (n.__typename === 'CheckRun' ? [n.conclusion ?? n.status] : []))
@@ -200,6 +209,8 @@ function harnessedContexts(number: number): ContextNode[] {
       number * 100 + i,
       name,
       number === 145 ? null : number === 142 && name === 'e2e (webkit)' ? 'FAILURE' : 'SUCCESS',
+      [],
+      'joegaudet/harnessed',
     ),
   )
 }
@@ -434,13 +445,14 @@ export function harnessedRoundReview(round: number) {
 
 /** The PR node of one pull request of Stack #12. */
 export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
-  // Stack #12 of ember-lattice, Stack #5 of harnessed and Stack #3 of kiln (the boards).
-  const nodes = [stack12Nodes(), stack5Nodes(), kilnStack3Nodes()].find(stack =>
+  // Stack #12 of ember-lattice, Stack #5 of harnessed and Stack #3 of kiln (the boards), and the
+  // single insight pull request #147 of harnessed.
+  const nodes = [stack12Nodes(), stack5Nodes(), kilnStack3Nodes(), [insightPr147()]].find(stack =>
     stack.some(node => node.number === number),
   )
   const list = nodes?.find(node => node.number === number)
   if (nodes === undefined || list === undefined)
-    throw new Error(`Stack #12, Stack #5 and Stack #3 have no #${number}`)
+    throw new Error(`Stack #12, Stack #5, Stack #3 and #147 have no #${number}`)
   const bottomFirst = [...nodes].reverse()
   const is226 = number === 226
   const commits = is226
@@ -460,9 +472,9 @@ export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
     : []
   return {
     ...list,
-    stack: {
-      number: list.stack?.number ?? 12,
-      size: list.stack?.size ?? 4,
+    stack: list.stack && {
+      number: list.stack.number,
+      size: list.stack.size,
       baseRefName: 'main',
       entries: {
         nodes: bottomFirst.map((node, i) => ({

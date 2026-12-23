@@ -1,5 +1,6 @@
-// The three-point estimate of an item (Kiln Tracker PRD FR-5), in points of the scale of its
-// team. The minimum is the 10th percentile and the maximum is the 90th percentile (DEC-1).
+// The three-point estimate of an item (Kiln Tracker PRD FR-5), in calendar days from the start to
+// Live (time-estimates plan, D1 and D2). The minimum is the optimistic time (the 10th percentile),
+// the median is the likely time and the maximum is the pessimistic time (the 90th percentile, DEC-1).
 import { EstimateProblem } from './enums.ts'
 
 export interface Estimate {
@@ -8,9 +9,6 @@ export interface Estimate {
   max: number
 }
 
-/** The default difficulty scale of a team (FR-8). */
-export const DEFAULT_SCALE: readonly number[] = [1, 2, 3, 5, 8, 13, 21]
-
 /** An estimate in a form: a field can be empty. */
 export interface EstimateInput {
   min?: number | null | undefined
@@ -18,11 +16,8 @@ export interface EstimateInput {
   max?: number | null | undefined
 }
 
-/**
- * The problems of an estimate (FR-5 and FR-9). No problem: the estimate is good. With a scale,
- * each number must be on it.
- */
-export function checkEstimate(input: EstimateInput, scale?: readonly number[]): EstimateProblem[] {
+/** The problems of an estimate (FR-5 and FR-9). No problem: the estimate is good. */
+export function checkEstimate(input: EstimateInput): EstimateProblem[] {
   const { min, median, max } = input
   if (min == null || median == null || max == null) return [EstimateProblem.Missing]
   const numbers = [min, median, max]
@@ -31,9 +26,22 @@ export function checkEstimate(input: EstimateInput, scale?: readonly number[]): 
     problems.push(EstimateProblem.NotPositive)
   if (min > median) problems.push(EstimateProblem.MinOverMedian)
   if (median > max) problems.push(EstimateProblem.MedianOverMax)
-  if (scale !== undefined && numbers.some(value => !scale.includes(value)))
-    problems.push(EstimateProblem.OffScale)
   return problems
+}
+
+const DAYS_OF_UNIT: Readonly<Record<string, number>> = { h: 1 / 24, d: 1, w: 7 }
+
+/** The days of a time as a person types it: "2", "1.5", "6h", "2d" or "1w". Null for other text. */
+export function parseDays(text: string): number | null {
+  const match = /^(\d+(?:\.\d+)?)\s*([hdw]?)$/i.exec(text.trim())
+  if (!match) return null
+  return Number(match[1]) * DAYS_OF_UNIT[(match[2] || 'd').toLowerCase()]!
+}
+
+/** A time for a label: hours under 1 day, else days, whole above 10 and to the half day under. */
+export function formatDays(days: number): string {
+  if (days > 0 && days < 1) return `${Math.round(days * 24)} h`
+  return `${days >= 10 ? Math.round(days) : Math.round(days * 2) / 2} d`
 }
 
 /** A generator of numbers from 0 to 1, from a seed. */

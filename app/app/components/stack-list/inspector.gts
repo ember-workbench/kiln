@@ -3,13 +3,10 @@ import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
 import { GroupKind, type Group } from '@kiln/stacks'
 import type StackListService from 'kiln/services/stack-list'
-import { nextStepText, stackNumbers } from './text.ts'
+import { nextStepParts, stackNumbers, type StepPart } from './text.ts'
 
-/** The parts of the next step, with each pull request number in bold (board Stacks). */
-const stepParts = (group: Group) =>
-  nextStepText(group)
-    .split(/(#\d+)/)
-    .map((text, i) => ({ text, bold: i % 2 === 1 }))
+const isPr = (part: StepPart) => part.kind === 'pr'
+const isCheck = (part: StepPart) => part.kind === 'check'
 
 /**
  * The inspector of the stack list (board Stacks): the name of the selected stack, the three
@@ -18,6 +15,15 @@ const stepParts = (group: Group) =>
  */
 export default class StackInspector extends Component<{ Args: { group: Group } }> {
   @service('stack-list') declare stackList: StackListService
+
+  /**
+   * The parts of the next step: each pull request number in bold, each check name in mono. The
+   * names come from the PR queries that the session already made (the stack page or a PR page):
+   * the inspector makes no query of its own, so the list stays at four queries (NFR-6).
+   */
+  get stepParts(): StepPart[] {
+    return nextStepParts(this.args.group, this.stackList.failedChecks)
+  }
 
   get title(): string {
     const { group } = this.args
@@ -57,9 +63,11 @@ export default class StackInspector extends Component<{ Args: { group: Group } }
       <section class='kiln-inspector-card' aria-labelledby='kiln-stack-next-title'>
         <h3 id='kiln-stack-next-title' class='kiln-inspector-title'>Next step</h3>
         <p class='kiln-inspector-text' data-test-kiln-stack-inspector-next>{{#each
-            (stepParts @group)
+            this.stepParts
             as |part|
-          }}{{#if part.bold}}<b>{{part.text}}</b>{{else}}{{part.text}}{{/if}}{{/each}}</p>
+          }}{{#if (isPr part)}}<b>{{part.text}}</b>{{else if (isCheck part)}}<code
+                class='kiln-step-check'
+              >{{part.text}}</code>{{else}}{{part.text}}{{/if}}{{/each}}</p>
       </section>
       {{#if this.plan}}
         <section class='kiln-inspector-card' aria-labelledby='kiln-stack-plan-title'>

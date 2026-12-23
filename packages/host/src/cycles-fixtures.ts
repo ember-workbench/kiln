@@ -23,7 +23,7 @@ const round = (n: number) => Math.round(n * 100) / 100
 /** One Live feature: its stages in days, its steps and its halt, as the board draws them. */
 function row(
   flag: string,
-  points: number,
+  likelyDays: number,
   build: number,
   wait: number,
   rollout: number,
@@ -38,7 +38,7 @@ function row(
   return {
     flag,
     source,
-    points,
+    likelyDays,
     halts: source === 'benchdog' ? (halt ? 1 : 0) : null,
     build,
     wait,
@@ -139,7 +139,7 @@ export function cyclesAnswer(options: Options = {}): Record<string, unknown> {
       row: {
         flag: 'driver.playwright',
         source: 'benchdog',
-        points: 18,
+        likelyDays: 18,
         halts: halted ? 1 : 0,
         build: 9,
         wait: 0.5,
@@ -150,7 +150,7 @@ export function cyclesAnswer(options: Options = {}): Record<string, unknown> {
         haltsAt: halted ? [10.5] : [],
       },
       signals: {
-        points: 18,
+        likelyDays: 18,
         min: 13,
         max: 29,
         issues: 5,

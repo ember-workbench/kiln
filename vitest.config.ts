@@ -6,7 +6,7 @@ const source = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 // Vitest runs the unit tests of the plain TypeScript code: `packages/*/tests`, `worker/tests`
 // and `server/tests`. A test imports the source of a package by its name. No test calls the
-// network: a GitHub test uses a recorded answer and the `fetch` option (CLAUDE.md).
+// network: a GitHub test uses a recorded answer and the `fetch` option (AGENTS.md).
 export default defineConfig({
   plugins: [
     {

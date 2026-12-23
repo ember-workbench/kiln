@@ -33,10 +33,9 @@ export default class OperateRoute extends Route<OperateModel | null> {
       void this.router.replaceWith('index')
       return null
     }
-    const [{ default: Page }] = await Promise.all([
-      import('kiln/components/operate/index'),
-      this.operate.load(),
-    ])
+    // The page shows skeleton rows until the Kiln server answers (board Loading A).
+    void this.operate.load()
+    const { default: Page } = await import('kiln/components/operate/index')
     // The inspector names the issue of a flag: it needs the team, but the page does not wait.
     const port = this.host.host?.tracker
     if (port && this.flags.on(Flag.Issues) && this.tracker.source === null)

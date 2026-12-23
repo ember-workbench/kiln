@@ -86,8 +86,8 @@ import {
     <ul>
       <li><a href='{{MOCKUPS}}issues.html'>The issue list</a>: issues with keys, states and three
         estimates.</li>
-      <li><a href='{{MOCKUPS}}story-stick.html'>The story stick</a>: the plan in points, with the
-        range of each item.</li>
+      <li><a href='{{MOCKUPS}}story-stick.html'>The story stick</a>: the plan, with the range of
+        each item.</li>
       <li><a href='{{MOCKUPS}}cycles.html'>Feature cycles</a>: the stages of each feature, its flag
         source, and the prediction.</li>
       <li><a href='{{MOCKUPS}}operate.html'>Operate</a>: the Benchdog flags and their rollouts, a

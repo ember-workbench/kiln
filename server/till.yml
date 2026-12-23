@@ -109,6 +109,14 @@ keys:
     kind: server
     type: string
     optional: true
+  KILN_APP_ID:
+    kind: server
+    type: string
+    optional: true
+  KILN_APP_PRIVATE_KEY:
+    kind: secret
+    type: string
+    optional: true
   KILN_LINEAR_API_URL:
     kind: server
     type: url

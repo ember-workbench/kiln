@@ -52,7 +52,7 @@ const reporter = (doc: TeamDoc) => {
   for (const n of [27, 28, 29, 30, 31]) doc.set(harId(n), 'project', 'Reporter', ana)
 }
 
-const sizes = () => GridHarness.named(ember(), 'The build time and the ship time of each size')
+const sizes = () => GridHarness.named(ember(), 'The days to Live of each likely time')
 
 // Forecasts, the range check and the insights of the estimates (Kiln Tracker WI-23, FR-24 to
 // FR-26), behind the flag tracker.forecast.
@@ -61,11 +61,11 @@ module(
   function (hooks) {
     setupApplicationTest(hooks)
 
-    test('with the flag off, Kiln shows the ranges in points only', async function () {
+    test('with the flag off, Kiln shows the ranges in days only', async function () {
       await open(this.owner, '/issues', { forecast: false })
       const issues = new IssuesHarness(ember())
       await issues.glance.should.eql([
-        'In flight 6 issues Medians 23 points. 1 issue waits in triage with no estimate.',
+        'In flight 6 issues Likely 23 days in total. 1 issue waits in triage with no estimate.',
       ])
       await issues.open('HAR-62')
       await new IssuePanelHarness(ember()).hint.should.equal('')
@@ -83,27 +83,27 @@ module(
       const issues = new IssuesHarness(ember())
 
       await issues.glance.should.eql([
-        'In flight 6 issues Medians 23 points. 1 issue waits in triage with no estimate.',
+        'In flight 6 issues Likely 23 days in total. 1 issue waits in triage with no estimate.',
         'Ranges 79% target 80% 22 of 28 Live issues landed inside their range, so the range hints get wider.',
-        'Plan 1 to 2.5 weeks Playwright driver: 18 of 18 points are left, most likely 1.5 weeks.',
+        'Plan 1 to 2.5 weeks Playwright driver: 18 of 18 days are left, most likely 1.5 weeks.',
       ])
       await issues.open('HAR-62')
       await new IssuePanelHarness(ember()).hint.should.equal(
-        '5-point issues of HAR took 2 to 8 days to merge, most likely 4 (13 Live issues). 10 of the 13 landed inside their range.',
+        'Issues of HAR with a likely time of 5 days took 3 to 7 days to Live, most likely 4 (9 Live issues). 8 of the 9 landed inside their range.',
       )
       await a11yAuditChecked()
     })
 
-    test('a person who picks a median of 5 sees the build times of the 5-point issues (FR-25)', async function () {
+    test('a person who picks a likely time of 5 days sees the days to Live of those issues (FR-25)', async function () {
       await open(this.owner, '/issues')
       await new IssuesHarness(ember()).open('HAR-67')
       const panel = new IssuePanelHarness(ember())
       await panel.hint.should.equal('Set an estimate to put this issue in the forecast.')
 
       await panel.startEstimate()
-      await panel.setEstimate('Median', 5)
+      await panel.setEstimate('Likely', 5)
       await panel.hint.should.equal(
-        '5-point issues of HAR took 2 to 8 days to merge, most likely 4 (13 Live issues). 10 of the 13 landed inside their range.',
+        'Issues of HAR with a likely time of 5 days took 3 to 7 days to Live, most likely 4 (9 Live issues). 8 of the 9 landed inside their range.',
       )
       await a11yAuditChecked()
     })
@@ -125,22 +125,21 @@ module(
       const page = new EstimatesHarness(ember())
       await page.scope.should.equal('Team HAR · 28 Live issues')
       await page.check.should.equal(
-        '22 of 28 Live issues of HAR landed inside their range: 79%. The target is 80%, so the range hints get wider. The maximum of a range is 4 times its minimum, as a median.',
+        '22 of 28 Live issues of HAR landed inside their range: 79%. The target is 80%, so the range hints get wider. The pessimistic time is 2 times the optimistic time, as a median. The team takes 1 times its likely time to Live, as a median.',
       )
       await sizes().rowCount.should.equal(3)
-      await sizes().cell(2, 'size').text.should.equal('5 points')
-      await sizes().cell(2, 'live').text.should.equal('13')
-      await sizes().cell(2, 'inside').text.should.equal('10 (77%)')
+      await sizes().cell(2, 'size').text.should.equal('6 days')
+      await sizes().cell(2, 'live').text.should.equal('12')
+      await sizes().cell(2, 'inside').text.should.equal('9 (75%)')
       await sizes().cell(2, 'over').text.should.equal('3')
-      await sizes().cell(2, 'build').text.should.equal('2 to 8 days, most likely 4')
-      await sizes().cell(2, 'ship').text.should.equal('2 days')
+      await sizes().cell(2, 'live-days').text.should.equal('4 to 10 days, most likely 6')
       await page.projects.should.eql([
-        'Playwright driver 0 of 18 points done · 18 left · 5 issues',
+        'Playwright driver 0 of 18 days done · 18 left · 5 issues',
         'Reporter No issues',
       ])
       await page.cycles.should.eql([
-        'Cycle 3 21 of 21 points done · 0 left · 5 issues',
-        'Cycle 4 0 of 18 points done · 18 left · 5 issues',
+        'Cycle 3 21 of 21 days done · 0 left · 5 issues',
+        'Cycle 4 0 of 18 days done · 18 left · 5 issues',
         'Cycle 5 No issues',
       ])
       await page.flow.should.eql([
@@ -166,7 +165,7 @@ module(
       const page = new EstimatesHarness(ember())
       await page.scope.should.equal('Project Reporter · 5 Live issues')
       await sizes().rowCount.should.be.greaterThan(0)
-      await sizes().cell(0, 'ship').text.should.equal('2 days')
+      await sizes().cell(0, 'live-days').text.should.equal('4 to 6 days, most likely 5')
       await page.chooseScope('The whole team')
       await value(currentURL).should.equal('/insights/estimates')
       await a11yAuditChecked()

@@ -24,7 +24,7 @@ import {
 import {
   describeDuration,
   forecast,
-  formatPoints,
+  formatDays,
   mainTeamOf,
   PlaceMode,
   planItems,
@@ -390,7 +390,7 @@ export default class StackPage extends Component<{
       .reduce((sum, item) => sum + item.estimate!.median, 0)
     const withPr = this.rows.filter(row => row.pr).length
     const note = [
-      estimated.length ? `${formatPoints(left)} of ${formatPoints(total)} points are left.` : '',
+      estimated.length ? `${formatDays(left)} of ${formatDays(total)} are left.` : '',
       `${withPr} of ${count(items.length, 'work item has', 'work items have')} a pull request.`,
     ]
       .filter(Boolean)

@@ -1,4 +1,5 @@
 import { ChildHarness, ComponentHarness, Harness, testId } from '@harnessed-ts/core'
+import { gridRows } from './grid-rows'
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
@@ -116,11 +117,11 @@ export class PlanPageHarness extends ComponentHarness {
   }
 
   /**
-   * Each row of the requirements table: the ID, the title, the work items and the pull
-   * requests, for example "FR-3 The tests of the virtualizer WI-8 #229 #226".
+   * Each row of the Lattice grid "Requirements": the ID, the title, the work items, the pull
+   * requests and their health, for example "FR-3 The tests of the virtualizer WI-8 #229 To review".
    */
   async requirements(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-plan-page-req')).texts()).map(flat)
+    return gridRows(this, 'Requirements')
   }
 
   /** Each row of the section "Polish ladders of the plan", in plan order. */

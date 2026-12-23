@@ -65,7 +65,7 @@ module('Acceptance | Feature cycles (Kiln Tracker WI-32)', function (hooks) {
       'Live',
     ])
     await page.signals.should.equal(
-      'Signals: 18 points 5 issues 1 team spread 13 to 29 3 guards no approval halts 0',
+      'Signals: 18 likely days 5 issues 1 team spread 13 to 29 3 guards no approval halts 0',
     )
     await page.headline.should.equal('Live in 3 to 8 days, most likely 5')
     await page.note.should.equal(
@@ -87,8 +87,8 @@ module('Acceptance | Feature cycles (Kiln Tracker WI-32)', function (hooks) {
     await grid().cell(3, 'source').text.should.equal('Waffle')
     await grid().cell(3, 'halts').text.should.equal('n/a')
     await grid().cell(9, 'live').text.should.equal('20.3')
-    await page.cycles.should.contain('runner.split Benchdog 16 pts 10.9 d')
-    await page.cycles.should.contain('runner.cache GitHub · no flag 9 pts 5.5 d')
+    await page.cycles.should.contain('runner.split Benchdog 16 d 10.9 d')
+    await page.cycles.should.contain('runner.cache GitHub · no flag 9 d 5.5 d')
     await page.chart.should.equal(
       'The cycles of the last 12 Live features of HAR in days: build, wait, rollout and bake, with the steps of each rollout. 7 use Benchdog, 3 use Waffle and 2 have no flag. 5 of the 10 rollouts had a halt. The longest cycle is driver.webkit at 20.3 days.',
     )

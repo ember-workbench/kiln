@@ -63,7 +63,7 @@ module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
     await a11yAuditChecked()
     const menu = new DropdownMenuHarness('account')
     await menu.open()
-    await value(() => menu.items).should.eql(['Sign out'])
+    await value(() => menu.items).should.eql(['Connections', 'Sign out'])
     await value(() => menu.labels).should.eql(['Signed in as joegaudet'])
     await menu.close()
   })

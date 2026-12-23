@@ -34,7 +34,7 @@ export interface FeatureIssue {
   id: string
   team: string
   flag: string
-  /** A full estimate, or null. An issue with no estimate adds no points. */
+  /** A full estimate, or null. An issue with no estimate adds no days. */
   estimate: Estimate | null
 }
 
@@ -84,7 +84,7 @@ function rowOf(feature: Feature): CycleRow {
   return {
     flag: feature.flag,
     source: history.source.value,
-    points: feature.past.signals.points,
+    likelyDays: feature.past.signals.likelyDays,
     halts: history.source.halts ? signals.halts + signals.kills : null,
     ...cycle.days,
     total:
@@ -246,7 +246,7 @@ function currentOf(feature: Feature, past: readonly Feature[], input: CyclesInpu
     killed: rollout.at(-1)?.kind === CycleEventKind.Killed,
     row: rowOf(feature),
     signals: {
-      points: signals.points,
+      likelyDays: signals.likelyDays,
       min: feature.min,
       max: feature.max,
       issues: signals.issues,

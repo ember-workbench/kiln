@@ -8,8 +8,8 @@ import { compareIds, schedule, type Bar, type PlanItem, type Wait } from './sche
 import { forecast, type Forecast, type TeamHistory } from './forecast.ts'
 import { DEFAULT_RUNS, rangeOf, simulate, simulateRuns, type SpanRange } from './simulate.ts'
 
-/** The estimate of an item with no estimate: the team default of the shared vectors. */
-export const TEAM_DEFAULT_ESTIMATE: Estimate = Object.freeze({ min: 2, median: 3, max: 8 })
+/** The estimate of an item with no estimate, in days, before a team has a history (D5). */
+export const TEAM_DEFAULT_ESTIMATE: Estimate = Object.freeze({ min: 0.5, median: 1, max: 3 })
 
 /** The team of an item of links.json version 1, which has no team. */
 const NO_TEAM = 'Plan'
@@ -70,7 +70,7 @@ export interface StickBar {
 }
 
 export interface StickStats {
-  /** The medians of each item, in points, with the team default for an item with none. */
+  /** The medians of each item, in days, with the team default for an item with none. */
   work: number
   done: number
   left: number
@@ -112,8 +112,8 @@ const stateOf = (state: string | null): StateCategory =>
 
 export const stateWord = (state: StateCategory): string => STATE_WORDS[state.value] ?? state.value
 
-/** A number of points: whole above 10, else to the half point. */
-export const formatPoints = (value: number): string =>
+/** A number of days: whole above 10, else to the half day. */
+const num = (value: number): string =>
   value >= 10 ? String(Math.round(value)) : String(Math.round(value * 2) / 2)
 
 const tenth = (value: number) => Math.round(value * 10) / 10
@@ -157,10 +157,10 @@ function toneOf(state: StateCategory, defaulted: boolean): string {
 
 function estimateWords(bar: Pick<StickBar, 'state' | 'estimate' | 'defaulted' | 'ranged'>) {
   const { min, median, max } = bar.estimate
-  if (bar.state.finished) return `done at ${formatPoints(median)} points`
-  if (bar.defaulted) return `no estimate: the team default of ${formatPoints(median)} points`
-  if (!bar.ranged) return `${formatPoints(median)} points with no range`
-  return `${min}, ${median} and ${max} points`
+  if (bar.state.finished) return `done at ${num(median)} days`
+  if (bar.defaulted) return `no estimate: the team default of ${num(median)} days`
+  if (!bar.ranged) return `${num(median)} days with no range`
+  return `${min}, ${median} and ${max} days`
 }
 
 /** Places the work items of a plan, and gives the rows of the stick (FR-4, FR-5 and FR-7). */
@@ -202,7 +202,7 @@ export function stickOf(stickItems: readonly StickItem[], options: StickOptions)
       end: bar.end,
       group: bar.lane ?? item.team ?? NO_TEAM,
       label: bar.id,
-      description: `${item.title}, ${estimateWords(facts)}, starts at ${formatPoints(bar.start)}, ${stateWord(state)}`,
+      description: `${item.title}, ${estimateWords(facts)}, starts at ${num(bar.start)}, ${stateWord(state)}`,
       range,
       after: [...new Set(item.blockers)].filter(id => ids.has(id)),
       tone: toneOf(state, bar.defaulted),
@@ -281,7 +281,7 @@ export function bandOf(stick: Stick, range: SpanRange | null): StickBand {
       to: stick.span,
       marks: [medians],
     }
-  // A tenth of a point is 2.4 px at the default scale of LatticeTimeline: enough for the band.
+  // A tenth of a day is 2.4 px at the default scale of LatticeTimeline: enough for the band.
   const [p10, p50, p90] = [range.p10, range.p50, range.p90].map(tenth) as [number, number, number]
   return {
     label: 'The plan ends',
@@ -289,9 +289,9 @@ export function bandOf(stick: Stick, range: SpanRange | null): StickBand {
     from: p10,
     to: p90,
     marks: [
-      { at: p10, label: `min ${formatPoints(range.p10)}`, shape: 'line' },
-      { at: p50, label: `median ${formatPoints(range.p50)}`, shape: 'line' },
-      { at: p90, label: `max ${formatPoints(range.p90)}`, shape: 'line' },
+      { at: p10, label: `min ${num(range.p10)}`, shape: 'line' },
+      { at: p50, label: `median ${num(range.p50)}`, shape: 'line' },
+      { at: p90, label: `max ${num(range.p90)}`, shape: 'line' },
       medians,
     ],
   }
@@ -300,21 +300,21 @@ export function bandOf(stick: Stick, range: SpanRange | null): StickBand {
 /** The card "The plan ends" of the panel of a bar: the range of the span and its median. */
 export function planEndsText(range: SpanRange | null): string {
   if (range === null) return 'The range comes next.'
-  return `Between ${formatPoints(range.p10)} and ${formatPoints(range.p90)} points, median ${formatPoints(range.p50)}, in ${DEFAULT_RUNS.toLocaleString('en')} runs of the ranges.`
+  return `Between ${num(range.p10)} and ${num(range.p90)} days, median ${num(range.p50)}, in ${DEFAULT_RUNS.toLocaleString('en')} runs of the ranges.`
 }
 
 /**
  * The stats line of the stick (FR-6): the range of the span, the span of the medians, the work
- * in points, and the items with no estimate or with no place.
+ * in days, and the items with no estimate or with no place.
  */
 export function statsOf(stick: Stick, range: SpanRange | null): string[] {
   const { stats } = stick
   return [
     range === null
       ? 'Span: the range comes next'
-      : `Span ${formatPoints(range.p10)} to ${formatPoints(range.p90)} points, median ${formatPoints(range.p50)}`,
-    `The medians alone ${formatPoints(stick.span)} points`,
-    `Work ${formatPoints(stats.work)} points · done ${formatPoints(stats.done)} · left ${formatPoints(stats.left)}`,
+      : `Span ${num(range.p10)} to ${num(range.p90)} days, median ${num(range.p50)}`,
+    `The medians alone ${num(stick.span)} days`,
+    `Work ${num(stats.work)} days · done ${num(stats.done)} · left ${num(stats.left)}`,
     ...(stats.unestimated > 0 ? [`No estimate ${stats.unestimated}`] : []),
     ...(stats.unplaced > 0 ? [`Not placed ${stats.unplaced}`] : []),
   ]
@@ -370,7 +370,7 @@ export function simulateStick(request: StickRequest): SpanRange {
   return simulate(planItems(byNumber(request.items)), simulateOptions(request))
 }
 
-/** One bar of the plan end: the runs that end from `from` to `to` points. */
+/** One bar of the plan end: the runs that end from `from` to `to` days. */
 export interface EndBin {
   from: number
   to: number
@@ -484,22 +484,22 @@ export function reasonsOf(
   }
 
   const { min, median, max } = bar.estimate
-  const ends = `With the median it ends at ${formatPoints(bar.end)}`
+  const ends = `With the median it ends at ${num(bar.end)}`
   const estimate = bar.state.finished
-    ? `Done at ${formatPoints(median)} points.`
+    ? `Done at ${num(median)} days.`
     : bar.defaulted
-      ? `No estimate. The stick uses the team default: minimum ${min}, median ${median}, maximum ${max} points.`
+      ? `No estimate. The stick uses the team default: minimum ${min}, median ${median}, maximum ${max} days.`
       : bar.ranged
-        ? `${ends}, and with the range between ${formatPoints(bar.start + min)} and ${formatPoints(bar.start + max)}.`
-        : `Median ${median} points, with no range. ${ends}.`
+        ? `${ends}, and with the range between ${num(bar.start + min)} and ${num(bar.start + max)}.`
+        : `Median ${median} days, with no range. ${ends}.`
 
   const holder = bar.wait.on && stick.bars.find(candidate => candidate.id === bar.wait.on!.id)
-  const start = formatPoints(bar.start)
+  const start = num(bar.start)
   const why =
     bar.wait.kind === WaitKind.After && bar.wait.on
-      ? `It starts at ${start} points, after ${bar.wait.on.id} (${holder?.title ?? bar.wait.on.id}).`
+      ? `It starts at ${start} days, after ${bar.wait.on.id} (${holder?.title ?? bar.wait.on.id}).`
       : bar.wait.kind === WaitKind.Lane && bar.wait.on
-        ? `It starts at ${start} points, because the lane ${bar.wait.on.lane} does ${bar.wait.on.id} until ${formatPoints(holder?.end ?? bar.start)}.`
+        ? `It starts at ${start} days, because the lane ${bar.wait.on.lane} does ${bar.wait.on.id} until ${num(holder?.end ?? bar.start)}.`
         : bar.blockers.length === 0
           ? 'It starts at 0: it has no blocker.'
           : 'It starts at 0: its blockers are done.'
@@ -510,7 +510,7 @@ export function reasonsOf(
       : `It sets the span in ${Math.round((share[id] ?? 0) * 100)}% of the runs.`
   const chain =
     stick.mode === PlaceMode.Blockers
-      ? `Slack ${formatPoints(bar.slack ?? 0)} points with the medians. ${shareWords}`
+      ? `Slack ${num(bar.slack ?? 0)} days with the medians. ${shareWords}`
       : `${bar.critical ? 'It is in the chain that sets the span. Another lane can shorten this chain.' : 'It is not in the chain that sets the span.'} ${shareWords}`
 
   const lane = bar.lane ?? bar.team
@@ -567,7 +567,5 @@ export function withMedian(estimate: EstimateInput, median: number): EstimateInp
   }
 }
 
-/** The number of the scale that is nearest to `points`: a drag snaps to the scale of the team. */
-export function nearestOnScale(scale: readonly number[], points: number): number {
-  return scale.reduce((best, n) => (Math.abs(n - points) < Math.abs(best - points) ? n : best))
-}
+/** A dragged length in days, on the nearest half day and never under a half day. */
+export const snapDays = (days: number): number => Math.max(0.5, Math.round(days * 2) / 2)

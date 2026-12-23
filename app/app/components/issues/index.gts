@@ -1,5 +1,6 @@
 import ShellInspector from 'kiln/components/shell/inspector'
 import ShellToolbar from 'kiln/components/shell/toolbar'
+import RowsSkeleton from 'kiln/components/shell/rows-skeleton'
 import Component from '@glimmer/component'
 import type Owner from '@ember/owner'
 import { cached } from '@glimmer/tracking'
@@ -74,7 +75,7 @@ import {
   inFlightNote,
   listWords,
   offlineTitle,
-  points,
+  times,
   keyLabel,
   planCard,
   PRIORITY,
@@ -138,7 +139,7 @@ const IssueLine: TOC<{ Args: { row: IssueRow; peers: string[] } }> = <template>
     {{/let}}
     <span class='kiln-issue-key'>{{@row.display}}</span>
     <span class='kiln-issue-title'>{{@row.title}}</span>
-    {{#let (points @row.estimate) as |pt|}}
+    {{#let (times @row.estimate) as |pt|}}
       <Badge @variant='outline' class='kiln-issue-points' data-empty={{if pt.range 'false' 'true'}}>
         <strong>{{pt.median}}</strong>
         {{pt.range}}
@@ -208,7 +209,7 @@ export default class IssuesPage extends Component {
   }
 
   /**
-   * The Plan card of the Issues board: the forecast of the first started project with points
+   * The Plan card of the Issues board: the forecast of the first started project with days
    * left (FR-24). Null with no such project. The Web Worker of the stick gives the forecast.
    */
   @cached
@@ -810,6 +811,8 @@ export default class IssuesPage extends Component {
               {{/each}}
             {{/if}}
           </div>
+        {{else if this.tracker.opening}}
+          <RowsSkeleton @status='Kiln opens the issues of your team.' />
         {{else if this.tracker.unreachable}}
           <Empty class='kiln-empty' data-test-kiln-issues-empty as |e|>
             <e.Header>

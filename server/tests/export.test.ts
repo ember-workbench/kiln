@@ -75,9 +75,7 @@ describe('GET /export', () => {
     expect(read.dropped).toEqual([])
     const answer = read.value
     expect(answer.workspace).toBe('kiln')
-    expect(answer.teams).toMatchObject([
-      { team: 'KLN', key: 'KLN', name: 'Kiln', scale: [1, 2, 3, 5, 8, 13, 21] },
-    ])
+    expect(answer.teams).toMatchObject([{ team: 'KLN', key: 'KLN', name: 'Kiln' }])
     expect(
       answer.issues.map(issue => [
         issue.key,

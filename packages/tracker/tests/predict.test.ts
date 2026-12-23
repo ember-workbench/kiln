@@ -20,7 +20,7 @@ const ready = (prediction: Prediction) => {
 const predict = (name: CurrentName) => ready(predictFeature(currentOf(name), history, options))
 
 describe('the signals of a feature (Kiln Tracker FR-33)', () => {
-  it('sums the points, and gives the spread, the issues and the teams', () => {
+  it('sums the likely days, and gives the spread, the issues and the teams', () => {
     const signals = signalsOf(
       [
         { estimate: { min: 2, median: 3, max: 5 }, team: 'Kiln' },
@@ -30,7 +30,7 @@ describe('the signals of a feature (Kiln Tracker FR-33)', () => {
     )
 
     expect(signals).toEqual({
-      points: 8,
+      likelyDays: 8,
       spread: 18 / 5,
       issues: 2,
       teams: 2,
@@ -40,9 +40,9 @@ describe('the signals of a feature (Kiln Tracker FR-33)', () => {
     })
   })
 
-  it('gives a feature with no issue 0 points and a spread of 1', () => {
+  it('gives a feature with no issue 0 likely days and a spread of 1', () => {
     expect(signalsOf([])).toEqual({
-      points: 0,
+      likelyDays: 0,
       spread: 1,
       issues: 0,
       teams: 0,

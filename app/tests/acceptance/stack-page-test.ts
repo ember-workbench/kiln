@@ -226,7 +226,7 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
       'Checks 1 failing',
     ])
     await page.notes.should.eql([
-      '15 of 18 points are left. 4 of 5 work items have a pull request.',
+      '15 d of 18 d are left. 4 of 5 work items have a pull request.',
       '3 of 4 polished in 6 rounds. One ladder is stale.',
       'Re-review #142, then review #144.',
       '#142: e2e (webkit).',
@@ -249,15 +249,13 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
     await a11yAuditChecked()
   })
 
-  test('with no history of the team, the Plan tile shows the work items and the points (FR-17)', async function () {
+  test('with no history of the team, the Plan tile shows the work items and the days (FR-17)', async function () {
     await startKiln(this.owner, stack5Host())
     await visit(STACK5)
     const page = new StackPageHarness(ember())
 
     await page.tiles.should.contain('Plan 5 work items')
-    await page.notes.should.contain(
-      '15 of 18 points are left. 4 of 5 work items have a pull request.',
-    )
+    await page.notes.should.contain('15 d of 18 d are left. 4 of 5 work items have a pull request.')
     await a11yAuditChecked()
   })
 

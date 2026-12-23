@@ -99,11 +99,11 @@ describe('the history of the team', () => {
     expect(rangeTally(har())).toEqual({ count: 28, inside: 22, rate: 22 / 28 })
   })
 
-  it('gives the hint of a median from the Live issues of that size', () => {
-    expect(sizeHint(har(), 5)).toMatchObject({ count: 13, inside: 10, p10: 2, p50: 4, p90: 8 })
-    expect(sizeHint(har(), 2)).toEqual({ count: 7, inside: 7, over: 0, p10: 1, p50: 1, p90: 3 })
-    // The hint says how many went over their maximum (the Issues board).
-    expect(sizeHint(har(), 5)!.over).toBe(3)
+  it('gives the hint of a likely time from the days to Live of the Live issues', () => {
+    expect(sizeHint(har(), 6)).toMatchObject({ count: 12, inside: 9, p10: 4, p50: 6, p90: 10 })
+    expect(sizeHint(har(), 4)).toEqual({ count: 7, inside: 7, over: 0, p10: 3, p50: 3, p90: 5 })
+    // The hint says how many went over their pessimistic time (the Issues board).
+    expect(sizeHint(har(), 6)!.over).toBe(3)
     expect(sizeHint(har(), 21)).toBeNull()
   })
 })

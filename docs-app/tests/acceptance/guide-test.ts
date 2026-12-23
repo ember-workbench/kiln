@@ -11,7 +11,7 @@ const MOCKUPS = `${SITE}docs/one-pagers/2026-12-05-kiln-tracker/ui/`
 
 /**
  * The pages of the contents, in order: the name, the heading, and the status. A page of a feature
- * that Kiln does not have yet says so at the top (CLAUDE.md: the guide describes only what Kiln
+ * that Kiln does not have yet says so at the top (AGENTS.md: the guide describes only what Kiln
  * has). A page of a feature that Kiln has shows no status.
  */
 const PAGES: [name: string, heading: string, status: string][] = [
@@ -258,10 +258,14 @@ module('Acceptance | the guide', function (hooks) {
     ],
     ['/feature-cycles', 'The stages of a feature cycle', 5, 'Stage', 'Build'],
     ['/database', 'The database settings', 7, 'Variable', 'KILN_DATABASE_URL'],
+    ['/feature-cycles', 'The flag sources of a feature cycle', 3, 'Source', 'Benchdog'],
+    ['/flag-sources', 'The levels of a flag source', 3, 'Level', 'No flag provider'],
+    ['/flag-sources', 'The flag providers', 8, 'Source', 'Benchdog'],
+    ['/flag-sources', 'The flag source settings', 16, 'Name', 'KILN_FLAGS_ENVIRONMENT'],
   ]
 
   for (const [route, label, rows, column, cell] of TABLES) {
-    test(`the page ${route} shows its table in a Lattice grid`, async function () {
+    test(`the page ${route} shows "${label}" in a Lattice grid`, async function () {
       await visit(route)
       const grid = GridHarness.named(ember(), label)
       await grid.rowCount().should.equal(rows)

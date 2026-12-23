@@ -73,7 +73,7 @@ async function openPalette(owner: Parameters<typeof startKiln>[0], palette = tru
 }
 
 const estimate = (team: MemoryTeamSource, n: number) => () =>
-  team.handle.map('issues').get(`${harId(n)}/estimate`)
+  team.handle.map('issues').get(`${harId(n)}/time`)
 
 // The palette and search (Kiln Tracker WI-21, FR-22).
 module('Acceptance | Palette and search (Kiln Tracker WI-21)', function (hooks) {
@@ -126,13 +126,13 @@ module('Acceptance | Palette and search (Kiln Tracker WI-21)', function (hooks) 
 
     await page.openPalette()
     await palette.choose('Set the estimates of HAR-63')
-    await palette.stepTitle.should.equal('Set the estimates of HAR-63 › Type three points')
-    await palette.type('2 5 13')
-    await palette.choose('2, 5 and 13 points')
+    await palette.stepTitle.should.equal('Set the estimates of HAR-63 › Type three times')
+    await palette.type('2 5d 2w')
+    await palette.choose('2, 5 and 14 days')
 
     await palette.should.be.absent()
-    await value(estimate(team, 63)).should.eql({ min: 2, median: 5, max: 13 })
-    await panel.estimate.should.equal('2 / 5 / 13')
+    await value(estimate(team, 63)).should.eql({ min: 2, median: 5, max: 14 })
+    await panel.estimate.should.equal('2 / 5 / 14')
 
     await page.undo()
     await value(estimate(team, 63)).should.eql(before)
@@ -161,7 +161,7 @@ module('Acceptance | Palette and search (Kiln Tracker WI-21)', function (hooks) 
     await palette.choose('Set the state of HAR-67')
     await palette.choose('Todo')
 
-    await palette.error.should.include('Give all three numbers')
+    await palette.error.should.include('Give all three times')
     await value(() => team.handle.map('issues').get(`${harId(67)}/state`)).should.equal('triage')
     await a11yAuditChecked()
   })

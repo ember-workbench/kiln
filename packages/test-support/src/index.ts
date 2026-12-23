@@ -6,6 +6,8 @@ export { OfflineHarness, UpdatePromptHarness } from './harnesses/pwa'
 export {
   SearchHarness,
   ShellHarness,
+  type Bar,
+  type BarSeparator,
   type LiveryColors,
   type PaneBoxes,
   type PaneColors,
@@ -20,6 +22,12 @@ export {
   TreeHarness,
   type ViewName,
 } from './harnesses/stack-list'
+export {
+  InspectorSkeletonHarness,
+  ListSkeletonHarness,
+  ListStateHarness,
+  RowsSkeletonHarness,
+} from './harnesses/loading'
 export { PrFrameHarness, PrInspectorHarness } from './harnesses/pr-frame'
 export { PolishHarness } from './harnesses/polish'
 export { PolishTabHarness } from './harnesses/polish-tab'
@@ -72,3 +80,15 @@ export { PlanningHarness } from './harnesses/planning'
 export { EstimatesHarness } from './harnesses/estimates'
 export { TeamSettingsHarness } from './harnesses/settings'
 export { WhiteLabelHarness, WhiteLabelPreviewHarness } from './harnesses/white-label'
+export {
+  ConnectionConfirmHarness,
+  ConnectionRowHarness,
+  ConnectionsHarness,
+} from './harnesses/connections'
+export {
+  FeatureDocumentsHarness,
+  FeatureHarness,
+  InterviewDraftHarness,
+  InterviewQuestionHarness,
+  InterviewsHarness,
+} from './harnesses/interviews'

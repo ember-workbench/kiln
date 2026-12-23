@@ -85,7 +85,7 @@ export class DocProblem extends Enum {
   )
   static Estimate = DocProblem.of(
     'estimate',
-    'Give all three numbers on the scale of the team before the issue leaves Triage.',
+    'Give all three times (optimistic, likely and pessimistic) before the issue leaves Triage.',
   )
   static LinearBacked = DocProblem.of(
     'linear-backed',

@@ -6,7 +6,7 @@
 // The team document has one shared map for each kind of entry. Each fact is one key, so two
 // peers that change different facts never lose a change (FR-10):
 //
-//   team       key, name, scale, workflow            the settings of the team (FR-8)
+//   team       key, name, workflow                   the settings of the team (FR-8)
 //   issues     <id>/<field>                          one key for each field of an issue (FR-9)
 //   relations  <from>/<kind>/<to>                    one key for each relation (FR-10)
 //   events     <id>/<event id>                       one key for each change of state (FR-11)
@@ -33,7 +33,7 @@ import {
   type Read,
   type ValueClass,
 } from '@kiln/github'
-import { checkEstimate, DEFAULT_SCALE, parseKey, PREFIX, StateCategory } from '@kiln/tracker'
+import { checkEstimate, parseKey, PREFIX, StateCategory } from '@kiln/tracker'
 import {
   ActorKind,
   Backing,
@@ -359,13 +359,6 @@ export function readWorkflow(raw: unknown): WorkflowState[] | undefined {
   return states.every(s => s.category) ? (states as WorkflowState[]) : undefined
 }
 
-const isScale = (raw: unknown): raw is number[] =>
-  Array.isArray(raw) &&
-  raw.length > 0 &&
-  raw.every(n => typeof n === 'number' && Number.isFinite(n) && n > 0)
-
-export const readScale = (raw: unknown): readonly number[] => (isScale(raw) ? raw : DEFAULT_SCALE)
-
 /* The fields of an issue ------------------------------------------------------------------- */
 
 const isText = (raw: unknown) => typeof raw === 'string' && raw.length > 0
@@ -376,7 +369,8 @@ export const FIELDS = {
   title: (raw: unknown) => isText(raw) && (raw as string).trim().length > 0,
   state: isText,
   priority: (raw: unknown) => typeof raw === 'string' && Priority.valueFor(raw) !== undefined,
-  estimate: (raw: unknown) => {
+  /** The estimate in days (time-estimates plan, 2026-12-14). The old field `estimate` was in points. */
+  time: (raw: unknown) => {
     const read = readEstimate(raw)
     return read !== undefined && Object.values(read).every(n => n === null || n > 0)
   },
@@ -428,7 +422,6 @@ export interface Refusal {
 const TEAM_FIELDS: Record<string, (raw: unknown) => boolean> = {
   key: raw => typeof raw === 'string' && PREFIX.test(raw),
   name: isText,
-  scale: isScale,
   workflow: raw => readWorkflow(raw) !== undefined,
   backing: raw => typeof raw === 'string' && Backing.valueFor(raw) !== undefined,
 }
@@ -476,8 +469,11 @@ export const SERVER_ACTOR: Actor = { kind: ActorKind.Server, id: 'kiln' }
 export function checkChange(change: Change, view: View, actor: Actor): DocProblem | null {
   const server = isServer(actor)
   const { map, key, before, after } = change
-  // Linear is the only source of a Linear-backed team: only the server writes its document.
-  if (!server && view('team', 'backing') === Backing.Linear.value) return DocProblem.LinearBacked
+  // Linear is the only source of a Linear-backed team: only the server writes its document. The
+  // estimate in days is the exception: Linear keeps points, so the estimate stays in Kiln (D3).
+  const kilnOnly = map === 'issues' && key.endsWith('/time')
+  if (!server && !kilnOnly && view('team', 'backing') === Backing.Linear.value)
+    return DocProblem.LinearBacked
   if (actor.kind === ActorKind.Agent && !agentMayWrite(change, view, actor))
     return DocProblem.AgentOnly
   // A guest of the team reads only (FR-29). A reader still marks its own inbox and follows an
@@ -681,7 +677,6 @@ function checkState(
   if (from !== StateCategory.Triage) return null
   // A mirror or an import keeps the state of its source, also with no estimate (FR-27).
   if (isServer(actor)) return null
-  const estimate = readEstimate(view('issues', `${id}/estimate`)) ?? {}
-  const scale = readScale(view('team', 'scale'))
-  return checkEstimate(estimate, scale).length > 0 ? DocProblem.Estimate : null
+  const estimate = readEstimate(view('issues', `${id}/time`)) ?? {}
+  return checkEstimate(estimate).length > 0 ? DocProblem.Estimate : null
 }

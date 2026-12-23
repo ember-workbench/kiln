@@ -78,7 +78,6 @@ export interface LinearIssueWire {
   identifier: string
   title: string
   priority: number
-  estimate: number | null
   createdAt: string
   state: { id: string; type: string }
   assignee: { displayName: string } | null
@@ -89,7 +88,6 @@ export const LinearIssueValue = defineValue<LinearIssueWire>('linear-issue', {
   identifier: text(),
   title: text(),
   priority: num(),
-  estimate: orNull(num()),
   createdAt: text(),
   state: one(IssueStateValue),
   assignee: orNull(one(UserValue)),
@@ -153,7 +151,7 @@ const EnvelopeValue = defineValue<EnvelopeWire>('linear-envelope', {
 /* The queries ------------------------------------------------------------------------------- */
 
 const ISSUE_FIELDS = `fragment KilnIssue on Issue {
-  id identifier title priority estimate createdAt
+  id identifier title priority createdAt
   state { id type }
   assignee { displayName }
   team { id }
@@ -221,7 +219,6 @@ export function issueOf(issue: LinearIssueWire): ExternalIssue {
     category: categoryOf(issue.state.type),
     state: issue.state.id,
     priority: priorityOf(issue.priority),
-    estimate: issue.estimate,
     assignee: issue.assignee?.displayName ?? null,
     createdAt: Date.parse(issue.createdAt),
   }
@@ -239,7 +236,6 @@ export interface LinearEdit {
   title?: string
   stateId?: string
   priority?: number
-  estimate?: number | null
 }
 
 export class LinearClient {

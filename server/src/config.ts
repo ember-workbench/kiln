@@ -89,6 +89,13 @@ export const serverManifest = defineManifest({
    * node_modules. With no value, the folder of `@benchdog-ts/dashboard`.
    */
   KILN_BENCHDOG_DASHBOARD_DIR: server(string, undefined, optional),
+  /**
+   * The App ID of the Kiln GitHub App. With the private key, the server removes an install of the
+   * app for the Connections settings. With no key, the app shows no Remove button.
+   */
+  KILN_APP_ID: server(string, undefined, optional),
+  /** The private key of the Kiln GitHub App (PEM), for the JWT of the app. */
+  KILN_APP_PRIVATE_KEY: secret(string, undefined, optional),
   /** The GraphQL API of Linear. */
   KILN_LINEAR_API_URL: server(url, 'https://api.linear.app/graphql'),
 })

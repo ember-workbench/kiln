@@ -109,7 +109,7 @@ export function operateAnswer(options: Options = {}): Record<string, unknown> {
     category: string,
     priority: string,
     kind: string,
-    points: number | null,
+    likelyDays: number | null,
     ago: number,
   ) => ({
     key: `OPS-${n}`,
@@ -119,7 +119,7 @@ export function operateAnswer(options: Options = {}): Record<string, unknown> {
     category,
     priority,
     kind,
-    points,
+    likelyDays,
     at: at(ago),
   })
   const filed = [
