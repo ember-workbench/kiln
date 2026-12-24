@@ -155,8 +155,8 @@ module('Acceptance | the Polish tab of the PR frame (FR-16, FR-24, NFR-8)', func
 
   test('a finding with a state that Kiln does not know shows the state as it is', async function () {
     const tree = polishTree()
-    const rung = tree.artifacts['polish/virtual-port-tests'].rungs[1]!
-    rung.findings = rung.findings!.map(f => ({ ...(f as object), state: 'constructor' }))
+    const rung = tree.artifacts['polish/virtual-port-tests'].rungs[1] as { findings: object[] }
+    rung.findings = rung.findings.map(f => ({ ...f, state: 'constructor' }))
     await startKiln(this.owner, withLadders(tree))
     await visit(`${PR}/226/polish`)
 
