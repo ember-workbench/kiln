@@ -132,6 +132,10 @@ export default class OperatePage extends Component<OperateSignature> {
     return this.answer?.environment === 'production'
   }
 
+  /** True for the flag of the rollout. A read-only source can have a flag with the same key. */
+  isRollout = (flag: OperateFlag): boolean =>
+    this.rollout !== null && flagId(flag) === flagId(this.rollout.flag)
+
   get rollout(): Rollout | null {
     return this.answer && this.production ? rolloutOf(this.answer) : null
   }
@@ -144,7 +148,7 @@ export default class OperatePage extends Component<OperateSignature> {
     const flags = this.answer?.flags ?? []
     return (
       flags.find(flag => flagId(flag) === this.picked) ??
-      flags.find(flag => flag.key === this.rollout?.flag.key) ??
+      flags.find(flag => this.isRollout(flag)) ??
       flags[0] ??
       null
     )
@@ -160,7 +164,7 @@ export default class OperatePage extends Component<OperateSignature> {
 
   /** The rollout card shows for the flag that rolls out now. */
   get selectedRollout(): Rollout | null {
-    return this.rollout && this.selected?.key === this.rollout.flag.key ? this.rollout : null
+    return this.selected && this.isRollout(this.selected) ? this.rollout : null
   }
 
   /** The issue of the selected flag, from the tracker when its team is open. */
