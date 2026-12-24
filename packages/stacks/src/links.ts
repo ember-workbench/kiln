@@ -579,7 +579,8 @@ export function findIssue(
     ...(alternatives ? [`(${alternatives})-(\\d+)(?!\\d)`] : []),
     '([A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+)?#(\\d+)(?!\\d)',
   ].join('|')
-  const magic = new RegExp(`(?<![A-Za-z])(?:${words})\\s*:?\\s*\\[?(?:${ids})`, 'gi')
+  // One run of white space can match in one way only: two runs side by side, a long run is very slow.
+  const magic = new RegExp(`(?<![A-Za-z])(?:${words})\\s*(?::\\s*)?\\[?(?:${ids})`, 'gi')
   for (const match of pr.body.matchAll(magic)) {
     const [quote, key, number, repo, issue] = match
     const id = key ? `${key.toUpperCase()}-${number}` : `${repo ?? pr.repo}#${issue}`

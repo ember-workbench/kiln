@@ -366,6 +366,17 @@ describe('findIssue: the issue ID by the rules of Linear (FR-7)', () => {
     expect(find({ head: 'lat-42x' })!.id).toBe('LAT-42')
   })
 
+  it('reads a long run of spaces after a magic word in a short time', () => {
+    const body = `fixes${' '.repeat(65_000)}x`
+    const start = performance.now()
+
+    expect(findIssue({ ...pr({ number: 1 }), body }, new Set(['LAT']))).toBeNull()
+    expect(performance.now() - start).toBeLessThan(2_000)
+    expect(
+      findIssue({ ...pr({ number: 1 }), body: 'Fixes  :  [LAT-7]' }, new Set(['LAT']))?.id,
+    ).toBe('LAT-7')
+  })
+
   it('reads a GitHub issue after a magic word, in the repo or in another repo', () => {
     expect(find({ body: 'Closes #12' })).toEqual({
       id: 'joegaudet/ember-lattice#12',
