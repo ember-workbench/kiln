@@ -131,41 +131,57 @@ export interface InsightTile {
   note: string
 }
 
-/** The three tiles of the board: the open insight pull requests, the groups, the measured fixes. */
-export function tilesOf(rows: readonly InsightRow[]): InsightTile[] {
+function openTile(rows: readonly InsightRow[]): InsightTile {
   const open = rows.filter(row => row.state === 'open' && row.pr !== null)
   const draft = open.find(row => row.draft)
-  const measured = rows.filter(row => changeOf(row) !== null)
-  const first = measured[0]
-  const bars = first ? barsOf(first) : null
-  return [
-    {
-      name: 'Open insight pull requests',
-      value: `${open.length}`,
-      accent: `of ${OPEN_LIMIT} allowed`,
-      tone: 'plain',
-      note: `${draft ? `#${draft.prNumber} is a draft. ` : ''}The argument open=${OPEN_LIMIT} sets the limit.`,
-    },
-    {
-      name: 'Groups that pass',
-      value: `${rows.filter(row => row.state !== 'dismissed').length}`,
-      accent: '',
-      note: '3 pull requests or more, from 2 branches or more, in 60 days. The dismissed group does not count.',
-    },
-    {
-      name: 'Measured fixes',
-      value: `${measured.length}`,
-      accent: first
-        ? `${changeOf(first)! < 0 ? '↓' : '↑'} recurrence ${percent(changeOf(first)!)}`
-        : '',
-      tone: first && changeOf(first)! < 0 ? 'ok' : undefined,
-      note:
-        first && bars
-          ? `${first.title}: ${bars.before} before${first.prNumber === null ? '' : ` #${first.prNumber}`}, ${bars.after} after.`
-          : 'No fix has 10 polished pull requests after its merge yet.',
-    },
-  ]
+  return {
+    name: 'Open insight pull requests',
+    value: `${open.length}`,
+    accent: `of ${OPEN_LIMIT} allowed`,
+    tone: 'plain',
+    note: `${draft ? `#${draft.prNumber} is a draft. ` : ''}The argument open=${OPEN_LIMIT} sets the limit.`,
+  }
 }
+
+const groupsTile = (rows: readonly InsightRow[]): InsightTile => ({
+  name: 'Groups that pass',
+  value: `${rows.filter(row => row.state !== 'dismissed').length}`,
+  accent: '',
+  note: '3 pull requests or more, from 2 branches or more, in 60 days. The dismissed group does not count.',
+})
+
+/** The words of the first measured fix: its change, and its counts before and after the merge. */
+function measuredWords(row: InsightRow, change: number): Omit<InsightTile, 'name' | 'value'> {
+  const bars = barsOf(row)
+  return {
+    accent: `${change < 0 ? '↓' : '↑'} recurrence ${percent(change)}`,
+    tone: change < 0 ? 'ok' : undefined,
+    note: `${row.title}: ${bars.before} before${row.prNumber === null ? '' : ` #${row.prNumber}`}, ${bars.after} after.`,
+  }
+}
+
+function measuredTile(rows: readonly InsightRow[]): InsightTile {
+  const measured = rows.flatMap(row => {
+    const change = changeOf(row)
+    return change === null ? [] : [{ row, change }]
+  })
+  const [first] = measured
+  const words = first
+    ? measuredWords(first.row, first.change)
+    : {
+        accent: '',
+        tone: undefined,
+        note: 'No fix has 10 polished pull requests after its merge yet.',
+      }
+  return { name: 'Measured fixes', value: `${measured.length}`, ...words }
+}
+
+/** The three tiles of the board: the open insight pull requests, the groups, the measured fixes. */
+export const tilesOf = (rows: readonly InsightRow[]): InsightTile[] => [
+  openTile(rows),
+  groupsTile(rows),
+  measuredTile(rows),
+]
 
 /** The command that "Run Coder insights" copies. */
 export const runCommand = (): string => `/coder-insights ${RUN_ARGS.join(' ')}`
