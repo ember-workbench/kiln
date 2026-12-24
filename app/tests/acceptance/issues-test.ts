@@ -345,4 +345,48 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await panel.fields.should.contain('State: In progress')
     await a11yAuditChecked()
   })
+  test('a drop between two cards with the same rank moves the card (FR-21)', async function () {
+    const { page, team } = await openIssues(this.owner)
+    const { TeamDoc } = await import('@kiln/tracker-docs')
+    // Two people who are offline can give the same rank to two issues.
+    const peer = {
+      actor: { kind: ActorKind.Person, id: 'dokafor' },
+      at: HAR_NOW,
+      origin: 'peer',
+    } as const
+    const doc = new TeamDoc(team.handle)
+    doc.set(harId(65), 'rank', doc.issue(harId(64))!.rank, peer)
+    await settled()
+    await page.chooseView('Board')
+    const board = BoardHarness.named(ember(), 'Board of the issues by state')
+    await board.cardsIn('todo').should.eql([harId(64), harId(65)])
+
+    await board.drag(harId(63), 'todo', 1)
+
+    await page.error.should.equal('')
+    await board.cardsIn('todo').should.contain(harId(63))
+    await a11yAuditChecked()
+  })
+
+  test('one issue in flight is "1 issue"', async function () {
+    const { page, team } = await openIssues(this.owner)
+    const { inFlight, issueRows, TeamDoc } = await import('@kiln/tracker-docs')
+    const { StateCategory } = await import('@kiln/tracker')
+    const doc = new TeamDoc(team.handle)
+    const author = {
+      actor: { kind: ActorKind.Person, id: 'dokafor' },
+      at: HAR_NOW,
+      origin: 'peer',
+    } as const
+    const canceled = doc.team().workflow.find(s => s.category === StateCategory.Canceled)!.id
+    for (const row of issueRows(doc))
+      if (inFlight(doc).count > 1 && row.category !== StateCategory.Triage)
+        doc.move(row.id, canceled, author)
+    await settled()
+
+    await page.glance.should.eql([
+      'In flight 1 issue Likely 5 days in total. 1 issue waits in triage with no estimate.',
+    ])
+    await a11yAuditChecked()
+  })
 })

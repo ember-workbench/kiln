@@ -73,6 +73,7 @@ import { ViewState } from './view-state.ts'
 import {
   groupNote,
   inFlightNote,
+  issueCount,
   listWords,
   offlineTitle,
   times,
@@ -317,6 +318,10 @@ export default class IssuesPage extends Component {
     return this.tracker.team ? inFlight(this.tracker.team) : null
   }
 
+  get flightCount(): string {
+    return issueCount(this.flight?.count ?? 0)
+  }
+
   get inFlightNote(): string {
     return inFlightNote(this.flight?.medians ?? 0, this.flight?.unestimated ?? 0)
   }
@@ -488,7 +493,11 @@ export default class IssuesPage extends Component {
     const inCell = (r: IssueRow) =>
       r.state === toLane && (!dimension || valueOf(r, dimension) === toSwimlane)
     const cards = this.boardRows.filter(r => inCell(r) && r.id !== row.id)
-    const rank = rankBetween(cards[toIndex - 1]?.rank ?? null, cards[toIndex]?.rank ?? null)
+    const before = cards[toIndex - 1]?.rank ?? null
+    // Two people can give the same rank to two cards. Nothing goes between them, so the card goes
+    // after the last card with that rank.
+    const after = cards.slice(toIndex).find(r => before === null || r.rank > before)
+    const rank = rankBetween(before, after?.rank ?? null)
     const field = dimension?.value as 'assignee' | 'priority' | 'project' | 'cycle' | undefined
     const swimlane =
       field && toSwimlane !== undefined && toSwimlane !== fromSwimlane
@@ -729,7 +738,7 @@ export default class IssuesPage extends Component {
           <section aria-label='The team at a glance' class='kiln-issues-glance'>
             <section class='kiln-issues-tile' data-test-kiln-issues-glance>
               <h2 class='kiln-inspector-title'>In flight</h2>
-              <p class='kiln-issues-big'>{{this.flight.count}} issues</p>
+              <p class='kiln-issues-big'>{{this.flightCount}}</p>
               <p class='kiln-issues-note'>{{this.inFlightNote}}</p>
             </section>
             {{#if this.forecastOn}}
