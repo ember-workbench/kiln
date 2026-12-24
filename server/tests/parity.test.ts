@@ -24,6 +24,7 @@ import { Role, teamGrant } from '../src/policy.ts'
 import { memberJoined } from '../src/rooms.ts'
 import { createSession, type KilnUser } from '../src/sessions.ts'
 import { loadDoc, Tracker } from '../src/tracker.ts'
+import { sealToken } from '../src/linear.ts'
 import { deliverWebhooks, WebhookEventValue } from '../src/webhooks.ts'
 import {
   addMembers,
@@ -257,6 +258,36 @@ describe('the parity rows on the server (FR-29)', () => {
         'joe',
       ])
       expect(await deliver('KLN')).toBe(0)
+    })
+
+    it('sends to the other webhooks when it cannot open the secret of one', async () => {
+      const joe = await as('joe')
+      const old = (await (
+        await joe('/teams/KLN/webhooks', { url: 'https://old.example.com/kiln' })
+      ).json()) as { id: string }
+      await joe('/teams/KLN/webhooks', { url: 'https://hooks.example.com/kiln' })
+      // The secret of a webhook from before a change of KILN_WEBHOOK_KEY.
+      const sealed = sealToken('whsec_old', Buffer.alloc(32, 9).toString('base64'))
+      await db
+        .updateTable('kiln_webhooks')
+        .set({ secret: sealed })
+        .where('id', '=', old.id)
+        .execute()
+      now = T0 + 1000
+      await tracker.change('KLN', doc => {
+        const id = doc.createIssue({ title: 'A', estimate: FULL }, person('joe', now))
+        doc.move(id, 'todo', person('joe', now))
+      })
+      const sent: string[] = []
+      const logs: string[] = []
+      const fetch = (async (url: string) => {
+        sent.push(url)
+        return new Response(null, { status: 204 })
+      }) as typeof globalThis.fetch
+      const deliver = deliverWebhooks({ db, fetch, key: KEY, log: line => void logs.push(line) })
+      expect(await deliver('KLN')).toBe(1)
+      expect(sent).toEqual(['https://hooks.example.com/kiln'])
+      expect(logs).toEqual([`webhook ${old.id}: the server cannot open its secret`])
     })
 
     it('lets a write end before the deliveries after its pass end', async () => {

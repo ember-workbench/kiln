@@ -205,6 +205,16 @@ function pendingChanges(db: KilnDatabase, team: string, hook: Hook) {
     .execute()
 }
 
+/** The signing secret of a webhook, or null when `key` is not the key that sealed it. */
+function secretOf(hook: Hook, options: DeliverOptions, key: string): string | null {
+  try {
+    return openToken(hook.secret, key)
+  } catch {
+    options.log(`webhook ${hook.id}: the server cannot open its secret`)
+    return null
+  }
+}
+
 /** Posts one body, signed. True for a 2xx answer. */
 async function post(options: DeliverOptions, hook: Hook, secret: string, body: string) {
   const signature = createHmac('sha256', secret).update(body).digest('hex')
@@ -246,7 +256,8 @@ export function deliverWebhooks(options: DeliverOptions): (team: string) => Prom
     for (const hook of hooks) {
       const changes = await pendingChanges(db, team, hook)
       if (changes.length === 0) continue
-      const secret = openToken(hook.secret, key)
+      const secret = secretOf(hook, options, key)
+      if (secret === null) continue
       for (const change of changes) {
         const body = JSON.stringify({
           type: 'issue.state',
