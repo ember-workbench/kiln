@@ -66,7 +66,9 @@ const IMAGE = /^https:/i
 function element(source: Element, doc: Document): Node | null {
   const tag = source.localName
   if (UNWRAP.has(tag)) return children(source, doc.createDocumentFragment(), doc)
-  const allowed = source.namespaceURI === 'http://www.w3.org/1999/xhtml' ? ALLOWED[tag] : undefined
+  const known =
+    source.namespaceURI === 'http://www.w3.org/1999/xhtml' && Object.hasOwn(ALLOWED, tag)
+  const allowed = known ? ALLOWED[tag] : undefined
   if (allowed === undefined) return doc.createTextNode(source.outerHTML)
   if (tag === 'input' && source.getAttribute('type') !== 'checkbox') return null
   if (tag === 'img' && !IMAGE.test(source.getAttribute('src') ?? '')) return null

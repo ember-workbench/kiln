@@ -52,6 +52,16 @@ describe('safeHtml (FR-10, NFR-4)', () => {
     expect(html('<svg onload="x()"></svg>')).toContain('&lt;svg')
   })
 
+  it('shows an element with the name of an object property as text', () => {
+    expect(html('<p>a</p><constructor>b</constructor>')).toBe(
+      '<p>a</p>&lt;constructor&gt;b&lt;/constructor&gt;',
+    )
+  })
+
+  it('drops an input that is not a box, an image with no source and a comment', () => {
+    expect(html('a<input type="text"><img alt="x"><!-- c -->b')).toBe('ab')
+  })
+
   it('keeps the table in the table wrapper of GitHub, and drops only the wrapper', () => {
     // GitHub writes each Markdown table of `bodyHTML` in this element (with this spelling).
     expect(
