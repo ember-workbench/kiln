@@ -177,6 +177,45 @@ describe('the accounts of the Kiln GitHub App on the desktop (FR-2, DEC-25)', ()
     expect(await accounts.list()).toEqual([{ login: 'octo-app', source: 'app' }])
   })
 
+  it('says what the server answered when the answer has no token', async () => {
+    const refresh = async (answer: () => Response) => {
+      const { accounts, later } = setup({ answer })
+      await accounts.add('octo-app', fresh())
+      later(8 * 3600_000)
+      return accounts.token('octo-app')
+    }
+
+    for (const [answer, status] of [
+      [() => json({}, 500), 500],
+      [() => json({ expiresIn: 1 }), 200],
+      [() => json(null), 200],
+      [() => new Response('<html>'), 200],
+    ] as const)
+      await expect(refresh(answer)).rejects.toThrow(
+        `The server answered HTTP ${status} to the refresh`,
+      )
+  })
+
+  it('keeps a refreshed token with no expiry, and the tokens of the other logins', async () => {
+    const { accounts, later } = setup({
+      answer: () =>
+        json({
+          accessToken: 'ghu_two',
+          expiresIn: null,
+          refreshToken: null,
+          refreshTokenExpiresIn: null,
+        }),
+    })
+    await accounts.add('octo-old', { ...fresh('ghu_old'), expiresAt: null })
+    await accounts.add('octo-app', fresh())
+    later(8 * 3600_000)
+
+    expect(await accounts.token('octo-app')).toBe('ghu_two')
+    later(400 * 86400_000)
+    expect(await accounts.token('octo-app')).toBe('ghu_two')
+    expect(await accounts.token('octo-old')).toBe('ghu_old')
+  })
+
   it('removes an expired account that has no refresh token', async () => {
     const { accounts, later } = setup()
     await accounts.add('octo-app', { ...fresh(), refreshToken: null })

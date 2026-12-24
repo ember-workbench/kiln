@@ -195,6 +195,43 @@ describe('the IPC router of the main process (NFR-1)', () => {
     expect(methods).toEqual(['POST'])
   })
 
+  it('takes only the media that the client knows, and a path of the API', async () => {
+    const { route } = setup(() => json([]))
+    const rest = (fields: object) =>
+      route(
+        'github:rest',
+        { method: 'GET', path: '/user', options: {}, account: 'joegaudet', ...fields },
+        APP_FRAME,
+      )
+
+    expect(await rest({ options: { media: 'json' } })).toMatchObject({ ok: true })
+    expect(await rest({ options: { media: 'raw' } })).toMatchObject({ ok: true })
+    expect(await rest({ options: { media: 'html' } })).toBeNull()
+    expect(await rest({ options: [] })).toBeNull()
+    expect(await rest({ path: 'user' })).toBeNull()
+    expect(await rest({ path: 7 })).toBeNull()
+    expect(await rest({ account: undefined })).toBeNull()
+  })
+
+  it('refuses each part of a GraphQL call that has another type', async () => {
+    const { route, tokens } = setup()
+
+    for (const fields of [{ query: 1 }, { variables: [] }, { account: 1 }, { id: 1 }])
+      expect(
+        await route('github:graphql', { ...graphql('joegaudet'), ...fields }, APP_FRAME),
+      ).toBeNull()
+    expect(await route('github:graphql', null, APP_FRAME)).toBeNull()
+    expect(tokens).toEqual([])
+  })
+
+  it('refuses a sign-in call with no payload', async () => {
+    const { route, requests } = setup()
+
+    for (const channel of ['auth:device-start', 'auth:device-wait', 'auth:device-cancel'])
+      expect(await route(channel, null, APP_FRAME)).toBeNull()
+    expect(requests).toEqual([])
+  })
+
   it('refuses a method that is not a string, as a String object from IPC', async () => {
     const { route, log } = setup()
 
@@ -325,6 +362,17 @@ describe('the sign-in with the Kiln GitHub App on the desktop (FR-2, DEC-25)', (
     })
   })
 
+  it('keeps a new start when an old wait ends after it', async () => {
+    const { route } = setup(() => json({ login: 'octo-app', id: 1 }))
+    await route('auth:device-start', {}, APP_FRAME)
+    const wait = route('auth:device-wait', {}, APP_FRAME)
+
+    await route('auth:device-start', {}, APP_FRAME)
+
+    expect(await wait).toMatchObject({ ok: false })
+    expect(await route('auth:device-wait', {}, APP_FRAME)).toMatchObject({ ok: true })
+  })
+
   it('stops the wait when the user cancels', async () => {
     const { route, app } = setup(undefined, { hold: true })
     await route('auth:device-start', {}, APP_FRAME)
@@ -438,6 +486,18 @@ describe('the sign-in with the Kiln GitHub App on the desktop (FR-2, DEC-25)', (
     ).toBeNull()
     expect(await route('foreman:stop', { id: 7 }, APP_FRAME)).toBeNull()
     expect(log).toHaveLength(8)
+  })
+
+  it('sends the answer to a tool call to the interview (K-4)', async () => {
+    const { route } = setup()
+
+    expect(
+      await route(
+        'foreman:answer',
+        { id: 'interview-9', toolCall: 'w1', approved: true },
+        APP_FRAME,
+      ),
+    ).toMatchObject({ ok: false, error: { message: 'Kiln has no interview interview-9' } })
   })
 
   it('gives the error of an interview that Kiln did not open as data (K-4)', async () => {
