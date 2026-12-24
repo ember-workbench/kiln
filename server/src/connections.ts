@@ -179,6 +179,42 @@ export function connectionRoutes(
       })
   }
 
+  /**
+   * GitHub decides who may remove the install `id`: the user of a personal account, or an active
+   * admin of an organization. Each other case is a 404.
+   */
+  const checkOwner = async (
+    id: string,
+    jwt: { authorization: string },
+    login: string,
+    token: string,
+  ) => {
+    // One answer for an install that is not there and an install that is not of the user, so the
+    // answer names no owner, and a user cannot list who installed Kiln.
+    const none = () => new HTTPException(404, { message: 'Kiln has no such connection' })
+    const found = await github(`/app/installations/${id}`, { headers: jwt })
+    if (found.status === 404) throw none()
+    if (!found.ok) throw new HTTPException(502, { message: `GitHub answered ${found.status}` })
+    const installation = await readJson(found, InstallationValue)
+    const owner = installation.account.login
+    // An install on an enterprise has no login: Kiln does not remove it.
+    if (owner === undefined) throw none()
+    const allowed =
+      installation.target_type === 'User'
+        ? owner.toLowerCase() === login.toLowerCase()
+        : await isAdmin(owner, token)
+    if (!allowed) throw none()
+  }
+
+  /** True when the user of the token is an active admin of the organization, as GitHub says. */
+  const isAdmin = async (org: string, token: string) => {
+    const res = await github(`/user/memberships/orgs/${encodeURIComponent(org)}`, {
+      headers: { authorization: `Bearer ${token}` },
+    })
+    const member = res.ok ? await readJson(res, MembershipValue) : null
+    return member?.role === 'admin' && member.state === 'active'
+  }
+
   app.get(CONNECTIONS_PATH, signedIn, c => c.json({ remove: canRemove, disconnect: canDisconnect }))
 
   app.post('/github/installations/:id/remove', signedIn, limit, async c => {
@@ -193,27 +229,7 @@ export function connectionRoutes(
     await checkToken(login, token)
 
     const jwt = { authorization: `Bearer ${appJwt(appId!, privateKey!, deps.now())}` }
-    // One answer for an install that is not there and an install that is not of the user, so the
-    // answer names no owner, and a user cannot list who installed Kiln.
-    const none = () => new HTTPException(404, { message: 'Kiln has no such connection' })
-    const found = await github(`/app/installations/${id}`, { headers: jwt })
-    if (found.status === 404) throw none()
-    if (!found.ok) throw new HTTPException(502, { message: `GitHub answered ${found.status}` })
-    const installation = await readJson(found, InstallationValue)
-    const owner = installation.account.login
-    // An install on an enterprise has no login: Kiln does not remove it.
-    if (owner === undefined) throw none()
-
-    if (installation.target_type === 'User') {
-      if (owner.toLowerCase() !== login.toLowerCase()) throw none()
-    } else {
-      // An organization: the user must be an active admin, as GitHub says to the token of the user.
-      const res = await github(`/user/memberships/orgs/${encodeURIComponent(owner)}`, {
-        headers: { authorization: `Bearer ${token}` },
-      })
-      const member = res.ok ? await readJson(res, MembershipValue) : null
-      if (member?.role !== 'admin' || member.state !== 'active') throw none()
-    }
+    await checkOwner(id, jwt, login, token)
 
     const deleted = await github(`/app/installations/${id}`, { method: 'DELETE', headers: jwt })
     if (deleted.status !== 204)
