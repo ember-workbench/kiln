@@ -186,7 +186,7 @@ describe('the accounts of the Kiln GitHub App on the desktop (FR-2, DEC-25)', ()
     }
 
     for (const [answer, status] of [
-      [() => json({}, 500), 500],
+      [() => json({ accessToken: 'ghu_two' }, 500), 500],
       [() => json({ expiresIn: 1 }), 200],
       [() => json(null), 200],
       [() => new Response('<html>'), 200],
