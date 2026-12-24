@@ -7,9 +7,66 @@ import PlanLine from './plan-line.gts'
 import Signal, { type SignalKind } from './signal.gts'
 import { groupSummary, mergeLineText, positionOf, prModels } from './text.ts'
 import type { TreeRow } from './tree-rows.ts'
-import { GroupKind, type Group } from '@kiln/stacks'
+import { GroupKind, type Group, type Member } from '@kiln/stacks'
 
 const pullRequests = (count: number) => `${count} pull ${count === 1 ? 'request' : 'requests'}`
+
+const RepoCell: TOC<{ Args: { repo: string; count: number } }> = <template>
+  <span class='kiln-cell kiln-cell-repo'>
+    <code class='kiln-repo'>{{@repo}}</code>
+    <span class='kiln-muted'>{{pullRequests @count}}</span>
+    <InsightsLink @repo={{@repo}} @inGrid={{true}} />
+  </span>
+</template>
+
+const GroupCell: TOC<{ Args: { group: Group } }> = <template>
+  <span class='kiln-cell kiln-cell-group'>
+    {{! Board Stacks: one line for the group, with the merge line and the plan. }}
+    <b class='kiln-group-label'>{{@group.label}}</b>
+    <span class='kiln-muted'>· {{groupSummary @group}} ·</span>
+    <span class='kiln-merge-line' data-ready={{if @group.mergeLine 'true'}}>
+      {{mergeLineText @group}}
+    </span>
+    <PlanLine @group={{@group}} @inGrid={{true}} />
+  </span>
+</template>
+
+const MemberCell: TOC<{
+  Args: { member: Member; group: Group; withSignals?: boolean | undefined }
+}> = <template>
+  <span
+    class='kiln-cell kiln-cell-pr {{if (isSingle @group) "kiln-pr-single"}}'
+    data-test-kiln-pr={{if @withSignals ''}}
+  >
+    {{#unless (isSingle @group)}}
+      <Badge @variant='secondary' class='kiln-pos'>{{positionOf @member @group}}</Badge>
+    {{/unless}}
+    <span class='kiln-pr-text'>
+      {{! The grid has the focus: Enter on the row opens the pull request (FR-9). }}
+      <LinkTo
+        @route='pr'
+        @models={{prModels @member.pr}}
+        class='kiln-pr-title'
+        tabindex='-1'
+        data-test-kiln-pr-title
+      >{{@member.pr.title}}</LinkTo>
+      <span class='kiln-muted' data-test-kiln-pr-meta>
+        <span data-test-kiln-pr-number>#{{@member.pr.number}}</span>
+        ·
+        <code class='kiln-tree-branch'>{{@member.pr.head}}</code>
+        <LinksChips @member={{@member}} @group={{@group}} @inGrid={{true}} />
+      </span>
+    </span>
+    {{#if @withSignals}}
+      <span class='kiln-signals'>
+        <Signal @member={{@member}} @kind='review' />
+        <Signal @member={{@member}} @kind='checks' />
+        <Signal @member={{@member}} @kind='restack' />
+        <Signal @member={{@member}} @kind='state' />
+      </span>
+    {{/if}}
+  </span>
+</template>
 
 /**
  * The first cell of a row of the Tree view: a repo, a group or a pull request. The phone layout
@@ -30,58 +87,11 @@ export const PrCell: TOC<{
       data-test-kiln-tree-cell
     >
       {{#if (isRepo row)}}
-        <span class='kiln-cell kiln-cell-repo'>
-          <code class='kiln-repo'>{{repoOf row}}</code>
-          <span class='kiln-muted'>{{pullRequests (countOf row)}}</span>
-          <InsightsLink @repo={{repoOf row}} @inGrid={{true}} />
-        </span>
+        <RepoCell @repo={{repoOf row}} @count={{countOf row}} />
       {{else if (isGroup row)}}
-        {{#let (groupOf row) as |group|}}
-          <span class='kiln-cell kiln-cell-group'>
-            {{! Board Stacks: one line for the group, with the merge line and the plan. }}
-            <b class='kiln-group-label'>{{group.label}}</b>
-            <span class='kiln-muted'>· {{groupSummary group}} ·</span>
-            <span class='kiln-merge-line' data-ready={{if group.mergeLine 'true'}}>
-              {{mergeLineText group}}
-            </span>
-            <PlanLine @group={{group}} @inGrid={{true}} />
-          </span>
-        {{/let}}
+        <GroupCell @group={{groupOf row}} />
       {{else}}
-        {{#let (memberOf row) (groupOf row) as |member group|}}
-          <span
-            class='kiln-cell kiln-cell-pr {{if (isSingle group) "kiln-pr-single"}}'
-            data-test-kiln-pr={{if @withSignals ''}}
-          >
-            {{#unless (isSingle group)}}
-              <Badge @variant='secondary' class='kiln-pos'>{{positionOf member group}}</Badge>
-            {{/unless}}
-            <span class='kiln-pr-text'>
-              {{! The grid has the focus: Enter on the row opens the pull request (FR-9). }}
-              <LinkTo
-                @route='pr'
-                @models={{prModels member.pr}}
-                class='kiln-pr-title'
-                tabindex='-1'
-                data-test-kiln-pr-title
-              >{{member.pr.title}}</LinkTo>
-              <span class='kiln-muted' data-test-kiln-pr-meta>
-                <span data-test-kiln-pr-number>#{{member.pr.number}}</span>
-                ·
-                <code class='kiln-tree-branch'>{{member.pr.head}}</code>
-                <LinksChips @member={{member}} @group={{group}} @inGrid={{true}} />
-              </span>
-            </span>
-            {{#if @withSignals}}
-              <span class='kiln-signals'>
-                <Signal @member={{member}} @kind='review' />
-                <Signal @member={{member}} @kind='checks' />
-                <Signal @member={{member}} @kind='restack' />
-                <Signal @member={{member}} @kind='state' />
-              </span>
-            {{/if}}
-          </span>
-        {{/let}}
+        <MemberCell @member={{memberOf row}} @group={{groupOf row}} @withSignals={{@withSignals}} />
       {{/if}}
     </span>
   {{/let}}

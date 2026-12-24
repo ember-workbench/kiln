@@ -1,39 +1,22 @@
 import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
-import { on } from '@ember/modifier'
-import { Alert, Button, Empty, Spinner } from '@ember-joinery/ember'
+import { Alert } from '@ember-joinery/ember'
 import { GroupKind, type Group } from '@kiln/stacks'
 import ShellInspector from 'kiln/components/shell/inspector'
 import StackInspector from './inspector.gts'
 import InspectorSkeleton from 'kiln/components/shell/inspector-skeleton'
 import ListSkeleton from './skeleton.gts'
 import type StackListService from 'kiln/services/stack-list'
-import Cards from './cards.gts'
-import Graph from './graph.gts'
+import { ListActions } from './list-actions.gts'
+import { ListEmpty, ListGroups } from './list-groups.gts'
 import LinksDialog from './links-dialog.gts'
 import { layoutFor, watchWidth } from './layout.ts'
-import Tree from './tree.gts'
 import { groupOfRow, treeRows } from './tree-rows.ts'
-import ViewSwitch from './view-switch.gts'
 import { View, type Layout } from 'kiln/enums'
 
 interface StackListSignature {
   Args: { state: StackListService; view: View; onViewChange: (view: View) => void }
-}
-
-const is = (a: View, b: View) => a === b
-
-const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
-
-/**
- * The state of the list in the toolbar (board Loading B): while Kiln updates a list that shows,
- * "From 9:02 AM · Kiln updates the list"; after the update, "Updated just now"; else nothing.
- */
-function stateText(state: StackListService): string {
-  if (state.updating && state.updatedAt !== null)
-    return `From ${TIME.format(state.updatedAt)} · Kiln updates the list`
-  return state.justUpdated ? 'Updated just now' : ''
 }
 
 /** A read that failed: with no list, Kiln could not read it; with a list, it did not refresh. */
@@ -41,6 +24,19 @@ const errorText = (state: StackListService) =>
   state.list === null
     ? `Kiln could not read the list: ${state.error}`
     : `The list did not refresh: ${state.error}`
+
+/** A row of the list, and the group that the inspector shows for it. */
+interface Selected {
+  row: string
+  group: Group
+}
+
+function firstRow(groups: Group[]): Selected | null {
+  const [group] = groups
+  if (!group) return null
+  const row = group.kind === GroupKind.Single ? `repo:${group.repo}` : `group:${group.key}`
+  return { row, group }
+}
 
 /** The group with a key: a group of the list, or the group of a repo row of the Tree. */
 const groupOfKey = (groups: Group[], key: string): Group | undefined =>
@@ -72,6 +68,11 @@ export default class StackList extends Component<StackListSignature> {
     return this.reviews ? 'Review requests' : this.inbox ? 'Inbox' : 'Stacks'
   }
 
+  /** The name of the Tree for a screen reader. */
+  get treeLabel(): string {
+    return this.reviews ? 'Review requests' : this.inbox ? 'Inbox' : 'Created pull requests'
+  }
+
   get layout(): Layout {
     return layoutFor(this.width)
   }
@@ -86,28 +87,25 @@ export default class StackList extends Component<StackListSignature> {
   }
 
   /** The row that the user selected (board Stacks), and its group. */
-  @tracked picked: { row: string; group: Group } | null = null
+  @tracked picked: Selected | null = null
 
   /**
    * The selected row and the group of the inspector: the one that the user picked while the list
    * has it, else the row of the current pull request (board Stacks), else the first group.
    */
-  get selected(): { row: string; group: Group } | null {
+  get selected(): Selected | null {
     const groups = this.args.state.list?.groups ?? []
-    const picked = this.picked
-    const group = picked ? groupOfKey(groups, picked.group.key) : undefined
-    if (picked && group) return { row: picked.row, group }
-    const current = this.currentRow(groups)
-    if (current) return current
-    const first = groups[0]
-    if (!first) return null
-    return {
-      row: first.kind === GroupKind.Single ? `repo:${first.repo}` : `group:${first.key}`,
-      group: first,
-    }
+    return this.pickedRow(groups) ?? this.currentRow(groups) ?? firstRow(groups)
   }
 
-  currentRow(groups: Group[]): { row: string; group: Group } | null {
+  pickedRow(groups: Group[]): Selected | null {
+    if (!this.picked) return null
+    const { row, group: picked } = this.picked
+    const group = groupOfKey(groups, picked.key)
+    return group ? { row, group } : null
+  }
+
+  currentRow(groups: Group[]): Selected | null {
     const current = this.args.state.currentPr
     for (const group of groups)
       for (const member of group.members)
@@ -134,35 +132,12 @@ export default class StackList extends Component<StackListSignature> {
       <ShellToolbar>
         <:default><h1 data-test-kiln-title>{{this.title}}</h1></:default>
         <:actions>
-          {{#if this.switchable}}
-            <ViewSwitch @view={{@view}} @onChange={{@onViewChange}} />
-          {{/if}}
-          {{#if @state.host.pointsLow}}
-            <span class='kiln-points-low' role='status' data-test-kiln-list-points-low>
-              GitHub points are low: refresh by hand
-            </span>
-          {{/if}}
-          {{#let (stateText @state) as |text|}}
-            {{#if text}}
-              <span class='kiln-list-state' data-test-kiln-list-state>
-                <span role='status' class='kiln-list-status'>
-                  {{#if @state.updating}}
-                    <Spinner
-                      class='kiln-list-spinner'
-                      aria-hidden='true'
-                      data-test-kiln-list-spinner
-                    />
-                  {{/if}}
-                  <span>{{text}}</span>
-                </span>
-              </span>
-            {{/if}}
-          {{/let}}
-          <Button
-            @variant='outline'
-            disabled={{@state.firstRead}}
-            {{on 'click' @state.refreshNow}}
-          >Refresh</Button>
+          <ListActions
+            @state={{@state}}
+            @view={{@view}}
+            @switchable={{this.switchable}}
+            @onViewChange={{@onViewChange}}
+          />
         </:actions>
       </ShellToolbar>
       {{#if @state.updating}}
@@ -194,40 +169,16 @@ export default class StackList extends Component<StackListSignature> {
             </Alert>
           {{/if}}
           {{#if @state.list.groups.length}}
-            {{#if (is this.view View.Cards)}}
-              <Cards @groups={{@state.list.groups}} />
-            {{else if (is this.view View.Graph)}}
-              <Graph @groups={{@state.list.groups}} />
-            {{else}}
-              <Tree
-                @groups={{@state.list.groups}}
-                @label={{if
-                  this.reviews
-                  'Review requests'
-                  (if this.inbox 'Inbox' 'Created pull requests')
-                }}
-                @layout={{this.layout}}
-                @selected={{this.selected.row}}
-                @onSelect={{this.select}}
-              />
-            {{/if}}
+            <ListGroups
+              @groups={{@state.list.groups}}
+              @view={{this.view}}
+              @label={{this.treeLabel}}
+              @layout={{this.layout}}
+              @selected={{this.selected.row}}
+              @onSelect={{this.select}}
+            />
           {{else}}
-            <Empty class='kiln-empty' data-test-kiln-list-empty as |e|>
-              <e.Header>
-                {{#if this.reviews}}
-                  <e.Title>No pull request asks for your review</e.Title>
-                  <e.Description>Kiln shows each open pull request that asks for your review on
-                    GitHub.</e.Description>
-                {{else if this.inbox}}
-                  <e.Title>Nothing waits for you</e.Title>
-                  <e.Description>Kiln shows each open pull request of others that names you: an
-                    assignment, a mention or a comment.</e.Description>
-                {{else}}
-                  <e.Title>You have no open pull requests</e.Title>
-                  <e.Description>Kiln shows each pull request that you open on GitHub.</e.Description>
-                {{/if}}
-              </e.Header>
-            </Empty>
+            <ListEmpty @kind={{@state.kind}} />
           {{/if}}
         {{else if @state.firstRead}}
           <ListSkeleton />

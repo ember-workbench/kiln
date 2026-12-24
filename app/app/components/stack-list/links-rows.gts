@@ -11,6 +11,26 @@ const hasRows = (links: PrLinks) => links.issue !== null || links.items.length >
 const itemText = (item: { id: string; title: string }) => `${item.id} ${item.title}`
 const adrText = (adr: { label: string; title: string }) => `${adr.label} ${adr.title}`
 
+/** The work items with their PRD, and what they cover. */
+const ItemRows: TOC<{ Args: { links: PrLinks } }> = <template>
+  {{#each @links.items as |item|}}
+    <dt data-test-kiln-links-term>Work item</dt>
+    <dd data-test-kiln-links-value>
+      <LinkOut @url={{item.url}} @text={{itemText item}} />
+      <small>in the PRD
+        <LinkOut @url={{item.prd.url}} @text={{item.prd.title}} /></small>
+    </dd>
+  {{/each}}
+  {{#if @links.items.length}}
+    <dt data-test-kiln-links-term>Covers</dt>
+    <dd data-test-kiln-links-value>{{reqsOf @links}}</dd>
+    {{#if (decisionsOf @links)}}
+      <dt data-test-kiln-links-term>Decisions</dt>
+      <dd data-test-kiln-links-value>{{decisionsOf @links}}</dd>
+    {{/if}}
+  {{/if}}
+</template>
+
 /**
  * The rows of the links of a pull request (FR-7): the issue and where Kiln found it, the work
  * items and their PRD, the requirements and decisions, the ADRs and the project. The links
@@ -26,22 +46,7 @@ const LinksRows: TOC<{ Args: { links: PrLinks } }> = <template>
           <small>{{sourceText @links.issue}}</small>
         </dd>
       {{/if}}
-      {{#each @links.items as |item|}}
-        <dt data-test-kiln-links-term>Work item</dt>
-        <dd data-test-kiln-links-value>
-          <LinkOut @url={{item.url}} @text={{itemText item}} />
-          <small>in the PRD
-            <LinkOut @url={{item.prd.url}} @text={{item.prd.title}} /></small>
-        </dd>
-      {{/each}}
-      {{#if @links.items.length}}
-        <dt data-test-kiln-links-term>Covers</dt>
-        <dd data-test-kiln-links-value>{{reqsOf @links}}</dd>
-        {{#if (decisionsOf @links)}}
-          <dt data-test-kiln-links-term>Decisions</dt>
-          <dd data-test-kiln-links-value>{{decisionsOf @links}}</dd>
-        {{/if}}
-      {{/if}}
+      <ItemRows @links={{@links}} />
       {{#if @links.adrs.length}}
         <dt data-test-kiln-links-term>ADRs</dt>
         <dd data-test-kiln-links-value>
