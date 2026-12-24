@@ -363,7 +363,9 @@ export default class StackPage extends Component<{
         entry.members.push(member)
         adrs.set(adr.label, entry)
       }
-      for (const item of links?.items ?? [])
+      // Two plans can have a decision with the same ID: the panel shows the plan of the stack.
+      const items = links?.items.filter(item => item.prd.key === line.prd.key) ?? []
+      for (const item of items)
         for (const id of item.decisions) decisions.set(id, [...(decisions.get(id) ?? []), member])
     }
     return [

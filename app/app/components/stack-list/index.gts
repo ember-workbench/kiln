@@ -14,6 +14,7 @@ import Graph from './graph.gts'
 import LinksDialog from './links-dialog.gts'
 import { layoutFor, watchWidth } from './layout.ts'
 import Tree from './tree.gts'
+import { groupOfRow, treeRows } from './tree-rows.ts'
 import ViewSwitch from './view-switch.gts'
 import { View, type Layout } from 'kiln/enums'
 
@@ -40,6 +41,13 @@ const errorText = (state: StackListService) =>
   state.list === null
     ? `Kiln could not read the list: ${state.error}`
     : `The list did not refresh: ${state.error}`
+
+/** The group with a key: a group of the list, or the group of a repo row of the Tree. */
+const groupOfKey = (groups: Group[], key: string): Group | undefined =>
+  groups.find(group => group.key === key) ??
+  treeRows(groups)
+    .map(groupOfRow)
+    .find(group => group.key === key)
 
 /**
  * The stack list (FR-5, FR-6) in the three panes (board Stacks): the toolbar with the title, the
@@ -87,7 +95,7 @@ export default class StackList extends Component<StackListSignature> {
   get selected(): { row: string; group: Group } | null {
     const groups = this.args.state.list?.groups ?? []
     const picked = this.picked
-    const group = picked ? groups.find(g => g.key === picked.group.key) : undefined
+    const group = picked ? groupOfKey(groups, picked.group.key) : undefined
     if (picked && group) return { row: picked.row, group }
     const current = this.currentRow(groups)
     if (current) return current
