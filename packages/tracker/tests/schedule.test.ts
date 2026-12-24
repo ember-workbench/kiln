@@ -149,6 +149,23 @@ describe('the schedule engine (Kiln Tracker FR-4)', () => {
     ])
   })
 
+  it('does not hold a lane with done work in the view of what is left', () => {
+    const plan = schedule(
+      [
+        { ...item('A-1', 3, [], 'X'), state: StateCategory.Started },
+        { ...item('A-2', 5, ['A-1'], 'Y'), state: StateCategory.Done },
+        item('A-3', 1, [], 'Y'),
+      ],
+      { mode: PlaceMode.Lanes, defaultEstimate, remaining: true },
+    )
+
+    expect(plan.bars.map(bar => [bar.id, bar.start, bar.wait.kind.value])).toEqual([
+      ['A-1', 0, 'free'],
+      ['A-3', 0, 'free'],
+      ['A-2', 3, 'after'],
+    ])
+  })
+
   it('names a loop that an item outside the loop leads to', () => {
     const plan = schedule(
       [item('A-1', 1, ['A-2']), item('A-2', 1, ['A-3']), item('A-3', 1, ['A-2'])],
