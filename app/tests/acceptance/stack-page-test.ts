@@ -335,7 +335,8 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
     const items: Record<string, LinksItemV3> = links.items
     const [first] = Object.values(items)
     const other = 'prd/2026-12-20-reporter'
-    links.issues['HAR-62']!.push(`${other}#WI-1`)
+    const issues: Record<string, string[]> = links.issues
+    issues['HAR-62']!.push(`${other}#WI-1`)
     items[`${other}#WI-1`] = { ...first!, title: 'The reporter', decisions: ['DEC-2'] }
     const docs = { ...harnessedDocs(), 'docs/links.json': JSON.stringify(links) }
     const host = stack5Host().respond('KilnLinks', linksAnswer({ 'joegaudet/harnessed': docs }))
