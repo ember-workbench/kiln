@@ -327,6 +327,28 @@ const readItemV3 = (item: Read<ItemWireV2>): Read<LinkedItem> => ({
   estimate: item.median > 0 ? { min: item.min, median: item.median, max: item.max } : null,
 })
 
+/** A group with null for each part that is not there. Plain objects: the page compares them. */
+const readInsight = (entry: Read<InsightWire>): Read<LinkedInsight> => ({
+  title: entry.title,
+  kind: entry.kind,
+  state: entry.state,
+  pr: entry.pr ?? null,
+  evidence: entry.evidence,
+  recurrence: entry.recurrence ?? null,
+  why: entry.why ?? null,
+  findings: (entry.findings ?? []).map(({ pr, round, branch, date, text, path, state }) => ({
+    pr,
+    round,
+    branch,
+    date,
+    text,
+    path,
+    state,
+  })),
+  replay: entry.replay ? { flagged: entry.replay.flagged, newHits: entry.replay.newHits } : null,
+  dismissed: entry.dismissed ? { on: entry.dismissed.on, reason: entry.dismissed.reason } : null,
+})
+
 /** The file of a version, read, with its items in the form of Kiln. */
 function readFile<Item>(
   value: ValueClass<FileWire<Item>>,
@@ -339,37 +361,12 @@ function readFile<Item>(
   for (const [key, entry] of Object.entries(file.items as Record<string, Read<Item>>))
     items[key] = item(entry)
   const insights: Record<string, Read<LinkedInsight>> = {}
-  for (const [key, entry] of Object.entries(file.insights ?? {}))
-    insights[key] = {
-      title: entry.title,
-      kind: entry.kind,
-      state: entry.state,
-      pr: entry.pr ?? null,
-      evidence: entry.evidence,
-      recurrence: entry.recurrence ?? null,
-      why: entry.why ?? null,
-      // Plain objects, as the other parts of the file: the page compares and copies them.
-      findings: (entry.findings ?? []).map(({ pr, round, branch, date, text, path, state }) => ({
-        pr,
-        round,
-        branch,
-        date,
-        text,
-        path,
-        state,
-      })),
-      replay: entry.replay
-        ? { flagged: entry.replay.flagged, newHits: entry.replay.newHits }
-        : null,
-      dismissed: entry.dismissed
-        ? { on: entry.dismissed.on, reason: entry.dismissed.reason }
-        : null,
-    }
+  for (const [key, entry] of Object.entries(file.insights ?? {})) insights[key] = readInsight(entry)
   return { version, tracker: file.tracker, issues: file.issues, items, pages: file.pages, insights }
 }
 
-/** Reads links.json, version 1, 2 or 3. It refuses a file of another version (FR-7). */
-export function parseLinks(text: string): Read<LinksFile> {
+/** The value of a links file, with its version. It refuses a file of another version (FR-7). */
+function versionedFile(text: string): { value: unknown; version: LinksVersion } {
   let value: unknown
   try {
     value = JSON.parse(text)
@@ -381,6 +378,12 @@ export function parseLinks(text: string): Read<LinksFile> {
     throw new Error(
       `links.json has the version ${version === undefined ? 'none' : String(version)}. Kiln reads the versions ${LINKS_VERSIONS.join(', ')}.`,
     )
+  return { value, version }
+}
+
+/** Reads links.json, version 1, 2 or 3. It refuses a file of another version (FR-7). */
+export function parseLinks(text: string): Read<LinksFile> {
+  const { value, version } = versionedFile(text)
   try {
     return version === 1
       ? readFile(LinksFileValue, 1, value, readItem)
@@ -429,6 +432,18 @@ export function treeFolder(configText: string | null): string {
   return commonParent(folders) || 'docs'
 }
 
+const isHttps = (url: unknown): url is string => typeof url === 'string' && /^https:\/\//.test(url)
+
+/** The https link of each published page of tree.json. */
+function publishedOf(text: string | null): Record<string, string> {
+  const tree = parseJson(text)
+  const published: Record<string, string> = {}
+  if (!isObject(tree) || !isObject(tree.published)) return published
+  for (const [key, entry] of Object.entries(tree.published))
+    if (isObject(entry) && isHttps(entry.url)) published[key] = entry.url
+  return published
+}
+
 /** The knowledge base of a repo from the text of its files. */
 export function repoDocs(files: {
   folder: string
@@ -436,20 +451,14 @@ export function repoDocs(files: {
   tree: string | null
   config: string | null
 }): RepoDocs {
-  const tree = parseJson(files.tree)
-  const published: Record<string, string> = {}
-  if (isObject(tree) && isObject(tree.published))
-    for (const [key, entry] of Object.entries(tree.published))
-      if (isObject(entry) && typeof entry.url === 'string' && /^https:\/\//.test(entry.url))
-        published[key] = entry.url
   const config = parseJson(files.config)
   const pagesUrl =
     isObject(config) && isObject(config.tracker) ? config.tracker.pagesUrl : undefined
   return {
     folder: files.folder,
     links: files.links,
-    published,
-    pagesUrl: typeof pagesUrl === 'string' && /^https:\/\//.test(pagesUrl) ? pagesUrl : null,
+    published: publishedOf(files.tree),
+    pagesUrl: isHttps(pagesUrl) ? pagesUrl : null,
   }
 }
 
@@ -550,27 +559,23 @@ export interface FoundIssue {
   quote: string
 }
 
-/**
- * The issue of a pull request, by the rules of Linear: an ID in the branch name, else in the
- * title, else after a magic word in the description. A GitHub issue counts only after a magic
- * word. Only an ID with a known key counts, and the case does not matter.
- */
-export function findIssue(
-  pr: Pick<PullRequest, 'repo' | 'head' | 'title' | 'body'>,
-  keys: Set<string>,
-): FoundIssue | null {
-  const alternatives = [...keys].map(escape).join('|')
-  if (alternatives) {
-    const named = new RegExp(`(?<![A-Za-z0-9])(${alternatives})-(\\d+)(?!\\d)`, 'i')
-    for (const [source, text] of [
-      [IssueSource.Branch, pr.head],
-      [IssueSource.Title, pr.title],
-    ] as const) {
-      const match = named.exec(text)
-      if (match) return { id: `${match[1]!.toUpperCase()}-${match[2]}`, source, quote: text }
-    }
-  }
+type IssueText = Pick<PullRequest, 'repo' | 'head' | 'title' | 'body'>
 
+/** The issue in the branch name, else in the title. `alternatives` is not empty. */
+function namedIssue(pr: IssueText, alternatives: string): FoundIssue | null {
+  const named = new RegExp(`(?<![A-Za-z0-9])(${alternatives})-(\\d+)(?!\\d)`, 'i')
+  for (const [source, text] of [
+    [IssueSource.Branch, pr.head],
+    [IssueSource.Title, pr.title],
+  ] as const) {
+    const match = named.exec(text)
+    if (match) return { id: `${match[1]!.toUpperCase()}-${match[2]}`, source, quote: text }
+  }
+  return null
+}
+
+/** The first issue after a magic word in the description. */
+function describedIssue(pr: IssueText, alternatives: string): FoundIssue | null {
   const words = [...MAGIC_WORDS]
     .sort((a, b) => b.length - a.length)
     .map(word => escape(word).replace(/ /g, '\\s+'))
@@ -579,7 +584,7 @@ export function findIssue(
     ...(alternatives ? [`(${alternatives})-(\\d+)(?!\\d)`] : []),
     '([A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+)?#(\\d+)(?!\\d)',
   ].join('|')
-  // One run of white space can match in one way only: two runs side by side, a long run is very slow.
+  // The colon keeps the two runs of white space apart: side by side, they are very slow.
   const magic = new RegExp(`(?<![A-Za-z])(?:${words})\\s*(?::\\s*)?\\[?(?:${ids})`, 'gi')
   for (const match of pr.body.matchAll(magic)) {
     const [quote, key, number, repo, issue] = match
@@ -587,6 +592,16 @@ export function findIssue(
     return { id, source: IssueSource.Description, quote: quote.replace(/\s+/g, ' ') }
   }
   return null
+}
+
+/**
+ * The issue of a pull request, by the rules of Linear: an ID in the branch name, else in the
+ * title, else after a magic word in the description. A GitHub issue counts only after a magic
+ * word. Only an ID with a known key counts, and the case does not matter.
+ */
+export function findIssue(pr: IssueText, keys: Set<string>): FoundIssue | null {
+  const alternatives = [...keys].map(escape).join('|')
+  return (alternatives ? namedIssue(pr, alternatives) : null) ?? describedIssue(pr, alternatives)
 }
 
 export interface PageLink {
@@ -721,29 +736,34 @@ export function sourceText(issue: FoundIssue): string {
 
 const link = (text: string, url: string | null) => (url ? `[${text}](${url})` : text)
 
+const unique = (lists: readonly (readonly string[])[]) => [...new Set(lists.flat())]
+
+/** The lines of the plan of a pull request: its work items, and what they cover. */
+function planMarkdown({ items, adrs }: PrLinks): string[] {
+  const lines = items.map(
+    item =>
+      `- Work item: ${link(`${item.id} ${item.title}`, item.url)} in the PRD ${link(item.prd.title, item.prd.url)}`,
+  )
+  const reqs = unique(items.map(item => item.reqs))
+  if (reqs.length) lines.push(`- Covers: ${reqs.join(', ')}`)
+  const decisions = unique(items.map(item => item.decisions))
+  if (decisions.length) lines.push(`- Decisions: ${decisions.join(', ')}`)
+  if (adrs.length)
+    lines.push(`- ADRs: ${adrs.map(adr => link(`${adr.label} ${adr.title}`, adr.url)).join(', ')}`)
+  return lines
+}
+
 /** The links of a pull request as Markdown: the Copy as Markdown button of the links dialog. */
 export function linksMarkdown(
   pr: Pick<PullRequest, 'number' | 'title' | 'repo'>,
   links: PrLinks,
 ): string {
+  const { issue, project, gap } = links
   const lines = [`### #${pr.number} ${pr.title}`, '']
-  if (links.issue)
-    lines.push(`- Issue: ${link(links.issue.id, links.issue.url)} (${sourceText(links.issue)})`)
-  for (const item of links.items)
-    lines.push(
-      `- Work item: ${link(`${item.id} ${item.title}`, item.url)} in the PRD ${link(item.prd.title, item.prd.url)}`,
-    )
-  const reqs = [...new Set(links.items.flatMap(item => item.reqs))]
-  if (reqs.length) lines.push(`- Covers: ${reqs.join(', ')}`)
-  const decisions = [...new Set(links.items.flatMap(item => item.decisions))]
-  if (decisions.length) lines.push(`- Decisions: ${decisions.join(', ')}`)
-  if (links.adrs.length)
-    lines.push(
-      `- ADRs: ${links.adrs.map(adr => link(`${adr.label} ${adr.title}`, adr.url)).join(', ')}`,
-    )
-  if (links.project)
-    lines.push(`- ${links.project.kind === 'epic' ? 'Epic' : 'Project'}: ${links.project.url}`)
-  if (links.gap) lines.push(`- ${links.gap.label}`)
+  if (issue) lines.push(`- Issue: ${link(issue.id, issue.url)} (${sourceText(issue)})`)
+  lines.push(...planMarkdown(links))
+  if (project) lines.push(`- ${project.kind === 'epic' ? 'Epic' : 'Project'}: ${project.url}`)
+  if (gap) lines.push(`- ${gap.label}`)
   lines.push('')
   return lines.join('\n')
 }
