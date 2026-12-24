@@ -113,8 +113,20 @@ function branchGroups(prs: PullRequest[]): Group[] {
   const sameRepo = (pr: PullRequest) => !pr.isCrossRepository
   const byHead = new Map<string, PullRequest>()
   for (const pr of prs) if (sameRepo(pr)) byHead.set(`${pr.repo}:${pr.head}`, pr)
-  const parentOf = (pr: PullRequest) =>
+  const below = (pr: PullRequest) =>
     sameRepo(pr) ? (byHead.get(`${pr.repo}:${pr.base}`) ?? null) : null
+  // Two pull requests on the branches of each other (main into dev, and dev into main) have no
+  // bottom. So a pull request of such a loop has no parent, and stays in the list.
+  const inLoop = (pr: PullRequest) => {
+    const seen = new Set<PullRequest>()
+    let next = below(pr)
+    while (next !== null && next !== pr && !seen.has(next)) {
+      seen.add(next)
+      next = below(next)
+    }
+    return next === pr
+  }
+  const parentOf = (pr: PullRequest) => (inLoop(pr) ? null : below(pr))
   const children = new Map<string, PullRequest[]>()
   for (const pr of prs) {
     const parent = parentOf(pr)
