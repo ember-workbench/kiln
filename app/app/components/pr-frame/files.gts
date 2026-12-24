@@ -104,6 +104,44 @@ const FileTree: TOC<{ Args: TreeArgs }> = <template>
   </ul>
 </template>
 
+/** The file tree next to the diff, or in a menu on a phone (FR-25). */
+const FilesNav: TOC<{ Args: TreeArgs & { beside: boolean; count: number } }> = <template>
+  {{#if @beside}}
+    <nav class='kiln-files-tree' aria-label='Files'>
+      <FileTree @nodes={{@nodes}} @facts={{@facts}} @current={{@current}} @onOpen={{@onOpen}} />
+    </nav>
+  {{else}}
+    <Collapsible class='kiln-files-tree' as |c|>
+      <c.Trigger class='kiln-files-tree-toggle' data-test-kiln-files-menu>Files ({{@count}})</c.Trigger>
+      <c.Content>
+        <nav aria-label='Files'>
+          <FileTree @nodes={{@nodes}} @facts={{@facts}} @current={{@current}} @onOpen={{@onOpen}} />
+        </nav>
+      </c.Content>
+    </Collapsible>
+  {{/if}}
+</template>
+
+const ViewPicker: TOC<{ Args: { view: View; onPick: (value: string | string[]) => void } }> =
+  <template>
+    <div class='kiln-files-view'>
+      <span id='kiln-diff-view-label' class='kiln-muted'>View</span>
+      <ToggleGroup
+        @type='single'
+        @value={{@view.value}}
+        @onValueChange={{@onPick}}
+        @variant='outline'
+        @size='sm'
+        aria-labelledby='kiln-diff-view-label'
+        as |g|
+      >
+        {{#each View.values as |view|}}
+          <g.Item @value={{view.value}}>{{view.label}}</g.Item>
+        {{/each}}
+      </ToggleGroup>
+    </div>
+  </template>
+
 /** The keys of Files changed. A key in a field, or with Ctrl, Alt or Meta, is not one of them. */
 const KEYS = new Set(['j', 'k', 'n', 'p'])
 const isField = (target: EventTarget | null) =>
@@ -360,18 +398,22 @@ export default class Files extends Component<FilesSignature> {
     if (!KEYS.has(event.key) || event.ctrlKey || event.altKey || event.metaKey) return
     if (isField(event.target) || this.files === null) return
     event.preventDefault()
-    if (event.key === 'j' || event.key === 'k') {
-      const file = this.currentFile + (event.key === 'j' ? 1 : -1)
-      const start = this.starts[file]
-      if (start === undefined) return
-      this.#goTo(start)
-      return
-    }
-    const from = this.mark ?? (event.key === 'n' ? this.scroll.current - 1 : this.scroll.current)
-    const next =
-      event.key === 'n'
-        ? this.marks.find(index => index > from)
-        : this.marks.findLast(index => index < from)
+    if (event.key === 'j') this.#goToFile(this.currentFile + 1)
+    else if (event.key === 'k') this.#goToFile(this.currentFile - 1)
+    else this.#goToMark(event.key === 'n')
+  }
+
+  #goToFile(file: number): void {
+    const start = this.starts[file]
+    if (start !== undefined) this.#goTo(start)
+  }
+
+  /** The next or the last thread or annotation, in the middle of the diff. */
+  #goToMark(forward: boolean): void {
+    const from = this.mark ?? (forward ? this.scroll.current - 1 : this.scroll.current)
+    const next = forward
+      ? this.marks.find(index => index > from)
+      : this.marks.findLast(index => index < from)
     if (next === undefined) return
     this.mark = next
     this.focusRow = null
@@ -410,22 +452,7 @@ export default class Files extends Component<FilesSignature> {
           </NativeSelect>
         </div>
         {{#if this.canSplit}}
-          <div class='kiln-files-view'>
-            <span id='kiln-diff-view-label' class='kiln-muted'>View</span>
-            <ToggleGroup
-              @type='single'
-              @value={{this.view.value}}
-              @onValueChange={{this.setView}}
-              @variant='outline'
-              @size='sm'
-              aria-labelledby='kiln-diff-view-label'
-              as |g|
-            >
-              {{#each View.values as |view|}}
-                <g.Item @value={{view.value}}>{{view.label}}</g.Item>
-              {{/each}}
-            </ToggleGroup>
-          </div>
+          <ViewPicker @view={{this.view}} @onPick={{this.setView}} />
         {{/if}}
         <Toggle
           @variant='outline'
@@ -449,30 +476,14 @@ export default class Files extends Component<FilesSignature> {
         <p class='kiln-muted' data-test-kiln-files-empty>No file changes here.</p>
       {{else if this.files}}
         <div class='kiln-files-body'>
-          {{#if this.treeBeside}}
-            <nav class='kiln-files-tree' aria-label='Files'>
-              <FileTree
-                @nodes={{this.tree}}
-                @facts={{this.facts}}
-                @current={{this.currentPath}}
-                @onOpen={{this.openFile}}
-              />
-            </nav>
-          {{else}}
-            <Collapsible class='kiln-files-tree' as |c|>
-              <c.Trigger class='kiln-files-tree-toggle' data-test-kiln-files-menu>Files ({{this.paths.length}})</c.Trigger>
-              <c.Content>
-                <nav aria-label='Files'>
-                  <FileTree
-                    @nodes={{this.tree}}
-                    @facts={{this.facts}}
-                    @current={{this.currentPath}}
-                    @onOpen={{this.openFile}}
-                  />
-                </nav>
-              </c.Content>
-            </Collapsible>
-          {{/if}}
+          <FilesNav
+            @beside={{this.treeBeside}}
+            @count={{this.paths.length}}
+            @nodes={{this.tree}}
+            @facts={{this.facts}}
+            @current={{this.currentPath}}
+            @onOpen={{this.openFile}}
+          />
           <div {{this.keepPlace this.rows this.listKey @layout}} class='kiln-files-diff'>
             <DiffView
               @scroll={{this.scroll}}

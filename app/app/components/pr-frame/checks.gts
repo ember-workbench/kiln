@@ -1,3 +1,4 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { modifier } from 'ember-modifier'
@@ -81,6 +82,66 @@ class JobLog extends Component<{ Args: { job: CheckJob; repo: string } }> {
   </template>
 }
 
+const Annotations: TOC<{ Args: { notes: CheckJob['annotations'] } }> = <template>
+  {{#if @notes.length}}
+    <ul class='kiln-annotations'>
+      {{#each @notes as |note|}}
+        <li data-level={{note.level.value}} data-test-kiln-check-annotation>
+          <code>{{note.path}}:{{note.line}}</code>
+          {{#if note.title}}<b>{{note.title}}</b>{{/if}}
+          {{note.message}}
+        </li>
+      {{/each}}
+    </ul>
+  {{/if}}
+</template>
+
+/** The description, the annotations and the log of a job, and its link to GitHub. */
+const JobDetails: TOC<{
+  Args: { job: CheckJob; repo: string; opens: (url: string | null) => boolean }
+}> = <template>
+  {{#if @job.description}}
+    <p class='kiln-muted'>{{@job.description}}</p>
+  {{/if}}
+  <Annotations @notes={{@job.annotations}} />
+  {{#if (isFailing @job)}}
+    <JobLog @job={{@job}} @repo={{@repo}} />
+  {{/if}}
+  {{#if (@opens @job.url)}}
+    <Button
+      @as='a'
+      @variant='outline'
+      @size='sm'
+      href={{@job.url}}
+      target='_blank'
+      rel='noopener noreferrer'
+    >Open on GitHub</Button>
+  {{/if}}
+</template>
+
+const JobItem: TOC<{
+  Args: { job: CheckJob; repo: string; opens: (url: string | null) => boolean }
+}> = <template>
+  <Collapsible @as='li' @defaultOpen={{isFailing @job}} @name={{keyOf @job}} as |c|>
+    <div
+      class='kiln-check-job'
+      data-state={{@job.state.value}}
+      data-open={{if c.isOpen 'true' 'false'}}
+      data-test-kiln-check-job
+    >
+      <c.Trigger class='kiln-check-job-toggle' data-test-kiln-check-job-toggle>
+        <Icon @icon={{ChevronRight}} @size={{14}} class='kiln-chevron' />
+        <Icon @icon={{iconOf @job}} @size={{14}} class='kiln-check-icon' />
+        <span data-test-kiln-check-job-name>{{@job.name}}
+          <span class='kiln-check-state'>{{@job.state.value}}</span></span>
+      </c.Trigger>
+      <c.Content class='kiln-check-details'>
+        <JobDetails @job={{@job}} @repo={{@repo}} @opens={{@opens}} />
+      </c.Content>
+    </div>
+  </Collapsible>
+</template>
+
 /**
  * The Checks tab (FR-11): the jobs by workflow, the failed ones first. A failed job opens with
  * its annotations and the end of its log. Each job links to GitHub.
@@ -99,50 +160,7 @@ export default class Checks extends Component<{ Args: { frame: PrFrame } }> {
           <h3 class='kiln-check-workflow' data-test-kiln-check-workflow>{{group.workflow}}</h3>
           <ul class='kiln-check-jobs'>
             {{#each group.jobs key='name' as |job|}}
-              <Collapsible @as='li' @defaultOpen={{isFailing job}} @name={{keyOf job}} as |c|>
-                <div
-                  class='kiln-check-job'
-                  data-state={{job.state.value}}
-                  data-open={{if c.isOpen 'true' 'false'}}
-                  data-test-kiln-check-job
-                >
-                  <c.Trigger class='kiln-check-job-toggle' data-test-kiln-check-job-toggle>
-                    <Icon @icon={{ChevronRight}} @size={{14}} class='kiln-chevron' />
-                    <Icon @icon={{iconOf job}} @size={{14}} class='kiln-check-icon' />
-                    <span data-test-kiln-check-job-name>{{job.name}}
-                      <span class='kiln-check-state'>{{job.state.value}}</span></span>
-                  </c.Trigger>
-                  <c.Content class='kiln-check-details'>
-                    {{#if job.description}}
-                      <p class='kiln-muted'>{{job.description}}</p>
-                    {{/if}}
-                    {{#if job.annotations.length}}
-                      <ul class='kiln-annotations'>
-                        {{#each job.annotations as |note|}}
-                          <li data-level={{note.level.value}} data-test-kiln-check-annotation>
-                            <code>{{note.path}}:{{note.line}}</code>
-                            {{#if note.title}}<b>{{note.title}}</b>{{/if}}
-                            {{note.message}}
-                          </li>
-                        {{/each}}
-                      </ul>
-                    {{/if}}
-                    {{#if (isFailing job)}}
-                      <JobLog @job={{job}} @repo={{@frame.pr.repo}} />
-                    {{/if}}
-                    {{#if (this.opens job.url)}}
-                      <Button
-                        @as='a'
-                        @variant='outline'
-                        @size='sm'
-                        href={{job.url}}
-                        target='_blank'
-                        rel='noopener noreferrer'
-                      >Open on GitHub</Button>
-                    {{/if}}
-                  </c.Content>
-                </div>
-              </Collapsible>
+              <JobItem @job={{job}} @repo={{@frame.pr.repo}} @opens={{this.opens}} />
             {{/each}}
           </ul>
         </section>
