@@ -57,12 +57,17 @@ export default class PlanImport extends Component<PlanImportSignature> {
   @service declare flags: FlagsService
   @service declare tracker: TrackerService
 
-  @tracked lines: string[] = []
+  /** The report of the last import or delete, and its plan: another plan does not show it. */
+  @tracked report: { id: string; lines: string[] } | null = null
   @tracked busy = false
 
   get shown(): boolean {
     void this.tracker.revision
     return this.flags.on(Flag.Import) && this.tracker.team !== null && this.args.items.length > 0
+  }
+
+  get lines(): string[] {
+    return this.report?.id === this.importId ? this.report.lines : []
   }
 
   get teamKey(): string {
@@ -94,22 +99,24 @@ export default class PlanImport extends Component<PlanImportSignature> {
   }
 
   import = async (): Promise<void> => {
+    const id = this.importId
     this.busy = true
     try {
       const report = await this.tracker.importPlan({
-        id: this.importId,
+        id,
         title: this.args.title,
         items: this.args.items,
       })
-      this.lines = report ? importLines(report, this.teamKey) : []
+      this.report = report && { id, lines: importLines(report, this.teamKey) }
     } finally {
       this.busy = false
     }
   }
 
   deleteImport = (): void => {
-    const result = this.tracker.deleteImport(this.importId, `the delete of ${this.args.title}`)
-    this.lines = result ? deleteLines(result) : []
+    const id = this.importId
+    const result = this.tracker.deleteImport(id, `the delete of ${this.args.title}`)
+    this.report = result && { id, lines: deleteLines(result) }
   }
 
   <template>
