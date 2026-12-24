@@ -262,14 +262,21 @@ export default class KilnSidebar extends Component {
         '▬',
         route,
         STICK_ROUTES.has(this.route),
-        days === null ? '' : `${days} d`,
+        // The days of an estimate in hours are fractions.
+        days === null ? '' : `${Number(days.toFixed(2))} d`,
         plan?.models,
       )
     }
     if (this.flags.on(Flag.Operate)) {
       // The board counts the Benchdog flags: the flags that Kiln can step and halt.
       const flags = this.operate.answer?.flags.filter(flag => flag.source === 'benchdog').length
-      link('Operate', '⚑', 'operate', this.route === 'operate', flags ? `${flags} flags` : '')
+      link(
+        'Operate',
+        '⚑',
+        'operate',
+        this.route === 'operate',
+        flags ? `${flags} ${flags === 1 ? 'flag' : 'flags'}` : '',
+      )
     }
     return links
   }
