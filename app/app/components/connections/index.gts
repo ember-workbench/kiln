@@ -1,3 +1,4 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { on } from '@ember/modifier'
@@ -11,6 +12,67 @@ import LinkOut from 'kiln/components/stack-list/link-out'
 import type ConnectionsService from 'kiln/services/connections'
 import { ConnectionsState } from 'kiln/services/connections'
 import type HostService from 'kiln/services/host'
+
+/** The installs that the user can see, and the note of the last remove. */
+const ConnectionList: TOC<{
+  Args: {
+    count: string
+    list: Connection[]
+    canRemove: boolean
+    onRemove: (connection: Connection) => void
+    dropped: string | null
+    notice: string | null
+  }
+}> = <template>
+  <section class='kiln-connections-group' aria-labelledby='cn-h-list'>
+    <h2
+      id='cn-h-list'
+      class='kiln-connections-eyebrow'
+      data-test-kiln-connections-count
+    >{{@count}}</h2>
+    {{#if @list.length}}
+      {{! Joinery ItemGroup: a short list with no sort and no selection, so a Lattice
+                grid adds nothing. }}
+      <ItemGroup class='kiln-connections-list'>
+        {{#each @list as |connection|}}
+          <ConnectionRow
+            @connection={{connection}}
+            @canRemove={{@canRemove}}
+            @onRemove={{@onRemove}}
+          />
+        {{/each}}
+      </ItemGroup>
+    {{else}}
+      <p class='kiln-connections-none'>Kiln has no connection now. Add a connection to read the
+        repositories of an account.</p>
+    {{/if}}
+    {{#if @dropped}}
+      <p class='kiln-connections-help'>{{@dropped}}</p>
+    {{/if}}
+    {{#if @notice}}
+      <p
+        class='kiln-connections-notice'
+        role='status'
+        data-test-kiln-connections-notice
+      >{{@notice}}</p>
+    {{/if}}
+  </section>
+</template>
+
+const Disconnect: TOC<{ Args: { onDisconnect: () => void } }> = <template>
+  <section class='kiln-connections-disconnect' aria-labelledby='cn-h-disconnect'>
+    <div class='kiln-connections-disconnect-words'>
+      <h2 id='cn-h-disconnect'>Disconnect Kiln from GitHub</h2>
+      <p>GitHub removes the permission of Kiln to act for you, and Kiln signs you out. The
+        connections stay: the other people of each account keep Kiln.</p>
+    </div>
+    <Button
+      @variant='destructive'
+      class='kiln-connections-danger'
+      {{on 'click' @onDisconnect}}
+    >Disconnect Kiln</Button>
+  </section>
+</template>
 
 /**
  * The Connections settings (board Connections): the installs of the Kiln GitHub App that the
@@ -132,53 +194,17 @@ export default class Connections extends Component {
                 {{this.note}}</p>
             {{/if}}
 
-            <section class='kiln-connections-group' aria-labelledby='cn-h-list'>
-              <h2
-                id='cn-h-list'
-                class='kiln-connections-eyebrow'
-                data-test-kiln-connections-count
-              >{{this.count}}</h2>
-              {{#if this.list.length}}
-                {{! Joinery ItemGroup: a short list with no sort and no selection, so a Lattice
-                grid adds nothing. }}
-                <ItemGroup class='kiln-connections-list'>
-                  {{#each this.list as |connection|}}
-                    <ConnectionRow
-                      @connection={{connection}}
-                      @canRemove={{this.canRemove}}
-                      @onRemove={{this.remove}}
-                    />
-                  {{/each}}
-                </ItemGroup>
-              {{else}}
-                <p class='kiln-connections-none'>Kiln has no connection now. Add a connection to
-                  read the repositories of an account.</p>
-              {{/if}}
-              {{#if this.dropped}}
-                <p class='kiln-connections-help'>{{this.dropped}}</p>
-              {{/if}}
-              {{#if this.notice}}
-                <p
-                  class='kiln-connections-notice'
-                  role='status'
-                  data-test-kiln-connections-notice
-                >{{this.notice}}</p>
-              {{/if}}
-            </section>
+            <ConnectionList
+              @count={{this.count}}
+              @list={{this.list}}
+              @canRemove={{this.canRemove}}
+              @onRemove={{this.remove}}
+              @dropped={{this.dropped}}
+              @notice={{this.notice}}
+            />
 
             {{#if this.canDisconnect}}
-              <section class='kiln-connections-disconnect' aria-labelledby='cn-h-disconnect'>
-                <div class='kiln-connections-disconnect-words'>
-                  <h2 id='cn-h-disconnect'>Disconnect Kiln from GitHub</h2>
-                  <p>GitHub removes the permission of Kiln to act for you, and Kiln signs you out.
-                    The connections stay: the other people of each account keep Kiln.</p>
-                </div>
-                <Button
-                  @variant='destructive'
-                  class='kiln-connections-danger'
-                  {{on 'click' this.disconnect}}
-                >Disconnect Kiln</Button>
-              </section>
+              <Disconnect @onDisconnect={{this.disconnect}} />
             {{/if}}
           {{/if}}
         </section>
