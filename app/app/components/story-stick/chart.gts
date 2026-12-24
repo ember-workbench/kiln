@@ -27,6 +27,7 @@ import {
 import { LANE_CHOICES } from 'kiln/controllers/stick-plan'
 import { StickView } from 'kiln/enums'
 import ShellInspector from 'kiln/components/shell/inspector'
+import { short } from './short.ts'
 import { axisEndOf, fitScale } from './scale.ts'
 import type StickRangeService from 'kiln/services/stick-range'
 
@@ -127,7 +128,7 @@ const Why: TOC<WhySignature> = <template>
                 class='kiln-stick-estimate'
                 data-median={{if estimate.median 'true'}}
                 data-test-kiln-stick-estimate
-              ><b>{{estimate.value}}</b>
+              ><b>{{short estimate.value}}</b>
                 <span class='kiln-muted'>{{estimate.name}}</span></li>
             {{/each}}
           </ul>

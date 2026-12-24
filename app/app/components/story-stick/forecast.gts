@@ -16,6 +16,7 @@ import {
   type StickRequest,
   type TeamHistory,
 } from '@kiln/tracker'
+import { short } from './short.ts'
 import type StickRangeService from 'kiln/services/stick-range'
 
 export interface StickForecastSignature {
@@ -180,7 +181,7 @@ export default class StickForecast extends Component<StickForecastSignature> {
     const { min, max } = top.estimate
     return (
       `${top.id} sets the span in ${percent(share[top.id] ?? 0)} of the runs: its range is ` +
-      `${min} to ${max} days. A smaller range for ${top.id} makes the forecast shorter.`
+      `${short(min)} to ${short(max)} days. A smaller range for ${top.id} makes the forecast shorter.`
     )
   }
 
