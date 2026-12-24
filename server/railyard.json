@@ -22,7 +22,10 @@
         "PORT": "3000",
         "KILN_DATABASE_URL": "${{postgres.DATABASE_URL}}",
         "KILN_ALLOWED_ORIGINS": "https://ember-workbench.dev,https://joegaudet.com,kiln://app",
-        "KILN_OWNERS": "joegaudet"
+        "KILN_GITHUB_ORG": "Ember-Workbench",
+        "KILN_TEAM_PREFIX": "kiln-",
+        "KILN_BENCHDOG_TEAM_PREFIX": "benchdog-",
+        "KILN_APP_ID": "6090073"
       },
       "domain": {
         "port": 3000

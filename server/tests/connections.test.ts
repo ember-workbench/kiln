@@ -21,7 +21,7 @@ const PEM = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()
 const KEYS = {
   ...ENV,
   KILN_APP_ID: '6090073',
-  KILN_APP_PRIVATE_KEY: PEM,
+  KILN_PRIVATE_KEY: PEM,
   KILN_CLIENT_ID: 'Iv23liKiln',
   KILN_CLIENT_SECRET: 'kiln-client-secret',
 }
@@ -110,7 +110,7 @@ describe('the Connections routes', () => {
     it('reads a private key with \\n in the place of each new line, as a one-line variable', async () => {
       const { call } = setup([json(USER), install(7, USER.login, 'User'), empty(204)], {
         ...KEYS,
-        KILN_APP_PRIVATE_KEY: PEM.replace(/\n/g, '\\n'),
+        KILN_PRIVATE_KEY: PEM.replace(/\n/g, '\\n'),
       })
       expect(await (await call('GET', '/github/connections')).json()).toEqual({
         remove: true,
@@ -120,12 +120,12 @@ describe('the Connections routes', () => {
     })
 
     it('has no remove when the private key is not a key, and says so in the log', async () => {
-      const { call, logs } = setup([], { ...KEYS, KILN_APP_PRIVATE_KEY: 'not a key' })
+      const { call, logs } = setup([], { ...KEYS, KILN_PRIVATE_KEY: 'not a key' })
       expect(await (await call('GET', '/github/connections')).json()).toEqual({
         remove: false,
         disconnect: true,
       })
-      expect(logs).toContain('KILN_APP_PRIVATE_KEY is not a private key: Remove is off')
+      expect(logs).toContain('KILN_PRIVATE_KEY is not a private key: Remove is off')
       expect(logs.join('\n')).not.toContain('not a key')
     })
 

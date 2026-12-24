@@ -10,9 +10,9 @@ import { createApp } from '../src/app.ts'
 import { ExportValue } from '../src/export.ts'
 import { createSession } from '../src/sessions.ts'
 import { ENGINE, Tracker } from '../src/tracker.ts'
-import { ENV, migratedDatabase, ORIGIN, serverDeps, T0, testGrants } from './support.ts'
+import { addOwners, ENV, migratedDatabase, ORIGIN, serverDeps, T0, testGrants } from './support.ts'
 
-const OWNERS = { ...ENV, KILN_OWNERS: 'ana' }
+const OWNERS = ENV
 const ana: Author = { actor: { kind: ActorKind.Person, id: 'ana' }, at: T0, origin: 'ana' }
 const ID_A = '00000000-0000-4000-8000-00000000000a'
 const ID_B = '00000000-0000-4000-8000-00000000000b'
@@ -24,6 +24,7 @@ describe('GET /export', () => {
   beforeEach(async () => {
     const database = await migratedDatabase()
     db = database.db
+    await addOwners('ana')
     docs = new PostgresDocPersistence(database.pglite)
     const tracker = new Tracker({
       grants: testGrants(),

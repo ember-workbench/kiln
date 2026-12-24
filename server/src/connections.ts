@@ -53,7 +53,7 @@ function keyOf(raw: string | undefined, log: (line: string) => void): string | u
     createPrivateKey(key)
     return key
   } catch {
-    log('KILN_APP_PRIVATE_KEY is not a private key: Remove is off')
+    log('KILN_PRIVATE_KEY is not a private key: Remove is off')
     return undefined
   }
 }
@@ -88,7 +88,7 @@ export function connectionRoutes(
 ): void {
   const api = deps.env.KILN_GITHUB_API_URL.replace(/\/$/, '')
   const appId = deps.env.KILN_APP_ID
-  const privateKey = keyOf(deps.env.KILN_APP_PRIVATE_KEY, deps.log)
+  const privateKey = keyOf(deps.env.KILN_PRIVATE_KEY, deps.log)
   const clientId = deps.env.KILN_CLIENT_ID
   const clientSecret = deps.env.KILN_CLIENT_SECRET
   const canRemove = Boolean(appId && privateKey)

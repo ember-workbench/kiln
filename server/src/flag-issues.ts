@@ -64,7 +64,6 @@ export async function syncFlagIssues(
         dedupe: `stale/${flag.source}/${flag.key}`,
       },
       now,
-      deps.owners,
     )
     if (key) filed.push(key)
   }

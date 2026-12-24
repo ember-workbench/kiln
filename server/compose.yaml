@@ -32,7 +32,11 @@ services:
       KILN_DATABASE_TLS: 'off'
       # The origins of your PWA and of the desktop app, with commas.
       KILN_ALLOWED_ORIGINS: ${KILN_ALLOWED_ORIGINS:-http://localhost:4200,kiln://app}
-      KILN_OWNERS: ${KILN_OWNERS:-}
+      # The GitHub org whose teams give the roles, and the Kiln GitHub App on it (Members: read).
+      # With no App ID or no key, nobody has a role.
+      KILN_GITHUB_ORG: ${KILN_GITHUB_ORG:-Ember-Workbench}
+      KILN_APP_ID: ${KILN_APP_ID:-}
+      KILN_PRIVATE_KEY: ${KILN_PRIVATE_KEY:-}
       # With a secret, the server polls the flag sources each 5 minutes.
       CRON_SECRET: ${CRON_SECRET:-}
       KILN_GITHUB_WEBHOOK_SECRET: ${KILN_GITHUB_WEBHOOK_SECRET:-}

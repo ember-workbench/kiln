@@ -30,10 +30,27 @@ export const serverManifest = defineManifest({
   /** The origins of the PWA and of the desktop app (`kiln://app`), with commas. */
   KILN_ALLOWED_ORIGINS: server(string),
   /**
-   * The GitHub logins of the owners, with commas. Only owners see Operate (FR-3), and the
-   * Benchdog group `owners` is these logins.
+   * The GitHub org whose teams give the roles of Kiln and of the Benchdog dashboard (ADR "Kiln
+   * takes roles from GitHub org teams"). The Kiln GitHub App must be installed on it with the
+   * organization permission Members: read.
    */
-  KILN_OWNERS: server(string, ''),
+  KILN_GITHUB_ORG: server(string, 'Ember-Workbench'),
+  /** The start of the Kiln teams of the org: `<prefix>admins` and `<prefix>members`. */
+  KILN_TEAM_PREFIX: server(string, 'kiln-'),
+  /**
+   * The start of the Benchdog teams of the org: `<prefix>admins`, `<prefix>approvers`,
+   * `<prefix>editors` and `<prefix>viewers` give the roles of the dashboard.
+   */
+  KILN_BENCHDOG_TEAM_PREFIX: server(string, 'benchdog-'),
+  /**
+   * The App ID of the Kiln GitHub App (a number), for the installation token of the role
+   * lookups and for the Remove button of the Connections settings. With no ID or no key, no person
+   * has a role (fail closed), and the app shows no Remove button. It is text here, because
+   * `databaseConfig` reads this env as text.
+   */
+  KILN_APP_ID: server(string, undefined, optional),
+  /** The private key of the Kiln GitHub App (PEM). A value with `\n` for each line end works. */
+  KILN_PRIVATE_KEY: secret(string, undefined, optional),
   /** Vercel sends it in the `Authorization` header of each cron job (the poll of the flags). */
   CRON_SECRET: secret(string, undefined, optional),
   /**
@@ -73,13 +90,6 @@ export const serverManifest = defineManifest({
    * node_modules. With no value, the folder of `@benchdog-ts/dashboard`.
    */
   KILN_BENCHDOG_DASHBOARD_DIR: server(string, undefined, optional),
-  /**
-   * The App ID of the Kiln GitHub App. With the private key, the server removes an install of the
-   * app for the Connections settings. With no key, the app shows no Remove button.
-   */
-  KILN_APP_ID: server(string, undefined, optional),
-  /** The private key of the Kiln GitHub App (PEM), for the JWT of the app. */
-  KILN_APP_PRIVATE_KEY: secret(string, undefined, optional),
   /** The GraphQL API of Linear. */
   KILN_LINEAR_API_URL: server(url, 'https://api.linear.app/graphql'),
 })
@@ -119,8 +129,4 @@ export function allowedOrigins(env: ServerEnv): string[] {
 /** The origin of KILN_PUBLIC_URL, or null. */
 export function publicOrigin(env: ServerEnv): string | null {
   return env.KILN_PUBLIC_URL ? new URL(env.KILN_PUBLIC_URL).origin : null
-}
-
-export function owners(env: ServerEnv): string[] {
-  return commaList(env.KILN_OWNERS)
 }

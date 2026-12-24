@@ -1579,6 +1579,13 @@
       "title": "Foreman Runs in the Main Process of the Desktop App",
       "tracker": null
     },
+    "adr/0014-github-org-roles": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0014-github-org-roles/index.html",
+      "title": "Kiln takes roles from GitHub org teams",
+      "tracker": null
+    },
     "one-pager/2026-12-04-kiln": {
       "kind": "one-pager",
       "onePager": null,

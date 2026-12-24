@@ -29,4 +29,34 @@ describe('the settings of the server', () => {
     expect(serverManifest.keys.KILN_DATABASE_URL.kind).toBe('secret')
     expect(serverManifest.keys.KILN_DATABASE_DIRECT_URL.kind).toBe('secret')
   })
+
+  it('read the GitHub org and the team prefixes of the roles, with their defaults', () => {
+    const env = readServerEnv(ENV)
+    expect([env.KILN_GITHUB_ORG, env.KILN_TEAM_PREFIX, env.KILN_BENCHDOG_TEAM_PREFIX]).toEqual([
+      'Ember-Workbench',
+      'kiln-',
+      'benchdog-',
+    ])
+    const other = readServerEnv({
+      ...ENV,
+      KILN_GITHUB_ORG: 'acme',
+      KILN_TEAM_PREFIX: 'tracker-',
+      KILN_BENCHDOG_TEAM_PREFIX: 'flags-',
+    })
+    expect([
+      other.KILN_GITHUB_ORG,
+      other.KILN_TEAM_PREFIX,
+      other.KILN_BENCHDOG_TEAM_PREFIX,
+    ]).toEqual(['acme', 'tracker-', 'flags-'])
+  })
+
+  it('read the App ID, and keep the private key of the app a secret', () => {
+    expect(readServerEnv(ENV).KILN_APP_ID).toBeUndefined()
+    expect(readServerEnv({ ...ENV, KILN_APP_ID: '6090073' }).KILN_APP_ID).toBe('6090073')
+    expect(serverManifest.keys.KILN_PRIVATE_KEY.kind).toBe('secret')
+  })
+
+  it('have no KILN_OWNERS: the GitHub org gives the owners', () => {
+    expect(Object.keys(serverManifest.keys)).not.toContain('KILN_OWNERS')
+  })
 })

@@ -39,13 +39,19 @@ import GuideStatus from 'docs-app/components/guide-status'
         <code>kiln://app</code>, with commas.
       </li>
       <li>
-        <code>KILN_OWNERS</code>: the GitHub logins of the first owners, with commas. At the start,
-        the server gives each login the role
-        <code>owner</code>. It never removes one.
-        <code>KILN_OWNERS</code>
-        only adds owner grants at the start: to remove an owner, remove the login from
-        <code>KILN_OWNERS</code>
-        and revoke the grant on the Access page of the Benchdog dashboard.
+        <code>KILN_GITHUB_ORG</code>: the GitHub org whose teams give the roles. The default is
+        <code>Ember-Workbench</code>.
+        <code>KILN_TEAM_PREFIX</code>
+        (<code>kiln-</code>) and
+        <code>KILN_BENCHDOG_TEAM_PREFIX</code>
+        (<code>benchdog-</code>) are the starts of the team names.
+      </li>
+      <li>
+        <code>KILN_APP_ID</code>
+        and
+        <code>KILN_PRIVATE_KEY</code>: the App ID and the private key of your Kiln GitHub App. The
+        server reads the teams with a token of the app. Install the app on the org with the
+        organization permission Members: read. With no ID or no key, nobody has a role.
       </li>
       <li>
         <code>KILN_PUBLIC_URL</code>,
@@ -101,7 +107,8 @@ import GuideStatus from 'docs-app/components/guide-status'
     <h2>Who can do what</h2>
     <p>
       Benchdog Authz decides each access of the server: the routes of Kiln and the Benchdog
-      dashboard. Each role is a grant in the database. See
+      dashboard. The teams of the GitHub org give the roles. To give access, add the person to a
+      team of the org. See
       <LinkTo @route='teams-roles'>Teams, roles and webhooks</LinkTo>.
     </p>
   </article>

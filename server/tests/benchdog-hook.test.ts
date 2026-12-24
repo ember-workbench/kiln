@@ -11,8 +11,9 @@ import { PostgresDocPersistence } from '@dovetail-ts/server/postgres'
 import type { KilnDatabase } from '@kiln/db'
 import { ActorKind, OpsKind, Priority, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracker-docs'
 import { createApp } from '../src/app.ts'
+import { createSession } from '../src/sessions.ts'
 import { loadDoc, Tracker } from '../src/tracker.ts'
-import { ENV, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
+import { addOwners, ENV, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
 
 const SECRET = 'It is the secret of the webhook channel of Benchdog'
 const ROOM = 'team:KLN'
@@ -82,7 +83,6 @@ describe('POST /hooks/benchdog', () => {
   function app(secret: string | null = SECRET) {
     const source = {
       ...ENV,
-      KILN_OWNERS: 'octocat',
       ...(secret ? { KILN_BENCHDOG_WEBHOOK_SECRET: secret } : {}),
     }
     const { deps, logs } = serverDeps(db, [], source)
@@ -151,10 +151,18 @@ describe('POST /hooks/benchdog', () => {
     expect((await team('team:OPS')).issues().issues).toHaveLength(1)
   })
 
-  it('lets the owners into the room of OPS, so they can open the issue', async () => {
+  it('lets the owners see the team OPS by their GitHub role, so they can open the issue', async () => {
+    await addOwners('octocat')
     await app().app.fetch(hook(ENTRIES.halted))
-    const rows = await db.selectFrom('kiln_team_members').selectAll().execute()
-    expect(rows).toEqual([{ team: 'OPS', login: 'octocat', role: 'member' }])
+    // The server writes no room member: the GitHub org gives the role of each owner.
+    expect(await db.selectFrom('kiln_team_members').selectAll().execute()).toEqual([])
+    const { session } = await createSession(db, { login: 'octocat', node_id: 'U_1' }, T0)
+    const teams = await app().app.fetch(
+      new Request('https://kiln-server.vercel.app/teams', {
+        headers: { authorization: `Bearer ${session}` },
+      }),
+    )
+    expect(await teams.json()).toEqual({ teams: ['KLN', 'OPS'] })
   })
 
   it('takes an entry that the webhook sink of Benchdog signs and posts', async () => {

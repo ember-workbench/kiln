@@ -133,3 +133,20 @@ the GitHub App `kiln-github`.
     the GitHub App `kiln-github`.
   - Not built: no cron calls `POST /benchdog/api/cron/rollouts`, so the guards of Benchdog do
     not halt a rollout yet.
+
+## Change: the roles come from the GitHub org (2026-12-15)
+
+The owner decided on 2026-12-12: "I want to manage IAM through our GitHub org". ADR 0014 ("Kiln
+takes roles from GitHub org teams") replaces the source of the roles of D3. The policy and the
+checks of D3 stay.
+
+- The teams of the org `Ember-Workbench` give the roles (`server/src/org-roles.ts`, with
+  `githubOrgRoles` of `@benchdog-ts/authz` 0.9.0). The server writes no grant.
+- `kiln-admins` and the org owners: `owner` and `team-admin` in each team. `kiln-members`:
+  `team-member` in each team. `benchdog-admins|approvers|editors|viewers`: the dashboard roles.
+- The bootstrap of `KILN_OWNERS` is gone. The member routes and the Access pages refuse each write.
+  `kiln_team_members` stays as the list of room members. No code reads it for access.
+- The GitHub calls use an installation token of the Kiln GitHub App on the org (Members: read):
+  `KILN_APP_ID` and `KILN_PRIVATE_KEY`. When GitHub fails, the server refuses access (503).
+- The grants of the store (the bootstrap and the copy of the members) stay in the database.
+  Nothing reads them.
