@@ -319,13 +319,19 @@ describe('the parity rows on the server (FR-29)', () => {
       await tracker.change('KLN', doc => {
         const id = doc.createIssue({ title: 'A', estimate: FULL }, person('joe', now))
         doc.move(id, 'todo', person('joe', now))
+        doc.move(id, 'started', person('joe', now + 1))
       })
       let status = 500
-      const fetch = (async () => new Response(null, { status })) as typeof globalThis.fetch
+      let calls = 0
+      const fetch = (async () => {
+        calls++
+        return new Response(null, { status })
+      }) as typeof globalThis.fetch
       const deliver = deliverWebhooks({ db, fetch, key: KEY, log: () => {} })
-      expect(await deliver('KLN')).toBe(0)
+      // The first failure stops the pass, so the changes stay in order.
+      expect([await deliver('KLN'), calls]).toEqual([0, 1])
       status = 200
-      expect(await deliver('KLN')).toBe(1)
+      expect([await deliver('KLN'), calls]).toEqual([2, 3])
     })
   })
 

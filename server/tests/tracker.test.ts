@@ -203,6 +203,13 @@ describe('the tracker of the rooms', () => {
       ]).toEqual([false, false, false, false])
     })
 
+    it('refuses an agent, also when its ID has a role of the team (FR-28)', async () => {
+      await testGrants().grant(teamGrant('KLN', 'agent:claude', 'member'))
+      const user: KilnUser = { id: 'agent:claude', nodeId: '', agentTeam: 'KLN' }
+      const context = { user, session: 's', room: ROOM, doc: `issue:${ID_A}` }
+      expect(await tracker.validateUpdate(update, context)).toBe(false)
+    })
+
     it('refuses a member with a deny grant on the team role', async () => {
       await testGrants().grant(teamGrant('KLN', 'den', 'member'))
       await testGrants().grant({ ...teamGrant('KLN', 'den', 'member'), effect: 'deny' })
