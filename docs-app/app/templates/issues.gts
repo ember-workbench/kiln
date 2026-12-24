@@ -103,7 +103,7 @@ import GuideStatus from 'docs-app/components/guide-status'
     </p>
     <p>When an issue is open in the panel, the palette has these commands for it:</p>
     <ul>
-      <li><strong>Set the estimates of HAR-62</strong>: type three points, for example
+      <li><strong>Set the estimates of HAR-62</strong>: type three times in days, for example
         <code>3 5 8</code>.</li>
       <li><strong>Set the state of HAR-62</strong>: choose a state. In release and Live are not in
         the list, because GitHub and Benchdog set them.</li>
@@ -139,7 +139,7 @@ import GuideStatus from 'docs-app/components/guide-status'
       </li>
       <li>
         <strong>Effect on the plan</strong>
-        shows how many points the range can add to the end of the project of the issue, after its
+        shows how many days the range can add to the end of the project of the issue, after its
         slack.
       </li>
       <li><strong>Activity</strong> lists each change of state, with its actor.</li>
