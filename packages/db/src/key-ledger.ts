@@ -34,6 +34,8 @@ const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
  */
 const RETRY = new Set(['23505', '40001', '40P01'])
 const ATTEMPTS = 3
+/** The largest `integer` of Postgres. The ledger gives no larger number. */
+const MAX_NUMBER = 2_147_483_647
 
 const codeOf = (error: unknown) =>
   typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : null
@@ -249,6 +251,7 @@ export class PostgresKeyLedger implements KeyLedger {
     const parsed = parseKey(normal)
     return this.#read(async trx => {
       const team = parsed ? await this.#teamOfPrefix(trx, parsed.prefix) : null
+      if (team !== null && parsed && parsed.number > MAX_NUMBER) return null
       const row =
         team !== null && parsed
           ? await trx

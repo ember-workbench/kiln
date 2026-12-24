@@ -86,6 +86,15 @@ describe('the key ledger on PGlite (WI-34)', () => {
     })
     expect(await one.resolve('KLN-1')).toEqual({ issue: 'a', key: 'KLN-1', alias: false })
   })
+
+  it('finds no issue for a number that is too large for Postgres', async () => {
+    const ledger = new PostgresKeyLedger(db, randomUUID())
+    await ledger.createTeam('team-kln', 'KLN')
+
+    expect(await ledger.resolve('KLN-2147483647')).toBeNull()
+    expect(await ledger.resolve('KLN-2147483648')).toBeNull()
+    expect(await ledger.resolve('KLN-99999999999999999999999')).toBeNull()
+  })
 })
 
 // The same tests on a Postgres server, with a real pool of 10 connections: the row locks and the
