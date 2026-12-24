@@ -42,6 +42,11 @@ class JobLog extends Component<{ Args: { job: CheckJob; repo: string } }> {
     return log !== undefined && 'lines' in log ? log.lines : null
   }
 
+  /** True for a log with no line. */
+  get empty(): boolean {
+    return this.lines?.length === 0
+  }
+
   get error(): string | null {
     const log = this.log
     return log !== undefined && 'error' in log ? log.error : null
@@ -54,7 +59,9 @@ class JobLog extends Component<{ Args: { job: CheckJob; repo: string } }> {
   <template>
     {{#if this.canRead}}
       <div class='kiln-job-log' {{this.read @job @repo}}>
-        {{#if this.lines}}
+        {{#if this.empty}}
+          <p class='kiln-muted' data-test-kiln-check-log-note>The log is empty.</p>
+        {{else if this.lines}}
           <p class='kiln-muted'>The last {{LOG_LINES}} lines of the log:</p>
           <pre class='kiln-log' tabindex='0' aria-label='The log of {{@job.name}}'>{{#each
               this.lines
