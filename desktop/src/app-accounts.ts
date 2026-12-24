@@ -61,6 +61,11 @@ export class AppAccounts {
   readonly #deps: AppAccountsDeps
   #stored: Promise<Stored[]> | null = null
   readonly #refreshing = new Map<string, Promise<string>>()
+  /**
+   * The last change of the accounts. The changes run in order, so two refreshes at the same time
+   * both keep their tokens, in the memory and on the disk.
+   */
+  #changing: Promise<void> = Promise.resolve()
 
   constructor(deps: AppAccountsDeps) {
     this.#deps = deps
@@ -72,9 +77,8 @@ export class AppAccounts {
 
   /** Keeps the tokens of a new sign-in. A login that signs in again keeps its place. */
   async add(login: string, token: AppToken): Promise<void> {
-    const stored = await this.#load()
     const entry = { login, ...token }
-    await this.#save(
+    await this.#change(stored =>
       stored.some(other => other.login === login)
         ? stored.map(other => (other.login === login ? entry : other))
         : [...stored, entry],
@@ -83,7 +87,7 @@ export class AppAccounts {
 
   /** Sign out: Kiln forgets the tokens of the login. */
   async remove(login: string): Promise<void> {
-    await this.#save((await this.#load()).filter(entry => entry.login !== login))
+    await this.#change(stored => stored.filter(entry => entry.login !== login))
   }
 
   /** The token of the login. A token that expires within a minute is refreshed first. */
@@ -145,8 +149,7 @@ export class AppAccounts {
       expiresAt: at(data.expiresIn),
       refreshTokenExpiresAt: at(data.refreshTokenExpiresIn),
     }
-    const stored = (await this.#load()).map(other => (other.login === entry.login ? next : other))
-    await this.#save(stored)
+    await this.#change(stored => stored.map(other => (other.login === entry.login ? next : other)))
     return next.token
   }
 
@@ -158,19 +161,40 @@ export class AppAccounts {
     const { vault, file, log } = this.#deps
     const bytes = await file.read()
     if (bytes === null || !(await vault.available())) return []
+    let opened: { text: string; reEncrypt: boolean }
+    let stored: Stored[]
     try {
-      const { text, reEncrypt } = await vault.decrypt(bytes)
-      const stored = JSON.parse(text) as Stored[]
-      if (reEncrypt) await file.write(await vault.encrypt(text))
-      return stored
+      opened = await vault.decrypt(bytes)
+      stored = JSON.parse(opened.text) as Stored[]
     } catch {
       log('Kiln could not open the saved sign-in of the app: sign in again')
       return []
     }
+    if (opened.reEncrypt) await this.#sealAgain(opened.text)
+    return stored
   }
 
-  async #save(stored: Stored[]): Promise<void> {
-    this.#stored = Promise.resolve(stored)
+  /** The old file still opens, so a write that fails keeps the sign-ins. */
+  async #sealAgain(text: string): Promise<void> {
+    const { vault, file, log } = this.#deps
+    try {
+      await file.write(await vault.encrypt(text))
+    } catch {
+      log('Kiln could not seal the saved sign-in of the app again')
+    }
+  }
+
+  #change(edit: (stored: Stored[]) => Stored[]): Promise<void> {
+    const change = this.#changing.then(async () => {
+      const stored = edit(await this.#load())
+      this.#stored = Promise.resolve(stored)
+      await this.#write(stored)
+    })
+    this.#changing = change.catch(() => {})
+    return change
+  }
+
+  async #write(stored: Stored[]): Promise<void> {
     const { vault, file, log } = this.#deps
     if (!(await vault.available())) {
       log('Kiln keeps the sign-in of the app in memory only: the system has no secret store')

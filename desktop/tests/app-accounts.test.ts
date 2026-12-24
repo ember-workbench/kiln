@@ -233,6 +233,61 @@ describe('the accounts of the Kiln GitHub App on the desktop (FR-2, DEC-25)', ()
     expect(log).toEqual(['Kiln could not open the saved sign-in of the app: sign in again'])
   })
 
+  it('keeps the last tokens on the disk when two refreshes end at the same time', async () => {
+    const vault = fakeVault()
+    let hold: Promise<void> | null = null
+    let release = () => {}
+    const slow: Vault = {
+      ...vault,
+      encrypt: async text => {
+        const wait = hold
+        hold = null
+        if (wait) await wait
+        return vault.encrypt(text)
+      },
+    }
+    const { accounts, deps, requests, later } = setup({ vault: slow })
+    await accounts.add('octo-app', fresh())
+    await accounts.add('octo-two', fresh())
+    later(8 * 3600_000)
+    hold = new Promise(resolve => (release = resolve))
+
+    const tokens = Promise.all([accounts.token('octo-app'), accounts.token('octo-two')])
+    await new Promise(done => setTimeout(done, 0))
+    release()
+    await tokens
+
+    const next = new AppAccounts(deps)
+    expect([await next.token('octo-app'), await next.token('octo-two')]).toEqual([
+      'ghu_two',
+      'ghu_two',
+    ])
+    expect(requests).toHaveLength(2)
+  })
+
+  it('writes the next sign-in after a write that failed', async () => {
+    const { accounts, deps, file } = setup()
+    const { write } = file
+    file.write = () => Promise.reject(new Error('ENOSPC'))
+
+    await expect(accounts.add('octo-app', fresh())).rejects.toThrow('ENOSPC')
+    file.write = write
+    await accounts.add('octo-two', fresh())
+
+    expect(await new AppAccounts(deps).list()).toHaveLength(2)
+  })
+
+  it('keeps the sign-ins when the file cannot be sealed again', async () => {
+    const { deps, file, log } = setup()
+    await new AppAccounts(deps).add('octo-app', fresh())
+    file.write = () => Promise.reject(new Error('ENOSPC'))
+
+    const accounts = new AppAccounts({ ...deps, vault: fakeVault({ reEncrypt: true }) })
+
+    expect(await accounts.list()).toEqual([{ login: 'octo-app', source: 'app' }])
+    expect(log).toEqual(['Kiln could not seal the saved sign-in of the app again'])
+  })
+
   it('seals the file again when the system rotated its key', async () => {
     const { deps } = setup()
     await new AppAccounts(deps).add('octo-app', fresh())
