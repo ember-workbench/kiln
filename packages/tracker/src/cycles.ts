@@ -30,6 +30,19 @@ export interface FlagState {
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 
+/** The share of the fallthrough of a flag that is not the off variation. */
+function servedShare(serve: FlagState['fallthrough'], off: string): number {
+  if (!serve) return 0
+  if ('variation' in serve) return serve.variation === off ? 0 : 1
+  if (!('rollout' in serve)) return 0
+  const total = serve.rollout.reduce((sum, part) => sum + part.weight, 0)
+  const on = serve.rollout.reduce(
+    (sum, part) => sum + (part.variation === off ? 0 : part.weight),
+    0,
+  )
+  return total > 0 ? on / total : 0
+}
+
 /**
  * The share of the actors that get the feature. A flag that is off gives 0, and an open boolean
  * gate gives 1. Else the larger of the percentage-of-actors gate and the share of the fallthrough
@@ -40,19 +53,7 @@ export function exposureOf(flag: FlagState | null | undefined): number {
   if (!flag || flag.enabled === false) return 0
   if (flag.gates?.boolean === true) return 1
   const gate = (flag.gates?.percentageOfActors ?? 0) / 100
-  const off = flag.offVariation ?? 'off'
-  const serve = flag.fallthrough
-  let share = 0
-  if (serve && 'variation' in serve) share = serve.variation === off ? 0 : 1
-  else if (serve && 'rollout' in serve) {
-    const total = serve.rollout.reduce((sum, part) => sum + part.weight, 0)
-    const on = serve.rollout.reduce(
-      (sum, part) => sum + (part.variation === off ? 0 : part.weight),
-      0,
-    )
-    share = total > 0 ? on / total : 0
-  }
-  return clamp(Math.max(gate, share))
+  return clamp(Math.max(gate, servedShare(flag.fallthrough, flag.offVariation ?? 'off')))
 }
 
 /** The fields of a Benchdog audit entry that Kiln reads (benchdog `packages/core/src/audit.ts`). */
@@ -66,6 +67,15 @@ export interface AuditEntryLike {
 }
 
 const flagOf = (state: object | null | undefined) => (state ?? null) as FlagState | null
+
+/** The actions of Benchdog that can change the exposure of a flag. */
+const STEP_ACTIONS = new Set([
+  'flag.create',
+  'flag.update',
+  'flag.promote',
+  'schedule.apply',
+  'rollout.step',
+])
 
 /**
  * The cycle event of one Benchdog audit entry, or null. A change of a flag is a step when it
@@ -87,18 +97,13 @@ export function cycleEventOfAudit(
       return { kind: CycleEventKind.Completed, at }
     case 'flag.delete':
       return { kind: CycleEventKind.Removed, at }
-    case 'flag.create':
-    case 'flag.update':
-    case 'flag.promote':
-    case 'schedule.apply':
-    case 'rollout.step':
-      return after === exposureOf(flagOf(entry.before))
-        ? null
-        : { kind: CycleEventKind.Step, at, exposure: after }
-    default:
-      return null
   }
+  return STEP_ACTIONS.has(entry.action) ? stepOf(entry, at, after) : null
 }
+
+/** A step of a change that changes the exposure, or null. */
+const stepOf = (entry: AuditEntryLike, at: number, exposure: number): CycleEvent | null =>
+  exposure === exposureOf(flagOf(entry.before)) ? null : { kind: CycleEventKind.Step, at, exposure }
 
 /** A change of state of an issue (FR-11): the new state category and its time. */
 export interface StateChange {
@@ -170,6 +175,137 @@ export interface CycleOptions {
 const days = (from: number | null, to: number | null) =>
   from === null || to === null ? null : Math.max(0, (to - from) / DAY)
 
+/** What the events of a feature gave so far. */
+interface Progress {
+  startedAt: number | null
+  reviewAt: number | null
+  mergedAt: number | null
+  firstStepAt: number | null
+  fullAt: number | null
+  liveAt: number | null
+  removedAt: number | null
+  exposure: number
+  /** The time of the last halt or kill with no step after it. */
+  stoppedAt: number | null
+  mergedIssues: Set<string>
+  signals: RolloutSignals
+}
+
+/** A halt or a kill. It sends the feature back to Rollout before Live. */
+function stop(progress: Progress, at: number): void {
+  progress.stoppedAt = at
+  progress.exposure = 0
+  if (progress.liveAt === null) progress.fullAt = null
+}
+
+function merge(progress: Progress, { at, issue }: CycleEvent): void {
+  progress.startedAt ??= at
+  if (issue) progress.mergedIssues.add(issue)
+  if (progress.firstStepAt === null || progress.mergedAt === null) progress.mergedAt = at
+  else progress.signals.fixes += 1
+}
+
+/** Keeps the last time that the flag reached 100%. */
+function trackFull(progress: Progress, next: number, at: number): void {
+  if (next >= 1 && progress.exposure < 1) progress.fullAt = at
+  if (next < 1) progress.fullAt = null
+}
+
+function step(progress: Progress, { at, exposure }: CycleEvent): void {
+  const next = clamp(exposure ?? 0)
+  if (next > progress.exposure) progress.signals.steps += 1
+  if (next > 0) progress.firstStepAt ??= at
+  if (next > 0 && progress.stoppedAt !== null) {
+    progress.signals.restore.push((at - progress.stoppedAt) / DAY)
+    progress.stoppedAt = null
+  }
+  if (progress.liveAt === null) trackFull(progress, next, at)
+  progress.exposure = next
+}
+
+/** What each kind of event does. A Map: an object has names of its own, such as `constructor`. */
+const APPLY = new Map<CycleEventKind, (progress: Progress, event: CycleEvent) => void>([
+  [CycleEventKind.Started, (progress, { at }) => void (progress.startedAt ??= at)],
+  [
+    CycleEventKind.Review,
+    (progress, { at }) => {
+      progress.startedAt ??= at
+      progress.reviewAt ??= at
+    },
+  ],
+  [CycleEventKind.Merged, merge],
+  [CycleEventKind.Step, step],
+  [
+    CycleEventKind.Halted,
+    (progress, { at }) => {
+      progress.signals.halts += 1
+      stop(progress, at)
+    },
+  ],
+  [
+    CycleEventKind.Killed,
+    (progress, { at }) => {
+      progress.signals.kills += 1
+      stop(progress, at)
+    },
+  ],
+  [
+    CycleEventKind.Completed,
+    (progress, { at }) => {
+      if (progress.liveAt !== null) return
+      progress.fullAt ??= at
+      progress.liveAt = at
+    },
+  ],
+  [CycleEventKind.Removed, (progress, { at }) => void (progress.removedAt ??= at)],
+])
+
+/** The events in the order of time. */
+function progressOf(sorted: readonly CycleEvent[]): Progress {
+  const progress: Progress = {
+    startedAt: null,
+    reviewAt: null,
+    mergedAt: null,
+    firstStepAt: null,
+    fullAt: null,
+    liveAt: null,
+    removedAt: null,
+    exposure: 0,
+    stoppedAt: null,
+    mergedIssues: new Set(),
+    signals: { steps: 0, halts: 0, kills: 0, fixes: 0, restore: [] },
+  }
+  for (const event of sorted) APPLY.get(event.kind)?.(progress, event)
+  return progress
+}
+
+/** The stage of a feature, and its start. The last stage that the feature reached wins. */
+function stageOf(progress: Progress, allMerged: boolean): [CycleStage, number | null] {
+  const reached: [CycleStage, number | null][] = [
+    [CycleStage.Removed, progress.removedAt],
+    [CycleStage.Live, progress.liveAt],
+    [CycleStage.Bake, progress.fullAt],
+    [CycleStage.Rollout, progress.firstStepAt],
+    [CycleStage.Wait, allMerged ? progress.mergedAt : null],
+    [CycleStage.Build, progress.startedAt],
+  ]
+  return reached.find(([, at]) => at !== null) ?? [CycleStage.Planned, null]
+}
+
+/** The days of each stage that the feature has left. */
+function stageDays(stage: CycleStage, progress: Progress): StageDays {
+  const { startedAt, mergedAt, firstStepAt, fullAt, liveAt, removedAt } = progress
+  const ifPast = (other: CycleStage, from: number | null, to: number | null) =>
+    stage.order > other.order ? days(from, to) : null
+  return {
+    build: ifPast(CycleStage.Build, startedAt, mergedAt),
+    wait: ifPast(CycleStage.Wait, mergedAt, firstStepAt ?? fullAt ?? liveAt),
+    rollout: ifPast(CycleStage.Rollout, firstStepAt ?? fullAt, fullAt),
+    bake: ifPast(CycleStage.Bake, fullAt, liveAt),
+    cleanup: ifPast(CycleStage.Live, liveAt, removedAt),
+  }
+}
+
 /**
  * The cycle of one feature from its events (FR-32). The feature stays in Build until each of
  * its issues has merged. A halt, a kill or a fall under 100% sends it back to Rollout, so the
@@ -183,111 +319,22 @@ export function featureCycle(
   const issues = new Set(
     options.issues ?? sorted.flatMap(event => (event.issue ? [event.issue] : [])),
   )
-  const mergedIssues = new Set<string>()
-  const signals: RolloutSignals = { steps: 0, halts: 0, kills: 0, fixes: 0, restore: [] }
-  let startedAt: number | null = null
-  let reviewAt: number | null = null
-  let mergedAt: number | null = null
-  let firstStepAt: number | null = null
-  let fullAt: number | null = null
-  let liveAt: number | null = null
-  let removedAt: number | null = null
-  let exposure = 0
-  let stoppedAt: number | null = null
-
-  const stop = (at: number) => {
-    stoppedAt = at
-    exposure = 0
-    if (liveAt === null) fullAt = null
-  }
-
-  for (const event of sorted) {
-    const { at } = event
-    switch (event.kind) {
-      case CycleEventKind.Started:
-        startedAt ??= at
-        break
-      case CycleEventKind.Review:
-        startedAt ??= at
-        reviewAt ??= at
-        break
-      case CycleEventKind.Merged:
-        startedAt ??= at
-        if (event.issue) mergedIssues.add(event.issue)
-        if (firstStepAt === null || mergedAt === null) mergedAt = at
-        else signals.fixes += 1
-        break
-      case CycleEventKind.Step: {
-        const next = clamp(event.exposure ?? 0)
-        if (next > exposure) signals.steps += 1
-        if (next > 0 && firstStepAt === null) firstStepAt = at
-        if (next > 0 && stoppedAt !== null) {
-          signals.restore.push((at - stoppedAt) / DAY)
-          stoppedAt = null
-        }
-        if (liveAt === null) {
-          if (next >= 1 && exposure < 1) fullAt = at
-          if (next < 1) fullAt = null
-        }
-        exposure = next
-        break
-      }
-      case CycleEventKind.Halted:
-        signals.halts += 1
-        stop(at)
-        break
-      case CycleEventKind.Killed:
-        signals.kills += 1
-        stop(at)
-        break
-      case CycleEventKind.Completed:
-        if (liveAt === null) {
-          fullAt ??= at
-          liveAt = at
-        }
-        break
-      case CycleEventKind.Removed:
-        removedAt ??= at
-        break
-    }
-  }
-
-  const allMerged = mergedAt !== null && [...issues].every(issue => mergedIssues.has(issue))
-  const [stage, stageAt] =
-    removedAt !== null
-      ? [CycleStage.Removed, removedAt]
-      : liveAt !== null
-        ? [CycleStage.Live, liveAt]
-        : fullAt !== null
-          ? [CycleStage.Bake, fullAt]
-          : firstStepAt !== null
-            ? [CycleStage.Rollout, firstStepAt]
-            : allMerged
-              ? [CycleStage.Wait, mergedAt]
-              : startedAt !== null
-                ? [CycleStage.Build, startedAt]
-                : [CycleStage.Planned, null]
-  const past = (other: CycleStage) => stage.order > other.order
-
+  const progress = progressOf(sorted)
+  const allMerged = [...issues].every(issue => progress.mergedIssues.has(issue))
+  const [stage, stageAt] = stageOf(progress, allMerged)
   return {
     stage,
     stageAt,
-    startedAt,
-    reviewAt,
-    mergedAt,
-    firstStepAt,
-    fullAt,
-    liveAt,
-    removedAt,
-    days: {
-      build: past(CycleStage.Build) ? days(startedAt, mergedAt) : null,
-      wait: past(CycleStage.Wait) ? days(mergedAt, firstStepAt ?? fullAt ?? liveAt) : null,
-      rollout: past(CycleStage.Rollout) ? days(firstStepAt ?? fullAt, fullAt) : null,
-      bake: past(CycleStage.Bake) ? days(fullAt, liveAt) : null,
-      cleanup: past(CycleStage.Live) ? days(liveAt, removedAt) : null,
-    },
-    ship: days(mergedAt, liveAt),
-    signals,
+    startedAt: progress.startedAt,
+    reviewAt: progress.reviewAt,
+    mergedAt: progress.mergedAt,
+    firstStepAt: progress.firstStepAt,
+    fullAt: progress.fullAt,
+    liveAt: progress.liveAt,
+    removedAt: progress.removedAt,
+    days: stageDays(stage, progress),
+    ship: days(progress.mergedAt, progress.liveAt),
+    signals: progress.signals,
   }
 }
 
