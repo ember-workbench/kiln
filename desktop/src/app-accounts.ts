@@ -57,6 +57,16 @@ interface Refreshed {
 const isRefreshed = (data: unknown): data is Refreshed =>
   typeof data === 'object' && data !== null && typeof (data as Refreshed).accessToken === 'string'
 
+const expiry = (now: number, seconds: number | null) =>
+  seconds === null ? null : new Date(now + seconds * 1000).toISOString()
+
+const tokenOf = (data: Refreshed, now: number): AppToken => ({
+  token: data.accessToken,
+  refreshToken: data.refreshToken,
+  expiresAt: expiry(now, data.expiresIn),
+  refreshTokenExpiresAt: expiry(now, data.refreshTokenExpiresIn),
+})
+
 export class AppAccounts {
   readonly #deps: AppAccountsDeps
   #stored: Promise<Stored[]> | null = null
@@ -105,25 +115,38 @@ export class AppAccounts {
     return refresh
   }
 
+  /** Forgets the login: only a new sign-in gives it a token again. */
+  async #end(login: string): Promise<GitHubError> {
+    await this.remove(login)
+    return new GitHubError(GitHubErrorKind.Auth, `The sign-in of ${login} ended. Sign in again.`)
+  }
+
   async #refresh(entry: Stored): Promise<string> {
-    const ended = async () => {
-      await this.remove(entry.login)
-      return new GitHubError(
-        GitHubErrorKind.Auth,
-        `The sign-in of ${entry.login} ended. Sign in again.`,
+    if (entry.refreshToken === null) throw await this.#end(entry.login)
+    const res = await this.#askServer(entry.refreshToken)
+    // The worker answers 401 when GitHub refuses the refresh token.
+    if (res.status === 401) throw await this.#end(entry.login)
+    const data: unknown = await res.json().catch(() => null)
+    if (!res.ok || !isRefreshed(data))
+      throw new GitHubError(
+        GitHubErrorKind.Http,
+        `The server answered HTTP ${res.status} to the refresh`,
       )
-    }
-    if (entry.refreshToken === null) throw await ended()
-    let res: Response
+    const next: Stored = { login: entry.login, ...tokenOf(data, this.#deps.now()) }
+    await this.#change(stored => stored.map(other => (other.login === entry.login ? next : other)))
+    return next.token
+  }
+
+  async #askServer(refreshToken: string): Promise<Response> {
     try {
-      res = await this.#deps.fetch(`${this.#deps.server.replace(/\/+$/, '')}/auth/refresh`, {
+      return await this.#deps.fetch(`${this.#deps.server.replace(/\/+$/, '')}/auth/refresh`, {
         method: 'POST',
         headers: {
           accept: 'application/json',
           'content-type': 'application/json',
           origin: APP_ORIGIN,
         },
-        body: JSON.stringify({ refreshToken: entry.refreshToken }),
+        body: JSON.stringify({ refreshToken }),
       })
     } catch {
       throw new GitHubError(
@@ -131,26 +154,6 @@ export class AppAccounts {
         'Kiln could not reach the server to refresh the sign-in',
       )
     }
-    // The worker answers 401 when GitHub refuses the refresh token.
-    if (res.status === 401) throw await ended()
-    const data: unknown = await res.json().catch(() => null)
-    if (!res.ok || !isRefreshed(data))
-      throw new GitHubError(
-        GitHubErrorKind.Http,
-        `The server answered HTTP ${res.status} to the refresh`,
-      )
-    const now = this.#deps.now()
-    const at = (seconds: number | null) =>
-      seconds === null ? null : new Date(now + seconds * 1000).toISOString()
-    const next: Stored = {
-      login: entry.login,
-      token: data.accessToken,
-      refreshToken: data.refreshToken,
-      expiresAt: at(data.expiresIn),
-      refreshTokenExpiresAt: at(data.refreshTokenExpiresIn),
-    }
-    await this.#change(stored => stored.map(other => (other.login === entry.login ? next : other)))
-    return next.token
   }
 
   #load(): Promise<Stored[]> {
