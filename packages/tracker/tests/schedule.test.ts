@@ -3,6 +3,7 @@ import {
   PlaceMode,
   StateCategory,
   WaitKind,
+  compareIds,
   schedule,
   type PlanItem,
   type ScheduleOptions,
@@ -122,6 +123,40 @@ describe('the schedule engine (Kiln Tracker FR-4)', () => {
       ['KLN-2', 0, 2],
     ])
     expect(plan.bars[0]?.critical).toBe(false)
+  })
+
+  it('sorts IDs by their number, and IDs with no number as text', () => {
+    expect(['KLN-10', 'KLN-9', 'KLN-1'].sort(compareIds)).toEqual(['KLN-1', 'KLN-9', 'KLN-10'])
+    expect(compareIds('a', 'b')).toBe(-1)
+    expect(compareIds('b', 'a')).toBe(1)
+    expect(compareIds('A-1', 'B-1')).toBe(-1)
+    expect(compareIds('A-1', 'A-1')).toBe(0)
+  })
+
+  it('gives the lane that is free first to the ready item with the longest chain after it', () => {
+    const plan = schedule([item('A-1', 1), item('A-2', 2), item('A-3', 4, ['A-1'])], {
+      mode: PlaceMode.Lanes,
+      lanes: { Kiln: 2 },
+      teams: ['Kiln', 'Empty'],
+      defaultEstimate,
+    })
+
+    expect(plan.lanes).toEqual(['Kiln · lane 1', 'Kiln · lane 2', 'Empty'])
+    expect(plan.bars.map(bar => [bar.id, bar.start, bar.lane])).toEqual([
+      ['A-1', 0, 'Kiln · lane 1'],
+      ['A-2', 1, 'Kiln · lane 1'],
+      ['A-3', 1, 'Kiln · lane 2'],
+    ])
+  })
+
+  it('names a loop that an item outside the loop leads to', () => {
+    const plan = schedule(
+      [item('A-1', 1, ['A-2']), item('A-2', 1, ['A-3']), item('A-3', 1, ['A-2'])],
+      { mode: PlaceMode.Blockers, defaultEstimate },
+    )
+
+    expect(plan.unplaced).toEqual(['A-1', 'A-2', 'A-3'])
+    expect(plan.loop).toEqual(['A-2', 'A-3', 'A-2'])
   })
 
   it('gives an empty plan a span of 0', () => {
