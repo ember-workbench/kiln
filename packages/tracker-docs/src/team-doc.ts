@@ -186,6 +186,22 @@ const DEFAULTS = {
 
 const REQUIRED = ['title', 'state', 'rank', 'createdAt', 'createdBy'] as const
 
+/** Puts one field of the map `issues` into the issue `of`. False for a value that Kiln cannot read. */
+function readIssueField(of: Partial<Issue>, field: string, raw: unknown): boolean {
+  if (!(Object.hasOwn(FIELDS, field) && FIELDS[field as IssueField](raw))) return false
+  const issue: Record<string, unknown> = of
+  // The field `time` is the `estimate` of an issue, in days.
+  if (field === 'time') issue['estimate'] = readEstimate(raw)
+  else issue[field] = field === 'priority' ? Priority.valueFor(raw as string) : raw
+  return true
+}
+
+/** By rank, then by ID: two peers can give one rank to two issues. */
+function byRank(a: Issue, b: Issue): number {
+  if (a.rank === b.rank) return a.id < b.id ? -1 : 1
+  return a.rank < b.rank ? -1 : 1
+}
+
 export class TeamDoc {
   constructor(readonly doc: DocHandle) {}
 
@@ -208,26 +224,20 @@ export class TeamDoc {
    * `dropped`. An issue with no title, state, rank or creation is not in the list.
    */
   issues(): { issues: Issue[]; dropped: number } {
-    const fields = new Map<string, Partial<Issue>>()
+    const byId = new Map<string, Partial<Issue>>()
     let dropped = 0
     for (const [key, raw] of this.doc.map('issues').entries()) {
       const [id = '', field = ''] = key.split('/')
       // The old estimate in points (before 2026-12-14) is not a time: Kiln does not read it.
       if (field === 'estimate') continue
-      if (!(Object.hasOwn(FIELDS, field) && FIELDS[field as IssueField](raw))) {
-        dropped++
-        continue
-      }
-      const issue: Record<string, unknown> = fields.get(id) ?? { id }
-      // The field `time` is the `estimate` of an issue, in days.
-      if (field === 'time') issue['estimate'] = readEstimate(raw)
-      else issue[field] = field === 'priority' ? Priority.valueFor(raw as string) : raw
-      fields.set(id, issue)
+      const issue = byId.get(id) ?? { id }
+      if (readIssueField(issue, field, raw)) byId.set(id, issue)
+      else dropped++
     }
-    const issues = [...fields.values()]
+    const issues = [...byId.values()]
       .filter(issue => REQUIRED.every(field => field in issue))
       .map(issue => ({ ...DEFAULTS, ...issue }) as Issue)
-      .sort((a, b) => (a.rank === b.rank ? (a.id < b.id ? -1 : 1) : a.rank < b.rank ? -1 : 1))
+      .sort(byRank)
     return { issues, dropped }
   }
 
@@ -303,12 +313,7 @@ export class TeamDoc {
   /** A new issue in Triage, or in `state`. Gives its ID. */
   createIssue(input: NewIssue, author: Author): string {
     const id = input.id ?? crypto.randomUUID()
-    const rankOf = (other?: string) => (other ? (this.issue(other)?.rank ?? null) : null)
-    const last = this.issues().issues.at(-1)?.rank ?? null
-    const rank =
-      input.after || input.before
-        ? rankBetween(rankOf(input.after), rankOf(input.before))
-        : rankBetween(last, null)
+    const rank = this.#rankOf(input)
     const field = (name: string, value: JsonValue): Write => [
       'issues',
       `${id}/${name}`,
@@ -327,6 +332,13 @@ export class TeamDoc {
     writes.push(field('state', input.state ?? DEFAULT_WORKFLOW[0]!.id))
     this.#write(author, writes)
     return id
+  }
+
+  /** The rank of a new issue: between its two neighbours, or at the end of the list. */
+  #rankOf({ after, before }: NewIssue): string {
+    const rankOf = (other?: string) => (other ? (this.issue(other)?.rank ?? null) : null)
+    if (after || before) return rankBetween(rankOf(after), rankOf(before))
+    return rankBetween(this.issues().issues.at(-1)?.rank ?? null, null)
   }
 
   /** Sets one field of an issue. A change of state goes through `move`. */

@@ -189,24 +189,29 @@ export const SavedViewValue = defineValue<SavedViewWire>('tracker-saved-view', {
 /** The longest name of a saved view. */
 export const VIEW_NAME_MAX = 80
 
+/** A view saved before the custom fields (FR-29) has no `fields`: it has no filter on them. */
+const withFields = (raw: unknown) =>
+  raw !== null && typeof raw === 'object' && !Array.isArray(raw) && !('fields' in raw)
+    ? { ...raw, fields: [] }
+    : raw
+
+/** True for no swimlanes, or for a dimension that is not the state: the columns are the states. */
+function isSwimlane(raw: string | null): boolean {
+  if (raw === null) return true
+  const dimension = IssueDimension.valueFor(raw)
+  return dimension !== undefined && dimension !== IssueDimension.State
+}
+
 /** The saved view of a raw entry, or undefined when Kiln cannot read it or a value is unknown. */
 export function readSavedView(raw: unknown) {
-  // A view saved before the custom fields (FR-29) has no `fields`: it has no filter on them.
-  const full =
-    raw !== null && typeof raw === 'object' && !Array.isArray(raw) && !('fields' in raw)
-      ? { ...raw, fields: [] }
-      : raw
-  const read = readOr(SavedViewValue, full)
+  const read = readOr(SavedViewValue, withFields(raw))
   if (!read) return undefined
-  const name = read.name.trim()
-  const swimlanes = read.swimlanes === null ? null : IssueDimension.valueFor(read.swimlanes)
   const ok =
-    name.length > 0 &&
+    read.name.trim().length > 0 &&
     read.name.length <= VIEW_NAME_MAX &&
     ViewLayout.valueFor(read.layout) !== undefined &&
     IssueDimension.valueFor(read.group) !== undefined &&
-    swimlanes !== undefined &&
-    swimlanes !== IssueDimension.State &&
+    isSwimlane(read.swimlanes) &&
     read.columns.every(column => IssueColumn.valueFor(column) !== undefined)
   return ok ? read : undefined
 }
@@ -273,33 +278,33 @@ const isHttps = (raw: string) => {
   }
 }
 
+function readMilestone(raw: unknown) {
+  const read = readOr(MilestoneValue, raw)
+  if (!read || !isName(read.name)) return undefined
+  return read.target === null || isDate(read.target) ? read : undefined
+}
+
+function readUpdate(raw: unknown) {
+  const read = readOr(ProjectUpdateValue, raw)
+  if (!read || ProjectHealth.valueFor(read.health) === undefined) return undefined
+  return read.body.trim().length > 0 && read.body.length <= UPDATE_MAX ? read : undefined
+}
+
+function readAttachment(raw: unknown) {
+  const read = readOr(AttachmentValue, raw)
+  if (!read || !isHttps(read.url)) return undefined
+  return read.title.trim().length > 0 && read.title.length <= TITLE_MAX ? read : undefined
+}
+
 /** The entry of a map with an author (`by`), or undefined when Kiln cannot read it. */
 export function readOwned(map: MapName, raw: unknown): { by: string } | undefined {
   switch (map) {
-    case 'milestones': {
-      const read = readOr(MilestoneValue, raw)
-      return read && isName(read.name) && (read.target === null || isDate(read.target))
-        ? read
-        : undefined
-    }
-    case 'updates': {
-      const read = readOr(ProjectUpdateValue, raw)
-      return read &&
-        ProjectHealth.valueFor(read.health) !== undefined &&
-        read.body.trim().length > 0 &&
-        read.body.length <= UPDATE_MAX
-        ? read
-        : undefined
-    }
-    case 'attachments': {
-      const read = readOr(AttachmentValue, raw)
-      return read &&
-        read.title.trim().length > 0 &&
-        read.title.length <= TITLE_MAX &&
-        isHttps(read.url)
-        ? read
-        : undefined
-    }
+    case 'milestones':
+      return readMilestone(raw)
+    case 'updates':
+      return readUpdate(raw)
+    case 'attachments':
+      return readAttachment(raw)
     default:
       return undefined
   }
@@ -465,156 +470,42 @@ export interface Actor {
 /** The actor of the writes of the server. Only the server writes as another actor. */
 export const SERVER_ACTOR: Actor = { kind: ActorKind.Server, id: 'kiln' }
 
+/** The server writes as itself, or as Linear for the mirror of a Linear-backed team. */
+const isServer = (actor: Actor) =>
+  actor.kind === ActorKind.Server || actor.kind === ActorKind.Linear
+
+/** A change, with the view after it and who sends it. `server` is true for the server. */
+interface Check extends Change {
+  view: View
+  actor: Actor
+  server: boolean
+}
+
 /** The problem of one change, or null. `actor` is who sends it. */
 export function checkChange(change: Change, view: View, actor: Actor): DocProblem | null {
-  const server = isServer(actor)
-  const { map, key, before, after } = change
+  const check: Check = { ...change, view, actor, server: isServer(actor) }
+  return checkActor(check) ?? CHECKS.get(change.map)?.(check) ?? null
+}
+
+/** The writes that this actor may not make in this team, whatever the value is. */
+function checkActor(check: Check): DocProblem | null {
+  const { map, key, view, actor, server } = check
   // Linear is the only source of a Linear-backed team: only the server writes its document. The
   // estimate in days is the exception: Linear keeps points, so the estimate stays in Kiln (D3).
   const kilnOnly = map === 'issues' && key.endsWith('/time')
   if (!server && !kilnOnly && view('team', 'backing') === Backing.Linear.value)
     return DocProblem.LinearBacked
-  if (actor.kind === ActorKind.Agent && !agentMayWrite(change, view, actor))
-    return DocProblem.AgentOnly
-  // A guest of the team reads only (FR-29). A reader still marks its own inbox and follows an
-  // issue: the checks of `inbox` and `subscriptions` below keep these writes in its own name.
-  if (
-    actor.kind === ActorKind.Person &&
-    map !== 'inbox' &&
-    map !== 'subscriptions' &&
-    roleIn(view, actor.id) === TeamRole.Guest
-  )
-    return DocProblem.ReadOnly
-  switch (map) {
-    case 'types':
-    case 'fields':
-    case 'templates':
-    case 'rules':
-    case 'values':
-    case 'roles':
-    case 'fired':
-      return checkParityChange({ map, key, after, actor, server }, view)
-    case 'team': {
-      if ((key === 'key' || key === 'backing') && !server) return DocProblem.ServerOnly
-      const check = Object.hasOwn(TEAM_FIELDS, key) ? TEAM_FIELDS[key] : undefined
-      if (!check || (after !== undefined && !check(after))) return DocProblem.BadValue
-      return null
-    }
-    case 'aliases':
-      if (!server) return DocProblem.ServerOnly
-      if (parseKey(key) === null && !GITHUB_ISSUE.test(key)) return DocProblem.BadValue
-      return after === undefined || (typeof after === 'string' && isId(after))
-        ? null
-        : DocProblem.NotAnId
-    case 'issues': {
-      const [id = '', field = '', ...rest] = key.split('/')
-      if (!isId(id)) return DocProblem.NotAnId
-      if (field === 'key' && !server) return DocProblem.ServerOnly
-      if (rest.length > 0 || !isField(field)) return DocProblem.BadValue
-      if (after === undefined) return null
-      if (!FIELDS[field](after)) return DocProblem.BadValue
-      // The creation of an issue does not change: it names its first author.
-      const created = field === 'createdBy' || field === 'createdAt'
-      if (created && !server && before !== undefined && before !== after) return DocProblem.Created
-      if (field === 'createdBy' && !server && after !== actor.id) return DocProblem.NotYou
-      if (field === 'state') return checkState(id, before, after as string, view, actor)
-      if (field === 'type' && after !== null && view('types', after as string) === undefined)
-        return DocProblem.BadValue
-      return null
-    }
-    case 'relations': {
-      const [from = '', kind = '', to = '', ...rest] = key.split('/')
-      if (!isId(from) || !isId(to)) return DocProblem.NotAnId
-      if (rest.length > 0 || from === to || RelationKind.valueFor(kind) === undefined)
-        return DocProblem.BadValue
-      if (after === undefined) return null
-      const read = readOr(RelationValue, after)
-      if (!read) return DocProblem.BadValue
-      return server || read.by === actor.id ? null : DocProblem.NotYou
-    }
-    case 'views': {
-      // A view of the team is for each member. A view of a person is for that person only.
-      if (!isId(key)) return DocProblem.NotAnId
-      const old = before === undefined ? undefined : readSavedView(before)
-      if (!server && old && old.owner !== null && old.owner !== actor.id) return DocProblem.NotYou
-      if (after === undefined) return null
-      const view = readSavedView(after)
-      if (!view) return DocProblem.BadValue
-      if (server) return null
-      return view.by === actor.id && (view.owner === null || view.owner === actor.id)
-        ? null
-        : DocProblem.NotYou
-    }
-    case 'projects':
-    case 'initiatives':
-    case 'cycles':
-      return checkEntity(map, change, view, actor)
-    case 'milestones':
-    case 'updates':
-    case 'attachments': {
-      // A milestone is of the team. An update and an attachment are of their author only.
-      const [parent = '', id = '', ...rest] = key.split('/')
-      if (!isId(parent) || !isId(id)) return DocProblem.NotAnId
-      if (rest.length > 0) return DocProblem.BadValue
-      const old = before === undefined ? undefined : readOwned(map, before)
-      if (!server && map !== 'milestones' && old && old.by !== actor.id) return DocProblem.NotYou
-      if (after === undefined) return null
-      const read = readOwned(map, after)
-      if (!read) return DocProblem.BadValue
-      return server || read.by === actor.id ? null : DocProblem.NotYou
-    }
-    case 'subscriptions': {
-      // A person subscribes and unsubscribes only that person.
-      const [issue = '', login = '', ...rest] = key.split('/')
-      if (!isId(issue)) return DocProblem.NotAnId
-      if (rest.length > 0 || !isText(login)) return DocProblem.BadValue
-      if (!server && login !== actor.id) return DocProblem.NotYou
-      return after === undefined || readSubscription(after) ? null : DocProblem.BadValue
-    }
-    case 'inbox':
-      if (!server && key !== actor.id) return DocProblem.NotYou
-      return after === undefined || (typeof after === 'number' && Number.isFinite(after))
-        ? null
-        : DocProblem.BadValue
-    case 'events': {
-      // The history only grows (FR-11): nobody changes or deletes a change of state.
-      if (before !== undefined) return DocProblem.HistoryChanged
-      const [id = '', event = '', ...rest] = key.split('/')
-      if (!isId(id)) return DocProblem.NotAnId
-      if (rest.length > 0 || !isText(event)) return DocProblem.BadValue
-      const read = readOr(EventValue, after)
-      if (!read || !ActorKind.valueFor(read.actor.kind)) return DocProblem.BadValue
-      // GitHub and Benchdog events come from the server; a client writes only its own events.
-      const self = read.actor.kind === actor.kind.value && read.actor.id === actor.id
-      return server || self ? null : DocProblem.NotYou
-    }
-  }
-}
-
-/** The server writes as itself, or as Linear for the mirror of a Linear-backed team. */
-const isServer = (actor: Actor) =>
-  actor.kind === ActorKind.Server || actor.kind === ActorKind.Linear
-
-function checkEntity(map: EntityMap, change: Change, view: View, actor: Actor) {
-  const server = isServer(actor)
-  const { key, before, after } = change
-  const [id = '', field = '', ...rest] = key.split('/')
-  if (!isId(id)) return DocProblem.NotAnId
-  const fields: Record<string, (raw: unknown) => boolean> = ENTITY_FIELDS[map]
-  if (rest.length > 0 || !Object.hasOwn(fields, field)) return DocProblem.BadValue
-  if (!server && FIXED.includes(field) && before !== undefined && before !== after)
-    return DocProblem.Fixed
-  if (after === undefined) return null
-  if (!fields[field]!(after)) return DocProblem.BadValue
-  if (field === 'createdBy' && !server && after !== actor.id) return DocProblem.NotYou
-  if (map === 'cycles' && (field === 'start' || field === 'end')) {
-    const start = field === 'start' ? after : view(map, `${id}/start`)
-    const end = field === 'end' ? after : view(map, `${id}/end`)
-    if (typeof start === 'string' && typeof end === 'string' && end < start)
-      return DocProblem.BadValue
-  }
+  if (actor.kind === ActorKind.Agent && !agentMayWrite(check)) return DocProblem.AgentOnly
+  if (actor.kind === ActorKind.Person && !personMayWrite(check)) return DocProblem.ReadOnly
   return null
 }
+
+/**
+ * A guest of the team reads only (FR-29). A reader still marks its own inbox and follows an
+ * issue: the checks of `inbox` and `subscriptions` below keep these writes in its own name.
+ */
+const personMayWrite = ({ map, view, actor }: Check) =>
+  map === 'inbox' || map === 'subscriptions' || roleIn(view, actor.id) !== TeamRole.Guest
 
 /** The categories that an agent may not move an issue to; Done and later give `AgentDone`. */
 const NOT_FOR_AGENTS: readonly StateCategory[] = [
@@ -628,22 +519,82 @@ const NOT_FOR_AGENTS: readonly StateCategory[] = [
  * An agent takes an issue, moves it, and writes its own events, and nothing more (FR-28, the
  * Security section of the Tracker PRD). The other checks still run after this one.
  */
-function agentMayWrite({ map, key, before, after }: Change, view: View, actor: Actor): boolean {
-  if (map === 'events') return true
-  if (map !== 'issues') return false
-  const [id, field] = key.split('/')
-  // An agent takes an issue that nobody has, in its own name, or lets go of its own issue.
-  if (field === 'assignee')
-    return (
-      ((before ?? null) === null && after === actor.id) ||
-      (before === actor.id && (after ?? null) === null)
-    )
-  if (field !== 'state') return false
-  // An agent moves only its own issue. The view is after the update, so a take moves too.
+function agentMayWrite(check: Check): boolean {
+  if (check.map === 'events') return true
+  if (check.map !== 'issues') return false
+  const [id, field] = check.key.split('/')
+  if (field === 'assignee') return agentMayAssign(check)
+  return field === 'state' && agentMayMove(check, id)
+}
+
+/** An agent takes an issue that nobody has, in its own name, or lets go of its own issue. */
+function agentMayAssign({ before = null, after = null, actor }: Check): boolean {
+  if (before === null) return after === actor.id
+  return before === actor.id && after === null
+}
+
+/** An agent moves only its own issue. The view is after the update, so a take moves too. */
+function agentMayMove({ after, view, actor }: Check, id: string | undefined): boolean {
   if (view('issues', `${id}/assignee`) !== actor.id) return false
-  const workflow = readWorkflow(view('team', 'workflow')) ?? DEFAULT_WORKFLOW
-  const to = workflow.find(s => s.id === after)?.category
+  const to = categoryOf(view, after)
   return to !== undefined && !NOT_FOR_AGENTS.includes(to)
+}
+
+/** The category of a state in the workflow of the team, or undefined for no such state. */
+function categoryOf(view: View, state: unknown): StateCategory | undefined {
+  const workflow = readWorkflow(view('team', 'workflow')) ?? DEFAULT_WORKFLOW
+  return workflow.find(s => s.id === state)?.category
+}
+
+/* The check of each map -------------------------------------------------------------------- */
+
+/** The two parts of a key. A missing part is an empty text. `extra` is true for more parts. */
+function pairOf(key: string) {
+  const [first = '', second = '', ...rest] = key.split('/')
+  return { first, second, extra: rest.length > 0 }
+}
+
+/** A client writes an entry only in its own name. The server writes in each name. */
+const checkName = ({ actor, server }: Check, name: string): DocProblem | null =>
+  server || name === actor.id ? null : DocProblem.NotYou
+
+function checkTeam({ key, after, server }: Check): DocProblem | null {
+  if ((key === 'key' || key === 'backing') && !server) return DocProblem.ServerOnly
+  if (!Object.hasOwn(TEAM_FIELDS, key)) return DocProblem.BadValue
+  return after === undefined || TEAM_FIELDS[key]!(after) ? null : DocProblem.BadValue
+}
+
+function checkAlias({ key, after, server }: Check): DocProblem | null {
+  if (!server) return DocProblem.ServerOnly
+  if (parseKey(key) === null && !GITHUB_ISSUE.test(key)) return DocProblem.BadValue
+  return after === undefined || (typeof after === 'string' && isId(after))
+    ? null
+    : DocProblem.NotAnId
+}
+
+function checkIssue(check: Check): DocProblem | null {
+  const { first: id, second: field, extra } = pairOf(check.key)
+  if (!isId(id)) return DocProblem.NotAnId
+  if (field === 'key' && !check.server) return DocProblem.ServerOnly
+  if (extra || !isField(field)) return DocProblem.BadValue
+  if (check.after === undefined) return null
+  return FIELDS[field](check.after) ? checkIssueValue(check, id, field) : DocProblem.BadValue
+}
+
+/** The rules of a good value of a field: the creation, the state and the type. */
+function checkIssueValue(check: Check, id: string, field: IssueField): DocProblem | null {
+  const { after, view } = check
+  if (field === 'createdBy' || field === 'createdAt') return checkCreation(check, field)
+  if (field === 'state') return checkState(check, id)
+  const isGone = field === 'type' && after !== null && view('types', after as string) === undefined
+  return isGone ? DocProblem.BadValue : null
+}
+
+/** The creation of an issue does not change: it names its first author. */
+function checkCreation(check: Check, field: string): DocProblem | null {
+  const { before, after, server } = check
+  if (!server && before !== undefined && before !== after) return DocProblem.Created
+  return field === 'createdBy' ? checkName(check, after as string) : null
 }
 
 const PAST_DONE: readonly StateCategory[] = [
@@ -655,28 +606,166 @@ const PAST_DONE: readonly StateCategory[] = [
 const RELEASE: readonly StateCategory[] = [StateCategory.InRelease, StateCategory.Live]
 
 /** A state of the workflow; a move out of Triage needs a full estimate (FR-9). */
-function checkState(
-  id: string,
-  before: JsonValue | undefined,
-  after: string,
-  view: View,
-  actor: Actor,
-) {
-  const workflow = readWorkflow(view('team', 'workflow')) ?? DEFAULT_WORKFLOW
-  const categoryOf = (state: unknown) => workflow.find(s => s.id === state)?.category
-  const to = categoryOf(after)
+function checkState(check: Check, id: string): DocProblem | null {
+  const { after, view } = check
+  const to = categoryOf(view, after)
   if (!to) return DocProblem.UnknownState
-  // An agent cannot move an issue to Done, or past it to In release or Live (FR-28).
-  if (actor.kind === ActorKind.Agent && PAST_DONE.includes(to)) return DocProblem.AgentDone
-  // In release and Live come from GitHub and Benchdog, through the server (Tracker PRD, Issues).
-  if (actor.kind === ActorKind.Person && RELEASE.includes(to)) return DocProblem.ReleaseStage
-  // A new issue, or an issue in a state that the workflow lost, counts as in Triage.
-  const from = categoryOf(before) ?? StateCategory.Triage
-  // A decline (Canceled) leaves Triage with no estimate, as in Linear (FR-23).
-  if (to === StateCategory.Triage || to === StateCategory.Canceled) return null
-  if (from !== StateCategory.Triage) return null
-  // A mirror or an import keeps the state of its source, also with no estimate (FR-27).
-  if (isServer(actor)) return null
+  const refused = checkStage(check.actor, to)
+  if (refused || !needsEstimate(check, to)) return refused
   const estimate = readEstimate(view('issues', `${id}/time`)) ?? {}
   return checkEstimate(estimate).length > 0 ? DocProblem.Estimate : null
 }
+
+/** The stages that a person or an agent does not give. */
+function checkStage({ kind }: Actor, to: StateCategory): DocProblem | null {
+  // An agent cannot move an issue to Done, or past it to In release or Live (FR-28).
+  if (kind === ActorKind.Agent && PAST_DONE.includes(to)) return DocProblem.AgentDone
+  // In release and Live come from GitHub and Benchdog, through the server (Tracker PRD, Issues).
+  return kind === ActorKind.Person && RELEASE.includes(to) ? DocProblem.ReleaseStage : null
+}
+
+/** True for a move out of Triage to the work of the team. */
+function needsEstimate({ before, view, server }: Check, to: StateCategory): boolean {
+  // A mirror or an import keeps the state of its source, also with no estimate (FR-27).
+  if (server) return false
+  // A decline (Canceled) leaves Triage with no estimate, as in Linear (FR-23).
+  if (to === StateCategory.Triage || to === StateCategory.Canceled) return false
+  // A new issue, or an issue in a state that the workflow lost, counts as in Triage.
+  return (categoryOf(view, before) ?? StateCategory.Triage) === StateCategory.Triage
+}
+
+/** True for `<from>/<kind>/<to>` with a kind that Kiln knows, between two issues. */
+function isRelationKey([from, kind, to, ...rest]: string[]): boolean {
+  return rest.length === 0 && from !== to && RelationKind.valueFor(kind as string) !== undefined
+}
+
+function checkRelation(check: Check): DocProblem | null {
+  const { key, after } = check
+  const parts = key.split('/')
+  if (!isId(parts[0] as string) || !isId(parts[2] ?? '')) return DocProblem.NotAnId
+  if (!isRelationKey(parts)) return DocProblem.BadValue
+  if (after === undefined) return null
+  const read = readOr(RelationValue, after)
+  return read ? checkName(check, read.by) : DocProblem.BadValue
+}
+
+/** A view of the team is for each member. A view of a person is for that person only. */
+const checkOwner = (check: Check, view: { owner: string | null } | undefined) =>
+  view && view.owner !== null ? checkName(check, view.owner) : null
+
+function checkView(check: Check): DocProblem | null {
+  const { key, before, after } = check
+  if (!isId(key)) return DocProblem.NotAnId
+  const refused = before === undefined ? null : checkOwner(check, readSavedView(before))
+  if (refused || after === undefined) return refused
+  const view = readSavedView(after)
+  return view ? (checkName(check, view.by) ?? checkOwner(check, view)) : DocProblem.BadValue
+}
+
+const checkEntityOf =
+  (map: EntityMap) =>
+  (check: Check): DocProblem | null => {
+    const { first: id, second: field, extra } = pairOf(check.key)
+    if (!isId(id)) return DocProblem.NotAnId
+    const fields: Record<string, (raw: unknown) => boolean> = ENTITY_FIELDS[map]
+    if (extra || !Object.hasOwn(fields, field)) return DocProblem.BadValue
+    if (isFixed(check, field)) return DocProblem.Fixed
+    if (check.after === undefined) return null
+    return fields[field]!(check.after) ? checkEntityValue(check, id, field) : DocProblem.BadValue
+  }
+
+/** True for a change of a name or a creation that is there, also for a delete. */
+const isFixed = ({ before, after, server }: Check, field: string) =>
+  !server && FIXED.includes(field) && before !== undefined && before !== after
+
+function checkEntityValue(check: Check, id: string, field: string): DocProblem | null {
+  const { map, after, view } = check
+  if (field === 'createdBy') return checkName(check, after as string)
+  return map === 'cycles' && endsBeforeStart(view, id, field, after) ? DocProblem.BadValue : null
+}
+
+/** True when a new start or end of a cycle gives an end before the start. */
+function endsBeforeStart(view: View, id: string, field: string, after: unknown): boolean {
+  if (field !== 'start' && field !== 'end') return false
+  const start = field === 'start' ? after : view('cycles', `${id}/start`)
+  const end = field === 'end' ? after : view('cycles', `${id}/end`)
+  return typeof start === 'string' && typeof end === 'string' && end < start
+}
+
+/** An update and an attachment are of their author only. A milestone is of the team. */
+function checkAuthor(check: Check): DocProblem | null {
+  if (check.before === undefined || check.map === 'milestones') return null
+  const old = readOwned(check.map, check.before)
+  return old ? checkName(check, old.by) : null
+}
+
+function checkOwned(check: Check): DocProblem | null {
+  const { first: parent, second: id, extra } = pairOf(check.key)
+  if (!isId(parent) || !isId(id)) return DocProblem.NotAnId
+  if (extra) return DocProblem.BadValue
+  const refused = checkAuthor(check)
+  if (refused || check.after === undefined) return refused
+  const read = readOwned(check.map, check.after)
+  return read ? checkName(check, read.by) : DocProblem.BadValue
+}
+
+/** A person subscribes and unsubscribes only that person. */
+function checkSubscription(check: Check): DocProblem | null {
+  const { first: issue, second: login, extra } = pairOf(check.key)
+  if (!isId(issue)) return DocProblem.NotAnId
+  if (extra || !isText(login)) return DocProblem.BadValue
+  const isGood = check.after === undefined || readSubscription(check.after) !== undefined
+  return checkName(check, login) ?? (isGood ? null : DocProblem.BadValue)
+}
+
+function checkInbox(check: Check): DocProblem | null {
+  const { key, after } = check
+  const isGood = after === undefined || (typeof after === 'number' && Number.isFinite(after))
+  return checkName(check, key) ?? (isGood ? null : DocProblem.BadValue)
+}
+
+/** The change of state of an entry, by an actor that Kiln knows, or undefined. */
+function readEvent(raw: unknown) {
+  const read = readOr(EventValue, raw)
+  return read && ActorKind.valueFor(read.actor.kind) ? read : undefined
+}
+
+/** The history only grows (FR-11): nobody changes or deletes a change of state. */
+function checkEvent(check: Check): DocProblem | null {
+  if (check.before !== undefined) return DocProblem.HistoryChanged
+  const { first: id, second: event, extra } = pairOf(check.key)
+  if (!isId(id)) return DocProblem.NotAnId
+  if (extra || !isText(event)) return DocProblem.BadValue
+  const read = readEvent(check.after)
+  if (!read) return DocProblem.BadValue
+  // GitHub and Benchdog events come from the server; a client writes only its own events.
+  if (!check.server && read.actor.kind !== check.actor.kind.value) return DocProblem.NotYou
+  return checkName(check, read.actor.id)
+}
+
+const checkParity = ({ view, ...change }: Check) => checkParityChange(change, view)
+
+/** The check of each map of `MAPS`. */
+const CHECKS: ReadonlyMap<MapName, (check: Check) => DocProblem | null> = new Map([
+  ['team', checkTeam],
+  ['issues', checkIssue],
+  ['relations', checkRelation],
+  ['events', checkEvent],
+  ['aliases', checkAlias],
+  ['views', checkView],
+  ['projects', checkEntityOf('projects')],
+  ['initiatives', checkEntityOf('initiatives')],
+  ['cycles', checkEntityOf('cycles')],
+  ['milestones', checkOwned],
+  ['updates', checkOwned],
+  ['subscriptions', checkSubscription],
+  ['attachments', checkOwned],
+  ['inbox', checkInbox],
+  ['types', checkParity],
+  ['fields', checkParity],
+  ['templates', checkParity],
+  ['rules', checkParity],
+  ['values', checkParity],
+  ['roles', checkParity],
+  ['fired', checkParity],
+])

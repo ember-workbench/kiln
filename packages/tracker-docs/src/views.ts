@@ -157,26 +157,23 @@ export const inScope = (row: IssueRow, scope: StickScope): boolean =>
   (scope.project == null || row.project === scope.project) &&
   (scope.cycle == null || row.cycle === scope.cycle)
 
+/** The record of a Live issue, or null when its history has no start, no merge or no Live. */
+function recordOf(estimate: Estimate, entered: ReturnType<typeof entries>): LiveRecord | null {
+  const startedAt = entered.get(StateCategory.Started)
+  const mergedAt = entered.get(StateCategory.Done) ?? entered.get(StateCategory.InRelease)
+  const liveAt = entered.get(StateCategory.Live)
+  if (startedAt === undefined || mergedAt === undefined || liveAt === undefined) return null
+  const reviewAt = entered.get(StateCategory.Review) ?? null
+  return { estimate, startedAt, reviewAt, mergedAt, liveAt }
+}
+
 /** Each Live issue with a full estimate and a start, as a record of the forecast. */
 export function liveRecords(doc: TeamDoc, scope: StickScope = {}): LiveRecord[] {
   const team = doc.team()
   return issueRows(doc).flatMap(row => {
     const estimate = fullEstimate(row.estimate)
     if (row.category !== StateCategory.Live || !estimate || !inScope(row, scope)) return []
-    const entered = entries(doc.history(row.id), team.workflow)
-    const startedAt = entered.get(StateCategory.Started)
-    const mergedAt = entered.get(StateCategory.Done) ?? entered.get(StateCategory.InRelease)
-    const liveAt = entered.get(StateCategory.Live)
-    if (startedAt === undefined || mergedAt === undefined || liveAt === undefined) return []
-    return [
-      {
-        estimate,
-        startedAt,
-        reviewAt: entered.get(StateCategory.Review) ?? null,
-        mergedAt,
-        liveAt,
-      },
-    ]
+    return recordOf(estimate, entries(doc.history(row.id), team.workflow)) ?? []
   })
 }
 

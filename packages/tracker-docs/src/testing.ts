@@ -44,133 +44,142 @@ interface Seed {
   moves: Move[]
 }
 
+const har67 = (now: number): Seed => ({
+  n: 67,
+  title: 'The rollout of fixtures.v2 halted: client errors 2.6%',
+  priority: Priority.Urgent,
+  flag: 'fixtures.v2',
+  created: benchdog(now - 2 * HOUR),
+  moves: [],
+})
+
+const har63 = (now: number): Seed => ({
+  n: 63,
+  title: 'The fixtures',
+  priority: Priority.High,
+  estimate: { min: 2, median: 3, max: 8 },
+  assignee: DOKAFOR,
+  project: PLAN,
+  cycle: CYCLE_4,
+  flag: 'driver.playwright',
+  created: person(ME, now - 6 * DAY),
+  moves: [
+    ['todo', 5 * DAY, at => person(ME, at)],
+    ['started', 20 * HOUR, github],
+  ],
+})
+
+const har60 = (now: number): Seed => ({
+  n: 60,
+  title: 'The runner, on its own',
+  priority: Priority.High,
+  estimate: { min: 2, median: 3, max: 5 },
+  assignee: DOKAFOR,
+  project: PLAN,
+  cycle: CYCLE_4,
+  flag: 'driver.playwright',
+  created: person(ME, now - 6 * DAY),
+  moves: [
+    ['todo', 5 * DAY, at => person(ME, at)],
+    ['started', 3 * DAY, github],
+    ['review', 1 * DAY, github],
+  ],
+})
+
+const har61 = (now: number): Seed => ({
+  n: 61,
+  title: 'The driver interface',
+  priority: Priority.High,
+  estimate: { min: 3, median: 5, max: 8 },
+  assignee: AGENT_A,
+  project: PLAN,
+  cycle: CYCLE_4,
+  flag: 'driver.playwright',
+  created: person(ME, now - 6 * DAY),
+  moves: [
+    ['todo', 5 * DAY, at => person(ME, at)],
+    ['started', 5 * DAY, agent],
+    ['review', 2 * DAY, agent],
+  ],
+})
+
+const har62 = (now: number): Seed => ({
+  n: 62,
+  title: 'The Playwright driver',
+  priority: Priority.High,
+  estimate: { min: 3, median: 5, max: 13 },
+  assignee: AGENT_A,
+  project: PLAN,
+  cycle: CYCLE_4,
+  flag: 'driver.playwright',
+  created: person(ME, now - 6 * DAY),
+  moves: [
+    ['todo', 5 * DAY, at => person(ME, at)],
+    ['started', 5 * DAY, agent],
+    ['review', 2 * DAY, agent],
+  ],
+})
+
+const har64 = (now: number): Seed => ({
+  n: 64,
+  title: 'The guide of the driver',
+  priority: Priority.Medium,
+  estimate: { min: 1, median: 2, max: 5 },
+  project: PLAN,
+  cycle: CYCLE_4,
+  created: person(ME, now - 5 * DAY),
+  moves: [['todo', 5 * DAY, at => person(ME, at)]],
+})
+
+const har65 = (now: number): Seed => ({
+  n: 65,
+  title: 'Run the driver tests on Windows in CI',
+  priority: Priority.Medium,
+  estimate: { min: 3, median: 5, max: 8 },
+  created: person(DOKAFOR, now - 3 * DAY),
+  moves: [['todo', 3 * DAY, at => person(DOKAFOR, at)]],
+})
+
+const har59 = (now: number): Seed => ({
+  n: 59,
+  title: 'Install the Playwright browsers in the runner image',
+  priority: Priority.High,
+  estimate: { min: 2, median: 3, max: 5 },
+  assignee: DOKAFOR,
+  cycle: 'Cycle 3',
+  flag: 'driver.playwright',
+  created: person(ME, now - 8 * DAY),
+  moves: [
+    ['todo', 7 * DAY, at => person(ME, at)],
+    ['started', 6 * DAY, github],
+    ['review', 4 * DAY, github],
+    ['done', 3 * DAY, github],
+    ['in-release', 3 * DAY, github],
+  ],
+})
+
+const har55 = (now: number): Seed => ({
+  n: 55,
+  title: 'Split the runner from the reporter',
+  priority: Priority.High,
+  estimate: { min: 3, median: 5, max: 8 },
+  assignee: DOKAFOR,
+  cycle: 'Cycle 3',
+  flag: 'runner.split',
+  created: person(ME, now - 14 * DAY),
+  moves: [
+    ['todo', 13 * DAY, at => person(ME, at)],
+    ['started', 12 * DAY, github],
+    ['review', 9 * DAY, github],
+    ['done', 7 * DAY, github],
+    ['in-release', 7 * DAY, github],
+    ['live', 5 * DAY, benchdog],
+  ],
+})
+
 /** The nine issues of the Issues board. */
-const board = (now: number): Seed[] => [
-  {
-    n: 67,
-    title: 'The rollout of fixtures.v2 halted: client errors 2.6%',
-    priority: Priority.Urgent,
-    flag: 'fixtures.v2',
-    created: benchdog(now - 2 * HOUR),
-    moves: [],
-  },
-  {
-    n: 63,
-    title: 'The fixtures',
-    priority: Priority.High,
-    estimate: { min: 2, median: 3, max: 8 },
-    assignee: DOKAFOR,
-    project: PLAN,
-    cycle: CYCLE_4,
-    flag: 'driver.playwright',
-    created: person(ME, now - 6 * DAY),
-    moves: [
-      ['todo', 5 * DAY, at => person(ME, at)],
-      ['started', 20 * HOUR, github],
-    ],
-  },
-  {
-    n: 60,
-    title: 'The runner, on its own',
-    priority: Priority.High,
-    estimate: { min: 2, median: 3, max: 5 },
-    assignee: DOKAFOR,
-    project: PLAN,
-    cycle: CYCLE_4,
-    flag: 'driver.playwright',
-    created: person(ME, now - 6 * DAY),
-    moves: [
-      ['todo', 5 * DAY, at => person(ME, at)],
-      ['started', 3 * DAY, github],
-      ['review', 1 * DAY, github],
-    ],
-  },
-  {
-    n: 61,
-    title: 'The driver interface',
-    priority: Priority.High,
-    estimate: { min: 3, median: 5, max: 8 },
-    assignee: AGENT_A,
-    project: PLAN,
-    cycle: CYCLE_4,
-    flag: 'driver.playwright',
-    created: person(ME, now - 6 * DAY),
-    moves: [
-      ['todo', 5 * DAY, at => person(ME, at)],
-      ['started', 5 * DAY, agent],
-      ['review', 2 * DAY, agent],
-    ],
-  },
-  {
-    n: 62,
-    title: 'The Playwright driver',
-    priority: Priority.High,
-    estimate: { min: 3, median: 5, max: 13 },
-    assignee: AGENT_A,
-    project: PLAN,
-    cycle: CYCLE_4,
-    flag: 'driver.playwright',
-    created: person(ME, now - 6 * DAY),
-    moves: [
-      ['todo', 5 * DAY, at => person(ME, at)],
-      ['started', 5 * DAY, agent],
-      ['review', 2 * DAY, agent],
-    ],
-  },
-  {
-    n: 64,
-    title: 'The guide of the driver',
-    priority: Priority.Medium,
-    estimate: { min: 1, median: 2, max: 5 },
-    project: PLAN,
-    cycle: CYCLE_4,
-    created: person(ME, now - 5 * DAY),
-    moves: [['todo', 5 * DAY, at => person(ME, at)]],
-  },
-  {
-    n: 65,
-    title: 'Run the driver tests on Windows in CI',
-    priority: Priority.Medium,
-    estimate: { min: 3, median: 5, max: 8 },
-    created: person(DOKAFOR, now - 3 * DAY),
-    moves: [['todo', 3 * DAY, at => person(DOKAFOR, at)]],
-  },
-  {
-    n: 59,
-    title: 'Install the Playwright browsers in the runner image',
-    priority: Priority.High,
-    estimate: { min: 2, median: 3, max: 5 },
-    assignee: DOKAFOR,
-    cycle: 'Cycle 3',
-    flag: 'driver.playwright',
-    created: person(ME, now - 8 * DAY),
-    moves: [
-      ['todo', 7 * DAY, at => person(ME, at)],
-      ['started', 6 * DAY, github],
-      ['review', 4 * DAY, github],
-      ['done', 3 * DAY, github],
-      ['in-release', 3 * DAY, github],
-    ],
-  },
-  {
-    n: 55,
-    title: 'Split the runner from the reporter',
-    priority: Priority.High,
-    estimate: { min: 3, median: 5, max: 8 },
-    assignee: DOKAFOR,
-    cycle: 'Cycle 3',
-    flag: 'runner.split',
-    created: person(ME, now - 14 * DAY),
-    moves: [
-      ['todo', 13 * DAY, at => person(ME, at)],
-      ['started', 12 * DAY, github],
-      ['review', 9 * DAY, github],
-      ['done', 7 * DAY, github],
-      ['in-release', 7 * DAY, github],
-      ['live', 5 * DAY, benchdog],
-    ],
-  },
-]
+const board = (now: number): Seed[] =>
+  [har67, har63, har60, har61, har62, har64, har65, har59, har55].map(seed => seed(now))
 
 /**
  * The older Live issues of HAR, as [min, median, max, build days], with estimates in days to

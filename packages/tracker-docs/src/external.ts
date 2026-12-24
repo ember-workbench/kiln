@@ -5,7 +5,6 @@
 // Linear, and the key of each issue is the identifier of Linear (for example ENG-12). An import
 // copies issues into a team of Kiln one time. The ID of each imported issue is a UUID version 5
 // of the source and the old key, so a second import changes the same issues.
-import type { JsonValue } from '@dovetail-ts/crdt'
 import type { StateCategory } from '@kiln/tracker'
 import { ActorKind, Backing, type Priority } from './enums.ts'
 import { uuid5 } from './import.ts'
@@ -54,45 +53,47 @@ function stateOf(team: TeamDoc, issue: ExternalIssue): string {
   return (workflow.find(s => s.category === issue.category) ?? workflow[0]!).id
 }
 
+/** Writes a new issue of the other tracker. */
+function create(team: TeamDoc, issue: ExternalIssue, author: Author, extra: Extra): void {
+  const { id, title, priority } = issue
+  team.createIssue(
+    { id, title, priority, state: stateOf(team, issue) },
+    { ...author, at: issue.createdAt },
+  )
+  if (issue.assignee !== null) team.set(id, 'assignee', issue.assignee, author)
+  if (extra.import) team.set(id, 'import', extra.import, author)
+  if (extra.key) team.giveKey(id, extra.key)
+}
+
+/** The key that the server gives, and the source of an import. */
+interface Extra {
+  key?: string
+  import?: string
+}
+
 /**
  * Writes an issue of the other tracker into the team, field by field. A field with the same
  * value gets no write, so the second delivery of one change writes nothing. True when it wrote.
  */
-function write(
-  team: TeamDoc,
-  issue: ExternalIssue,
-  author: Author,
-  extra: { key?: string; import?: string },
-): boolean {
-  const now = team.issue(issue.id)
-  const state = stateOf(team, issue)
+function write(team: TeamDoc, issue: ExternalIssue, author: Author, extra: Extra): boolean {
+  const { id, title, priority, assignee } = issue
+  const now = team.issue(id)
   if (!now) {
-    team.createIssue(
-      { id: issue.id, title: issue.title, priority: issue.priority, state },
-      { ...author, at: issue.createdAt },
-    )
-    if (issue.assignee !== null) team.set(issue.id, 'assignee', issue.assignee, author)
-    if (extra.import) team.set(issue.id, 'import', extra.import, author)
-    if (extra.key) team.giveKey(issue.id, extra.key)
+    create(team, issue, author, extra)
     return true
   }
-  let wrote = false
-  const set = (field: 'title' | 'priority' | 'assignee', value: JsonValue) => {
-    team.set(issue.id, field, value, author)
-    wrote = true
-  }
-  if (now.title !== issue.title) set('title', issue.title)
-  if (now.priority !== issue.priority) set('priority', issue.priority.value)
-  if (now.assignee !== issue.assignee) set('assignee', issue.assignee)
-  if (now.state !== state) {
-    team.move(issue.id, state, author)
-    wrote = true
-  }
-  if (extra.key && now.key !== extra.key) {
-    team.giveKey(issue.id, extra.key)
-    wrote = true
-  }
-  return wrote
+  const state = stateOf(team, issue)
+  const { key } = extra
+  const fields: [changed: boolean, write: () => void][] = [
+    [now.title !== title, () => team.set(id, 'title', title, author)],
+    [now.priority !== priority, () => team.set(id, 'priority', priority.value, author)],
+    [now.assignee !== assignee, () => team.set(id, 'assignee', assignee, author)],
+    [now.state !== state, () => team.move(id, state, author)],
+    [Boolean(key) && now.key !== key, () => team.giveKey(id, key as string)],
+  ]
+  const changed = fields.filter(([changed]) => changed)
+  for (const [, writeField] of changed) writeField()
+  return changed.length > 0
 }
 
 /** Mirrors one Linear issue into a Linear-backed team. */
