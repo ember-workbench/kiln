@@ -91,6 +91,7 @@ describe('fromListNodes', () => {
       new Map(),
     )
     expect(inNoStack!.stack).toBeNull()
+    expect(fromListNodes([{ ...node, stackEntry: null }], new Map())[0]!.stack).toBeNull()
     expect(noData!.stack).toBeUndefined()
     expect('stack' in noData!).toBe(false)
     expect(noData!.behindBy).toBeNull()
