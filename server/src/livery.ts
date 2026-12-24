@@ -5,13 +5,11 @@
 import type { Context, Hono, MiddlewareHandler } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
-import { sql } from 'kysely'
 import { readValue } from '@kiln/github'
 import { LIVERY_PATH, LiveryValue, readLivery, type LiveryPart } from '@kiln/stacks'
 import type { ServerDeps } from './app.ts'
 import { ADMINS_ONLY, teamParam, type Guards } from './members.ts'
 import { Permission } from './policy.ts'
-import { OPS_TEAM } from './tracker.ts'
 
 const NOT_IN_TEAM = 'You are not in this team'
 
@@ -40,22 +38,21 @@ function liveryOf(body: unknown): { livery: LiveryPart; builtOnKiln: boolean } {
   return { livery, builtOnKiln }
 }
 
-export function liveryRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
+interface LiveryGuards extends Guards {
+  /** The teams of a login, in the order of GET /teams. */
+  teamsOf: (login: string) => Promise<string[]>
+}
+
+export function liveryRoutes(app: Hono, deps: ServerDeps, guards: LiveryGuards): void {
   /**
    * The team of the request: `?team`, else the first team of the user in the order of GET /teams.
    * The guard of the route then checks the grant of the user in that team.
    */
   const teamOf = async (login: string, asked: string | undefined): Promise<string> => {
     if (asked !== undefined) return teamParam(asked)
-    const first = await deps.db
-      .selectFrom('kiln_team_members')
-      .select('team')
-      .where('login', '=', login)
-      .orderBy(sql`team = ${OPS_TEAM}`)
-      .orderBy('team')
-      .executeTakeFirst()
-    if (!first) throw new HTTPException(403, { message: NOT_IN_TEAM })
-    return first.team
+    const [first] = await guards.teamsOf(login)
+    if (first === undefined) throw new HTTPException(403, { message: NOT_IN_TEAM })
+    return first
   }
 
   app.get(LIVERY_PATH, async c => {

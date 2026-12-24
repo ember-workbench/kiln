@@ -339,7 +339,7 @@ export function createApp(given: ServerDeps): Hono {
   memberRoutes(app, deps, { loginOf, need: guard })
   webhookRoutes(app, deps, { loginOf, need: guard })
   // The team livery of the White label screen (TP-9).
-  liveryRoutes(app, deps, { loginOf, need: guard })
+  liveryRoutes(app, deps, { loginOf, need: guard, teamsOf })
   // The Connections settings: remove an install of the Kiln GitHub App, or the grant of the user.
   connectionRoutes(app, deps, { loginOf })
 
