@@ -1,5 +1,8 @@
 import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
+import { fn } from '@ember/helper'
+import { on } from '@ember/modifier'
+import type RouterService from '@ember/routing/router-service'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
 import { asButton, Breadcrumb, Collapsible, Icon } from '@ember-joinery/ember'
@@ -136,6 +139,7 @@ export default class PlanPage extends Component<{
   Args: { repo: string; planKey: string; stick: StickChoices }
 }> {
   @service('stack-list') declare stackList: StackListService
+  @service declare router: RouterService
 
   get docs(): RepoDocs | null {
     const links = this.stackList.repoLinks.get(this.args.repo)
@@ -196,6 +200,21 @@ export default class PlanPage extends Component<{
   }
 
   sections = SECTIONS
+
+  /** The address of this page: the app has its route in the hash, so a heading has no address. */
+  get pageHref(): string {
+    return `#${this.router.currentURL}`
+  }
+
+  /** Goes to a heading of the page, and moves the focus to it, as a link to an ID does. */
+  openSection = (id: string, event: Event): void => {
+    event.preventDefault()
+    const heading = document.getElementById(id)
+    if (!heading) return
+    heading.tabIndex = -1
+    heading.focus()
+    heading.scrollIntoView()
+  }
 
   /** The counts of the PRD and its epic, for example "9 FRs · 3 NFRs · 5 work items · epic HAR-58". */
   get meta(): string {
@@ -413,7 +432,8 @@ export default class PlanPage extends Component<{
               <ul>
                 {{#each this.sections as |section|}}
                   <li><a
-                      href='#{{section.id}}'
+                      href={{this.pageHref}}
+                      {{on 'click' (fn this.openSection section.id)}}
                       data-test-kiln-plan-page-section-link
                     >{{section.text}}</a></li>
                 {{/each}}

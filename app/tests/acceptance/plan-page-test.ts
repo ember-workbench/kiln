@@ -359,6 +359,23 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await a11yAuditChecked()
     })
 
+    // The address of the app is in the hash, so a plain link to `#kiln-plan-decisions` left the plan.
+    test('a link of the list "On this page" goes to its heading, and stays on the plan', async function () {
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+      const hash = window.location.hash
+      const page = new PlanPageHarness(ember())
+
+      await page.openSection('Decisions')
+
+      await value(() => document.activeElement?.id).should.equal('kiln-plan-decisions')
+      await value(() => window.location.hash).should.equal(hash)
+      await value(currentURL).should.equal(HAR_PLAN)
+      await page.openSection('Story stick')
+      await value(() => document.activeElement?.id).should.equal('kiln-stick-title')
+      await a11yAuditChecked()
+    })
+
     test('"Polish ladders of the plan" gives one row for each pull request of the plan (board Plan)', async function () {
       withHarHistory(this.owner)
       await startKiln(this.owner, stack5Host())
