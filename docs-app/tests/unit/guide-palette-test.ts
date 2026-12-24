@@ -1,5 +1,5 @@
 import { module, test } from 'qunit'
-import { entriesOf } from 'docs-app/guide-palette'
+import { entriesOf, loadOnce } from 'docs-app/guide-palette'
 
 const PAGE = `import { DOCS } from 'docs-app/pages'
 
@@ -44,5 +44,18 @@ module('Unit | guide palette', function () {
       entriesOf('flags', page).map(entry => entry.id),
       ['/flags', '/flags#setup', '/flags#setup-1', '/flags#setup-2'],
     )
+  })
+
+  test('the index loads one time, and again after a load that failed', async function (assert) {
+    const loads = [
+      () => Promise.reject(new Error('offline')),
+      () => Promise.resolve('index'),
+      () => Promise.resolve('second'),
+    ]
+    const load = loadOnce(() => loads.shift()!())
+
+    await assert.rejects(load(), /offline/)
+    assert.deepEqual(await Promise.all([load(), load()]), ['index', 'index'])
+    assert.strictEqual(loads.length, 1)
   })
 })
