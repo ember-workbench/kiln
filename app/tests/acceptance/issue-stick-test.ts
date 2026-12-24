@@ -55,26 +55,6 @@ module('Acceptance | the story stick over issues (Kiln Tracker WI-16)', function
     await a11yAuditChecked()
   })
 
-  test('an estimate in hours shows at most two decimals in the panel and in the forecast', async function () {
-    const team = await startHar(this.owner)
-    const { issueRows, TeamDoc } = await import('@kiln/tracker-docs')
-    const doc = new TeamDoc(team.handle)
-    const author = { actor: { kind: ActorKind.Person, id: 'dokafor' }, at: HAR_NOW, origin: 'peer' }
-    for (const { id } of issueRows(doc))
-      doc.set(id, 'time', { min: 4 / 24, median: 8 / 24, max: 20 / 24 }, author)
-    await visit(PROJECT)
-
-    await new StickInspectorHarness(ember()).estimates.should.eql([
-      '0.17 optimistic',
-      '0.33 likely',
-      '0.83 pessimistic',
-    ])
-    await new IssueStickHarness(ember()).critical.should.match(
-      / its range is 0\.17 to 0\.83 days\./,
-    )
-    await a11yAuditChecked()
-  })
-
   test('the stick of a project gives the forecast panel of the Plan board', async function () {
     await startHar(this.owner)
     await visit(PROJECT)
@@ -176,6 +156,26 @@ module('Acceptance | the story stick over issues (Kiln Tracker WI-16)', function
 
     await value(currentURL).should.equal(PROJECT)
     await new IssueStickHarness(ember()).title.should.equal('Playwright driver')
+    await a11yAuditChecked()
+  })
+
+  test('an estimate in hours shows at most two decimals in the panel and in the forecast', async function () {
+    const team = await startHar(this.owner)
+    const { issueRows, TeamDoc } = await import('@kiln/tracker-docs')
+    const doc = new TeamDoc(team.handle)
+    const author = { actor: { kind: ActorKind.Person, id: 'dokafor' }, at: HAR_NOW, origin: 'peer' }
+    for (const { id } of issueRows(doc))
+      doc.set(id, 'time', { min: 4 / 24, median: 8 / 24, max: 20 / 24 }, author)
+    await visit(PROJECT)
+
+    await new StickInspectorHarness(ember()).estimates.should.eql([
+      '0.17 optimistic',
+      '0.33 likely',
+      '0.83 pessimistic',
+    ])
+    await new IssueStickHarness(ember()).critical.should.match(
+      / its range is 0\.17 to 0\.83 days\./,
+    )
     await a11yAuditChecked()
   })
 })
