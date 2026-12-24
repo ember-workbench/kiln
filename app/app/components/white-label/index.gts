@@ -1,5 +1,6 @@
 import Component from '@glimmer/component'
 import type Owner from '@ember/owner'
+import { isDestroying } from '@ember/destroyable'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import { on } from '@ember/modifier'
@@ -240,6 +241,8 @@ export default class WhiteLabel extends Component {
             reader.readAsDataURL(file)
           })
         : await file.text()
+    // The person left while Kiln read the file: the app has its own livery again.
+    if (isDestroying(this)) return
     const logo = readLivery({ logo: content }).logo
     if (logo === undefined) {
       toast.error('Kiln cannot use this file. Upload an SVG, or a PNG of 100 KB or less.')
