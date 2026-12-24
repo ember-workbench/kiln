@@ -2,6 +2,7 @@
 // come from `@kiln/tracker-docs`.
 import { RANGE_TARGET, type Percentiles } from '@kiln/tracker'
 import type { EstimateInsights, ScopeProgress } from '@kiln/tracker-docs'
+import { shortDays } from '../issues/short-days.ts'
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
 const tenth = (value: number) => Math.round(value * 10) / 10
@@ -44,7 +45,8 @@ export function progressWords(progress: ScopeProgress): string {
   const unestimated =
     progress.unestimated === 0 ? '' : ` · ${progress.unestimated} with no estimate`
   return (
-    `${progress.done} of ${progress.done + progress.left} days done · ${progress.left} left · ` +
+    `${shortDays(progress.done)} of ${shortDays(progress.done + progress.left)} days done · ` +
+    `${shortDays(progress.left)} left · ` +
     `${issues(progress.issues)}${unestimated}`
   )
 }
