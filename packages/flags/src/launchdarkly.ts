@@ -166,23 +166,28 @@ export interface LaunchDarklyOptions {
   fetch?: typeof fetch
 }
 
+/** The URL of one page of the flags of the project. */
+function flagsUrl(options: LaunchDarklyOptions, environment: string, offset: number): URL {
+  const url = new URL(
+    `/api/v2/flags/${encodeURIComponent(options.project)}`,
+    options.baseUrl ?? 'https://app.launchdarkly.com',
+  )
+  url.search = new URLSearchParams({
+    env: environment,
+    summary: '0',
+    limit: String(PAGE_SIZE),
+    offset: String(offset),
+  }).toString()
+  return url
+}
+
 /** The exposure of each flag of the project in the environment, from all pages of the list. */
 export async function launchdarklyExposures(options: LaunchDarklyOptions): Promise<Exposures> {
   const get = options.fetch ?? fetch
   const environment = options.environment ?? 'production'
   const exposures = new Map<string, number>()
   for (let offset = 0; ;) {
-    const url = new URL(
-      `/api/v2/flags/${encodeURIComponent(options.project)}`,
-      options.baseUrl ?? 'https://app.launchdarkly.com',
-    )
-    url.search = new URLSearchParams({
-      env: environment,
-      summary: '0',
-      limit: String(PAGE_SIZE),
-      offset: String(offset),
-    }).toString()
-    const response = await get(url, {
+    const response = await get(flagsUrl(options, environment, offset), {
       headers: { authorization: options.token, accept: 'application/json' },
     })
     if (!response.ok) throw new Error(`LaunchDarkly answered ${response.status}`)

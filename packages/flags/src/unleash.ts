@@ -243,6 +243,33 @@ function apply(flag: FlagState, event: Read<UnleashEvent>): void {
   }
 }
 
+/** The removal of a flag. A flag with no event in the environment gets no history. */
+function remove(flag: FlagState | undefined, at: number): void {
+  // Archive, then delete: one removal.
+  if (flag && flag.events.at(-1)?.kind !== CycleEventKind.Removed)
+    flag.events.push({ kind: CycleEventKind.Removed, at })
+}
+
+/** Adds the change of the exposure that an event made, if any. */
+function track(flag: FlagState, at: number): void {
+  const exposure = unleashExposure(flag.enabled, [...flag.strategies.values()])
+  if (exposure === flag.exposure) return
+  // A fall to 0 is a kill, as in `SnapshotHistory`.
+  const kind = exposure === 0 ? CycleEventKind.Killed : CycleEventKind.Step
+  flag.events.push({ kind, at, exposure })
+  flag.exposure = exposure
+}
+
+const isRemoval = ({ type }: Read<UnleashEvent>) =>
+  type === 'feature-archived' || type === 'feature-deleted'
+
+const newFlag = (): FlagState => ({
+  enabled: false,
+  strategies: new Map(),
+  exposure: 0,
+  events: [],
+})
+
 /** The cycle events of each flag in the environment, from the replay of the log. */
 function replay(
   events: readonly Read<UnleashEvent>[],
@@ -253,29 +280,13 @@ function replay(
     const key = event.featureName
     if (!key) continue
     const at = Date.parse(event.createdAt)
-    if (event.type === 'feature-archived' || event.type === 'feature-deleted') {
-      // A flag with no event in the environment gets no history. Archive, then delete: one removal.
-      const flag = flags.get(key)
-      if (flag && flag.events.at(-1)?.kind !== CycleEventKind.Removed) {
-        flag.events.push({ kind: CycleEventKind.Removed, at })
-      }
-      continue
+    if (isRemoval(event)) remove(flags.get(key), at)
+    else if (event.environment === environment) {
+      const flag = flags.get(key) ?? newFlag()
+      flags.set(key, flag)
+      apply(flag, event)
+      track(flag, at)
     }
-    if (event.environment !== environment) continue
-    const flag: FlagState = flags.get(key) ?? {
-      enabled: false,
-      strategies: new Map(),
-      exposure: 0,
-      events: [],
-    }
-    flags.set(key, flag)
-    apply(flag, event)
-    const exposure = unleashExposure(flag.enabled, [...flag.strategies.values()])
-    if (exposure === flag.exposure) continue
-    // A fall to 0 is a kill, as in `SnapshotHistory`.
-    const kind = exposure === 0 ? CycleEventKind.Killed : CycleEventKind.Step
-    flag.events.push({ kind, at, exposure })
-    flag.exposure = exposure
   }
   return flags
 }
