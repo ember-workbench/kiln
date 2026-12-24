@@ -20,13 +20,13 @@ import { Tab } from 'kiln/enums'
 type Rung = Read<Ladder>['rungs'][number]
 type RungFinding = NonNullable<Rung['findings']>[number]
 
-const STATES: Record<string, string> = {
-  fixed: 'Fixed',
-  accepted: 'Accepted',
-  'not-fixed': 'Not fixed',
-}
+const STATES: ReadonlyMap<string, string> = new Map([
+  ['fixed', 'Fixed'],
+  ['accepted', 'Accepted'],
+  ['not-fixed', 'Not fixed'],
+])
 
-const stateText = (finding: RungFinding) => STATES[finding.state] ?? finding.state
+const stateText = (finding: RungFinding) => STATES.get(finding.state) ?? finding.state
 /** "code-quality" → "Code quality": the name of the pass as the board writes it. */
 const passText = (finding: RungFinding) =>
   `${finding.pass.charAt(0).toUpperCase()}${finding.pass.slice(1).replace(/-/g, ' ')}`
@@ -58,8 +58,13 @@ export default class PolishTab extends Component<{ Args: { frame: PrFrame } }> {
   @service('stack-list') declare stackList: StackListService
   @service declare clipboard: ClipboardService
 
-  /** The round that the user selected, or null for the newest. */
-  @tracked picked: string | null = null
+  /** The round that the user selected and its pull request, or null for the newest round. */
+  @tracked picked: { pr: string; round: string } | null = null
+
+  get #pr(): string {
+    const { repo, number } = this.args.frame.pr
+    return `${repo}#${number}`
+  }
 
   get ladder(): Read<Ladder> | null {
     return this.stackList.ladderOf(this.args.frame.pr)
@@ -70,9 +75,9 @@ export default class PolishTab extends Component<{ Args: { frame: PrFrame } }> {
     return [...(this.ladder?.rungs ?? [])].reverse()
   }
 
-  /** The selected round. Another pull request has other rounds, so it falls back to the newest. */
+  /** The selected round. Another pull request opens at its newest round. */
   get selected(): string {
-    const picked = this.picked
+    const picked = this.picked?.pr === this.#pr ? this.picked.round : null
     if (picked !== null && this.rungs.some(rung => roundId(rung) === picked)) return picked
     return this.rungs[0] === undefined ? '' : roundId(this.rungs[0])
   }
@@ -185,7 +190,7 @@ export default class PolishTab extends Component<{ Args: { frame: PrFrame } }> {
   }
 
   select = (value: string): void => {
-    this.picked = value
+    this.picked = { pr: this.#pr, round: value }
   }
 
   roundsOf = (rung: Rung): string => `Round ${rung.round} of ${rung.rounds ?? this.rungs.length}`

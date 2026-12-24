@@ -151,6 +151,15 @@ export class PrFrameHarness extends ComponentHarness {
     await found[0]!.click()
   }
 
+  /** The address of a page of the Documents tab, or null when its title is no link. */
+  async documentLink(title: string): Promise<string | null> {
+    const found = await this.elementBy(testId('kiln-document-link')).filter(
+      async link => flat(await link.text()) === title,
+    )
+    if (!found[0]) throw new Error(`There is no document "${title}"`)
+    return found[0].attribute('href')
+  }
+
   /** The link chips of the header, in the two panes and on the phone. */
   async chips(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-link-chip')).texts()).map(flat)

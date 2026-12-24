@@ -47,11 +47,19 @@ export function documentsOf(frame: PrFrame, stackList: StackListService): Docume
         url: page.url,
       })
   }
-  const blob = (path: string) => `https://github.com/${pr.repo}/blob/${frame.headOid}/${path}`
+  const blob = (path: string) =>
+    `https://github.com/${pr.repo}/blob/${frame.headOid}/${path.split('/').map(encodeURIComponent).join('/')}`
   const folder = docs?.folder ?? 'docs'
   for (const file of frame.files)
     if (file.path.startsWith(`${folder}/`) && file.path.endsWith('/index.html'))
-      add({ group: CHANGED, title: file.path, path: file.path, report: null, url: blob(file.path) })
+      add({
+        group: CHANGED,
+        title: file.path,
+        path: file.path,
+        report: null,
+        // The head has no page that the pull request deletes.
+        url: file.change === 'DELETED' ? null : blob(file.path),
+      })
   const pagesOf = stackList.linksOf(pr)
   const keys = [
     ...new Set(pagesOf?.items.map(item => item.prd.key) ?? []),

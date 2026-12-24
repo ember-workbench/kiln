@@ -4,7 +4,7 @@ import { currentURL, visit } from '@ember/test-helpers'
 import { setupToaster, ToasterHarness } from '@ember-joinery/test-support'
 import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
-import { prAnswer, prNode, type FakeHost } from '@kiln/host'
+import { laddersAnswer, polishTree, prAnswer, prNode, type FakeHost } from '@kiln/host'
 import { PrFrameHarness } from '@kiln/test-support'
 import { fakeClipboard, fakeHost, startKiln, withPolish } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
@@ -36,6 +36,16 @@ function withMarkerReview(host: FakeHost): FakeHost {
         },
       },
     }),
+  )
+}
+
+/** The host of `withPolish`, with another tree.json. */
+function withLadders(tree: ReturnType<typeof polishTree>): FakeHost {
+  const text = JSON.stringify(tree)
+  const heads = [224, 226, 229, 231].flatMap(n => [`${n}`.padStart(40, '0'), prNode(n).headRefOid])
+  return withPolish(fakeHost()).respond(
+    'KilnLadders',
+    laddersAnswer(Object.fromEntries(heads.map(head => [head, text]))),
   )
 }
 
@@ -95,6 +105,64 @@ module('Acceptance | the Polish tab of the PR frame (FR-16, FR-24, NFR-8)', func
     await tab.findings.should.eql([
       'Important Code quality measure() reads the layout in a loop. packages/virtual/src/measure.ts:40 Fixed in b226001 Fixed Show in the diff',
     ])
+    await a11yAuditChecked()
+  })
+
+  test('Documents links a changed page at the head, and gives no link to a deleted page', async function () {
+    const file = (path: string, changeType: 'MODIFIED' | 'DELETED') => ({
+      path,
+      changeType,
+      additions: 1,
+      deletions: 1,
+      viewerViewedState: 'UNVIEWED' as const,
+    })
+    const nodes = [
+      file('docs/adr/old/index.html', 'DELETED'),
+      file('docs/adr/c# notes/index.html', 'MODIFIED'),
+    ]
+    await usePolish(
+      this.owner,
+      fakeHost().respond('KilnPr', prAnswer({ 226: { files: { totalCount: 2, nodes } } })),
+    )
+    await visit(`${PR}/226/documents`)
+
+    const frame = new PrFrameHarness(ember())
+    await frame.documentLink('docs/adr/old/index.html').should.equal(null)
+    await frame
+      .documentLink('docs/adr/c# notes/index.html')
+      .should.equal(
+        `https://github.com/joegaudet/ember-lattice/blob/${prNode(226).headRefOid}/docs/adr/c%23%20notes/index.html`,
+      )
+    await a11yAuditChecked()
+  })
+
+  test('another pull request opens at its newest round, not at the round of the last one', async function () {
+    const tree = polishTree()
+    const { artifacts } = tree
+    artifacts['polish/virtual-measure'].rungs = artifacts['polish/virtual-port-tests'].rungs
+    await startKiln(this.owner, withLadders(tree))
+    await visit(`${PR}/229/polish`)
+    await visit(`${PR}/226/polish`)
+    const tab = new PrFrameHarness(ember()).polishTab
+    await tab.openRound(1)
+
+    await visit(`${PR}/229/polish`)
+
+    await tab.rounds.should.eql(['Round 2', 'Round 1'])
+    await tab.selectedRound.should.equal('Round 2')
+    await a11yAuditChecked()
+  })
+
+  test('a finding with a state that Kiln does not know shows the state as it is', async function () {
+    const tree = polishTree()
+    const rung = tree.artifacts['polish/virtual-port-tests'].rungs[1]!
+    rung.findings = rung.findings!.map(f => ({ ...(f as object), state: 'constructor' }))
+    await startKiln(this.owner, withLadders(tree))
+    await visit(`${PR}/226/polish`)
+
+    const tab = new PrFrameHarness(ember()).polishTab
+    const [first] = await tab.findings()
+    await value(() => first).should.match(/ constructor Show in the diff$/)
     await a11yAuditChecked()
   })
 
