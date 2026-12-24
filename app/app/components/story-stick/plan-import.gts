@@ -1,3 +1,4 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
@@ -46,6 +47,31 @@ export function deleteLines(result: { deleted: string[]; kept: string[] }): stri
     lines.push(`Kiln kept ${result.kept.join(', ')}: a person or an agent moved them.`)
   return lines
 }
+
+/** Why Kiln does not import the plan, the report of the last import, and a refused write. */
+const ImportNotes: TOC<{
+  Args: { message: string | null; lines: string[]; error: string | null }
+}> = <template>
+  {{#if @message}}
+    <Alert as |alert|>
+      <alert.Description data-test-kiln-plan-import-message>{{@message}}</alert.Description>
+    </Alert>
+  {{/if}}
+  {{#if @lines.length}}
+    <Alert as |alert|>
+      <alert.Description>
+        {{#each @lines as |line|}}
+          <p data-test-kiln-plan-import-line>{{line}}</p>
+        {{/each}}
+      </alert.Description>
+    </Alert>
+  {{/if}}
+  {{#if @error}}
+    <Alert @variant='destructive' class='kiln-error' as |alert|>
+      <alert.Description>{{@error}}</alert.Description>
+    </Alert>
+  {{/if}}
+</template>
 
 /**
  * The import of a plan into the team of the user (Kiln Tracker FR-14, WI-14), behind the flag
@@ -138,27 +164,11 @@ export default class PlanImport extends Component<PlanImportSignature> {
             >Delete the import</Button>
           {{/if}}
         </div>
-        {{#if this.message}}
-          <Alert as |alert|>
-            <alert.Description
-              data-test-kiln-plan-import-message
-            >{{this.message}}</alert.Description>
-          </Alert>
-        {{/if}}
-        {{#if this.lines.length}}
-          <Alert as |alert|>
-            <alert.Description>
-              {{#each this.lines as |line|}}
-                <p data-test-kiln-plan-import-line>{{line}}</p>
-              {{/each}}
-            </alert.Description>
-          </Alert>
-        {{/if}}
-        {{#if this.tracker.error}}
-          <Alert @variant='destructive' class='kiln-error' as |alert|>
-            <alert.Description>{{this.tracker.error}}</alert.Description>
-          </Alert>
-        {{/if}}
+        <ImportNotes
+          @message={{this.message}}
+          @lines={{this.lines}}
+          @error={{this.tracker.error}}
+        />
       </div>
     {{/if}}
   </template>
