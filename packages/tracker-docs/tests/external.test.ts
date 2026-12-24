@@ -198,6 +198,11 @@ describe('an import from another tracker', () => {
     const team = kilnTeam()
     const item = issue({ id: '', key: 'PROJ-7', state: null })
     await importIssues(team, 'jira', [item])
+    expect(await importIssues(team, 'jira', [item])).toMatchObject({
+      created: [],
+      changed: [],
+      same: ['PROJ-7'],
+    })
     const report = await importIssues(team, 'jira', [{ ...item, title: 'A new title' }])
     expect(report.created).toEqual([])
     expect(report.changed).toEqual(['PROJ-7'])

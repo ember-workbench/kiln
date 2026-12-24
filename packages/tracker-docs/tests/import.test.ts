@@ -223,6 +223,14 @@ describe('importPlan', () => {
     })
   })
 
+  it('writes nothing on a second import of the same plan', async () => {
+    const doc = team()
+    await importPlan(doc, plan(), owner)
+    const before = doc.doc.encodeStateVector()
+    await importPlan(doc, plan(), later)
+    expect(doc.doc.encodeStateVector()).toEqual(before)
+  })
+
   it('makes no copy when two peers import the same plan before they sync', async () => {
     const a = team()
     const b = new TeamDoc(engine.load(a.doc.snapshot()))
