@@ -48,8 +48,11 @@ const NAMES = new Map<InterviewKind, string>([
 export default class InterviewPage extends Component<{ Args: { interview: Feature } }> {
   @service declare interviews: InterviewsService
 
-  /** The tab that the user chose. With none, the tab follows the last document. */
-  @tracked chosenTab: InterviewKind | null = null
+  /**
+   * The tab that the user chose, and its feature: another feature has its own tab. With none, the
+   * tab follows the last document.
+   */
+  @tracked chosen: { feature: Feature; kind: InterviewKind } | null = null
   @tracked busy = false
 
   get feature(): Feature {
@@ -111,7 +114,9 @@ export default class InterviewPage extends Component<{ Args: { interview: Featur
   }
 
   get tab(): InterviewKind {
-    return this.chosenTab ?? this.feature.draft?.kind ?? this.feature.current
+    const { feature, chosen } = this
+    if (chosen?.feature === feature) return chosen.kind
+    return feature.draft?.kind ?? feature.current
   }
 
   get shown() {
@@ -134,12 +139,13 @@ export default class InterviewPage extends Component<{ Args: { interview: Featur
   }
 
   pickTab = (value: string): void => {
-    this.chosenTab = InterviewKind.valueFor(value) ?? this.chosenTab
+    const kind = InterviewKind.valueFor(value)
+    if (kind) this.chosen = { feature: this.feature, kind }
   }
 
   startNext = async (): Promise<void> => {
     this.busy = true
-    this.chosenTab = null
+    this.chosen = null
     try {
       await this.interviews.continue(this.feature)
     } finally {
