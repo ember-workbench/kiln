@@ -15,6 +15,7 @@ import {
   reportPage,
   treeFolder,
   workItemsOf,
+  type PrLinks,
   type RepoLinks,
 } from '@kiln/stacks'
 import { harnessedLinksWithInsights, latticeLinks, latticeLinksV3, latticeTree } from '@kiln/host'
@@ -564,7 +565,119 @@ describe('linksMarkdown', () => {
   })
 })
 
+describe('linksMarkdown with parts that are not there', () => {
+  const issue = {
+    id: 'LAT-1',
+    source: IssueSource.Branch,
+    quote: 'lat-1-x',
+    url: null,
+  }
+  const text = (links: Partial<PrLinks>) =>
+    linksMarkdown(pr({ number: 7, title: 'T' }), {
+      issue: null,
+      items: [],
+      adrs: [],
+      project: null,
+      gap: null,
+      ...links,
+    })
+
+  it('gives only the title with no link', () => {
+    expect(text({})).toBe('### #7 T\n\n')
+  })
+
+  it('gives an issue with no URL as text, an epic and the gap', () => {
+    expect(
+      text({
+        issue,
+        project: { kind: 'epic', url: 'https://jira.example/1' },
+        gap: Gap.NotInPlan,
+      }),
+    ).toBe(
+      `### #7 T\n\n- Issue: LAT-1 (${IssueSource.Branch.text})\n- Epic: https://jira.example/1\n- Not in a plan\n`,
+    )
+  })
+
+  it('writes no line for a work item with no requirement and no decision', () => {
+    const prd = { key: 'prd/a', title: 'A', url: null }
+    const item = { key: 'prd/a#WI-1', id: 'WI-1', title: 'One', reqs: [], decisions: [] }
+
+    expect(text({ items: [{ ...item, url: null, prd }] })).toBe(
+      '### #7 T\n\n- Work item: WI-1 One in the PRD A\n',
+    )
+  })
+})
+
+describe('prLinks with pages that are not in the file', () => {
+  it('names a page by its key, and gives no project', () => {
+    const file = {
+      ...latticeLinks(),
+      issues: { 'LAT-1': ['prd/gone#WI-1', 'prd/gone#WI-none'] },
+      items: {
+        'prd/gone#WI-1': {
+          title: 'One',
+          issue: null,
+          reqs: [],
+          decisions: [],
+          adrs: ['adr/0009-gone', 'adr/draft', 'adr/0009-gone'],
+          depends: [],
+        },
+      },
+      pages: {},
+    }
+    const repo = lattice(file)
+    const found = prLinks(pr({ number: 1, head: 'lat-1' }), repo, new Set(['LAT']))!
+
+    expect(found.items).toHaveLength(1)
+    expect(found.items[0]).toMatchObject({
+      id: 'WI-1',
+      prd: { key: 'prd/gone', title: 'prd/gone' },
+    })
+    expect(found.adrs.map(adr => [adr.label, adr.title])).toEqual([
+      ['ADR-0009', 'adr/0009-gone'],
+      ['ADR-adr/draft', 'adr/draft'],
+    ])
+    expect(found.project).toBeNull()
+    expect(found.gap).toBeNull()
+  })
+})
+
+describe('repoDocs', () => {
+  it('keeps only the https links of the published pages', () => {
+    const docs = repoDocs({
+      folder: 'docs',
+      links: parseLinks(JSON.stringify(latticeLinks())),
+      tree: JSON.stringify({
+        published: {
+          'prd/a': { url: 'https://claude.ai/a' },
+          'prd/b': { url: 'http://claude.ai/b' },
+          'prd/c': { url: 7 },
+          'prd/d': null,
+        },
+      }),
+      config: JSON.stringify({ tracker: { pagesUrl: 'http://pages.example' } }),
+    })
+
+    expect(docs.published).toEqual({ 'prd/a': 'https://claude.ai/a' })
+    expect(docs.pagesUrl).toBeNull()
+  })
+})
+
 describe('the plans of a links file (Kiln Tracker FR-7)', () => {
+  it('leaves out an item that is in no PRD, and sorts the plans by key', () => {
+    const item = { title: 'One', issue: null, reqs: [], decisions: [], adrs: [], depends: [] }
+    const file = {
+      ...latticeLinks(),
+      items: { 'prd/b#WI-1': item, 'prd/a#WI-1': item, 'idea/x#WI-1': item, loose: item },
+      pages: {},
+    }
+
+    expect(plansOf(parseLinks(JSON.stringify(file))).map(plan => [plan.key, plan.title])).toEqual([
+      ['prd/a', 'prd/a'],
+      ['prd/b', 'prd/b'],
+    ])
+  })
+
   it('lists each PRD with work items: its folder, title, item count and estimates', () => {
     expect(plansOf(parseLinks(JSON.stringify(latticeLinksV3())))).toEqual([
       {

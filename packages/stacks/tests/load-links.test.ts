@@ -85,6 +85,53 @@ describe('loadLinks', () => {
     })
   })
 
+  it('says so for a repo that GitHub did not give', async () => {
+    const host = new FakeHost().respond('KilnLinks', () => ({ data: {}, rateLimit: null }))
+
+    expect((await loadLinks(graphqlOf(host), ['o/gone'])).get('o/gone')).toEqual({
+      state: 'error',
+      message: 'GitHub did not give the repo.',
+    })
+  })
+
+  it('gives the error of the second read to the repos of that read only', async () => {
+    const files = linksAnswer({
+      'joegaudet/meridian': {
+        '.skillsaw/config.json': JSON.stringify({ docs: { tree: 'kb' } }),
+      },
+    })
+    let reads = 0
+    const links = await loadLinks(
+      async (_query, variables) => {
+        if (++reads === 2) throw new Error('GitHub is down.')
+        return files(variables)
+      },
+      ['joegaudet/ember-lattice', 'joegaudet/meridian'],
+    )
+
+    expect(reads).toBe(2)
+    expect(links.get('joegaudet/ember-lattice')!.state).toBe('ok')
+    expect(links.get('joegaudet/meridian')).toEqual({ state: 'error', message: 'GitHub is down.' })
+    expect([...links.keys()]).toEqual(['joegaudet/ember-lattice', 'joegaudet/meridian'])
+  })
+
+  it('says so for a repo that the second read did not give', async () => {
+    const files = linksAnswer({
+      'o/kb': { '.skillsaw/config.json': JSON.stringify({ docs: { tree: 'kb' } }) },
+    })
+    let reads = 0
+    const links = await loadLinks(
+      async (_query, variables) =>
+        ++reads === 2 ? { data: {}, rateLimit: null } : files(variables),
+      ['o/kb'],
+    )
+
+    expect(links.get('o/kb')).toEqual({
+      state: 'error',
+      message: 'GitHub did not give the repo.',
+    })
+  })
+
   it('makes no call with no repo', async () => {
     const host = new FakeHost()
 

@@ -100,6 +100,33 @@ describe('fromListNodes', () => {
     expect(fromListNodes([{}, { ...node, state: 'MERGED' }], new Map())).toEqual([])
   })
 
+  it('reads a value that GitHub adds later as no value, or as unknown', () => {
+    const [pr] = fromListNodes(
+      [
+        {
+          ...node,
+          reviewDecision: 'LATER' as never,
+          mergeable: 'LATER' as never,
+          mergeStateStatus: 'LATER' as never,
+          statusCheckRollup: { ...node.statusCheckRollup!, state: 'LATER' as never },
+          viewerLatestReview: null,
+        },
+      ],
+      new Map(),
+    )
+
+    expect(pr).toMatchObject({
+      reviewDecision: null,
+      checks: null,
+      viewerApproved: false,
+      mergeable: MergeableState.Unknown,
+      mergeStateStatus: MergeStateStatus.Unknown,
+    })
+    expect(
+      fromListNodes([{ ...node, reviewDecision: null }], new Map())[0]!.reviewDecision,
+    ).toBeNull()
+  })
+
   it('gives null checks and a null author when GitHub has none', () => {
     const [pr] = fromListNodes([{ ...node, statusCheckRollup: null, author: null }], new Map())
     expect(pr!.checks).toBeNull()
