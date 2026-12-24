@@ -4,82 +4,188 @@
 import { sql, type Kysely } from 'kysely'
 import { Migrator, type Migration } from 'kysely/migration'
 
+async function createKeyWorkspaces(db: Kysely<unknown>) {
+  await db.schema
+    .createTable('key_workspaces')
+    .addColumn('workspace', 'text', column => column.primaryKey())
+    .execute()
+}
+
+async function createKeyTeams(db: Kysely<unknown>) {
+  await db.schema
+    .createTable('key_teams')
+    .addColumn('workspace', 'text', column => column.notNull())
+    .addColumn('team', 'text', column => column.notNull())
+    .addColumn('prefix', 'text', column => column.notNull())
+    .addColumn('next', 'integer', column =>
+      column
+        .notNull()
+        .defaultTo(1)
+        .check(sql`next >= 1`),
+    )
+    .addPrimaryKeyConstraint('key_teams_pk', ['workspace', 'team'])
+    .execute()
+}
+
+async function createKeyPrefixes(db: Kysely<unknown>) {
+  await db.schema
+    .createTable('key_prefixes')
+    .addColumn('workspace', 'text', column => column.notNull())
+    .addColumn('prefix', 'text', column => column.notNull())
+    .addColumn('team', 'text', column => column.notNull())
+    .addPrimaryKeyConstraint('key_prefixes_pk', ['workspace', 'prefix'])
+    .addForeignKeyConstraint('key_prefixes_team_fk', ['workspace', 'team'], 'key_teams', [
+      'workspace',
+      'team',
+    ])
+    .execute()
+}
+
+async function createKeyNumbers(db: Kysely<unknown>) {
+  await db.schema
+    .createTable('key_numbers')
+    .addColumn('workspace', 'text', column => column.notNull())
+    .addColumn('team', 'text', column => column.notNull())
+    .addColumn('number', 'integer', column => column.notNull().check(sql`number >= 1`))
+    .addColumn('issue', 'text', column => column.notNull())
+    .addPrimaryKeyConstraint('key_numbers_pk', ['workspace', 'team', 'number'])
+    .addUniqueConstraint('key_numbers_issue_unique', ['workspace', 'team', 'issue'])
+    .addForeignKeyConstraint('key_numbers_team_fk', ['workspace', 'team'], 'key_teams', [
+      'workspace',
+      'team',
+    ])
+    .execute()
+}
+
+async function createKeyIssues(db: Kysely<unknown>) {
+  await db.schema
+    .createTable('key_issues')
+    .addColumn('workspace', 'text', column => column.notNull())
+    .addColumn('issue', 'text', column => column.notNull())
+    .addColumn('team', 'text', column => column.notNull())
+    .addColumn('number', 'integer', column => column.notNull())
+    .addPrimaryKeyConstraint('key_issues_pk', ['workspace', 'issue'])
+    .addForeignKeyConstraint(
+      'key_issues_number_fk',
+      ['workspace', 'team', 'number'],
+      'key_numbers',
+      ['workspace', 'team', 'number'],
+    )
+    .execute()
+}
+
+async function createKeyAliases(db: Kysely<unknown>) {
+  await db.schema
+    .createTable('key_aliases')
+    .addColumn('workspace', 'text', column => column.notNull())
+    .addColumn('alias', 'text', column => column.notNull())
+    .addColumn('issue', 'text', column => column.notNull())
+    .addColumn('prefix', 'text')
+    .addPrimaryKeyConstraint('key_aliases_pk', ['workspace', 'alias'])
+    .addForeignKeyConstraint('key_aliases_issue_fk', ['workspace', 'issue'], 'key_issues', [
+      'workspace',
+      'issue',
+    ])
+    .execute()
+  await db.schema
+    .createIndex('key_aliases_prefix')
+    .on('key_aliases')
+    .columns(['workspace', 'prefix'])
+    .execute()
+}
+
+async function createTrackerTeams(db: Kysely<unknown>) {
+  await db.schema
+    .createTable('tracker_teams')
+    .addColumn('workspace', 'text', column => column.notNull())
+    .addColumn('team', 'text', column => column.notNull())
+    .addColumn('key', 'text')
+    .addColumn('name', 'text', column => column.notNull())
+    .addColumn('scale', 'jsonb', column => column.notNull())
+    .addColumn('workflow', 'jsonb', column => column.notNull())
+    .addColumn('projected_at', 'timestamptz', column => column.notNull())
+    .addPrimaryKeyConstraint('tracker_teams_pk', ['workspace', 'team'])
+    .execute()
+}
+
+async function createTrackerIssues(db: Kysely<unknown>) {
+  await db.schema
+    .createTable('tracker_issues')
+    .addColumn('workspace', 'text', column => column.notNull())
+    .addColumn('team', 'text', column => column.notNull())
+    .addColumn('issue', 'text', column => column.notNull())
+    .addColumn('key', 'text')
+    .addColumn('title', 'text', column => column.notNull())
+    .addColumn('state', 'text', column => column.notNull())
+    .addColumn('priority', 'text', column => column.notNull())
+    .addColumn('estimate_min', 'double precision')
+    .addColumn('estimate_median', 'double precision')
+    .addColumn('estimate_max', 'double precision')
+    .addColumn('assignee', 'text')
+    .addColumn('labels', 'jsonb', column => column.notNull())
+    .addColumn('parent', 'text')
+    .addColumn('project', 'text')
+    .addColumn('cycle', 'text')
+    .addColumn('due', 'text')
+    .addColumn('flag', 'text')
+    .addColumn('rank', 'text', column => column.notNull())
+    .addColumn('created_at', 'timestamptz', column => column.notNull())
+    .addColumn('created_by', 'text', column => column.notNull())
+    .addPrimaryKeyConstraint('tracker_issues_pk', ['workspace', 'team', 'issue'])
+    .execute()
+  await db.schema
+    .createIndex('tracker_issues_key')
+    .on('tracker_issues')
+    .columns(['workspace', 'key'])
+    .execute()
+}
+
+async function createTrackerRelations(db: Kysely<unknown>) {
+  await db.schema
+    .createTable('tracker_relations')
+    .addColumn('workspace', 'text', column => column.notNull())
+    .addColumn('team', 'text', column => column.notNull())
+    .addColumn('from_issue', 'text', column => column.notNull())
+    .addColumn('kind', 'text', column => column.notNull())
+    .addColumn('to_issue', 'text', column => column.notNull())
+    .addColumn('by', 'text', column => column.notNull())
+    .addColumn('at', 'timestamptz', column => column.notNull())
+    .addPrimaryKeyConstraint('tracker_relations_pk', [
+      'workspace',
+      'team',
+      'from_issue',
+      'kind',
+      'to_issue',
+    ])
+    .execute()
+}
+
+async function createTrackerStateChanges(db: Kysely<unknown>) {
+  await db.schema
+    .createTable('tracker_state_changes')
+    .addColumn('workspace', 'text', column => column.notNull())
+    .addColumn('team', 'text', column => column.notNull())
+    .addColumn('issue', 'text', column => column.notNull())
+    .addColumn('event', 'text', column => column.notNull())
+    .addColumn('from_state', 'text')
+    .addColumn('to_state', 'text', column => column.notNull())
+    .addColumn('at', 'timestamptz', column => column.notNull())
+    .addColumn('actor_kind', 'text', column => column.notNull())
+    .addColumn('actor_id', 'text', column => column.notNull())
+    .addPrimaryKeyConstraint('tracker_state_changes_pk', ['workspace', 'team', 'issue', 'event'])
+    .execute()
+}
+
 export const MIGRATIONS: Readonly<Record<string, Migration>> = {
   /** The key ledger of FR-37: teams, prefixes, numbers, the issues and the old keys of imports. */
   '2026-12-06-01-key-ledger': {
     async up(db: Kysely<unknown>) {
-      await db.schema
-        .createTable('key_workspaces')
-        .addColumn('workspace', 'text', column => column.primaryKey())
-        .execute()
-      await db.schema
-        .createTable('key_teams')
-        .addColumn('workspace', 'text', column => column.notNull())
-        .addColumn('team', 'text', column => column.notNull())
-        .addColumn('prefix', 'text', column => column.notNull())
-        .addColumn('next', 'integer', column =>
-          column
-            .notNull()
-            .defaultTo(1)
-            .check(sql`next >= 1`),
-        )
-        .addPrimaryKeyConstraint('key_teams_pk', ['workspace', 'team'])
-        .execute()
-      await db.schema
-        .createTable('key_prefixes')
-        .addColumn('workspace', 'text', column => column.notNull())
-        .addColumn('prefix', 'text', column => column.notNull())
-        .addColumn('team', 'text', column => column.notNull())
-        .addPrimaryKeyConstraint('key_prefixes_pk', ['workspace', 'prefix'])
-        .addForeignKeyConstraint('key_prefixes_team_fk', ['workspace', 'team'], 'key_teams', [
-          'workspace',
-          'team',
-        ])
-        .execute()
-      await db.schema
-        .createTable('key_numbers')
-        .addColumn('workspace', 'text', column => column.notNull())
-        .addColumn('team', 'text', column => column.notNull())
-        .addColumn('number', 'integer', column => column.notNull().check(sql`number >= 1`))
-        .addColumn('issue', 'text', column => column.notNull())
-        .addPrimaryKeyConstraint('key_numbers_pk', ['workspace', 'team', 'number'])
-        .addUniqueConstraint('key_numbers_issue_unique', ['workspace', 'team', 'issue'])
-        .addForeignKeyConstraint('key_numbers_team_fk', ['workspace', 'team'], 'key_teams', [
-          'workspace',
-          'team',
-        ])
-        .execute()
-      await db.schema
-        .createTable('key_issues')
-        .addColumn('workspace', 'text', column => column.notNull())
-        .addColumn('issue', 'text', column => column.notNull())
-        .addColumn('team', 'text', column => column.notNull())
-        .addColumn('number', 'integer', column => column.notNull())
-        .addPrimaryKeyConstraint('key_issues_pk', ['workspace', 'issue'])
-        .addForeignKeyConstraint(
-          'key_issues_number_fk',
-          ['workspace', 'team', 'number'],
-          'key_numbers',
-          ['workspace', 'team', 'number'],
-        )
-        .execute()
-      await db.schema
-        .createTable('key_aliases')
-        .addColumn('workspace', 'text', column => column.notNull())
-        .addColumn('alias', 'text', column => column.notNull())
-        .addColumn('issue', 'text', column => column.notNull())
-        .addColumn('prefix', 'text')
-        .addPrimaryKeyConstraint('key_aliases_pk', ['workspace', 'alias'])
-        .addForeignKeyConstraint('key_aliases_issue_fk', ['workspace', 'issue'], 'key_issues', [
-          'workspace',
-          'issue',
-        ])
-        .execute()
-      await db.schema
-        .createIndex('key_aliases_prefix')
-        .on('key_aliases')
-        .columns(['workspace', 'prefix'])
-        .execute()
+      await createKeyWorkspaces(db)
+      await createKeyTeams(db)
+      await createKeyPrefixes(db)
+      await createKeyNumbers(db)
+      await createKeyIssues(db)
+      await createKeyAliases(db)
     },
     async down(db: Kysely<unknown>) {
       for (const table of [
@@ -147,81 +253,10 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
    */
   '2026-12-07-02-tracker-projection': {
     async up(db: Kysely<unknown>) {
-      await db.schema
-        .createTable('tracker_teams')
-        .addColumn('workspace', 'text', column => column.notNull())
-        .addColumn('team', 'text', column => column.notNull())
-        .addColumn('key', 'text')
-        .addColumn('name', 'text', column => column.notNull())
-        .addColumn('scale', 'jsonb', column => column.notNull())
-        .addColumn('workflow', 'jsonb', column => column.notNull())
-        .addColumn('projected_at', 'timestamptz', column => column.notNull())
-        .addPrimaryKeyConstraint('tracker_teams_pk', ['workspace', 'team'])
-        .execute()
-      await db.schema
-        .createTable('tracker_issues')
-        .addColumn('workspace', 'text', column => column.notNull())
-        .addColumn('team', 'text', column => column.notNull())
-        .addColumn('issue', 'text', column => column.notNull())
-        .addColumn('key', 'text')
-        .addColumn('title', 'text', column => column.notNull())
-        .addColumn('state', 'text', column => column.notNull())
-        .addColumn('priority', 'text', column => column.notNull())
-        .addColumn('estimate_min', 'double precision')
-        .addColumn('estimate_median', 'double precision')
-        .addColumn('estimate_max', 'double precision')
-        .addColumn('assignee', 'text')
-        .addColumn('labels', 'jsonb', column => column.notNull())
-        .addColumn('parent', 'text')
-        .addColumn('project', 'text')
-        .addColumn('cycle', 'text')
-        .addColumn('due', 'text')
-        .addColumn('flag', 'text')
-        .addColumn('rank', 'text', column => column.notNull())
-        .addColumn('created_at', 'timestamptz', column => column.notNull())
-        .addColumn('created_by', 'text', column => column.notNull())
-        .addPrimaryKeyConstraint('tracker_issues_pk', ['workspace', 'team', 'issue'])
-        .execute()
-      await db.schema
-        .createIndex('tracker_issues_key')
-        .on('tracker_issues')
-        .columns(['workspace', 'key'])
-        .execute()
-      await db.schema
-        .createTable('tracker_relations')
-        .addColumn('workspace', 'text', column => column.notNull())
-        .addColumn('team', 'text', column => column.notNull())
-        .addColumn('from_issue', 'text', column => column.notNull())
-        .addColumn('kind', 'text', column => column.notNull())
-        .addColumn('to_issue', 'text', column => column.notNull())
-        .addColumn('by', 'text', column => column.notNull())
-        .addColumn('at', 'timestamptz', column => column.notNull())
-        .addPrimaryKeyConstraint('tracker_relations_pk', [
-          'workspace',
-          'team',
-          'from_issue',
-          'kind',
-          'to_issue',
-        ])
-        .execute()
-      await db.schema
-        .createTable('tracker_state_changes')
-        .addColumn('workspace', 'text', column => column.notNull())
-        .addColumn('team', 'text', column => column.notNull())
-        .addColumn('issue', 'text', column => column.notNull())
-        .addColumn('event', 'text', column => column.notNull())
-        .addColumn('from_state', 'text')
-        .addColumn('to_state', 'text', column => column.notNull())
-        .addColumn('at', 'timestamptz', column => column.notNull())
-        .addColumn('actor_kind', 'text', column => column.notNull())
-        .addColumn('actor_id', 'text', column => column.notNull())
-        .addPrimaryKeyConstraint('tracker_state_changes_pk', [
-          'workspace',
-          'team',
-          'issue',
-          'event',
-        ])
-        .execute()
+      await createTrackerTeams(db)
+      await createTrackerIssues(db)
+      await createTrackerRelations(db)
+      await createTrackerStateChanges(db)
     },
     async down(db: Kysely<unknown>) {
       for (const table of [
