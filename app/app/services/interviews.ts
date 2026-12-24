@@ -22,6 +22,8 @@ export class FeatureDocument {
   @tracked html: string
   /** True after the user approved the write, and Foreman wrote the page. */
   @tracked approved = false
+  /** The HTML of the last approved write, which is in the repo, or null. */
+  written: string | null = null
 
   constructor(
     readonly kind: InterviewKind,
@@ -29,6 +31,19 @@ export class FeatureDocument {
     html: string,
   ) {
     this.html = html
+  }
+
+  /** The user approved the write of `html`: it is in the repo. A newer write can still wait. */
+  approve(html: string): void {
+    this.written = html
+    if (this.html === html) this.approved = true
+  }
+
+  /** The user denied the write of `html`: the page of the repo shows again. */
+  deny(html: string): void {
+    if (this.written === null || this.html !== html) return
+    this.html = this.written
+    this.approved = true
   }
 }
 
@@ -50,8 +65,8 @@ export class Feature {
   @tracked step: InterviewKind | null = null
   /** The kind of the last interview of an earlier run of Kiln: a kept feature has no session. */
   kept: InterviewKind = InterviewKind.Idea
-  /** The document of each write that waits for its result, by tool call. */
-  readonly #writes = new Map<string, FeatureDocument>()
+  /** Each write that waits for its result, by tool call. */
+  readonly #writes = new Map<string, { document: FeatureDocument; html: string }>()
 
   constructor(
     readonly id: string,
@@ -114,8 +129,8 @@ export class Feature {
       text: this.text,
       kind: this.current.value,
       documents: this.documents
-        .filter(document => document.approved)
-        .map(({ path, html }) => ({ path, html })),
+        .filter(document => document.written !== null)
+        .map(({ path, written }) => ({ path, html: written })),
     }
   }
 
@@ -131,7 +146,7 @@ export class Feature {
       const { path, html } = document
       if (typeof path !== 'string' || typeof html !== 'string') return []
       const kept = new FeatureDocument(InterviewKind.ofPath(path), path, html)
-      kept.approved = true
+      kept.approve(html)
       return [kept]
     })
     return feature
@@ -140,28 +155,33 @@ export class Feature {
   /**
    * Reads the events of a turn. A tool call that writes an HTML file gives a document: Claude Code
    * sends the path as `file_path` and the page as `content`. The result of the call approves the
-   * document, or removes it after a denial.
+   * document. After a denial, the page of the repo shows again, or the document goes.
    */
   see(event: AgentEvent): void {
-    if (event.type === 'tool-call') {
-      const { file_path: path, content: html } = event.arguments
-      if (typeof path !== 'string' || typeof html !== 'string' || !/\.html?$/i.test(path)) return
-      let document = this.documents.find(known => known.path === path)
-      if (document === undefined) {
-        document = new FeatureDocument(InterviewKind.ofPath(path), path, html)
-        this.documents = [...this.documents, document]
-      }
-      document.html = html
-      document.approved = false
-      this.#writes.set(event.toolCall, document)
+    if (event.type === 'tool-call') this.#write(event.toolCall, event.arguments)
+    if (event.type === 'tool-result') this.#result(event.toolCall, event.outcome.ok)
+  }
+
+  #write(toolCall: string, { file_path: path, content: html }: Record<string, unknown>): void {
+    if (typeof path !== 'string' || typeof html !== 'string' || !/\.html?$/i.test(path)) return
+    let document = this.documents.find(known => known.path === path)
+    if (document === undefined) {
+      document = new FeatureDocument(InterviewKind.ofPath(path), path, html)
+      this.documents = [...this.documents, document]
     }
-    if (event.type === 'tool-result') {
-      const document = this.#writes.get(event.toolCall)
-      this.#writes.delete(event.toolCall)
-      if (document === undefined) return
-      if (event.outcome.ok) document.approved = true
-      else this.documents = this.documents.filter(known => known !== document)
-    }
+    document.html = html
+    document.approved = false
+    this.#writes.set(toolCall, { document, html })
+  }
+
+  #result(toolCall: string, ok: boolean): void {
+    const write = this.#writes.get(toolCall)
+    this.#writes.delete(toolCall)
+    if (write === undefined) return
+    const { document, html } = write
+    if (ok) document.approve(html)
+    else if (document.written !== null) document.deny(html)
+    else this.documents = this.documents.filter(known => known !== document)
   }
 }
 
