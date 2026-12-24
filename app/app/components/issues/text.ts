@@ -163,6 +163,12 @@ export const issueCount = (count: number): string => plural(count, 'issue', 'iss
 
 /* The views of the issues (Tracker WI-20, FR-21) ------------------------------------------- */
 
+/** The words of a group of issues with no value. */
+const NO_KEY: ReadonlyMap<IssueDimension, string> = new Map<IssueDimension, string>([
+  [IssueDimension.Assignee, 'No assignee'],
+  [IssueDimension.Project, 'No project'],
+])
+
 /** The words of the key of a group or a swimlane, for example "No assignee". */
 export function keyLabel(
   dimension: IssueDimension,
@@ -176,12 +182,8 @@ export function keyLabel(
       const priority = Priority.valueFor(key)
       return (priority && PRIORITY.get(priority)?.name) ?? 'No priority'
     }
-    case IssueDimension.Assignee:
-      return key === NONE ? 'No assignee' : key
-    case IssueDimension.Project:
-      return key === NONE ? 'No project' : key
     default:
-      return key === NONE ? 'No cycle' : key
+      return key === NONE ? (NO_KEY.get(dimension) ?? 'No cycle') : key
   }
 }
 
