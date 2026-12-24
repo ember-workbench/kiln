@@ -121,6 +121,11 @@ export class PrFrameHarness extends ComponentHarness {
     return (await offers.texts()).map(flat)
   }
 
+  /** True when the frame has a button with this name. */
+  async hasButton(name: string): Promise<boolean> {
+    return (await this.elementBy(role('button', { name })).count()) > 0
+  }
+
   /** The address of the link with this name, or null. */
   async linkOf(name: string): Promise<string | null> {
     const link = this.elementBy(role('link', { name }))
