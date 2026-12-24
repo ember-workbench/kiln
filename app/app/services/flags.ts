@@ -65,10 +65,10 @@ export default class FlagsService extends Service {
   @tracked private revision = 0
   #client: BrowserClient<KilnFlags> = createClient({ flags: KILN_FLAGS, payload: payloadOf({}) })
 
-  /** Uses these values of the flags. A flag that is not in the list is off. */
   /** True when the payload gives the flag `tracker` as off: then each tracker flag is off. */
   #trackerOff = false
 
+  /** Uses these values of the flags. A flag that is not in the list is off. */
   use(values: Readonly<Record<string, boolean>>): void {
     this.#trackerOff = values[Flag.Tracker.value] === false
     this.#client.close()

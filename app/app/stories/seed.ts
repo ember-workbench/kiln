@@ -292,8 +292,8 @@ class DemoListCache extends ListCache {
   }
 }
 
-export function siteDemo(loading: DemoLoading | null = null, tracker = true) {
-  // The team HAR of the design data set, for the issues of the demo (Kiln Tracker WI-13).
+/** The team HAR of the design data set, for the issues of the demo (Kiln Tracker WI-13). */
+function demoTeam(): MemoryTeamSource {
   // The demo has one clock (START): the history of HAR ends at it, as the Issues board draws it.
   const team = new MemoryTeamSource(
     harTeam(yjsEngine({ now: () => START }), START).doc,
@@ -301,6 +301,55 @@ export function siteDemo(loading: DemoLoading | null = null, tracker = true) {
   )
   // The Issues board: agent-a has HAR-62 open, so the panel says "You and agent-a edit now".
   team.handle.awareness.applyRemoteState('agent-a', { user: 'agent-a', issue: harId(62) })
+  return team
+}
+
+/**
+ * Board Loading A: GitHub does not answer the list, so the three panes keep their skeleton bars.
+ * Board Loading B: the last list shows from the cache, and the first update does not end. Refresh
+ * reads the list again, and that read ends. Gives the cache of board Loading B, or null.
+ */
+function holdList(host: FakeHost, loading: DemoLoading | null): DemoListCache | null {
+  if (loading === 'first') host.hold('KilnList')
+  if (loading !== 'repeat') return null
+  // The cache records its list first, so the hold counts only the reads of the app.
+  let reads = 0
+  const cache = new DemoListCache(host)
+  host.hold('KilnList', () => cache.seeded && ++reads === 1)
+  return cache
+}
+
+/** Merge on the stack page: GitHub merges the pull request, and the list has it no more. */
+function serveMerges(host: FakeHost, store: DemoStore, nodes: readonly ListNode[]): void {
+  for (const node of nodes) {
+    const repo = node.repository.nameWithOwner
+    const [owner = '', name = ''] = repo.split('/')
+    host.respond(`PUT ${REST.merge.path(owner, name, node.number)}`, () => {
+      store.merge(repo, node.number)
+      return {
+        data: { sha: node.headRefOid, merged: true, message: 'Pull Request successfully merged' },
+      }
+    })
+  }
+}
+
+/** Operate: the Waffle flag of the board, and Step, Halt and Restart on each Benchdog flag. */
+function serveOperate(host: FakeHost, store: DemoStore): void {
+  host.serve('GET', '/operate', () => ({ status: 200, body: store.answer('production') }))
+  for (const environment of ['development', 'beta', 'production']) {
+    const query = `?env=${environment}`
+    host.serve('GET', `/operate${query}`, () => ({ status: 200, body: store.answer(environment) }))
+    const flags = store.answer(environment)['flags'] as { key: string; source: string }[]
+    for (const { key } of flags.filter(flag => flag.source === 'benchdog'))
+      for (const control of ['step', 'halt', 'restart'] as const)
+        host.serve('POST', `/operate/flags/${key}/${control}${query}`, () =>
+          store.control(environment, key, control),
+        )
+  }
+}
+
+export function siteDemo(loading: DemoLoading | null = null, tracker = true) {
+  const team = demoTeam()
   // The data set of the design canvas: Stack #5 of joegaudet/harnessed, its plan, its polish
   // rounds, the Coder insights and the history of the team HAR. The Kiln server gives the
   // feature cycles and the Operate board, so the demo shows each screen of the joined design.
@@ -346,43 +395,12 @@ export function siteDemo(loading: DemoLoading | null = null, tracker = true) {
   // Design A: the demo has the recorded interview of the fixtures, so the site shows the flow of a
   // feature with no desktop app and no agent.
   host.foreman = fakeForeman('~/dev/ember-lattice')
-  // Board Loading A: GitHub does not answer the list, so the three panes keep their skeleton
-  // bars. Board Loading B: the last list shows from the cache, and the first update does not end.
-  // Refresh reads the list again, and that read ends.
-  // The cache records its list first, so the hold counts only the reads of the app.
-  let reads = 0
-  let cache: DemoListCache | null = null
-  if (loading === 'first') host.hold('KilnList')
-  if (loading === 'repeat') {
-    cache = new DemoListCache(host)
-    host.hold('KilnList', () => cache!.seeded && ++reads === 1)
-  }
-  // Merge on the stack page: GitHub merges the pull request, and the list has it no more.
-  for (const node of nodes) {
-    const repo = node.repository.nameWithOwner
-    const [owner = '', name = ''] = repo.split('/')
-    host.respond(`PUT ${REST.merge.path(owner, name, node.number)}`, () => {
-      store.merge(repo, node.number)
-      return {
-        data: { sha: node.headRefOid, merged: true, message: 'Pull Request successfully merged' },
-      }
-    })
-  }
+  const cache = holdList(host, loading)
+  serveMerges(host, store, nodes)
   // Connections: the two installs of the Kiln GitHub App of board Connections. Remove removes
   // an install from the store until a reload.
   serveConnections(host, store)
-  // Operate: the Waffle flag of the board, and Step, Halt and Restart on each Benchdog flag.
-  host.serve('GET', '/operate', () => ({ status: 200, body: store.answer('production') }))
-  for (const environment of ['development', 'beta', 'production']) {
-    const query = `?env=${environment}`
-    host.serve('GET', `/operate${query}`, () => ({ status: 200, body: store.answer(environment) }))
-    const flags = store.answer(environment)['flags'] as { key: string; source: string }[]
-    for (const { key } of flags.filter(flag => flag.source === 'benchdog'))
-      for (const control of ['step', 'halt', 'restart'] as const)
-        host.serve('POST', `/operate/flags/${key}/${control}${query}`, () =>
-          store.control(environment, key, control),
-        )
-  }
+  serveOperate(host, store)
   return {
     host,
     ...(cache === null ? {} : { listCache: cache }),
@@ -679,28 +697,37 @@ export function withCycles(scenario: 'running' | 'halted' | 'few' = 'running') {
   }
 }
 
+/** The flags of the issues that a story turns on. */
+interface IssueFlags {
+  /** The flag tracker.views, with HAR-63 and HAR-64 as sub-issues of HAR-62 (WI-20). */
+  views?: boolean
+  /** The flag tracker.palette (WI-21). */
+  palette?: boolean
+  /** The flag tracker.planning: projects, cycles, triage and the inbox (WI-22). */
+  planning?: boolean
+  /** The flag tracker.forecast: the forecasts, the range check and the hints (WI-23). */
+  forecast?: boolean
+  /** Linear backs the team, with the flag tracker.linear (WI-24). */
+  linear?: boolean
+  /** The flag tracker.parity, with a type Bug and the fields Size and Website (WI-26). */
+  parity?: boolean
+}
+
+const issueFlags = (options: IssueFlags): Record<string, boolean> => ({
+  [Flag.Parity.value]: options.parity ?? false,
+  [Flag.Linear.value]: options.linear ?? false,
+  [Flag.Views.value]: options.views ?? false,
+  [Flag.Palette.value]: options.palette ?? false,
+  [Flag.Planning.value]: options.planning ?? false,
+  [Flag.Forecast.value]: options.forecast ?? false,
+})
+
 /**
  * The team HAR of the design data set in memory (Kiln Tracker WI-13), with the issue `select`
  * open. `offline`: no network, and two edits that wait. `presence`: Agent A has the issue open.
  */
 export function withIssues(
-  options: {
-    select?: number
-    offline?: boolean
-    presence?: boolean
-    /** The flag tracker.views, with HAR-63 and HAR-64 as sub-issues of HAR-62 (WI-20). */
-    views?: boolean
-    /** The flag tracker.palette (WI-21). */
-    palette?: boolean
-    /** The flag tracker.planning: projects, cycles, triage and the inbox (WI-22). */
-    planning?: boolean
-    /** The flag tracker.forecast: the forecasts, the range check and the hints (WI-23). */
-    forecast?: boolean
-    /** Linear backs the team, with the flag tracker.linear (WI-24). */
-    linear?: boolean
-    /** The flag tracker.parity, with a type Bug and the fields Size and Website (WI-26). */
-    parity?: boolean
-  } = {},
+  options: IssueFlags & { select?: number; offline?: boolean; presence?: boolean } = {},
 ) {
   return async ({ owner }: StorySetupContext): Promise<void> => {
     lookup<ClockService>(owner, 'service:clock').use(new FakeClock(HAR_NOW))
@@ -709,20 +736,12 @@ export function withIssues(
     if (options.linear)
       linkLinear(doc, { key: 'HAR', name: 'Harnessed', states: doc.team().workflow })
     if (options.parity) parityOf(doc)
+    const flags = issueFlags(options)
     const team = new MemoryTeamSource(doc.doc, 'joegaudet')
     await lookup<HostService>(owner, 'service:host').use(storyHost().withTeam(team))
     const tracker = lookup<TrackerService>(owner, 'service:tracker')
     await tracker.use(team)
-    const any = [options.views, options.palette, options.planning, options.forecast]
-    if (any.some(Boolean) || options.linear || options.parity)
-      lookup<FlagsService>(owner, 'service:flags').use({
-        [Flag.Parity.value]: options.parity ?? false,
-        [Flag.Linear.value]: options.linear ?? false,
-        [Flag.Views.value]: options.views ?? false,
-        [Flag.Palette.value]: options.palette ?? false,
-        [Flag.Planning.value]: options.planning ?? false,
-        [Flag.Forecast.value]: options.forecast ?? false,
-      })
+    if (Object.values(flags).some(Boolean)) lookup<FlagsService>(owner, 'service:flags').use(flags)
     if (options.views) {
       for (const n of [63, 64]) tracker.setField(harId(n), 'parent', harId(62), 'the parent')
     }
