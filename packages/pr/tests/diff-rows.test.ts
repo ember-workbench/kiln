@@ -176,6 +176,15 @@ describe('diffRows (FR-12)', () => {
     ])
   })
 
+  it('gives each row its own id when two jobs give the same annotation', () => {
+    const annotations = [annotation(2), annotation(2), annotation(40), annotation(40)]
+    const rows = diffRows(files(), { view: DiffView.Unified, hideWhitespace: false, annotations })
+    const ids = rows.map(row => row.id)
+
+    expect(rows.filter(row => row.kind === 'annotation')).toHaveLength(4)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
   it('counts only the open threads in the marks of a file', () => {
     const rows = diffRows(files(), {
       view: DiffView.Unified,

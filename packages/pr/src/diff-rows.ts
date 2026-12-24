@@ -51,7 +51,9 @@ export interface DiffOptions {
   annotations?: Annotation[]
 }
 
-type Mark = { kind: 'thread'; thread: Thread } | { kind: 'annotation'; annotation: Annotation }
+/** Two jobs of a matrix give the same annotation: `copy` is 1 for the first one, then 2, 3 and on. */
+type Mark =
+  { kind: 'thread'; thread: Thread } | { kind: 'annotation'; annotation: Annotation; copy: number }
 
 /** The side and the line of a mark: a thread has its side, an annotation is on the head. */
 function markPlace(mark: Mark): { side: 'LEFT' | 'RIGHT'; line: number } | null {
@@ -79,15 +81,15 @@ function keysOf(row: DiffRow): string[] {
   return []
 }
 
+const annotationKey = ({ endLine, title, message }: Annotation) =>
+  `${endLine}:${title ?? ''}:${message}`
+
 function markRow(mark: Mark, file: number, at: number | null): DiffRow {
-  return mark.kind === 'thread'
-    ? { id: `${file}:t:${mark.thread.id}`, file, kind: 'thread', thread: mark.thread, at }
-    : {
-        id: `${file}:a:${mark.annotation.endLine}:${mark.annotation.title ?? ''}:${mark.annotation.message}`,
-        file,
-        kind: 'annotation',
-        annotation: mark.annotation,
-      }
+  if (mark.kind === 'thread')
+    return { id: `${file}:t:${mark.thread.id}`, file, kind: 'thread', thread: mark.thread, at }
+  const { annotation, copy } = mark
+  const id = `${file}:a${copy === 1 ? '' : copy}:${annotationKey(annotation)}`
+  return { id, file, kind: 'annotation', annotation }
 }
 
 /** The rows of the lines of one file, in the view. */
@@ -113,8 +115,13 @@ export function diffRows(files: DiffFile[], options: DiffOptions): DiffRow[] {
   const marksOf = new Map<string, Mark[]>()
   const add = (path: string, mark: Mark) => marksOf.set(path, [...(marksOf.get(path) ?? []), mark])
   for (const thread of options.threads ?? []) add(thread.path, { kind: 'thread', thread })
-  for (const annotation of options.annotations ?? [])
-    add(annotation.path, { kind: 'annotation', annotation })
+  const copies = new Map<string, number>()
+  for (const annotation of options.annotations ?? []) {
+    const key = `${annotation.path}:${annotationKey(annotation)}`
+    const copy = (copies.get(key) ?? 0) + 1
+    copies.set(key, copy)
+    add(annotation.path, { kind: 'annotation', annotation, copy })
+  }
 
   const rows: DiffRow[] = []
   files.forEach((file, index) => {
