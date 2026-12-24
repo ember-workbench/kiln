@@ -1,8 +1,17 @@
 import { module, test } from 'qunit'
-import { effectText, groupNote, inFlightNote, planCard, times } from 'kiln/components/issues/text'
+import {
+  effectText,
+  groupNote,
+  inFlightNote,
+  keyLabel,
+  planCard,
+  times,
+} from 'kiln/components/issues/text'
+import { DEFAULT_COLUMNS, ViewState } from 'kiln/components/issues/view-state'
+import { IssuesView } from 'kiln/enums'
 import { medianWords, projectLoad } from 'kiln/components/planning/text'
 import { progressWords } from 'kiln/components/estimates/text'
-import type { IssueRow } from '@kiln/tracker-docs'
+import { IssueDimension, NONE, NO_FILTERS, type IssueRow } from '@kiln/tracker-docs'
 
 const row = (median: number) => ({ estimate: { min: null, median, max: null } }) as IssueRow
 const SUM = 0.1 + 0.2 // 0.30000000000000004
@@ -42,5 +51,36 @@ module('Unit | the words of the issues', function () {
       progressWords({ issues: 2, done: 0.1, left: 0.2, unestimated: 0 } as never),
       '0.1 of 0.3 days done · 0.2 left · 2 issues',
     )
+  })
+
+  test('each group of issues with no value has its words', function (assert) {
+    const { Assignee, Project, Cycle, Priority, State } = IssueDimension
+    const words = [Assignee, Project, Cycle].map(d => keyLabel(d, NONE, []))
+    assert.deepEqual(words, ['No assignee', 'No project', 'No cycle'])
+    assert.strictEqual(keyLabel(Assignee, 'dokafor', []), 'dokafor')
+    assert.strictEqual(keyLabel(Priority, 'high', []), 'High')
+    assert.strictEqual(keyLabel(Priority, 'x', []), 'No priority')
+    assert.strictEqual(keyLabel(State, 'gone', []), 'gone')
+  })
+
+  test('"All issues" sets each part of the view again', function (assert) {
+    const state = new ViewState()
+    state.saved = 'v1'
+    state.layout = IssuesView.Board
+    state.filters = { ...NO_FILTERS, assignee: ['dokafor'] }
+    state.fields = ['size=M']
+    state.group = IssueDimension.Cycle
+    state.swimlanes = IssueDimension.Assignee
+    state.columns = []
+
+    state.open(null)
+
+    assert.strictEqual(state.saved, '')
+    assert.strictEqual(state.layout, IssuesView.List)
+    assert.strictEqual(state.filters, NO_FILTERS)
+    assert.deepEqual(state.fields, [])
+    assert.strictEqual(state.group, IssueDimension.State)
+    assert.strictEqual(state.swimlanes, null)
+    assert.strictEqual(state.columns, DEFAULT_COLUMNS)
   })
 })

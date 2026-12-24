@@ -345,6 +345,16 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await panel.fields.should.contain('State: In progress')
     await a11yAuditChecked()
   })
+  test('Enter on a card opens its issue', async function () {
+    const { page, panel } = await openIssues(this.owner)
+    await page.chooseView('Board')
+
+    await page.openWithEnter('HAR-64')
+
+    await panel.key.should.equal('HAR-64')
+    await a11yAuditChecked()
+  })
+
   test('a drop between two cards with the same rank moves the card (FR-21)', async function () {
     const { page, team } = await openIssues(this.owner)
     const { TeamDoc } = await import('@kiln/tracker-docs')
