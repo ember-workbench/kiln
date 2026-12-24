@@ -54,6 +54,50 @@ describe('growthbookExposures', () => {
   })
 })
 
+describe('the rules of a feature', () => {
+  /** The exposure of a string feature with the off value `a` and these rules. */
+  const exposureOf = (rules: object[], defaultValue = 'a', valueType = 'string') => {
+    const environments = { production: { enabled: true, defaultValue, rules } }
+    const page = readGrowthBookPage({
+      features: [{ id: 'f', archived: false, valueType, environments }],
+      hasMore: false,
+      nextOffset: null,
+    })
+    return growthbookExposures(page.features, 'production').get('f')
+  }
+
+  it('takes a rollout or an experiment with no coverage as a rule for all users', () => {
+    expect(exposureOf([{ type: 'rollout', enabled: true, value: 'b' }])).toBe(1)
+    const value = [
+      { value: 'a', weight: 1 },
+      { value: 'b', weight: 3 },
+    ]
+    expect(exposureOf([{ type: 'experiment', enabled: true, value }])).toBe(0.75)
+  })
+
+  it('gives 0 to an experiment with no weight, or with one value, and to a rule with a list', () => {
+    const value = [{ value: 'b', weight: 0 }]
+    expect(exposureOf([{ type: 'experiment', enabled: true, value }])).toBe(0)
+    expect(exposureOf([{ type: 'experiment', enabled: true, value: 'b' }])).toBe(0)
+    expect(exposureOf([{ type: 'force', enabled: true, value }])).toBe(0)
+    expect(exposureOf([{ type: 'rollout', enabled: true, value, coverage: 0.5 }])).toBe(0)
+  })
+
+  it('leaves out a rule that links an experiment, a rule that is off and a rule for named users', () => {
+    const rule = { type: 'force', enabled: true, value: 'b' }
+    expect(exposureOf([{ ...rule, type: 'experiment-ref' }])).toBe(0)
+    expect(exposureOf([{ ...rule, enabled: false }])).toBe(0)
+    expect(exposureOf([{ ...rule, prerequisites: [{}] }])).toBe(0)
+    expect(exposureOf([{ ...rule, condition: '{}' }])).toBe(1)
+  })
+
+  it('gives the users out of the coverage of a rule to the next rule', () => {
+    const rule = { type: 'rollout', enabled: true, value: 'b', coverage: 0.5 }
+    expect(exposureOf([rule, rule])).toBe(0.75)
+    expect(exposureOf([rule], 'true', 'boolean')).toBe(1)
+  })
+})
+
 describe('growthbookSource', () => {
   it('reads each page of the features, with the token and the project', async () => {
     const asked: URL[] = []

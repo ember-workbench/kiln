@@ -105,6 +105,33 @@ describe('the feature now, on the vectors of the engine (NFR-9)', () => {
     expect(histogram?.counts.reduce((sum, n) => sum + n, 0)).toBe(vectors.options.runs)
   })
 
+  it('gives no feature now and one week with no issue that carries a flag', () => {
+    const answer = cyclesOf({ ...vectorInput('rollout'), issues: [], changes: [] })
+
+    expect(answer).toMatchObject({ features: 0, weeks: 1, current: null, cycles: [] })
+    expect(answer.check).toEqual({ count: 0, inside: 0, rate: 0 })
+  })
+
+  it('gives the signals, the range and the place of the feature now', () => {
+    const input = vectorInput('rolloutHalted')
+    const issues = input.issues.map(issue =>
+      issue.id === vectors.feature.issues[0]!.key ? { ...issue, estimate: null } : issue,
+    )
+    const { current } = cyclesOf({ ...input, issues })
+    const left = vectors.feature.issues.slice(1).map(issue => issue.estimate)
+
+    expect(current).toMatchObject({ source: 'benchdog', halted: true, killed: false })
+    expect(current?.signals).toMatchObject({
+      issues: left.length,
+      min: left.reduce((sum, e) => sum + e.min, 0),
+      max: left.reduce((sum, e) => sum + e.max, 0),
+      guards: vectors.feature.guards,
+      halts: 1,
+    })
+    expect(current?.elapsed).toBeGreaterThan(0)
+    expect(current?.prediction).toMatchObject({ ready: true, live: 40, need: 0 })
+  })
+
   it('gives the check of the predictions of FR-35: 24 of 27 inside the range', () => {
     const { check } = cyclesOf(vectorInput('rollout'))
     expect(check).toMatchObject({ count: 27, inside: 24 })
