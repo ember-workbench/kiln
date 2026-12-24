@@ -214,6 +214,11 @@ export default class Files extends Component<FilesSignature> {
     return read !== undefined && 'files' in read ? inTreeOrder(read.files) : null
   }
 
+  /** True when Kiln read the range and it changes no file, for example an empty commit. */
+  get noFiles(): boolean {
+    return this.files?.length === 0
+  }
+
   get paths(): string[] {
     return (this.files ?? []).map(file => file.path)
   }
@@ -440,6 +445,8 @@ export default class Files extends Component<FilesSignature> {
             <Button @variant='outline' {{on 'click' this.retry}}>Try again</Button>
           </e.Content>
         </Empty>
+      {{else if this.noFiles}}
+        <p class='kiln-muted' data-test-kiln-files-empty>No file changes here.</p>
       {{else if this.files}}
         <div class='kiln-files-body'>
           {{#if this.treeBeside}}
