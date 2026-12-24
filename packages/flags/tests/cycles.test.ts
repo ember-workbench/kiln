@@ -129,6 +129,11 @@ describe('the feature now, on the vectors of the engine (NFR-9)', () => {
       halts: 1,
     })
     expect(current?.elapsed).toBeGreaterThan(0)
+    // A change of state of an issue after the halt does not end the halt.
+    const { id } = input.issues.at(-1)!
+    const after: StateChange = { issue: id, to: StateCategory.Review, at: input.now }
+    const later = cyclesOf({ ...input, changes: [...input.changes, after] }).current
+    expect(later).toMatchObject({ halted: true, exposure: current?.exposure })
     expect(current?.prediction).toMatchObject({ ready: true, live: 40, need: 0 })
   })
 
