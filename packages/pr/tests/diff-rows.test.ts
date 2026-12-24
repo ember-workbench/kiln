@@ -185,6 +185,39 @@ describe('diffRows (FR-12)', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
+  it('puts a thread of each side on a line of context one time, before the marks of the head', () => {
+    const rows = diffRows(files(), {
+      view: DiffView.Split,
+      hideWhitespace: false,
+      threads: [
+        thread({ id: 'R', side: 'RIGHT', line: 4 }),
+        thread({ id: 'L', side: 'LEFT', line: 3 }),
+      ],
+    })
+
+    expect(rows.slice(-5).map(text)).toEqual([
+      'pair 3 const d = 5 | 4 const d = 5',
+      'thread L at 3',
+      'thread R at 4',
+      'file big.json +2 -1 marks ',
+      'nopatch https://github.com/o/r/blob/abc/big.json',
+    ])
+  })
+
+  it('puts the marks of no line under the name of the file, before the note of no patch', () => {
+    const rows = diffRows(files(), {
+      view: DiffView.Unified,
+      hideWhitespace: false,
+      threads: [thread({ id: 'B', path: 'big.json' }), thread({ id: 'N', path: 'none.ts' })],
+    })
+
+    expect(rows.slice(-3).map(text)).toEqual([
+      'file big.json +2 -1 marks 1 open thread',
+      'thread B at none',
+      'nopatch https://github.com/o/r/blob/abc/big.json',
+    ])
+  })
+
   it('counts only the open threads in the marks of a file', () => {
     const rows = diffRows(files(), {
       view: DiffView.Unified,
