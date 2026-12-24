@@ -4,6 +4,7 @@ import { visit } from '@ember/test-helpers'
 import { role } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
 import { PaletteHarness, ScribeHarness } from '@scribe-ts/test-support'
+import { RecordedHarness } from '@kiln/test-support'
 
 /** The page opens after the transition. */
 const PAGE_TIMEOUT = 15000
@@ -33,5 +34,24 @@ module('Acceptance | guide palette', function (hooks) {
     const palette = new PaletteHarness(ember())
     await palette.type('Neon')
     await palette.labels.should.include('The database › Neon')
+  })
+
+  // The guide has hash URLs, so the address keeps the route in front of the anchor of the section.
+  test('a section of a page keeps the page in the address, so a reload opens it', async function () {
+    const before = location.href
+    await visit('/')
+    await ScribeHarness.at(ember(), role('main')).self.press('ControlOrMeta+k')
+    const palette = new PaletteHarness(ember())
+    await palette.type('Neon')
+    await palette.choose('The database › Neon')
+    const title = ScribeHarness.at(ember(), role('heading', { level: 1 }))
+    await title.self.waitFor('visible', { timeout: PAGE_TIMEOUT })
+    await title.text.should.equal('The database')
+    const { hash } = location
+    history.replaceState(history.state, '', before)
+
+    await RecordedHarness.of(ember(), () => hash)
+      .value()
+      .should.equal('#/database#neon')
   })
 })

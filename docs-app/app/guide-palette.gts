@@ -142,7 +142,8 @@ export default class GuidePalette extends Component {
     const [path, anchor] = id.split('#')
     await this.router.transitionTo(path!)
     if (!anchor) return
-    history.replaceState(history.state, '', `${location.pathname}#${anchor}`)
+    // The guide has hash URLs: an anchor alone is no page, and a reload would open the overview.
+    history.replaceState(history.state, '', `#${path}#${anchor}`)
     scrollWhenThere(anchor)
   }
 
