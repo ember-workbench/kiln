@@ -82,6 +82,28 @@ describe('the tracker of the rooms', () => {
     await tracker.idle()
   }
 
+  // Postgres takes 65,535 parameters in one statement, and a change of state has 9.
+  it('projects a team with more changes of state than one insert can take', async () => {
+    const changes = 7300
+    await tracker.change('KLN', doc => {
+      doc.createIssue({ id: ID_A, title: 'A' }, ana)
+      const events = doc.doc.map('events')
+      for (let n = 0; n < changes; n++)
+        events.set(`${ID_A}/${ID_B.slice(0, -4)}${n.toString(16).padStart(4, '0')}`, {
+          from: 'triage',
+          to: 'triage',
+          at: T0,
+          actor: { kind: 'person', id: 'ana' },
+        })
+    })
+    expect(logs).toEqual([])
+    const { n } = await db
+      .selectFrom('tracker_state_changes')
+      .select(eb => eb.fn.countAll<string>().as('n'))
+      .executeTakeFirstOrThrow()
+    expect(Number(n)).toBe(changes)
+  }, 60_000)
+
   describe('validateUpdate', () => {
     it('lets a good update of a member in', async () => {
       const update = updateOf(engine.create(), doc => doc.createTeam({ name: 'Kiln' }, ana))

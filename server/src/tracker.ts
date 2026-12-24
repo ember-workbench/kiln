@@ -666,11 +666,11 @@ export class Tracker {
           .onConflict(conflict => conflict.columns(['workspace', 'team']).doUpdateSet(row))
           .execute()
         const { issues } = doc.issues()
-        if (issues.length > 0)
+        for (const part of partsOf(issues))
           await trx
             .insertInto('tracker_issues')
             .values(
-              issues.map(issue => ({
+              part.map(issue => ({
                 workspace: WORKSPACE,
                 team,
                 issue: issue.id,
@@ -695,11 +695,11 @@ export class Tracker {
             )
             .execute()
         const relations = doc.relations()
-        if (relations.length > 0)
+        for (const part of partsOf(relations))
           await trx
             .insertInto('tracker_relations')
             .values(
-              relations.map(relation => ({
+              part.map(relation => ({
                 workspace: WORKSPACE,
                 team,
                 from_issue: relation.from,
@@ -711,11 +711,11 @@ export class Tracker {
             )
             .execute()
         const changes = doc.history()
-        if (changes.length > 0)
+        for (const part of partsOf(changes))
           await trx
             .insertInto('tracker_state_changes')
             .values(
-              changes.map(change => ({
+              part.map(change => ({
                 workspace: WORKSPACE,
                 team,
                 issue: change.issue,
@@ -756,6 +756,16 @@ export class Tracker {
       origin: SERVER_ORIGIN,
     })
   }
+}
+
+/** The rows of one insert. Postgres takes 65,535 parameters in one statement. */
+const ROWS = 1000
+
+/** The rows in parts that one insert can take. */
+function partsOf<T>(rows: readonly T[]): T[][] {
+  return Array.from({ length: Math.ceil(rows.length / ROWS) }, (_, part) =>
+    rows.slice(part * ROWS, (part + 1) * ROWS),
+  )
 }
 
 /** A document of the store, from its stored updates. */
