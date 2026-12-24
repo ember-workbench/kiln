@@ -12,7 +12,7 @@ import type { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { anyJson, defineValue, list, readValue, text, UnreadableAnswer } from '@kiln/github'
 import { PREFIX } from '@kiln/tracker'
-import { FIELDS, Priority, type ImportSource } from '@kiln/tracker-docs'
+import { DocRefused, FIELDS, Priority, type ImportSource } from '@kiln/tracker-docs'
 import type { ServerDeps } from './app.ts'
 import { importedIssues } from './imports.ts'
 import {
@@ -236,13 +236,20 @@ export function linearRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     if (!source) throw new HTTPException(400, { message: 'The source is linear, jira or github' })
     if (await tracker().linearBacked(team))
       throw new HTTPException(409, { message: 'Linear backs this team: import into another team' })
+    const unreadable = () =>
+      new HTTPException(400, { message: `Kiln cannot read a page of ${source}` })
     let issues
     try {
       issues = importedIssues(source, body.pages)
     } catch {
-      throw new HTTPException(400, { message: `Kiln cannot read a page of ${source}` })
+      throw unreadable()
     }
-    const report = await tracker().importIssues(team, source, issues)
+    const report = await tracker()
+      .importIssues(team, source, issues)
+      // An issue with no title, or with a time that is no time: the import wrote nothing.
+      .catch((error: unknown) => {
+        throw error instanceof DocRefused ? unreadable() : error
+      })
     await deps.db
       .insertInto('kiln_team_members')
       .values({ team, login: by })
