@@ -111,6 +111,33 @@ describe('the Foreman port: an interview in the main process (K-4)', () => {
     expect(textOf(await eventsOf(sessions, id))).toBe('I write the page. I did not write.')
   })
 
+  it('denies a write when the approver of the page fails', async () => {
+    const { sessions } = setup(writer)
+    const { id } = (await sessions.open())!
+    const approve = () => Promise.reject(new Error('The dialog closed'))
+
+    expect(textOf(await eventsOf(sessions, id, { approve }))).toBe(
+      'I write the page. I did not write.',
+    )
+  })
+
+  it('gives the page the events before an error, then the error of the agent', async () => {
+    const { sessions } = setup({
+      name: 'claude',
+      async *run() {
+        yield { type: 'text-delta', text: 'I start.' } as AgentEvent
+        throw new Error('The agent stopped')
+      },
+    })
+    const { id } = (await sessions.open())!
+    await sessions.start(id, INPUT)
+    const read = [await sessions.next(id), await sessions.next(id)]
+
+    expect(read.flatMap(answer => answer.events)).toHaveLength(1)
+    expect(read[1]).toMatchObject({ done: true, error: 'The agent stopped' })
+    await expect(eventsOf(sessions, id)).rejects.toThrow('The agent stopped')
+  })
+
   it('stops the turn in the main process when the signal of the page aborts', async () => {
     const { sessions } = setup(waiter)
     const { id } = (await sessions.open())!
