@@ -339,6 +339,22 @@ describe('the sign-in with the Kiln GitHub App on the desktop (FR-2, DEC-25)', (
     expect(app.tokens.size).toBe(0)
   })
 
+  it('keeps no account when the user cancels while Kiln reads the login', async () => {
+    let cancel = () => {}
+    const { route, app } = setup(() => {
+      cancel()
+      return json({ login: 'octo-app', id: 1 })
+    })
+    cancel = () => void route('auth:device-cancel', {}, APP_FRAME)
+    await route('auth:device-start', {}, APP_FRAME)
+
+    expect(await route('auth:device-wait', {}, APP_FRAME)).toEqual({
+      ok: false,
+      error: { kind: 'auth', message: 'You cancelled the sign-in.' },
+    })
+    expect(app.tokens.size).toBe(0)
+  })
+
   it('has no wait before a start', async () => {
     const { route } = setup()
 

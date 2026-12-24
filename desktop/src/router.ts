@@ -184,6 +184,7 @@ export function createRouter({
       Method.Get,
       '/user',
     )
+    current.stop.signal.throwIfAborted()
     await app.add(data.login, token)
     if (pending === current) pending = null
     known = null
