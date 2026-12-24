@@ -250,6 +250,21 @@ describe('the Connections routes', () => {
       expect((await call('POST', '/github/installations/9/remove')).status).toBe(404)
     })
 
+    it('answers 502 when GitHub does not give the install', async () => {
+      const { call } = setup([json(USER), empty(500)])
+      const res = await call('POST', '/github/installations/7/remove')
+      expect([res.status, await res.json()]).toEqual([502, { error: 'GitHub answered 500' }])
+    })
+
+    it('answers 404 for an install on an enterprise, which has no login', async () => {
+      const { call, calls } = setup([
+        json(USER),
+        json({ ...example('base-installation'), target_type: 'Enterprise', account: { id: 1 } }),
+      ])
+      expect((await call('POST', '/github/installations/7/remove')).status).toBe(404)
+      expect(calls.map(c => c.method)).toEqual(['GET', 'GET'])
+    })
+
     it('answers 502 when GitHub does not delete the install', async () => {
       const { call } = setup([json(USER), install(7, USER.login, 'User'), json({}, 500)])
       expect((await call('POST', '/github/installations/7/remove')).status).toBe(502)

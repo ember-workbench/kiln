@@ -331,6 +331,35 @@ describe('Linear-backed teams and imports', () => {
       expect(sent).toHaveLength(0)
     })
 
+    it.each([
+      ['an event of another kind', { type: 'Project' }],
+      ['an issue with no team', { data: { id: 'x', teamId: null } }],
+    ])('writes nothing for %s', async (_, change) => {
+      await link()
+      const { app, sent } = await server([])
+      const body = JSON.stringify({
+        ...answer('linear/webhook-issue-update.json'),
+        ...change,
+        webhookTimestamp: T0,
+      })
+      const signature = createHmac('sha256', HOOK_SECRET).update(body).digest('hex')
+      expect(await (await post(app, body, signature)).json()).toEqual({ mirrored: [] })
+      expect(sent).toHaveLength(0)
+      expect((await stored()).issue(ENG_1)).not.toBeNull()
+    })
+
+    it('writes nothing when Linear answers with another issue', async () => {
+      await link()
+      const other = structuredClone(answer('linear/issue.json')) as {
+        data: { issue: { id: string } }
+      }
+      other.data.issue.id = '00000000-0000-4000-8000-000000000001'
+      const { app } = await server([other])
+      const { body, signature } = delivery(T0)
+      expect(await (await post(app, body, signature)).json()).toEqual({ mirrored: [] })
+      expect((await stored()).issue(ENG_1)!.state).not.toBe(DONE)
+    })
+
     it('writes nothing for a team that no Kiln team links', async () => {
       const { app } = await server([])
       const { body, signature } = delivery(T0)

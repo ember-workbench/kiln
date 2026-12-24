@@ -151,6 +151,34 @@ describe('GET /cycles', () => {
     expect((await get(app, 'nobody')).status).toBe(403)
   })
 
+  it('gives no feature for a team with no projection', async () => {
+    await addMembers(db, [{ team: 'NEW', login: 'dee' }])
+    const { app } = server()
+    const body = (await (await get(app, 'dee')).json()) as CyclesAnswer
+    expect(body).toMatchObject({ team: 'NEW', features: 0, current: null, cycles: [] })
+  })
+
+  it('reads an issue with no full estimate, and a state that the workflow does not have', async () => {
+    await db
+      .updateTable('tracker_issues')
+      .set({ estimate_max: null })
+      .where('issue', '=', 'r1')
+      .execute()
+    await db
+      .updateTable('tracker_state_changes')
+      .set({ to_state: 'gone' })
+      .where('issue', '=', 'r1')
+      .where('to_state', '=', 'done')
+      .execute()
+    // With no merge, the deployment does not make runner.cache Live.
+    const { app } = server({
+      deployments: [{ sha: 'a', at: T0 - DAY, environment: 'production', state: 'success' }],
+    })
+    const body = (await (await get(app, 'joegaudet')).json()) as CyclesAnswer
+    expect(body.cycles.map(row => row.flag)).toEqual(['pr.claude-panel'])
+    expect(body.features).toBe(4)
+  })
+
   it('gives the cycles of the first team of the user, from each flag source', async () => {
     const { app } = server()
     const res = await get(app, 'joegaudet')
