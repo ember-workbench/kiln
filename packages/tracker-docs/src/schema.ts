@@ -496,7 +496,7 @@ export function checkChange(change: Change, view: View, actor: Actor): DocProble
       return checkParityChange({ map, key, after, actor, server }, view)
     case 'team': {
       if ((key === 'key' || key === 'backing') && !server) return DocProblem.ServerOnly
-      const check = TEAM_FIELDS[key]
+      const check = Object.hasOwn(TEAM_FIELDS, key) ? TEAM_FIELDS[key] : undefined
       if (!check || (after !== undefined && !check(after))) return DocProblem.BadValue
       return null
     }
