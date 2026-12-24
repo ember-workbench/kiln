@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { currentURL, find, visit } from '@ember/test-helpers'
+import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { GridHarness } from '@ember-lattice/test-support'
 import { cyclesAnswer, type FakeHost } from '@kiln/host'
@@ -134,10 +134,9 @@ module('Acceptance | Feature cycles (Kiln Tracker WI-32)', function (hooks) {
     )
     await visit('/insights/cycles')
 
-    await new CyclesHarness(ember()).empty.should.equal('Kiln cannot show the feature cycles')
-    await value(() => find('[role=alert]')?.textContent.trim()).should.equal(
-      'The server answered 500',
-    )
+    const page = new CyclesHarness(ember())
+    await page.empty.should.equal('Kiln cannot show the feature cycles')
+    await page.error.should.equal('The server answered 500')
     await a11yAuditChecked()
   })
 
