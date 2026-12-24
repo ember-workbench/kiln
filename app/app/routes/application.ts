@@ -3,6 +3,7 @@ import { service } from '@ember/service'
 import type RouterService from '@ember/routing/router-service'
 import type HostService from 'kiln/services/host'
 import type MetricsService from 'kiln/services/metrics'
+import type ObserveService from 'kiln/services/observe'
 import type PwaService from 'kiln/services/pwa'
 
 /**
@@ -14,8 +15,12 @@ export default class ApplicationRoute extends Route {
   @service declare pwa: PwaService
   @service declare router: RouterService
   @service declare metrics: MetricsService
+  @service declare observe: ObserveService
 
   override async beforeModel(): Promise<void> {
+    // Benchdog Observe first: the RUM core wraps `fetch`, and the host keeps the `fetch` of its
+    // start. With no Collector in the config, it starts nothing.
+    this.observe.start()
     // The service worker registers while the page loads: the page does not wait for it.
     void this.pwa.start()
     await this.host.start()

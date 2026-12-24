@@ -20,6 +20,7 @@ import {
 } from '@kiln/flags'
 import { CycleEventKind, exposureOf, type FlagState } from '@kiln/tracker'
 import { DEFAULT_WORKFLOW, OpsKind, readWorkflow } from '@kiln/tracker-docs'
+import { flagChecked } from '@kiln/telemetry'
 import type { KilnDatabase } from '@kiln/db'
 import { BenchdogError, benchdogAdmin, type BenchdogAdmin } from './benchdog.ts'
 import { savedHistories } from './poll.ts'
@@ -297,10 +298,13 @@ export async function kilnFlags(deps: OperateDeps, login: string | null): Promis
   if (!benchdog) return empty
   try {
     const set = await benchdog.flags(deps.flagEnv.KILN_FLAGS_ENVIRONMENT)
-    return clientPayload(set, login ? { actor: { id: login } } : {}, {
+    const payload = clientPayload(set, login ? { actor: { id: login } } : {}, {
       groups: { owners: actor => deps.owners.includes(actor.id) },
       clock: deps.now,
     })
+    // Benchdog Observe: the variation of each flag goes on the span of the request.
+    for (const [key, { variation }] of Object.entries(payload.flags)) flagChecked(key, variation)
+    return payload
   } catch {
     return empty
   }

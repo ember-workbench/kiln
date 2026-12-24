@@ -1,7 +1,8 @@
 // The Benchdog admin API and the dashboard in the Kiln server (plan docs/plans/benchdog-iam.md,
 // D1 to D3 and work item 2): `@benchdog-ts/hono` at /benchdog/api/*, and the files of
 // `@benchdog-ts/dashboard` at /benchdog/*. The stores are `KyselyStore` and
-// `KyselyMetricStore` on the Postgres of Kiln. Benchdog Authz with the policy of Kiln decides each
+// `KyselyMetricStore` on the Postgres of Kiln, and the ClickHouse of Benchdog Observe when
+// KILN_OBSERVE_CLICKHOUSE_URL is set. Benchdog Authz with the policy of Kiln decides each
 // dashboard permission (ADR 0105 of Benchdog), and `authzAdmin()` serves the Access pages. The
 // roles come from the teams of the GitHub org (ADR "Kiln takes roles from GitHub org teams"):
 // the Access pages read them and refuse each write of a grant or a role.
@@ -13,7 +14,14 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import type { User } from '@benchdog-ts/admin-api'
 import { authzAdmin } from '@benchdog-ts/admin-api/authz'
-import { withAuditSinks, type AuditSink, type FlagStore } from '@benchdog-ts/core'
+import {
+  withAuditSinks,
+  type AuditSink,
+  type FlagStore,
+  type ObserveStore,
+  type PrivacyStore,
+  type SourceMapStore,
+} from '@benchdog-ts/core'
 import { dashboardDir } from '@benchdog-ts/dashboard'
 import { benchdog } from '@benchdog-ts/hono'
 import {
@@ -93,6 +101,13 @@ export interface BenchdogMountOptions {
   access: Access
   /** The flag store that each writer uses: the admin API, and Kiln through the in-process client. */
   store: FlagStore
+  /**
+   * The Observe data (KILN_OBSERVE_CLICKHOUSE_URL): the traces, the logs, the issues, the RUM and
+   * the events of the Observe pages, the consent log, and the source maps. With none, the Observe
+   * pages answer 404. The admin API checks `observe.read` and the other Observe permissions of
+   * each user with the roles of Kiln.
+   */
+  observe?: (ObserveStore & PrivacyStore & SourceMapStore) | undefined
 }
 
 export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMountOptions): void {
@@ -140,6 +155,9 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
     benchdog({
       store: options.store,
       metrics: new KyselyMetricStore(deps.db as unknown as Kysely<MetricTables>),
+      ...(options.observe
+        ? { observe: options.observe, privacy: options.observe, sourceMaps: options.observe }
+        : {}),
       environments: [{ name: environment }],
       basePath: API_PATH,
       backend: 'kiln',

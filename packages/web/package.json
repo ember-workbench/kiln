@@ -9,11 +9,14 @@
     "./build": "./src/build.ts"
   },
   "dependencies": {
+    "@benchdog-ts/client": "0.9.0",
+    "@benchdog-ts/rum": "0.9.0",
     "@dovetail-ts/core": "1.1.1",
     "@dovetail-ts/crdt-yjs": "1.1.1",
     "@dovetail-ts/transport-ws": "1.1.1",
     "@kiln/github": "workspace:*",
     "@kiln/host": "workspace:*",
+    "@kiln/telemetry": "workspace:*",
     "@kiln/tracker-docs": "workspace:*",
     "@real-enums/core": "2.3.1",
     "@switchyard-ts/core": "0.8.0"

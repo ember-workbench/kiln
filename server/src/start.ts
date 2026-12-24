@@ -14,6 +14,7 @@ import { migrateServer } from './migrate.ts'
 import { orgRoles, type OrgRoles } from './org-roles.ts'
 import { createRooms } from './rooms.ts'
 import type { KilnUser } from './sessions.ts'
+import { logError, logLine } from './telemetry.ts'
 import { Tracker } from './tracker.ts'
 import { deliverWebhooks } from './webhooks.ts'
 
@@ -77,9 +78,7 @@ const startDatabase = once(async (source): Promise<Database> => {
     await migrations.end()
   }
   const pool = new pg.Pool(poolConfig(config))
-  pool.on('error', error =>
-    console.error(`kiln server: an idle connection failed: ${error.message}`),
-  )
+  pool.on('error', error => logError(`kiln server: an idle connection failed: ${error.message}`))
   const grants = orgRolesOf(env, (input, init) => globalThis.fetch(input, init))
   return { env, db: databaseOn(pool), pool, direct, grants }
 })
@@ -101,7 +100,7 @@ export const startServer = once(async (source): Promise<Hono> => {
     fetch: (input, init) => globalThis.fetch(input, init),
     tracker: await publishingTracker(env, db, pool, grants),
     now: () => Date.now(),
-    log: line => console.log(line),
+    log: logLine,
   })
 })
 
@@ -115,7 +114,7 @@ const webhooksOf = (env: ServerEnv, db: KilnDatabase) =>
     db,
     fetch: (input, init) => globalThis.fetch(input, init),
     key: env.KILN_WEBHOOK_KEY,
-    log: line => console.log(line),
+    log: logLine,
   })
 
 async function publishingTracker(
@@ -133,7 +132,7 @@ async function publishingTracker(
     docs: new PostgresDocPersistence(pool),
     bus,
     now: () => Date.now(),
-    log: line => console.log(line),
+    log: logLine,
     afterPass: webhooksOf(env, db),
     grants,
   })
@@ -152,7 +151,7 @@ export const startRooms = once(async (source): Promise<DovetailServer<KilnUser>>
     stores: pool,
     listener,
     now: () => Date.now(),
-    log: line => console.log(line),
+    log: logLine,
     afterPass: webhooksOf(env, db),
     grants,
   })

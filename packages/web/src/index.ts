@@ -7,4 +7,12 @@ export * from './idb.ts'
 export * from './pwa.ts'
 export * from './fake-shell.ts'
 export * from './fw7.ts'
+export {
+  RUM_ENVIRONMENT,
+  RUM_SERVICE,
+  rumOptions,
+  startRum,
+  type Rum,
+  type RumConfig,
+} from './rum.ts'
 export * from './list-cache.ts'
