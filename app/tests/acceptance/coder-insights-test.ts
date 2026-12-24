@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { currentURL, visit } from '@ember/test-helpers'
+import { currentURL, findAll, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import {
   FakeHost,
@@ -52,6 +52,10 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
 
     await screen.overline.should.equal('joegaudet/ember-lattice · TEAM LAT')
     await screen.title.should.equal('Insights')
+    // Only the group with 10 pull requests after its merge has the colour of a measured change.
+    await value(() =>
+      findAll('.kiln-insight-change-measured').map(change => change.textContent),
+    ).should.eql(['−67%'])
     const rows = await screen.rows()
     await value(() =>
       rows.map(row => [row.title, row.kind, row.state, row.evidence.join(' '), row.pr]),

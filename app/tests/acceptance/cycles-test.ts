@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { currentURL, visit } from '@ember/test-helpers'
+import { currentURL, find, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { GridHarness } from '@ember-lattice/test-support'
 import { cyclesAnswer, type FakeHost } from '@kiln/host'
@@ -121,6 +121,22 @@ module('Acceptance | Feature cycles (Kiln Tracker WI-32)', function (hooks) {
     await page.runs.should.equal('')
     await page.check.should.equal(
       'The check starts when HAR has more than 10 Live features. Kiln predicts each past feature from the features that were Live before it.',
+    )
+    await a11yAuditChecked()
+  })
+
+  test('a server that fails shows the empty page with its error', async function () {
+    await startKiln(
+      this.owner,
+      fakeHost()
+        .serve('GET', '/flags', 200, ON)
+        .serve('GET', '/cycles', 500, { error: 'The server failed' }),
+    )
+    await visit('/insights/cycles')
+
+    await new CyclesHarness(ember()).empty.should.equal('Kiln cannot show the feature cycles')
+    await value(() => find('[role=alert]')?.textContent.trim()).should.equal(
+      'The server answered 500',
     )
     await a11yAuditChecked()
   })
