@@ -1,5 +1,31 @@
 # kiln
 
+## 0.5.0
+
+### Minor Changes
+
+- 622f266: Benchdog Observe: kiln-server and kiln-auth send their traces, logs and errors to the OTel
+  Collector when `KILN_OTLP_ENDPOINT` is set. The Observe pages of the Benchdog dashboard read
+  ClickHouse when `KILN_OBSERVE_CLICKHOUSE_URL` is set. The PWA sends page views, web vitals and
+  errors with no ID and no cookie when its build sets a Collector.
+
+### Patch Changes
+
+- 7400667: The demo of the site hides the tracker. The address `?tracker=on` shows it.
+- 90e5de0: The demo of the site has the interviews with Foreman. It shows one recorded feature from its idea to its PRD, its ADR and the Stack step.
+- a5706d5: An interview is now a feature. The page of a feature shows the steps Idea, PRD, ADRs and Stack, and the documents of the feature in tabs. After you approve the idea page, Kiln starts the PRD interview in the same repo folder. Each document has its own approval.
+- 67392d0: Kiln keeps each feature and its approved documents for the next start. The chat of an interview does not come back after a restart. You can start the PRD interview of a kept feature after you pick its repo folder again.
+- e048be3: The desktop app can run an interview with Foreman. The agent runs in the main process, in the repo
+  folder that the user picks, and the page talks to it through five new IPC channels.
+- cf7f904: When Foreman ends a question with numbered choices, the interview shows a question card. A click on a choice sends it as your answer. The interview no longer shows the session panel of Foreman.
+- ee8d469: The question card of an interview answers to the number key of a choice. When Foreman says "Question 4 of 9", the card shows that count.
+- 156e016: The interview screen shows the page that Foreman asks to write, in the inspector, before the user
+  approves the write. The page shows in a sandboxed frame that runs no script.
+- 7206317: The desktop app has an Interviews page. The user picks a kind (idea or PRD), writes one line and
+  picks a repo folder, and Foreman starts the interview. A host with no Foreman has no Interviews link.
+- 38e5c60: The empty Interviews list says that Kiln keeps each feature for the next start. In the dark theme, the scrollbars are dark.
+- 9d360b1: Add the Benchdog flag `tracker`. When it is off, each `tracker.*` flag is off, so one flag hides the whole tracker.
+
 ## 0.4.0
 
 ### Minor Changes
