@@ -210,6 +210,36 @@ describe('agents take ready work (FR-28)', () => {
       })
     })
 
+    it('refuses a tool that it does not have, and bad arguments', async () => {
+      await seed()
+      const { tool } = await mcp(await agentToken())
+      expect(await tool('kiln_merge')).toEqual({
+        error: true,
+        body: { error: 'No tool kiln_merge' },
+      })
+      const key = { error: 'Send { "key": "KLN-12" }' }
+      expect(await tool('kiln_issue')).toEqual({ error: true, body: key })
+      expect(await tool('kiln_take_issue')).toEqual({ error: true, body: key })
+      const comment = { error: 'Send { "key": "KLN-12", "body": "<the comment>" }' }
+      for (const args of [{ key: 'KLN-1' }, { key: 'KLN-1', body: ' ' }])
+        expect(await tool('kiln_comment_issue', args)).toEqual({ error: true, body: comment })
+      const missing = { error: 'No issue KLN-99 in the team KLN.' }
+      expect(await tool('kiln_issue', { key: 'KLN-99' })).toEqual({ error: true, body: missing })
+      expect(await tool('kiln_take_issue', { key: 'KLN-99' })).toEqual({
+        error: true,
+        body: missing,
+      })
+    })
+
+    it('gives a failure of the server to the client as an error of the call', async () => {
+      const token = await agentToken()
+      tracker.agentReadyIssues = async () => {
+        throw new Error('the database is down')
+      }
+      const { tool } = await mcp(token)
+      await expect(tool('kiln_ready_issues')).rejects.toThrow('the database is down')
+    })
+
     it('gives one issue by its key', async () => {
       await seed()
       const { tool } = await mcp(await agentToken())

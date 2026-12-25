@@ -47,27 +47,27 @@ const JiraPageValue = defineValue<{ issues: JiraIssueWire[] }>('jira-page', {
   ),
 })
 
-const JIRA_CATEGORY: Record<string, StateCategory> = {
-  new: StateCategory.Todo,
-  indeterminate: StateCategory.Started,
-  done: StateCategory.Done,
-}
+const JIRA_CATEGORY = new Map<string, StateCategory>([
+  ['new', StateCategory.Todo],
+  ['indeterminate', StateCategory.Started],
+  ['done', StateCategory.Done],
+])
 /** The default priorities of Jira. Another name has no priority in Kiln. */
-const JIRA_PRIORITY: Record<string, Priority> = {
-  Highest: Priority.Urgent,
-  High: Priority.High,
-  Medium: Priority.Medium,
-  Low: Priority.Low,
-  Lowest: Priority.Low,
-}
+const JIRA_PRIORITY = new Map<string, Priority>([
+  ['Highest', Priority.Urgent],
+  ['High', Priority.High],
+  ['Medium', Priority.Medium],
+  ['Low', Priority.Low],
+  ['Lowest', Priority.Low],
+])
 
 const jiraIssue = (issue: JiraIssueWire): ExternalIssue => ({
   id: '',
   key: issue.key,
   title: issue.fields.summary,
-  category: JIRA_CATEGORY[issue.fields.status.statusCategory.key] ?? StateCategory.Backlog,
+  category: JIRA_CATEGORY.get(issue.fields.status.statusCategory.key) ?? StateCategory.Backlog,
   state: null,
-  priority: JIRA_PRIORITY[issue.fields.priority?.name ?? ''] ?? Priority.None,
+  priority: JIRA_PRIORITY.get(issue.fields.priority?.name ?? '') ?? Priority.None,
   assignee: issue.fields.assignee?.displayName ?? null,
   createdAt: Date.parse(issue.fields.created),
 })

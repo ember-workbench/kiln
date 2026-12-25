@@ -20,8 +20,8 @@ import {
 } from '@modelcontextprotocol/sdk/types.js'
 import type { KilnDatabase } from '@kiln/db'
 import { defineValue, orMissing, readValue, text } from '@kiln/github'
-import { PREFIX } from '@kiln/tracker'
 import type { ServerDeps } from './app.ts'
+import { teamParam } from './members.ts'
 import type { Tracker } from './tracker.ts'
 import type { Need } from './access.ts'
 import { Permission } from './policy.ts'
@@ -150,43 +150,59 @@ function argsOf<W>(cls: Parameters<typeof readValue<W>>[0], args: unknown, words
   }
 }
 
+/** One tool: its answer for the arguments that the agent sent. */
+type Tool = (tracker: AgentTracker, agent: AgentOfTeam, args: unknown) => Promise<unknown>
+
+interface AgentOfTeam {
+  agent: string
+  team: string
+}
+
+const keyOf = (args: unknown) => argsOf(KeyValue, args, 'Send { "key": "KLN-12" }').key
+
+const RUN = new Map<string, Tool>([
+  [
+    'kiln_ready_issues',
+    async (tracker, { team }, args) => {
+      const asked = argsOf(TeamValue, args, 'Send { "team": "KLN" }, or no team').team
+      if (asked !== undefined && asked !== team)
+        throw new ToolError(`This agent token is for the team ${team}.`)
+      return { team, issues: await tracker.agentReadyIssues(team) }
+    },
+  ],
+  [
+    'kiln_issue',
+    async (tracker, { team }, args) => {
+      const key = keyOf(args)
+      const issue = await tracker.agentIssue(team, key)
+      if (!issue) throw new ToolError(`No issue ${key} in the team ${team}.`)
+      return issue
+    },
+  ],
+  [
+    'kiln_take_issue',
+    async (tracker, { team, agent }, args) => tracker.agentTake(team, keyOf(args), agent),
+  ],
+  [
+    'kiln_comment_issue',
+    async (tracker, { team, agent }, args) => {
+      const words = 'Send { "key": "KLN-12", "body": "<the comment>" }'
+      const { key, body } = argsOf(CommentValue, args, words)
+      if (body.trim() === '') throw new ToolError(words)
+      return tracker.agentComment(team, key, agent, body)
+    },
+  ],
+])
+
 /** The MCP server of one request of an agent. It keeps no session (a Vercel function). */
-function mcpServer(tracker: AgentTracker, agent: { agent: string; team: string }): Server {
+function mcpServer(tracker: AgentTracker, agent: AgentOfTeam): Server {
   const server = new Server({ name: 'kiln', version: '1.0.0' }, { capabilities: { tools: {} } })
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }))
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
-    const { team } = agent
     try {
-      switch (params.name) {
-        case 'kiln_ready_issues': {
-          const asked = argsOf(
-            TeamValue,
-            params.arguments,
-            'Send { "team": "KLN" }, or no team',
-          ).team
-          if (asked !== undefined && asked !== team)
-            throw new ToolError(`This agent token is for the team ${team}.`)
-          return answer({ team, issues: await tracker.agentReadyIssues(team) })
-        }
-        case 'kiln_issue': {
-          const { key } = argsOf(KeyValue, params.arguments, 'Send { "key": "KLN-12" }')
-          const issue = await tracker.agentIssue(team, key)
-          if (!issue) throw new ToolError(`No issue ${key} in the team ${team}.`)
-          return answer(issue)
-        }
-        case 'kiln_take_issue': {
-          const { key } = argsOf(KeyValue, params.arguments, 'Send { "key": "KLN-12" }')
-          return answer(await tracker.agentTake(team, key, agent.agent))
-        }
-        case 'kiln_comment_issue': {
-          const words = 'Send { "key": "KLN-12", "body": "<the comment>" }'
-          const { key, body } = argsOf(CommentValue, params.arguments, words)
-          if (body.trim() === '') throw new ToolError(words)
-          return answer(await tracker.agentComment(team, key, agent.agent, body))
-        }
-        default:
-          throw new ToolError(`No tool ${params.name}`)
-      }
+      const run = RUN.get(params.name)
+      if (!run) throw new ToolError(`No tool ${params.name}`)
+      return answer(await run(tracker, agent, params.arguments))
     } catch (error) {
       if (error instanceof ToolError) return answer({ error: error.message }, true)
       throw error
@@ -200,14 +216,9 @@ interface Guards {
 }
 
 export function agentRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
-  const teamOf = (team: string) => {
-    if (!PREFIX.test(team)) throw new HTTPException(404, { message: 'No such team' })
-    return team
-  }
-
   app.post('/teams/:team/agents', async c => {
     const owner = await guards.need(c, Permission.AgentCreate, 'Owners only', c.req.param('team'))
-    const team = teamOf(c.req.param('team'))
+    const team = teamParam(c.req.param('team'))
     let name: string
     try {
       name = readValue(NameValue, await c.req.json()).value.name
@@ -228,7 +239,7 @@ export function agentRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
     await guards.need(c, Permission.AgentRevoke, 'Owners only', c.req.param('team'))
     await deps.db
       .deleteFrom('kiln_agent_tokens')
-      .where('team', '=', teamOf(c.req.param('team')))
+      .where('team', '=', teamParam(c.req.param('team')))
       .where('agent', '=', agentId(c.req.param('name')))
       .execute()
     return c.body(null, 204)

@@ -205,6 +205,16 @@ function pendingChanges(db: KilnDatabase, team: string, hook: Hook) {
     .execute()
 }
 
+/** The signing secret of a webhook, or null when `key` is not the key that sealed it. */
+function secretOf(hook: Hook, options: DeliverOptions, key: string): string | null {
+  try {
+    return openToken(hook.secret, key)
+  } catch {
+    options.log(`webhook ${hook.id}: the server cannot open its secret`)
+    return null
+  }
+}
+
 /** Posts one body, signed. True for a 2xx answer. */
 async function post(options: DeliverOptions, hook: Hook, secret: string, body: string) {
   const signature = createHmac('sha256', secret).update(body).digest('hex')
@@ -229,6 +239,42 @@ async function post(options: DeliverOptions, hook: Hook, secret: string, body: s
   }
 }
 
+type Pending = Awaited<ReturnType<typeof pendingChanges>>[number]
+
+/** The body of a delivery (`WebhookEventValue`). */
+const bodyOf = (team: string, change: Pending): WebhookEventWire => ({
+  type: 'issue.state',
+  team,
+  issue: change.issue,
+  key: change.key ?? null,
+  event: change.event,
+  from: change.from_state,
+  to: change.to_state,
+  at: change.at.getTime(),
+  actor: { kind: change.actor_kind, id: change.actor_id },
+})
+
+/** Posts the pending changes to one webhook until one fails. Gives the count of the deliveries. */
+async function deliverTo(options: DeliverOptions, key: string, team: string, hook: Hook) {
+  const { db } = options
+  const changes = await pendingChanges(db, team, hook)
+  const secret = changes.length === 0 ? null : secretOf(hook, options, key)
+  if (secret === null) return 0
+  let delivered = 0
+  for (const change of changes) {
+    // shortcut: a failed delivery goes again at each pass with no back-off; add a back-off
+    // and a limit of tries when a team has a webhook that stays down.
+    if (!(await post(options, hook, secret, JSON.stringify(bodyOf(team, change))))) break
+    await db
+      .insertInto('kiln_webhook_deliveries')
+      .values({ webhook: hook.id, event: change.event, delivered_at: new Date() })
+      .onConflict(conflict => conflict.columns(['webhook', 'event']).doNothing())
+      .execute()
+    delivered++
+  }
+  return delivered
+}
+
 /**
  * Posts the changes of state of the team that each webhook did not get, from the time of the
  * webhook on, the oldest first. Gives the count of the deliveries that got a 2xx answer.
@@ -243,33 +289,7 @@ export function deliverWebhooks(options: DeliverOptions): (team: string) => Prom
       .where('team', '=', team)
       .execute()
     let delivered = 0
-    for (const hook of hooks) {
-      const changes = await pendingChanges(db, team, hook)
-      if (changes.length === 0) continue
-      const secret = openToken(hook.secret, key)
-      for (const change of changes) {
-        const body = JSON.stringify({
-          type: 'issue.state',
-          team,
-          issue: change.issue,
-          key: change.key ?? null,
-          event: change.event,
-          from: change.from_state,
-          to: change.to_state,
-          at: change.at.getTime(),
-          actor: { kind: change.actor_kind, id: change.actor_id },
-        } satisfies WebhookEventWire)
-        // shortcut: a failed delivery goes again at each pass with no back-off; add a back-off
-        // and a limit of tries when a team has a webhook that stays down.
-        if (!(await post(options, hook, secret, body))) break
-        await db
-          .insertInto('kiln_webhook_deliveries')
-          .values({ webhook: hook.id, event: change.event, delivered_at: new Date() })
-          .onConflict(conflict => conflict.columns(['webhook', 'event']).doNothing())
-          .execute()
-        delivered++
-      }
-    }
+    for (const hook of hooks) delivered += await deliverTo(options, key, team, hook)
     return delivered
   }
 }

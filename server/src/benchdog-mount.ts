@@ -97,6 +97,28 @@ function dashboardFiles(dir: string): Map<string, string> {
   return files
 }
 
+/** The files of the dashboard in the folder `dir`. The first request reads the folder. */
+function dashboardRoutes(app: Hono, dir: string): void {
+  let files: Map<string, string> | undefined
+  const bytes = new Map<string, Uint8Array>()
+  app.get('/benchdog', c => c.redirect('/benchdog/', 308))
+  app.get('/benchdog/*', c => {
+    files ??= dashboardFiles(dir)
+    const path = c.req.path.slice('/benchdog/'.length) || 'index.html'
+    const file = files.get(path)
+    if (!file) return c.json({ error: 'No such route' }, 404)
+    let body = bytes.get(path)
+    if (!body) bytes.set(path, (body = readFileSync(file)))
+    return c.body(body as Uint8Array<ArrayBuffer>, 200, {
+      'content-type': CONTENT_TYPES[extname(path)] ?? 'application/octet-stream',
+      'cache-control': path === 'index.html' ? 'no-cache' : 'public, max-age=31536000, immutable',
+      'x-frame-options': 'DENY',
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+    })
+  })
+}
+
 export interface BenchdogMountOptions {
   access: Access
   /** The flag store that each writer uses: the admin API, and Kiln through the in-process client. */
@@ -203,22 +225,5 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
 
   signInRoutes(app, deps)
 
-  let files: Map<string, string> | undefined
-  const bytes = new Map<string, Uint8Array>()
-  app.get('/benchdog', c => c.redirect('/benchdog/', 308))
-  app.get('/benchdog/*', c => {
-    files ??= dashboardFiles(deps.env.KILN_BENCHDOG_DASHBOARD_DIR ?? dashboardDir)
-    const path = c.req.path.slice('/benchdog/'.length) || 'index.html'
-    const file = files.get(path)
-    if (!file) return c.json({ error: 'No such route' }, 404)
-    let body = bytes.get(path)
-    if (!body) bytes.set(path, (body = readFileSync(file)))
-    return c.body(body as Uint8Array<ArrayBuffer>, 200, {
-      'content-type': CONTENT_TYPES[extname(path)] ?? 'application/octet-stream',
-      'cache-control': path === 'index.html' ? 'no-cache' : 'public, max-age=31536000, immutable',
-      'x-frame-options': 'DENY',
-      'x-content-type-options': 'nosniff',
-      'referrer-policy': 'no-referrer',
-    })
-  })
+  dashboardRoutes(app, deps.env.KILN_BENCHDOG_DASHBOARD_DIR ?? dashboardDir)
 }

@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { MemoryServerBus } from '@dovetail-ts/server'
 import { PostgresDocPersistence } from '@dovetail-ts/server/postgres'
 import { PostgresKeyLedger, type KilnDatabase } from '@kiln/db'
-import { ActorKind, Backing, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracker-docs'
+import { ActorKind, Backing, Priority, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracker-docs'
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
 import { loadDoc, Tracker, WORKSPACE } from '../src/tracker.ts'
@@ -161,6 +161,14 @@ describe('Linear-backed teams and imports', () => {
       const { call } = await server([], 'joe', source)
       const res = await call('POST', '/teams/ENG/linear', { linearTeam: 'x', token: 'y' })
       expect(res.status).toBe(503)
+    })
+
+    it('answers 502 when the server cannot reach Linear', async () => {
+      // With no recorded answer, the fetch of the test throws, as a network that is down.
+      const { call } = await server([])
+      const res = await call('POST', '/teams/ENG/linear', { linearTeam: 'x', token: 'y' })
+      expect(res.status).toBe(502)
+      expect(await res.json()).toEqual({ error: 'Linear did not answer' })
     })
 
     it('answers 502 with the words of Linear when Linear refuses the key', async () => {
@@ -323,6 +331,35 @@ describe('Linear-backed teams and imports', () => {
       expect(sent).toHaveLength(0)
     })
 
+    it.each([
+      ['an event of another kind', { type: 'Project' }],
+      ['an issue with no team', { data: { id: 'x', teamId: null } }],
+    ])('writes nothing for %s', async (_, change) => {
+      await link()
+      const { app, sent } = await server([])
+      const body = JSON.stringify({
+        ...answer('linear/webhook-issue-update.json'),
+        ...change,
+        webhookTimestamp: T0,
+      })
+      const signature = createHmac('sha256', HOOK_SECRET).update(body).digest('hex')
+      expect(await (await post(app, body, signature)).json()).toEqual({ mirrored: [] })
+      expect(sent).toHaveLength(0)
+      expect((await stored()).issue(ENG_1)).not.toBeNull()
+    })
+
+    it('writes nothing when Linear answers with another issue', async () => {
+      await link()
+      const other = structuredClone(answer('linear/issue.json')) as {
+        data: { issue: { id: string } }
+      }
+      other.data.issue.id = '00000000-0000-4000-8000-000000000001'
+      const { app } = await server([other])
+      const { body, signature } = delivery(T0)
+      expect(await (await post(app, body, signature)).json()).toEqual({ mirrored: [] })
+      expect((await stored()).issue(ENG_1)!.state).not.toBe(DONE)
+    })
+
     it('writes nothing for a team that no Kiln team links', async () => {
       const { app } = await server([])
       const { body, signature } = delivery(T0)
@@ -387,6 +424,48 @@ describe('Linear-backed teams and imports', () => {
         pages: [answer('github-issues.json')],
       })
       expect((await res.json()).aliases).toEqual(['joegaudet/kiln#12', 'joegaudet/kiln#14'])
+    })
+
+    it.each([
+      ['a time of creation that is no time', { created: 'soon' }],
+      ['an empty title', { summary: ' ' }],
+    ])('answers 400 for an issue with %s, and writes nothing', async (_, fields) => {
+      await kilnTeam()
+      const { call } = await server([])
+      const page = answer('jira-search.json') as { issues: { fields: object }[] }
+      Object.assign(page.issues[1]!.fields, fields)
+      const res = await call('POST', '/teams/KLN/import', { source: 'jira', pages: [page] })
+      expect(res.status).toBe(400)
+      expect(await res.json()).toEqual({ error: 'Kiln cannot read a page of jira' })
+      expect((await stored('KLN')).issues().issues).toEqual([])
+    })
+
+    it('gives no priority to a Jira priority with the name of an object property', async () => {
+      await kilnTeam()
+      const { call } = await server([])
+      const page = answer('jira-search.json') as { issues: { fields: object }[] }
+      Object.assign(page.issues[0]!.fields, {
+        priority: { name: 'constructor' },
+        status: { statusCategory: { key: 'toString' } },
+      })
+      const res = await call('POST', '/teams/KLN/import', { source: 'jira', pages: [page] })
+      expect(res.status).toBe(200)
+      expect((await stored('KLN')).issues().issues[0]).toMatchObject({
+        priority: Priority.None,
+        state: 'backlog',
+      })
+    })
+
+    it('imports an issue whose old key is no key of Kiln, and names the key', async () => {
+      await kilnTeam()
+      const { call } = await server([])
+      const page = answer('jira-search.json') as { issues: { key: string }[] }
+      const other = page.issues[1]!.key
+      page.issues[0]!.key = 'ÄRZTE-7'
+      const res = await call('POST', '/teams/KLN/import', { source: 'jira', pages: [page] })
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({ aliases: [other], refused: ['ÄRZTE-7'] })
+      expect((await stored('KLN')).issues().issues).toHaveLength(page.issues.length)
     })
 
     it('refuses a page that it cannot read, and a Linear-backed team', async () => {
