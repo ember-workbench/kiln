@@ -44,6 +44,18 @@ describe('launchdarklyExposures', () => {
     })
   })
 
+  it('reads pages until an empty one when the answer has no total', async () => {
+    const page = (...keys: string[]) => ({ items: keys.map(key => ({ key })) })
+    const { fetch, requests } = recorded({ '0': page('a', 'b'), '2': page('c') })
+
+    expect([...(await launchdarklyExposures({ ...options, fetch })).keys()]).toEqual([
+      'a',
+      'b',
+      'c',
+    ])
+    expect(requests.map(r => new URL(r.url).searchParams.get('offset'))).toEqual(['0', '2', '3'])
+  })
+
   it('reads every page, with the token and the production environment', async () => {
     const { fetch, requests } = recorded({ '0': page1, '4': page2 })
     await launchdarklyExposures({ ...options, fetch })

@@ -39,4 +39,45 @@ describe('the load of the feature cycles', () => {
     expect(load.state).toBe(CyclesState.Failed)
     expect(load.error).toMatch(/Kiln cannot read the feature cycles/)
   })
+
+  it('gives Failed with the status of another answer, or with the words for no error', async () => {
+    const host = new FakeHost().serve('GET', '/cycles', 500, {})
+    const load = new CyclesLoad(() => host.kilnServer).start()
+    load.open()
+    await settled(load)
+    expect(load.state).toBe(CyclesState.Failed)
+    expect(load.error).toBe('The server answered 500')
+
+    const silent = new CyclesLoad(() => ({ request: () => Promise.reject('no') }) as never).start()
+    silent.open()
+    await settled(silent)
+    expect(silent.error).toBe('The Kiln server did not answer')
+    expect(silent.refused).toBeNull()
+  })
+
+  it('drops the answer and the error of a read that a new read stopped', async () => {
+    type Answer = { status: number; body: unknown }
+    const replies: { resolve(answer: Answer): void; reject(error: Error): void }[] = []
+    const load = new CyclesLoad(
+      () =>
+        ({
+          request: () =>
+            new Promise((resolve, reject) => {
+              replies.push({ resolve, reject })
+            }),
+        }) as never,
+    ).start()
+    load.open()
+    load.open()
+    load.open()
+    replies[0]!.resolve({ status: 200, body: { ...cyclesAnswer(), team: 'OLD' } })
+    replies[1]!.reject(new Error('old'))
+    await new Promise(done => setTimeout(done, 0))
+
+    expect(load.state).toBe(CyclesState.Loading)
+    expect([load.answer, load.error]).toEqual([null, null])
+    replies[2]!.resolve({ status: 200, body: cyclesAnswer() })
+    await settled(load)
+    expect(load.answer?.team).toBe('HAR')
+  })
 })

@@ -43,21 +43,25 @@ export class CyclesLoad extends Machine<CyclesState> {
   @transition({ to: CyclesState.Loading })
   open(): void {}
 
+  async #request(signal: AbortSignal): Promise<CyclesAnswer> {
+    const server = this.#server()
+    if (!server) throw new Refused(CyclesState.NoServer)
+    const answer = await server.request('GET', '/cycles')
+    if (signal.aborted) throw signal.reason
+    if (answer.status === 401 || answer.status === 403) throw new Refused(CyclesState.NoTeam)
+    if (answer.status !== 200) throw new Error(`The server answered ${answer.status}`)
+    // The reader loads with the page, so the start of Kiln does not load it (NFR-1).
+    const { readCyclesAnswer } = await import('./cycles.ts')
+    if (signal.aborted) throw signal.reason
+    return readCyclesAnswer(answer.body)
+  }
+
   @invoke(CyclesState.Loading, { onDone: CyclesState.Ready, onError: CyclesState.Failed })
   async read(signal: AbortSignal): Promise<void> {
     this.error = null
     this.refused = null
     try {
-      const server = this.#server()
-      if (!server) throw new Refused(CyclesState.NoServer)
-      const answer = await server.request('GET', '/cycles')
-      if (signal.aborted) throw signal.reason
-      if (answer.status === 401 || answer.status === 403) throw new Refused(CyclesState.NoTeam)
-      if (answer.status !== 200) throw new Error(`The server answered ${answer.status}`)
-      // The reader loads with the page, so the start of Kiln does not load it (NFR-1).
-      const { readCyclesAnswer } = await import('./cycles.ts')
-      if (signal.aborted) throw signal.reason
-      this.answer = readCyclesAnswer(answer.body)
+      this.answer = await this.#request(signal)
     } catch (error) {
       if (signal.aborted) throw error
       this.refused = error instanceof Refused ? error.to : null
