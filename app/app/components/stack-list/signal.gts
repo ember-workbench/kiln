@@ -68,7 +68,6 @@ const STATE_VARIANTS = new Map<SignalValue, BadgeVariant>([
 const variantOf = (value: SignalValue, inTable?: boolean) =>
   inTable ? 'outline' : (STATE_VARIANTS.get(value) ?? 'outline')
 
-/** One signal of a pull request: an icon and a word, for example "Checks fail". */
 /**
  * A signal with nothing to do: no review rule, no checks, or a branch that is up to date. The
  * phone layout hides it (FR-24); the wide layout shows each signal in its column.
@@ -83,9 +82,27 @@ const isQuiet = (member: Member, kind: SignalKind) => {
   )
 }
 
+const PolishWord: TOC<{ Args: { member: Member; kind: SignalKind; signal: SignalValue } }> =
+  <template>
+    {{! The polish signal (FR-14, FR-15): the word shows, and the count of rounds is in the
+        accessible name only. }}
+    <span
+      class='kiln-signal'
+      data-kind={{@kind}}
+      data-value={{@signal.value}}
+      data-quiet={{if (isQuiet @member @kind) 'true'}}
+      data-test-kiln-signal
+      data-test-kiln-polish
+    ><Icon @icon={{iconOf @signal}} @size={{14}} /><span
+        data-test-kiln-polish-word
+      >{{@signal.word}}</span>{{#let (roundsOf @signal) as |rounds|}}{{#if rounds}}<span
+            class='kiln-sr-only'
+          >, {{rounds}}</span>{{/if}}{{/let}}</span>
+  </template>
+
 /**
- * `@inTable`: the State column of the Tree (board Stacks) draws the state as a bordered pill with
- * no icon.
+ * One signal of a pull request: an icon and a word, for example "Checks fail". `@inTable`: the
+ * State column of the Tree (board Stacks) draws the state as a bordered pill with no icon.
  */
 const Signal: TOC<{ Args: { member: Member; kind: SignalKind; inTable?: boolean } }> = <template>
   {{#let (signalOf @member @kind) as |signal|}}
@@ -99,20 +116,7 @@ const Signal: TOC<{ Args: { member: Member; kind: SignalKind; inTable?: boolean 
         data-test-kiln-signal
       >{{#unless @inTable}}<Icon @icon={{iconOf signal}} />{{/unless}}{{signal.word}}</Badge>
     {{else if (isPolish @kind)}}
-      {{! The polish signal (FR-14, FR-15): the word shows, and the count of rounds is in the
-        accessible name only. }}
-      <span
-        class='kiln-signal'
-        data-kind={{@kind}}
-        data-value={{signal.value}}
-        data-quiet={{if (isQuiet @member @kind) 'true'}}
-        data-test-kiln-signal
-        data-test-kiln-polish
-      ><Icon @icon={{iconOf signal}} @size={{14}} /><span
-          data-test-kiln-polish-word
-        >{{signal.word}}</span>{{#let (roundsOf signal) as |rounds|}}{{#if rounds}}<span
-              class='kiln-sr-only'
-            >, {{rounds}}</span>{{/if}}{{/let}}</span>
+      <PolishWord @member={{@member}} @kind={{@kind}} @signal={{signal}} />
     {{else}}
       <span
         class='kiln-signal'

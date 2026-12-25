@@ -9,6 +9,8 @@ import {
   StackListHarness,
   TreeHarness,
 } from '@kiln/test-support'
+import { listNode, stack12Nodes } from '@kiln/host'
+import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import type HostService from 'kiln/services/host'
 import { siteDemo } from 'kiln/stories/seed'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
@@ -136,4 +138,22 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
       await value(pulls).should.eql([...numbers])
       await a11yAuditChecked()
     })
+
+  test('a click on a repo row shows the single pull requests of the repo in the inspector', async function () {
+    const repository = { nameWithOwner: 'joegaudet/solo' }
+    const single = (number: number) =>
+      listNode({ number, repository, headRefName: `solo-${number}` })
+    await startKiln(this.owner, fakeHost([...stack12Nodes(), single(7), single(8)]))
+    await visit('/')
+    const tree = new TreeHarness(ember())
+    const inspector = new StackInspectorHarness(ember())
+    await inspector.title.should.equal('Stack #12')
+
+    await tree.select('joegaudet/solo')
+
+    await inspector.title.should.equal('joegaudet/solo')
+    await inspector.numbers.should.eql(['2 ready', '0 failing', '0 to restack'])
+    await tree.selectedRow.should.contain('joegaudet/solo')
+    await a11yAuditChecked()
+  })
 })
