@@ -223,6 +223,15 @@ export class IssuesHarness extends ComponentHarness {
     await rows[0].click()
   }
 
+  /** Enter on the card of an issue: the board keeps Space for a move. */
+  async openWithEnter(key: string): Promise<void> {
+    const cards = await this.elementBy(role('option')).filter(async row =>
+      flat(await row.text()).includes(` ${key} `),
+    )
+    if (!cards[0]) throw new Error(`No card of the issue ${key}`)
+    await cards[0].press('Enter')
+  }
+
   /** Why the document refused the last edit, for example a move to Live, or an empty text. */
   async error(): Promise<string> {
     const error = this.elementBy(testId('kiln-issues-error'))

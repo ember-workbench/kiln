@@ -1,3 +1,4 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
@@ -13,6 +14,7 @@ import {
   type WorkflowState,
 } from '@kiln/tracker-docs'
 import { IssuesView } from 'kiln/enums'
+import SelectField from './select-field.gts'
 import { fieldName, keyLabel } from './text.ts'
 import type { ViewState } from './view-state.ts'
 
@@ -38,8 +40,31 @@ const FILTERS: readonly [keyof ViewFilters, IssueDimension, string][] = [
   ['cycle', IssueDimension.Cycle, 'Cycle filter'],
 ]
 
-const SWIMLANES = IssueDimension.values.filter(d => d !== IssueDimension.State)
+const choiceOf = (dimension: IssueDimension) => ({
+  value: dimension.value,
+  text: fieldName(dimension),
+})
+const GROUP_CHOICES = IssueDimension.values.map(choiceOf)
+const SWIMLANE_CHOICES = GROUP_CHOICES.filter(c => c.value !== IssueDimension.State.value)
+const SCOPES = [
+  { value: 'me', text: 'Only me' },
+  { value: 'team', text: 'The team' },
+]
 const viewName = (view: SavedView) => (view.owner === null ? `${view.name} (team)` : view.name)
+
+const SavedViews: TOC<{
+  Args: { saved: string; views: readonly SavedView[]; onPick: (id: string) => void }
+}> = <template>
+  <div class='kiln-issue-point-field'>
+    <Label for='kiln-saved-view'>Saved view</Label>
+    <NativeSelect id='kiln-saved-view' @value={{@saved}} @onValueChange={{@onPick}} as |s|>
+      <s.Option @value='' data-test-kiln-saved-view-option>All issues</s.Option>
+      {{#each @views as |view|}}
+        <s.Option @value={{view.id}} data-test-kiln-saved-view-option>{{viewName view}}</s.Option>
+      {{/each}}
+    </NativeSelect>
+  </div>
+</template>
 
 /**
  * The tools of the views of the issues (Kiln Tracker WI-20, FR-21): the saved views, the filters,
@@ -68,6 +93,18 @@ export default class ViewTools extends Component<Signature> {
 
   setFieldFilter = (value: string) => {
     this.args.state.fields = value ? [value] : []
+  }
+
+  get fieldChoices() {
+    return this.args.fieldOptions ?? []
+  }
+
+  get swimlanes(): string {
+    return this.args.state.swimlanes?.value ?? ''
+  }
+
+  get scope(): string {
+    return this.forTeam ? 'team' : 'me'
   }
 
   get isList() {
@@ -143,84 +180,45 @@ export default class ViewTools extends Component<Signature> {
       data-test-kiln-issues-view-tools
       ...attributes
     >
-      <div class='kiln-issue-point-field'>
-        <Label for='kiln-saved-view'>Saved view</Label>
-        <NativeSelect
-          id='kiln-saved-view'
-          @value={{@state.saved}}
-          @onValueChange={{this.pickView}}
-          as |s|
-        >
-          <s.Option @value='' data-test-kiln-saved-view-option>All issues</s.Option>
-          {{#each @views as |view|}}
-            <s.Option @value={{view.id}} data-test-kiln-saved-view-option>{{viewName
-                view
-              }}</s.Option>
-          {{/each}}
-        </NativeSelect>
-      </div>
+      <SavedViews @saved={{@state.saved}} @views={{@views}} @onPick={{this.pickView}} />
       {{#each this.filters as |filter|}}
-        <div class='kiln-issue-point-field'>
-          <Label for='kiln-filter-{{filter.key}}'>{{filter.label}}</Label>
-          <NativeSelect
-            id='kiln-filter-{{filter.key}}'
-            @value={{filter.value}}
-            @onValueChange={{fn this.setFilter filter.key}}
-            as |s|
-          >
-            <s.Option @value=''>Any</s.Option>
-            {{#each filter.options as |option|}}
-              <s.Option @value={{option.value}}>{{option.text}}</s.Option>
-            {{/each}}
-          </NativeSelect>
-        </div>
+        <SelectField
+          @id='kiln-filter-{{filter.key}}'
+          @label={{filter.label}}
+          @value={{filter.value}}
+          @choices={{filter.options}}
+          @blank='Any'
+          @onChange={{fn this.setFilter filter.key}}
+        />
       {{/each}}
       {{#if @fieldOptions.length}}
-        <div class='kiln-issue-point-field'>
-          <Label for='kiln-filter-field'>Field filter</Label>
-          <NativeSelect
-            id='kiln-filter-field'
-            @value={{this.fieldFilter}}
-            @onValueChange={{this.setFieldFilter}}
-            as |s|
-          >
-            <s.Option @value=''>Any</s.Option>
-            {{#each @fieldOptions as |option|}}
-              <s.Option @value={{option.value}}>{{option.text}}</s.Option>
-            {{/each}}
-          </NativeSelect>
-        </div>
+        <SelectField
+          @id='kiln-filter-field'
+          @label='Field filter'
+          @value={{this.fieldFilter}}
+          @choices={{this.fieldChoices}}
+          @blank='Any'
+          @onChange={{this.setFieldFilter}}
+        />
       {{/if}}
       {{#if this.isList}}
-        <div class='kiln-issue-point-field'>
-          <Label for='kiln-group-by'>Group by</Label>
-          <NativeSelect
-            id='kiln-group-by'
-            @value={{@state.group.value}}
-            @onValueChange={{this.setGroup}}
-            as |s|
-          >
-            {{#each IssueDimension.values as |dimension|}}
-              <s.Option @value={{dimension.value}}>{{fieldName dimension}}</s.Option>
-            {{/each}}
-          </NativeSelect>
-        </div>
+        <SelectField
+          @id='kiln-group-by'
+          @label='Group by'
+          @value={{@state.group.value}}
+          @choices={{GROUP_CHOICES}}
+          @onChange={{this.setGroup}}
+        />
       {{/if}}
       {{#if this.isBoard}}
-        <div class='kiln-issue-point-field'>
-          <Label for='kiln-swimlanes'>Swimlanes</Label>
-          <NativeSelect
-            id='kiln-swimlanes'
-            @value={{if @state.swimlanes @state.swimlanes.value ''}}
-            @onValueChange={{this.setSwimlanes}}
-            as |s|
-          >
-            <s.Option @value=''>None</s.Option>
-            {{#each SWIMLANES as |dimension|}}
-              <s.Option @value={{dimension.value}}>{{fieldName dimension}}</s.Option>
-            {{/each}}
-          </NativeSelect>
-        </div>
+        <SelectField
+          @id='kiln-swimlanes'
+          @label='Swimlanes'
+          @value={{this.swimlanes}}
+          @choices={{SWIMLANE_CHOICES}}
+          @blank='None'
+          @onChange={{this.setSwimlanes}}
+        />
       {{/if}}
       {{#if this.hasColumns}}
         <ToggleGroup
@@ -242,18 +240,13 @@ export default class ViewTools extends Component<Signature> {
           <Label for='kiln-view-name'>Name of the view</Label>
           <Input id='kiln-view-name' @value={{this.name}} @onValueChange={{this.setName}} />
         </div>
-        <div class='kiln-issue-point-field'>
-          <Label for='kiln-view-scope'>Save for</Label>
-          <NativeSelect
-            id='kiln-view-scope'
-            @value={{if this.forTeam 'team' 'me'}}
-            @onValueChange={{this.setScope}}
-            as |s|
-          >
-            <s.Option @value='me'>Only me</s.Option>
-            <s.Option @value='team'>The team</s.Option>
-          </NativeSelect>
-        </div>
+        <SelectField
+          @id='kiln-view-scope'
+          @label='Save for'
+          @value={{this.scope}}
+          @choices={{SCOPES}}
+          @onChange={{this.setScope}}
+        />
         <Button @size='sm' type='submit' disabled={{this.cannotSave}}>Save view</Button>
         {{#if this.current}}
           {{! A Joinery Button sets no type, so in a form it is a submit button. }}

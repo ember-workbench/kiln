@@ -1,11 +1,8 @@
 import Component from '@glimmer/component'
-import type { TOC } from '@ember/component/template-only'
 import { tracked } from '@glimmer/tracking'
-import { array, fn, hash } from '@ember/helper'
-import { on } from '@ember/modifier'
-import { LinkTo } from '@ember/routing'
+import { array } from '@ember/helper'
 import { service } from '@ember/service'
-import { Avatar, Badge, Button, Input, Label, NativeSelect } from '@ember-joinery/ember'
+import { Badge } from '@ember-joinery/ember'
 import { ago } from '@kiln/pr'
 import {
   checkEstimate,
@@ -30,10 +27,22 @@ import { Flag } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
 import type TrackerService from 'kiln/services/tracker'
 import IssueFields from './fields.gts'
+import {
+  ActivitySection,
+  AttachmentsSection,
+  FlagValue,
+  PanelHead,
+  PlanValue,
+  RelatedIssues,
+  StageList,
+  SubscribersSection,
+  EffectSection,
+  EstimateValue,
+  TriageSection,
+  type Field,
+} from './panel-parts.gts'
 import { effectText, hint, moveText, presenceText, stageDays } from './text.ts'
 import { followers } from '../planning/text.ts'
-
-type Field = 'min' | 'median' | 'max'
 
 const FIELDS: readonly { field: Field; label: string }[] = [
   { field: 'min', label: 'Optimistic' },
@@ -51,9 +60,20 @@ const TONE: ReadonlyMap<StateCategory, string> = new Map<StateCategory, string>(
 ])
 
 const iso = (at: number) => new Date(at).toISOString()
-const initialOf = (login: string) => login.charAt(0).toUpperCase()
-/** An agent has the soft blue avatar of board Issues. */
-const isAgent = (login: string) => login.startsWith('agent-')
+
+/**
+ * The first order problem of an estimate, or undefined. A field with no number takes a number of
+ * its neighbours, so the check finds only the problems of the numbers that the person gave. The
+ * form asks for all three later (FR-9).
+ */
+function orderProblem({ min, median, max }: EstimateInput): EstimateProblem | undefined {
+  const filled = {
+    min: min ?? median ?? max,
+    median: median ?? min ?? max,
+    max: max ?? median ?? min,
+  }
+  return checkEstimate(filled).find(problem => problem !== EstimateProblem.Missing)
+}
 
 export interface IssuePanelSignature {
   Args: { row: IssueRow; now: number }
@@ -212,7 +232,6 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     }
   }
 
-  /** An estimate that the form refuses stays here, with its problem, and not in the document. */
   /** An estimate that the document did not get: a wrong order, or text that is not a time. */
   @tracked draft: {
     id: string
@@ -336,9 +355,12 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     )
   }
 
+  get peers(): string[] {
+    return this.tracker.peersOn(this.row.id)
+  }
+
   get presence(): string {
-    const peers = this.tracker.peersOn(this.row.id)
-    return peers.length > 0 ? presenceText(peers) : ''
+    return this.peers.length > 0 ? presenceText(this.peers) : ''
   }
 
   get waits(): boolean {
@@ -350,6 +372,16 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
   }
 
   /**
+   * True when the document has this time already. A blur can send a second change with the same time
+   * before the next render: Kiln writes it one time only. The row is old until that render, so this
+   * reads the document.
+   */
+  #hasTime(field: Field, days: number | null): boolean {
+    const now = this.team.issue(this.row.id)?.estimate ?? this.row.estimate
+    return days === (now[field] ?? null) && this.draft?.id !== this.row.id
+  }
+
+  /**
    * A new time in one field, in days or as 6h, 2d or 1w (D2): the form checks the order, then
    * writes the estimate in days (FR-5).
    */
@@ -358,30 +390,20 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     this.typing = null
     const days = text === '' ? null : parseDays(text)
     if (days === null && text !== '') {
+      const problem = 'Give a time: a number of days, or 6h, 2d or 1w.'
       this.draft = {
         id: this.row.id,
         estimate: this.estimate,
-        problem: 'Give a time: a number of days, or 6h, 2d or 1w.',
+        problem,
         texts: { [field]: text },
       }
       return
     }
-    // A blur can send a second change with the same time before the next render: write it one
-    // time only. The row is old until that render, so read the document.
-    const now = this.team.issue(this.row.id)?.estimate ?? this.row.estimate
-    if (days === (now[field] ?? null) && this.draft?.id !== this.row.id) return
+    if (this.#hasTime(field, days)) return
     const estimate = { ...this.estimate, [field]: days }
-    // A field with no number takes a number of its neighbours, so the check finds only the order
-    // problems of the numbers that the person gave. The form asks for all three later (FR-9).
-    const { min, median, max } = estimate
-    const filled = {
-      min: min ?? median ?? max,
-      median: median ?? min ?? max,
-      max: max ?? median ?? min,
-    }
-    const problems = checkEstimate(filled).filter(problem => problem !== EstimateProblem.Missing)
-    if (problems[0]) {
-      this.draft = { id: this.row.id, estimate, problem: problems[0].word }
+    const problem = orderProblem(estimate)
+    if (problem) {
+      this.draft = { id: this.row.id, estimate, problem: problem.word }
       return
     }
     this.draft = null
@@ -394,29 +416,12 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
       aria-label='The issue {{this.row.display}}'
       data-test-kiln-issue-panel
     >
-      <div class='kiln-inspector-head kiln-issue-panel-head'>
-        <span class='kiln-issue-head-key' data-test-kiln-issue-key>{{this.row.display}}</span>
-        {{#if this.waits}}
-          <Badge
-            @variant='outline'
-            class='kiln-tone'
-            data-tone='warn'
-            data-test-kiln-issue-waits
-          >Waits to sync</Badge>
-        {{/if}}
-        {{#if this.presence}}
-          <span class='kiln-issue-presence' data-test-kiln-issue-presence>{{this.presence}}</span>
-          {{#each (this.tracker.peersOn this.row.id) as |login|}}
-            <Avatar
-              @size='sm'
-              class='kiln-issue-avatar'
-              data-agent={{if (isAgent login) 'true' 'false'}}
-              aria-hidden='true'
-              as |a|
-            ><a.Fallback>{{initialOf login}}</a.Fallback></Avatar>
-          {{/each}}
-        {{/if}}
-      </div>
+      <PanelHead
+        @display={{this.row.display}}
+        @waits={{this.waits}}
+        @presence={{this.presence}}
+        @peers={{this.peers}}
+      />
 
       <div class='kiln-inspector-body kiln-issue-body'>
         <h2 class='kiln-issue-panel-title'>{{this.row.title}}</h2>
@@ -430,53 +435,19 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
             >{{this.row.stateName}}</Badge></dd>
 
           <dt data-pad='fields'>Estimate</dt>
-          <dd class='kiln-issue-estimate'>
-            {{#if this.hasEstimate}}
-              <div class='kiln-issue-points-fields'>
-                {{#each this.fields key='field' as |f|}}
-                  <div class='kiln-issue-point-field'>
-                    <Label for={{f.id}}>{{f.label}}</Label>
-                    <Input
-                      id={{f.id}}
-                      inputmode='decimal'
-                      placeholder='days'
-                      @value={{f.value}}
-                      @onValueChange={{fn this.typeTime f.field}}
-                      {{on 'change' (fn this.setTime f.field)}}
-                      {{on 'blur' this.endTyping}}
-                    />
-                  </div>
-                {{/each}}
-              </div>
-            {{else}}
-              <Button @variant='outline' @size='sm' {{on 'click' this.startEstimate}}>Set an
-                estimate</Button>
-            {{/if}}
-            {{#if this.problem}}
-              <p
-                class='kiln-issue-problem'
-                role='alert'
-                data-test-kiln-issue-error
-              >{{this.problem}}</p>
-            {{/if}}
-            {{#if this.forecastOn}}
-              <p class='kiln-issue-hint' data-test-kiln-issue-hint>{{this.hint}}</p>
-            {{/if}}
-          </dd>
+          <EstimateValue
+            @open={{this.hasEstimate}}
+            @fields={{this.fields}}
+            @onType={{this.typeTime}}
+            @onSet={{this.setTime}}
+            @onLeave={{this.endTyping}}
+            @onOpen={{this.startEstimate}}
+            @problem={{this.problem}}
+            @hint={{if this.forecastOn this.hint}}
+          />
 
           <dt data-pad='pill'>Stages</dt>
-          <dd class='kiln-issue-stages'>
-            {{#each this.stages as |stage|}}
-              <span
-                class='kiln-issue-stage'
-                data-state={{stage.state.value}}
-                data-test-kiln-issue-stage
-              >
-                {{stage.label}}
-                {{#if stage.days}}<span class='kiln-issue-stage-days'>{{stage.days}}</span>{{/if}}
-              </span>
-            {{/each}}
-          </dd>
+          <StageList @stages={{this.stages}} />
 
           <dt data-test-kiln-issue-field-name>Assignee</dt>
           <dd data-test-kiln-issue-field-value>{{if
@@ -486,49 +457,16 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
             }}</dd>
 
           <dt data-test-kiln-issue-field-name>Blocked by</dt>
-          <dd data-test-kiln-issue-field-value class='kiln-issue-related'>
-            {{#each this.blockedBy as |other|}}
-              <RelatedIssue @row={{other}} @onOpen={{this.tracker.select}} />
-            {{else}}
-              <span class='kiln-muted'>Nothing</span>
-            {{/each}}
-          </dd>
+          <RelatedIssues @rows={{this.blockedBy}} @onOpen={{this.tracker.select}} />
 
           <dt data-test-kiln-issue-field-name>Blocks</dt>
-          <dd data-test-kiln-issue-field-value class='kiln-issue-related'>
-            {{#each this.blocks as |other|}}
-              <RelatedIssue @row={{other}} @onOpen={{this.tracker.select}} />
-            {{else}}
-              <span class='kiln-muted'>Nothing</span>
-            {{/each}}
-          </dd>
+          <RelatedIssues @rows={{this.blocks}} @onOpen={{this.tracker.select}} />
 
           <dt data-test-kiln-issue-field-name>Plan</dt>
-          <dd data-test-kiln-issue-field-value>
-            {{#if this.row.project}}
-              {{#if this.stickOn}}
-                <LinkTo
-                  @route='issue-stick'
-                  @query={{hash project=this.row.project cycle=null}}
-                  class='kiln-ink-link'
-                  data-test-kiln-issue-plan-link
-                >{{this.row.project}}</LinkTo>
-              {{else}}
-                <Badge @variant='secondary'>{{this.row.project}}</Badge>
-              {{/if}}
-            {{else}}
-              <span class='kiln-muted'>Not in a plan</span>
-            {{/if}}
-          </dd>
+          <PlanValue @project={{this.row.project}} @linked={{this.stickOn}} />
 
           <dt data-test-kiln-issue-field-name>Flag</dt>
-          <dd data-test-kiln-issue-field-value>
-            {{#if this.row.flag}}
-              <code class='kiln-issue-flag'>{{this.row.flag}}</code>
-            {{else}}
-              <span class='kiln-muted'>No flag</span>
-            {{/if}}
-          </dd>
+          <FlagValue @flag={{this.row.flag}} />
 
           <dt data-test-kiln-issue-field-name>Cycle</dt>
           <dd data-test-kiln-issue-field-value>{{this.cycle}}</dd>
@@ -543,112 +481,40 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
 
         {{#if this.planningOn}}
           {{#if this.inTriage}}
-            <section aria-label='Triage' class='kiln-issue-triage'>
-              <h3 class='kiln-inspector-title'>Triage</h3>
-              <div class='kiln-issue-triage-actions'>
-                <Button @size='sm' {{on 'click' this.accept}}>Accept</Button>
-                <Button @variant='outline' @size='sm' {{on 'click' this.decline}}>Decline</Button>
-              </div>
-              <div class='kiln-issue-triage-actions'>
-                <Label for='kiln-issue-duplicate'>Duplicate of</Label>
-                <NativeSelect
-                  id='kiln-issue-duplicate'
-                  @value={{this.duplicateOf}}
-                  @onValueChange={{this.pickDuplicate}}
-                  as |s|
-                >
-                  <s.Option @value=''>–</s.Option>
-                  {{#each this.duplicateChoices as |other|}}
-                    <s.Option @value={{other.id}}>{{other.display}} {{other.title}}</s.Option>
-                  {{/each}}
-                </NativeSelect>
-                <Button
-                  @variant='outline'
-                  @size='sm'
-                  disabled={{this.noDuplicate}}
-                  {{on 'click' this.markDuplicate}}
-                >Mark as duplicate</Button>
-              </div>
-            </section>
+            <TriageSection
+              @choices={{this.duplicateChoices}}
+              @duplicateOf={{this.duplicateOf}}
+              @onPick={{this.pickDuplicate}}
+              @onAccept={{this.accept}}
+              @onDecline={{this.decline}}
+              @onDuplicate={{this.markDuplicate}}
+              @none={{this.noDuplicate}}
+            />
           {{/if}}
         {{/if}}
 
-        {{#if this.effect}}
-          <section class='kiln-inspector-card kiln-issue-effect' data-test-kiln-issue-effect>
-            <h3 class='kiln-inspector-title'>Effect on the plan</h3>
-            <p class='kiln-inspector-text'>{{this.effect}}</p>
-          </section>
-        {{/if}}
+        <EffectSection @text={{this.effect}} />
 
-        <section aria-label='Activity' class='kiln-issue-activity'>
-          <h3 class='kiln-inspector-title'>Activity</h3>
-          <ol>
-            {{#each this.activity as |entry|}}
-              <li data-test-kiln-issue-activity><span class='kiln-issue-when'>{{entry.when}}</span>
-                <span>{{entry.text}}</span></li>
-            {{/each}}
-          </ol>
-        </section>
+        <ActivitySection @entries={{this.activity}} />
 
         {{#if this.planningOn}}
-          <section aria-label='Subscribers' class='kiln-issue-follow'>
-            <h3 class='kiln-inspector-title'>Subscribers</h3>
-            <p data-test-kiln-issue-subscribers>{{this.followers}}</p>
-            {{#if this.canSubscribe}}
-              <Button @variant='outline' @size='sm' {{on 'click' this.toggleSubscription}}>{{if
-                  this.subscribed
-                  'Unsubscribe'
-                  'Subscribe'
-                }}</Button>
-            {{/if}}
-          </section>
+          <SubscribersSection
+            @followers={{this.followers}}
+            @canSubscribe={{this.canSubscribe}}
+            @subscribed={{this.subscribed}}
+            @onToggle={{this.toggleSubscription}}
+          />
 
-          <section aria-label='Attachments' class='kiln-issue-attachments'>
-            <h3 class='kiln-inspector-title'>Attachments</h3>
-            <ul>
-              {{#each this.attachments as |link|}}
-                <li><a
-                    href={{link.url}}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    data-test-kiln-issue-attachment
-                  >{{link.title}}</a></li>
-              {{else}}
-                <li class='kiln-muted'>No links</li>
-              {{/each}}
-            </ul>
-            <form class='kiln-planning-form' {{on 'submit' this.attach}}>
-              <div class='kiln-planning-field'>
-                <Label for='kiln-link-title'>Link title</Label>
-                <Input
-                  id='kiln-link-title'
-                  @value={{this.linkTitle}}
-                  @onValueChange={{this.setLinkTitle}}
-                />
-              </div>
-              <div class='kiln-planning-field'>
-                <Label for='kiln-link-url'>Link URL</Label>
-                <Input
-                  id='kiln-link-url'
-                  type='url'
-                  @value={{this.linkUrl}}
-                  @onValueChange={{this.setLinkUrl}}
-                />
-              </div>
-              <Button @variant='outline' @size='sm' type='submit'>Attach the link</Button>
-            </form>
-          </section>
+          <AttachmentsSection
+            @links={{this.attachments}}
+            @title={{this.linkTitle}}
+            @url={{this.linkUrl}}
+            @onTitle={{this.setLinkTitle}}
+            @onUrl={{this.setLinkUrl}}
+            @onAttach={{this.attach}}
+          />
         {{/if}}
       </div>
     </div>
   </template>
 }
-
-/** A link to a blocker or a blocked issue, with its title and state. */
-const RelatedIssue: TOC<{ Args: { row: IssueRow; onOpen: (id: string) => void } }> = <template>
-  <Button @variant='link' class='kiln-issue-related-link' {{on 'click' (fn @onOpen @row.id)}}><span
-      class='kiln-issue-key'
-    >{{@row.display}}</span>
-    {{@row.title}}
-    <span class='kiln-muted'>· {{@row.stateName}}</span></Button>
-</template>
