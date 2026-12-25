@@ -332,6 +332,31 @@ describe('the reasons of a bar: the panel of a selected bar', () => {
     ])
   })
 
+  it('gives nothing for an item that is not in the plan, or that has no bar', () => {
+    const stick = stickOf(items(), { mode: PlaceMode.Blockers, remaining: true })
+
+    expect(reasonsOf(stick, 'WI-99', null)).toBeNull()
+    expect(reasonsOf(stick, 'WI-1', null)).toBeNull()
+  })
+
+  it('gives the words of an item with no range, and of blockers that are done', () => {
+    const stick = stickOf(items(), { mode: PlaceMode.Blockers, remaining: true })
+    const reasons = (id: string) => reasonsOf(stick, id, {})!
+
+    expect(reasons('WI-5').lines[0]).toMatch(/^Median 2 days, with no range\. With the median/)
+    expect(reasons('WI-3').lines[1]).toBe('It starts at 0: its blockers are done.')
+    expect(reasons('WI-3').lines[2]).toContain('It sets the span in 0% of the runs.')
+  })
+
+  it('says in the lane mode if a bar is in the chain that sets the span', () => {
+    const stick = stickOf(items(), { mode: PlaceMode.Lanes })
+    const chainOf = (critical: boolean) =>
+      reasonsOf(stick, stick.bars.find(bar => bar.critical === critical)!.id, null)!.lines[2]
+
+    expect(chainOf(true)).toMatch(/^It is in the chain that sets the span\./)
+    expect(chainOf(false)).toMatch(/^It is not in the chain that sets the span\./)
+  })
+
   it('says that an item in a loop has no place', () => {
     const loop = items()
     loop[0] = { ...loop[0]!, blockers: ['WI-4'] }

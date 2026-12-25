@@ -183,6 +183,11 @@ export interface SpanDriver {
   max: number
 }
 
+/** True when `next` sets the span more often, or as often with a wider range. */
+const setsMore = (next: SpanDriver, best: SpanDriver) =>
+  next.share > best.share ||
+  (next.share === best.share && next.max - next.min > best.max - best.min)
+
 /**
  * The open item with an estimate that sets the span in the most runs. Of two with the same share,
  * the item with the widest range: a smaller range for it makes the forecast shorter.
@@ -196,12 +201,7 @@ export function spanDriver(
     const runs = share[item.id]
     if (item.state.finished || item.estimate === null || runs === undefined) continue
     const next = { id: item.id, share: runs, min: item.estimate.min, max: item.estimate.max }
-    if (
-      best === null ||
-      runs > best.share ||
-      (runs === best.share && next.max - next.min > best.max - best.min)
-    )
-      best = next
+    if (best === null || setsMore(next, best)) best = next
   }
   return best
 }
