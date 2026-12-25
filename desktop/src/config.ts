@@ -32,18 +32,24 @@ export interface DesktopConfig {
   agent: readonly string[]
 }
 
+/** The settings of the smoke test. A packaged app does not read them. */
+function devConfig(env: Record<string, string | undefined>): Partial<DesktopConfig> {
+  const config: Partial<DesktopConfig> = {}
+  if (env.KILN_DEV_GITHUB_URL) config.githubUrl = env.KILN_DEV_GITHUB_URL
+  if (env.KILN_DEV_API_URL) config.apiUrl = env.KILN_DEV_API_URL
+  if (env.KILN_DEV_AGENT) config.agent = ['node', env.KILN_DEV_AGENT]
+  return config
+}
+
 export function desktopConfig(
   env: Record<string, string | undefined>,
   packaged: boolean,
 ): DesktopConfig {
-  const config: DesktopConfig = {
+  return {
     clientId: env.KILN_CLIENT_ID || HOSTED_CLIENT_ID,
     server: env.KILN_SERVER || HOSTED_SERVER,
     agent: AGENT_COMMAND,
+    // A packaged app sends the tokens only to GitHub, and runs only its own agent.
+    ...(packaged ? {} : devConfig(env)),
   }
-  // A packaged app sends the tokens only to GitHub, and runs only its own agent: it ignores these.
-  if (!packaged && env.KILN_DEV_GITHUB_URL) config.githubUrl = env.KILN_DEV_GITHUB_URL
-  if (!packaged && env.KILN_DEV_API_URL) config.apiUrl = env.KILN_DEV_API_URL
-  if (!packaged && env.KILN_DEV_AGENT) config.agent = ['node', env.KILN_DEV_AGENT]
-  return config
 }

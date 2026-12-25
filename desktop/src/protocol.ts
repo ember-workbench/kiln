@@ -5,20 +5,24 @@
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { APP_HOST, APP_SCHEME } from './app.ts'
 
+/** The decoded path of a URL of kiln://app, or null for another URL. */
+function pathOf(url: string): string | null {
+  try {
+    const parsed = new URL(url)
+    const path = decodeURIComponent(parsed.pathname)
+    return parsed.protocol === `${APP_SCHEME}:` && parsed.host === APP_HOST ? path : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * The file of the build for a URL of kiln://app, or null for a URL outside the build. The
  * check runs on the decoded path, so an encoded `..` cannot leave the folder.
  */
 export function appFile(url: string, root: string): string | null {
-  let parsed: URL
-  let path: string
-  try {
-    parsed = new URL(url)
-    path = decodeURIComponent(parsed.pathname)
-  } catch {
-    return null
-  }
-  if (parsed.protocol !== `${APP_SCHEME}:` || parsed.host !== APP_HOST) return null
+  const path = pathOf(url)
+  if (path === null) return null
   const file = resolve(root, `.${path === '/' ? '/index.html' : path}`)
   const inside = relative(root, file)
   if (inside === '' || inside.startsWith(`..${sep}`) || inside === '..' || isAbsolute(inside))

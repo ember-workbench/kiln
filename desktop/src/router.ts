@@ -77,14 +77,19 @@ const isGraphQLCall = (p: unknown): p is GraphQLCall =>
 
 const isAbortCall = (p: unknown): p is { id: string } => isObject(p) && typeof p.id === 'string'
 
+const isRestOptions = (options: unknown): options is RestOptions =>
+  isObject(options) &&
+  (options.media === undefined || options.media === 'json' || options.media === 'raw')
+
+const isMethod = (method: unknown) =>
+  typeof method === 'string' && Method.valueFor(method) !== undefined
+
 const isRestCall = (p: unknown): p is RestCall =>
   isObject(p) &&
-  typeof p.method === 'string' &&
-  Method.valueFor(p.method) !== undefined &&
+  isMethod(p.method) &&
   typeof p.path === 'string' &&
   p.path.startsWith('/') &&
-  isObject(p.options) &&
-  (p.options.media === undefined || p.options.media === 'json' || p.options.media === 'raw') &&
+  isRestOptions(p.options) &&
   typeof p.account === 'string'
 
 export type Route = (
@@ -112,6 +117,14 @@ const isTurnStart = (p: unknown): p is { id: string; input: Parameters<ForemanPo
 
 const isApprovalAnswer = (p: unknown): p is { id: string; toolCall: string; approved: boolean } =>
   isInterview(p) && typeof p.toolCall === 'string' && typeof p.approved === 'boolean'
+
+/** Why the router refuses a message before it reads the payload, or null. */
+function refusalOf(channel: unknown, sender: SenderFrame | null): string | null {
+  if (!CHANNELS.includes(channel as Channel)) return ''
+  if (sender === null) return ' from no frame'
+  if (sender.origin !== APP_ORIGIN) return ` from the frame ${sender.origin}`
+  return sender.parent === null ? null : ' from a child frame'
+}
 
 export function createRouter({
   accounts,
@@ -184,6 +197,7 @@ export function createRouter({
       Method.Get,
       '/user',
     )
+    current.stop.signal.throwIfAborted()
     await app.add(data.login, token)
     if (pending === current) pending = null
     known = null
@@ -243,20 +257,9 @@ export function createRouter({
 
   return async (channel, payload, sender) => {
     const name = String(channel)
-    if (!CHANNELS.includes(channel as Channel)) {
-      log(`Kiln refused the IPC channel ${name}`)
-      return null
-    }
-    if (sender === null) {
-      log(`Kiln refused the IPC channel ${name} from no frame`)
-      return null
-    }
-    if (sender.origin !== APP_ORIGIN) {
-      log(`Kiln refused the IPC channel ${name} from the frame ${sender.origin}`)
-      return null
-    }
-    if (sender.parent !== null) {
-      log(`Kiln refused the IPC channel ${name} from a child frame`)
+    const refusal = refusalOf(channel, sender)
+    if (refusal !== null) {
+      log(`Kiln refused the IPC channel ${name}${refusal}`)
       return null
     }
     const call = handlers[channel as Channel](payload)
