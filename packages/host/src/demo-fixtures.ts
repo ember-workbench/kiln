@@ -76,11 +76,16 @@ const HARNESSED_JOBS = [
 const all = (names: string[], state: boolean | null) =>
   names.map((name): [string, boolean | null] => [name, state])
 
+/** A thread of a pull request of the demo, and its comments: [login, date, text]. */
+interface DemoThread {
+  id: string
+  path: string
+  line: number
+  resolved: boolean
+}
+
 function thread(
-  id: string,
-  path: string,
-  line: number,
-  resolved: boolean,
+  { id, path, line, resolved }: DemoThread,
   comments: Array<[string, string, string]>,
 ): ThreadNode {
   return {
@@ -125,9 +130,10 @@ const DEMO: Record<string, DemoPr> = {
       ['joegaudet', '2026-12-04T10:30:00Z', 'Draft until #229 is green: the pins use its measure.'],
     ],
     threads: [
-      thread('PRRT_231_1', 'packages/virtual/src/pinning.ts', 14, false, [
-        ['joegaudet', '2026-12-04T10:32:00Z', 'Note to self: a bottom pin needs the total size.'],
-      ]),
+      thread(
+        { id: 'PRRT_231_1', path: 'packages/virtual/src/pinning.ts', line: 14, resolved: false },
+        [['joegaudet', '2026-12-04T10:32:00Z', 'Note to self: a bottom pin needs the total size.']],
+      ),
     ],
   },
   [`${LATTICE}#224`]: {
@@ -147,7 +153,7 @@ const DEMO: Record<string, DemoPr> = {
     reviews: [['octo-reviewer', 'APPROVED', '2026-12-02T16:00:00Z']],
     comments: [['octo-reviewer', '2026-12-02T15:55:00Z', 'Small and clean. Ship it.']],
     threads: [
-      thread('PRRT_224_1', 'packages/virtual/package.json', 5, true, [
+      thread({ id: 'PRRT_224_1', path: 'packages/virtual/package.json', line: 5, resolved: true }, [
         ['octo-reviewer', '2026-12-02T15:40:00Z', 'Does the package need sideEffects: false?'],
         ['joegaudet', '2026-12-02T15:50:00Z', 'Yes. Done in this commit.'],
       ]),
@@ -169,9 +175,21 @@ const DEMO: Record<string, DemoPr> = {
     checks: all(KILN_JOBS, null),
     comments: [['joegaudet', '2026-12-04T10:10:00Z', 'Ready for a review when the gate is green.']],
     threads: [
-      thread('PRRT_18_1', 'app/app/components/pr-frame/inspector.gts', 22, false, [
-        ['octo-reviewer', '2026-12-04T11:00:00Z', 'Does the Plan tab keep its place on a refresh?'],
-      ]),
+      thread(
+        {
+          id: 'PRRT_18_1',
+          path: 'app/app/components/pr-frame/inspector.gts',
+          line: 22,
+          resolved: false,
+        },
+        [
+          [
+            'octo-reviewer',
+            '2026-12-04T11:00:00Z',
+            'Does the Plan tab keep its place on a refresh?',
+          ],
+        ],
+      ),
     ],
   },
   [`${KILN}#17`]: {
@@ -191,7 +209,7 @@ const DEMO: Record<string, DemoPr> = {
     reviews: [['octo-reviewer', 'APPROVED', '2026-12-03T16:00:00Z']],
     comments: [['octo-reviewer', '2026-12-03T15:30:00Z', 'The sticky headers work well.']],
     threads: [
-      thread('PRRT_17_1', 'app/app/styles/app.css', 40, true, [
+      thread({ id: 'PRRT_17_1', path: 'app/app/styles/app.css', line: 40, resolved: true }, [
         ['octo-reviewer', '2026-12-03T15:20:00Z', 'Use the line token here, not a hex value.'],
         ['joegaudet', '2026-12-03T15:25:00Z', 'Fixed.'],
       ]),
@@ -231,7 +249,7 @@ const DEMO: Record<string, DemoPr> = {
       ['dokafor', '2026-12-03T19:05:00Z', 'Changed the names. The webkit job fails on a timeout.'],
     ],
     threads: [
-      thread('PRRT_142_1', 'packages/core/src/driver.ts', 18, false, [
+      thread({ id: 'PRRT_142_1', path: 'packages/core/src/driver.ts', line: 18, resolved: false }, [
         [
           'joegaudet',
           '2026-12-03T13:50:00Z',
@@ -239,7 +257,7 @@ const DEMO: Record<string, DemoPr> = {
         ],
         ['dokafor', '2026-12-03T19:02:00Z', 'Done in the last commit.'],
       ]),
-      thread('PRRT_142_2', 'packages/jsdom/src/driver.ts', 30, true, [
+      thread({ id: 'PRRT_142_2', path: 'packages/jsdom/src/driver.ts', line: 30, resolved: true }, [
         ['joegaudet', '2026-12-03T13:55:00Z', 'This cast hides a missing case.'],
         ['dokafor', '2026-12-03T18:40:00Z', 'Removed the cast.'],
       ]),
@@ -262,7 +280,7 @@ const DEMO: Record<string, DemoPr> = {
     reviews: [['joegaudet', 'APPROVED', '2026-12-03T14:02:00Z']],
     comments: [['joegaudet', '2026-12-03T14:01:00Z', 'Good split. Merge it first.']],
     threads: [
-      thread('PRRT_141_1', 'packages/core/src/runner.ts', 40, true, [
+      thread({ id: 'PRRT_141_1', path: 'packages/core/src/runner.ts', line: 40, resolved: true }, [
         ['joegaudet', '2026-12-03T10:00:00Z', 'Does the runner stop each worker on a failure?'],
         ['dokafor', '2026-12-03T11:00:00Z', 'Yes, and runner.test.ts checks it.'],
       ]),
@@ -511,26 +529,16 @@ const paragraphs = (body: string) =>
     .map(paragraph => `<p>${paragraph}</p>`)
     .join('\n')
 
-/** The PR node of a pull request of the demo. */
-export function demoPrNode(repo: string, number: number): PrNode {
-  const data = DEMO[`${repo}#${number}`]
-  const list = demoListNodes().find(node => keyOf(node) === `${repo}#${number}`)!
-  // The boards give #229, #226 and #144: only the counts of the lines come from their files.
-  if (data === undefined)
-    return prNode(number, { additions: list.additions, deletions: list.deletions })
-  const login = list.author?.login ?? 'joegaudet'
-  const commits: CommitNode[] = data.commits.map(([seed, headline, at]) =>
-    commit(seed, headline, at, login),
-  )
-  const contexts: ContextNode[] = data.checks.map(([name, state], i) =>
-    job(
-      number * 100 + i,
-      name,
-      state === null ? null : state ? 'SUCCESS' : 'FAILURE',
-      state === false ? [failure(repo, name)] : [],
-      repo,
-    ),
-  )
+/** The job of a check: true passed, false failed with an annotation, null runs. */
+function contextOf(repo: string, id: number, [name, state]: DemoPr['checks'][number]): ContextNode {
+  if (state === null) return job(id, name, null, [], repo)
+  return state
+    ? job(id, name, 'SUCCESS', [], repo)
+    : job(id, name, 'FAILURE', [failure(repo, name)], repo)
+}
+
+/** The commits, the reviews and the comments of a pull request, in the order of their dates. */
+function timelineOf(data: DemoPr, commits: CommitNode[]): TimelineNode[] {
   const comments: TimelineNode[] = (data.comments ?? []).map(([author, createdAt, text]) => ({
     __typename: 'IssueComment',
     author: { login: author },
@@ -545,11 +553,26 @@ export function demoPrNode(repo: string, number: number): PrNode {
     bodyHTML: '',
     body: '',
   }))
-  const timeline: TimelineNode[] = [
+  return [
     ...commits.map(c => ({ __typename: 'PullRequestCommit' as const, commit: c })),
     ...reviews,
     ...comments,
   ].sort((a, b) => timeOf(a).localeCompare(timeOf(b)))
+}
+
+/** The PR node of a pull request of the demo. */
+export function demoPrNode(repo: string, number: number): PrNode {
+  const data = DEMO[`${repo}#${number}`]
+  const list = demoListNodes().find(node => keyOf(node) === `${repo}#${number}`)!
+  // The boards give #229, #226 and #144: only the counts of the lines come from their files.
+  if (data === undefined)
+    return prNode(number, { additions: list.additions, deletions: list.deletions })
+  const login = list.author?.login ?? 'joegaudet'
+  const commits: CommitNode[] = data.commits.map(([seed, headline, at]) =>
+    commit(seed, headline, at, login),
+  )
+  const contexts = data.checks.map((check, i) => contextOf(repo, number * 100 + i, check))
+  const timeline = timelineOf(data, commits)
   const threads = data.threads ?? []
   return prNode(number, {
     body: list.body,

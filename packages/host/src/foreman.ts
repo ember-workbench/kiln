@@ -3,7 +3,14 @@
 // each turn through the Foreman port, and reads the events of the turn with a long poll: the IPC
 // of the desktop has only a request and a reply. `foremanSessions` is the side of the main
 // process, and `foremanAgent` is the side of the page.
-import type { Agent, AgentEvent, ApprovalAnswer, TurnInput } from '@foreman-ts/core'
+import type {
+  Agent,
+  AgentEvent,
+  ApprovalAnswer,
+  ApprovalRequest,
+  Approver,
+  TurnInput,
+} from '@foreman-ts/core'
 
 /** An interview that the main process holds: its ID, and the repo folder of its agent. */
 export interface Interview {
@@ -58,6 +65,28 @@ interface Turn {
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
+/** Wakes the read that waits for the next event of the turn, if one waits. */
+function wake(turn: Turn): void {
+  turn.wake?.()
+  turn.wake = null
+}
+
+/** Runs a turn of the agent, and keeps its events until the next read. */
+async function run(agent: Agent, turn: Turn, input: TurnInput): Promise<void> {
+  const approve = (request: ApprovalRequest) =>
+    new Promise<ApprovalAnswer>(resolve => turn.approvals.set(request.toolCall, resolve))
+  try {
+    for await (const event of agent.run(input, { signal: turn.stop.signal, approve })) {
+      turn.events.push(event)
+      wake(turn)
+    }
+  } catch (error) {
+    turn.error = messageOf(error)
+  }
+  turn.done = true
+  wake(turn)
+}
+
 /** The interviews of the main process. `closeAll` stops the process of each agent. */
 export function foremanSessions(deps: ForemanDeps): ForemanPort & { closeAll(): void } {
   const sessions = new Map<string, { agent: Agent; folder: string; turn: Turn | null }>()
@@ -67,28 +96,6 @@ export function foremanSessions(deps: ForemanDeps): ForemanPort & { closeAll(): 
     const session = sessions.get(id)
     if (session === undefined) throw new Error(`Kiln has no interview ${id}`)
     return session
-  }
-
-  async function run(agent: Agent, turn: Turn, input: TurnInput): Promise<void> {
-    const wake = () => {
-      turn.wake?.()
-      turn.wake = null
-    }
-    try {
-      const events = agent.run(input, {
-        signal: turn.stop.signal,
-        approve: request =>
-          new Promise<ApprovalAnswer>(resolve => turn.approvals.set(request.toolCall, resolve)),
-      })
-      for await (const event of events) {
-        turn.events.push(event)
-        wake()
-      }
-    } catch (error) {
-      turn.error = messageOf(error)
-    }
-    turn.done = true
-    wake()
   }
 
   return {
@@ -147,6 +154,14 @@ export function foremanSessions(deps: ForemanDeps): ForemanPort & { closeAll(): 
  * shortcut: a form step of an agent gets no answer, add it when an agent of Kiln asks for a form.
  */
 export function foremanAgent(port: ForemanPort, id: string, name = 'claude'): Agent {
+  /** Sends the answer of the person, when it comes, to the turn. */
+  const decide = (request: ApprovalRequest, signal: AbortSignal, approve?: Approver) => {
+    const answer = approve?.(request, signal) ?? { approved: false }
+    void Promise.resolve(answer).then(
+      ({ approved }) => port.answer(id, request.toolCall, approved),
+      () => port.answer(id, request.toolCall, false),
+    )
+  }
   return {
     name,
     async *run(input, options = {}) {
@@ -159,14 +174,7 @@ export function foremanAgent(port: ForemanPort, id: string, name = 'claude'): Ag
         for (;;) {
           const { events, done, error } = await port.next(id)
           for (const event of events) {
-            if (event.type === 'approval') {
-              const { request } = event
-              const answer = options.approve?.(request, signal) ?? { approved: false }
-              void Promise.resolve(answer).then(
-                ({ approved }) => port.answer(id, request.toolCall, approved),
-                () => port.answer(id, request.toolCall, false),
-              )
-            }
+            if (event.type === 'approval') decide(event.request, signal, options.approve)
             yield event
           }
           if (error !== undefined) throw new Error(error)
