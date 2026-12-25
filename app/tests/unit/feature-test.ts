@@ -60,4 +60,40 @@ module('Unit | the documents of a feature', function () {
     feature.see(result('b', false))
     assert.deepEqual(shown(feature), [{ html: 'one', approved: true }])
   })
+
+  test('two writes of one page: the denial of the first one keeps the second one', function (assert) {
+    const feature = new Feature('1', '/repo', 'Virtual scroll')
+    feature.see(write('a', 'one'))
+    feature.see(write('b', 'two'))
+    feature.see(result('a', false))
+    assert.deepEqual(shown(feature), [{ html: 'two', approved: false }])
+    feature.see(result('b', true))
+    assert.deepEqual(shown(feature), [{ html: 'two', approved: true }])
+  })
+
+  test('two writes of one page: the approval of the first one after the denial of the second one', function (assert) {
+    for (const old of [null, 'zero']) {
+      const feature = new Feature('1', '/repo', 'Virtual scroll')
+      if (old !== null) {
+        feature.see(write('z', old))
+        feature.see(result('z', true))
+      }
+      feature.see(write('a', 'one'))
+      feature.see(write('b', 'two'))
+      feature.see(result('b', false))
+      feature.see(result('a', true))
+      assert.deepEqual(shown(feature), [{ html: 'one', approved: true }])
+    }
+  })
+
+  test('a write of a turn that the user stopped does not come back', function (assert) {
+    const feature = new Feature('1', '/repo', 'Virtual scroll')
+    feature.see(write('a', 'one'))
+    feature.see(write('b', 'two'))
+    feature.see(result('b', true))
+    assert.deepEqual(shown(feature), [{ html: 'two', approved: true }])
+    feature.see(write('c', 'three'))
+    feature.see(result('c', false))
+    assert.deepEqual(shown(feature), [{ html: 'two', approved: true }])
+  })
 })

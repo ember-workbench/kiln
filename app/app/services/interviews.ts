@@ -33,17 +33,10 @@ export class FeatureDocument {
     this.html = html
   }
 
-  /** The user approved the write of `html`: it is in the repo. A newer write can still wait. */
-  approve(html: string): void {
-    this.written = html
-    if (this.html === html) this.approved = true
-  }
-
-  /** The user denied the write of `html`: the page of the repo shows again. */
-  deny(html: string): void {
-    if (this.written === null || this.html !== html) return
-    this.html = this.written
-    this.approved = true
+  /** Shows the write that waits for the user, else the page of the repo. */
+  show(waiting: string | null): void {
+    this.html = waiting ?? this.written ?? this.html
+    this.approved = waiting === null && this.written !== null
   }
 }
 
@@ -146,7 +139,8 @@ export class Feature {
       const { path, html } = document
       if (typeof path !== 'string' || typeof html !== 'string') return []
       const kept = new FeatureDocument(InterviewKind.ofPath(path), path, html)
-      kept.approve(html)
+      kept.written = html
+      kept.show(null)
       return [kept]
     })
     return feature
@@ -169,19 +163,27 @@ export class Feature {
       document = new FeatureDocument(InterviewKind.ofPath(path), path, html)
       this.documents = [...this.documents, document]
     }
-    document.html = html
-    document.approved = false
+    document.show(html)
     this.#writes.set(toolCall, { document, html })
   }
 
+  /**
+   * The agent can send a second write of a page before the user answers the first one, so a later
+   * write still waits. An earlier one can be of a turn that the user stopped: it gets no result.
+   */
   #result(toolCall: string, ok: boolean): void {
     const write = this.#writes.get(toolCall)
-    this.#writes.delete(toolCall)
     if (write === undefined) return
     const { document, html } = write
-    if (ok) document.approve(html)
-    else if (document.written !== null) document.deny(html)
-    else this.documents = this.documents.filter(known => known !== document)
+    const calls = [...this.#writes.keys()]
+    const later = calls.slice(calls.indexOf(toolCall) + 1).map(call => this.#writes.get(call)!)
+    this.#writes.delete(toolCall)
+    if (ok) document.written = html
+    const waiting = later.findLast(other => other.document === document)?.html ?? null
+    document.show(waiting)
+    const others = this.documents.filter(known => known !== document)
+    if (waiting === null && document.written === null) this.documents = others
+    else if (others.length === this.documents.length) this.documents = [...others, document]
   }
 }
 
