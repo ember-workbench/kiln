@@ -23,6 +23,7 @@ import {
   type AgentIssue,
   DocRefused,
   fileOpsIssue,
+  GITHUB_ISSUE,
   importIssues,
   isId,
   linearAuthor,
@@ -352,7 +353,8 @@ export class Tracker {
   /**
    * Imports issues of another tracker into a team of Kiln (FR-27): the issues, then the pass
    * gives their keys, then each old key goes into the ledger and the document as an alias. The
-   * ledger refuses an old key that another issue or a team prefix has: `refused` names it.
+   * ledger refuses an old key that another issue or a team prefix has, and the document has no
+   * alias for a text that is no key: `refused` names each one, and its issue stays.
    */
   async importIssues(team: string, source: ImportSource, issues: readonly ExternalIssue[]) {
     const report = await this.#change(team, doc =>
@@ -361,8 +363,8 @@ export class Tracker {
     const aliases: [string, string][] = []
     const refused: string[] = []
     for (const [key, id] of report.ids) {
-      const added = await this.#ledger.addAlias(key, id)
-      if (added.ok) aliases.push([added.value, id])
+      const added = isOldKey(key) ? await this.#ledger.addAlias(key, id) : null
+      if (added?.ok) aliases.push([added.value, id])
       else refused.push(key)
     }
     await this.#change(team, doc => {
@@ -699,6 +701,9 @@ export class Tracker {
     })
   }
 }
+
+/** True for a key that the document takes as an alias: `ENG-12`, or an issue of GitHub. */
+const isOldKey = (key: string) => parseKey(key) !== null || GITHUB_ISSUE.test(key.trim())
 
 /** Takes the lock of the team until the transaction ends. */
 const lockTeam = (trx: KilnDatabase, team: string) =>

@@ -456,6 +456,18 @@ describe('Linear-backed teams and imports', () => {
       })
     })
 
+    it('imports an issue whose old key is no key of Kiln, and names the key', async () => {
+      await kilnTeam()
+      const { call } = await server([])
+      const page = answer('jira-search.json') as { issues: { key: string }[] }
+      const other = page.issues[1]!.key
+      page.issues[0]!.key = 'ÄRZTE-7'
+      const res = await call('POST', '/teams/KLN/import', { source: 'jira', pages: [page] })
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({ aliases: [other], refused: ['ÄRZTE-7'] })
+      expect((await stored('KLN')).issues().issues).toHaveLength(page.issues.length)
+    })
+
     it('refuses a page that it cannot read, and a Linear-backed team', async () => {
       await kilnTeam()
       await link()
