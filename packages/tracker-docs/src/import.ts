@@ -7,7 +7,7 @@
 // an import makes no copy.
 import { checkEstimate, StateCategory, type EstimateInput } from '@kiln/tracker'
 import { RelationKind } from './enums.ts'
-import type { Author, TeamDoc } from './team-doc.ts'
+import type { Author, Issue, TeamDoc } from './team-doc.ts'
 
 /** A work item of a plan, as `workItemsOf` of `@kiln/stacks` gives it. */
 export interface ImportItem {
@@ -73,80 +73,79 @@ const sameEstimate = (a: ImportItem['estimate'], b: EstimateInput) =>
   a.median === (b.median ?? null) &&
   a.max === (b.max ?? null)
 
-/**
- * Writes the work items of `plan` into the team document. A new work item becomes an issue in
- * Backlog, or in Triage when its estimate is not full. An issue
- * that exists gets the title and the estimate of the plan; its state, place and other fields stay.
- */
-export async function importPlan(
-  team: TeamDoc,
-  plan: PlanImport,
-  author: Author,
-): Promise<ImportReport> {
-  const ids = await importIds(
-    plan.id,
-    plan.items.map(item => item.id),
-  )
-  const report: ImportReport = {
-    created: [],
-    changed: [],
-    same: [],
-    gone: [],
-    blockers: 0,
-    outside: [],
-  }
-  // The first state of each category in the workflow of the team (FR-8).
+/** One run of the import: the plan, the issue ID of each work item, and the report so far. */
+interface ImportRun {
+  team: TeamDoc
+  plan: PlanImport
+  author: Author
+  ids: ReadonlyMap<string, string>
+  report: ImportReport
+}
+
+/** The first state of Triage and of Backlog in the workflow of the team (FR-8). */
+function firstStates(team: TeamDoc): { triage: string; backlog: string } {
   const { workflow } = team.team()
   const triage = (workflow.find(s => s.category === StateCategory.Triage) ?? workflow[0]!).id
   const backlog = workflow.find(s => s.category === StateCategory.Backlog)?.id ?? triage
+  return { triage, backlog }
+}
 
-  for (const item of plan.items) {
-    const id = ids.get(item.id)!
-    const issue = team.issue(id)
-    if (!issue) {
-      const full = item.estimate !== null && checkEstimate(item.estimate).length === 0
-      team.createIssue(
-        {
-          id,
-          title: item.title,
-          ...(item.estimate ? { estimate: item.estimate } : {}),
-          state: full ? backlog : triage,
-        },
-        author,
-      )
-      team.set(id, 'import', importOf(plan.id, item.id), author)
-      team.set(id, 'project', plan.title, author)
-      if (item.team) team.set(id, 'labels', [item.team], author)
-      report.created.push(item.id)
-      continue
-    }
-    let changed = false
-    if (issue.title !== item.title) {
-      team.set(id, 'title', item.title, author)
-      changed = true
-    }
-    if (item.estimate && !sameEstimate(item.estimate, issue.estimate)) {
-      team.set(id, 'time', { ...item.estimate }, author)
-      changed = true
-    }
-    // An issue of the same work item that a person wrote before has no import ID.
-    if (issue.import === null) team.set(id, 'import', importOf(plan.id, item.id), author)
-    ;(changed ? report.changed : report.same).push(item.id)
+/** Writes the issue of a new work item. */
+function createItem(
+  { team, plan, author }: ImportRun,
+  item: ImportItem,
+  id: string,
+  states: { triage: string; backlog: string },
+): void {
+  const full = item.estimate !== null && checkEstimate(item.estimate).length === 0
+  team.createIssue(
+    {
+      id,
+      title: item.title,
+      ...(item.estimate ? { estimate: item.estimate } : {}),
+      state: full ? states.backlog : states.triage,
+    },
+    author,
+  )
+  team.set(id, 'import', importOf(plan.id, item.id), author)
+  team.set(id, 'project', plan.title, author)
+  if (item.team) team.set(id, 'labels', [item.team], author)
+}
+
+/** Writes the title and the estimate of a work item that has an issue. True when one changed. */
+function updateItem({ team, plan, author }: ImportRun, item: ImportItem, issue: Issue): boolean {
+  let changed = false
+  if (issue.title !== item.title) {
+    team.set(issue.id, 'title', item.title, author)
+    changed = true
   }
+  if (item.estimate && !sameEstimate(item.estimate, issue.estimate)) {
+    team.set(issue.id, 'time', { ...item.estimate }, author)
+    changed = true
+  }
+  // An issue of the same work item that a person wrote before has no import ID.
+  if (issue.import === null) team.set(issue.id, 'import', importOf(plan.id, item.id), author)
+  return changed
+}
 
-  // The blockers: the plan is the source of the `blocks` relations between its own issues.
+/** The `blocks` relations of the plan, as `<from>/<to>`. The report names each outside blocker. */
+function wantedBlocks({ plan, ids, report }: ImportRun): Set<string> {
   const want = new Set<string>()
   for (const item of plan.items)
     for (const blocker of item.blockers) {
       const from = ids.get(blocker)
-      if (from === undefined) {
-        if (!report.outside.includes(blocker)) report.outside.push(blocker)
-        continue
-      }
-      want.add(`${from}/${ids.get(item.id)}`)
+      if (from !== undefined) want.add(`${from}/${ids.get(item.id)}`)
+      else if (!report.outside.includes(blocker)) report.outside.push(blocker)
     }
-  report.blockers = want.size
-  const mine = imported(team, plan.id)
+  return want
+}
+
+/** The plan is the source of the `blocks` relations between its own issues, `mine`. */
+function syncBlocks(
+  { team, author }: ImportRun,
+  want: Set<string>,
+  mine: ReadonlyMap<string, string>,
+): void {
   for (const relation of team.relations()) {
     if (relation.kind !== RelationKind.Blocks) continue
     const key = `${relation.from}/${relation.to}`
@@ -158,9 +157,44 @@ export async function importPlan(
     const [from, to] = key.split('/') as [string, string]
     team.relate(from, RelationKind.Blocks, to, author)
   }
+}
 
-  const now = new Set(plan.items.map(item => item.id))
-  report.gone = [...mine.values()].filter(item => !now.has(item))
+/**
+ * Writes the work items of `plan` into the team document. A new work item becomes an issue in
+ * Backlog, or in Triage when its estimate is not full. An issue
+ * that exists gets the title and the estimate of the plan; its state, place and other fields stay.
+ */
+export async function importPlan(
+  team: TeamDoc,
+  plan: PlanImport,
+  author: Author,
+): Promise<ImportReport> {
+  const items = plan.items.map(item => item.id)
+  const ids = await importIds(plan.id, items)
+  const report: ImportReport = {
+    created: [],
+    changed: [],
+    same: [],
+    gone: [],
+    blockers: 0,
+    outside: [],
+  }
+  const run: ImportRun = { team, plan, author, ids, report }
+  const states = firstStates(team)
+  for (const item of plan.items) {
+    const id = ids.get(item.id)!
+    const issue = team.issue(id)
+    if (!issue) {
+      createItem(run, item, id, states)
+      report.created.push(item.id)
+    } else (updateItem(run, item, issue) ? report.changed : report.same).push(item.id)
+  }
+
+  const want = wantedBlocks(run)
+  report.blockers = want.size
+  const mine = imported(team, plan.id)
+  syncBlocks(run, want, mine)
+  report.gone = [...mine.values()].filter(item => !items.includes(item))
   return report
 }
 

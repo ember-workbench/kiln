@@ -102,6 +102,25 @@ describe('a Linear-backed team', () => {
     expect(team.issue(ISSUE)).toBeNull()
   })
 
+  it('mirrors each field that changed, also a new identifier of a moved issue', () => {
+    const team = linked()
+    mirrorIssue(team, issue({ assignee: null }), linear)
+    expect(team.issue(ISSUE)).toMatchObject({ assignee: null, createdAt: 500 })
+
+    const change = { key: 'OPS-3', title: 'New', priority: Priority.Low, assignee: 'Bo' }
+    mirrorIssue(team, issue(change), linear)
+    expect(team.issue(ISSUE)).toMatchObject({ ...change, state: STATES[2]!.id })
+    expect(team.history(ISSUE)).toHaveLength(0)
+  })
+
+  it('puts an issue in the first state of its category, else in the first state', () => {
+    const team = linked()
+    mirrorIssue(team, issue({ state: 'gone', category: StateCategory.Todo }), linear)
+    expect(team.issue(ISSUE)?.state).toBe(STATES[1]!.id)
+    mirrorIssue(team, issue({ state: null, category: StateCategory.Live }), linear)
+    expect(team.issue(ISSUE)?.state).toBe(STATES[0]!.id)
+  })
+
   it('writes nothing when Linear sends the same issue again', () => {
     const team = linked()
     mirrorIssue(team, issue(), linear)
@@ -179,6 +198,11 @@ describe('an import from another tracker', () => {
     const team = kilnTeam()
     const item = issue({ id: '', key: 'PROJ-7', state: null })
     await importIssues(team, 'jira', [item])
+    expect(await importIssues(team, 'jira', [item])).toMatchObject({
+      created: [],
+      changed: [],
+      same: ['PROJ-7'],
+    })
     const report = await importIssues(team, 'jira', [{ ...item, title: 'A new title' }])
     expect(report.created).toEqual([])
     expect(report.changed).toEqual(['PROJ-7'])
