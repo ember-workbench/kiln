@@ -170,6 +170,14 @@ export class CoderInsightsHarness extends ComponentHarness {
     }))
   }
 
+  /** Each change that has the colour of a measured change, for example `['−67%']`. */
+  async measuredChanges(): Promise<string[]> {
+    const measured = await this.elementBy(testId('kiln-insight-change')).filter(async change =>
+      ((await change.attribute('class')) ?? '').includes('kiln-insight-change-measured'),
+    )
+    return Promise.all(measured.map(async change => flat(await change.text())))
+  }
+
   /** The arguments of the run, for example `['days=60', 'prs=3']`. */
   async runArgs(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-insights-run-arg')).texts()).map(flat)

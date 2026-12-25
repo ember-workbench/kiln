@@ -52,6 +52,8 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
 
     await screen.overline.should.equal('joegaudet/ember-lattice · TEAM LAT')
     await screen.title.should.equal('Insights')
+    // Only the group with 10 pull requests after its merge has the colour of a measured change.
+    await screen.measuredChanges.should.eql(['−67%'])
     const rows = await screen.rows()
     await value(() =>
       rows.map(row => [row.title, row.kind, row.state, row.evidence.join(' '), row.pr]),

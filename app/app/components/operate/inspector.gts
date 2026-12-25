@@ -12,6 +12,12 @@ import {
   type Rollout,
 } from './text.ts'
 
+type OnControl = (key: string, control: FlagControl) => void
+
+interface RolloutSignature {
+  Args: { rollout: Rollout; busy: boolean | undefined; onControl: OnControl }
+}
+
 interface Signature {
   Args: {
     flag: OperateFlag
@@ -23,13 +29,79 @@ interface Signature {
     /** True for a flag of Waffle or of another read-only provider. */
     readOnly: boolean
     busy?: boolean
-    onControl: (key: string, control: FlagControl) => void
+    onControl: OnControl
   }
 }
 
 const isProduction = (environment: string) => environment === 'production'
 const toneOf = (flag: OperateFlag) => (FlagStatus.valueFor(flag.status) ?? FlagStatus.Off).tone
 const stepLabel = (rollout: Rollout) => `Step to ${rollout.next ?? 100}%`
+
+/** Step and Halt, or Start again after a halt. */
+const RolloutActions: TOC<RolloutSignature> = <template>
+  <div class='kiln-operate-actions'>
+    {{#if @rollout.halted}}
+      <Button
+        class='kiln-operate-action'
+        disabled={{@busy}}
+        data-test-kiln-operate-restart
+        {{on 'click' (fn @onControl @rollout.flag.key FlagControl.Restart)}}
+      >Start again at 5%</Button>
+      <span class='kiln-muted'>Fix the cause first. The rollout then goes up the steps again.</span>
+    {{else}}
+      {{#if @rollout.next}}
+        <Button
+          class='kiln-operate-action'
+          disabled={{@busy}}
+          data-test-kiln-operate-step-button
+          {{on 'click' (fn @onControl @rollout.flag.key FlagControl.Step)}}
+        >{{stepLabel @rollout}}</Button>
+      {{/if}}
+      <Button
+        @variant='outline'
+        class='kiln-operate-action kiln-operate-halt'
+        disabled={{@busy}}
+        data-test-kiln-operate-halt
+        {{on 'click' (fn @onControl @rollout.flag.key FlagControl.Halt)}}
+      >Halt</Button>
+    {{/if}}
+  </div>
+</template>
+
+/** The steps of the rollout, its guards and its controls. */
+const RolloutCard: TOC<RolloutSignature> = <template>
+  <section class='kiln-inspector-card' aria-labelledby='kiln-operate-rollout-title'>
+    <h3 id='kiln-operate-rollout-title' class='kiln-inspector-title'>Rollout</h3>
+    <ol class='kiln-operate-chain' aria-label={{@rollout.label}}>
+      {{#each @rollout.chain as |step|}}
+        <li
+          class='kiln-operate-step'
+          data-state={{step.state}}
+          data-test-kiln-operate-step
+        >{{step.label}}</li>
+      {{/each}}
+    </ol>
+    <p class='kiln-inspector-text' data-test-kiln-operate-guards>The guards of the plan halt the
+      rollout by themselves when a metric goes past its limit.</p>
+    <RolloutActions @rollout={{@rollout}} @busy={{@busy}} @onControl={{@onControl}} />
+  </section>
+</template>
+
+/** The note of a flag that Kiln only reads, and the link to its provider. */
+const ReadOnlyCard: TOC<{ Args: { flag: OperateFlag } }> = <template>
+  <section class='kiln-inspector-card'>
+    <p class='kiln-inspector-text' data-test-kiln-operate-note>{{readOnlyNote @flag}}</p>
+    {{#if @flag.link}}
+      <a
+        href={{@flag.link}}
+        target='_blank'
+        rel='noopener noreferrer'
+        class='kiln-operate-link'
+        data-test-kiln-operate-provider-link
+      >Open in {{providerLabel @flag}} ↗</a>
+    {{/if}}
+  </section>
+</template>
 
 /**
  * The inspector of Operate (board Operate): the selected flag with its state, who gets it and its
@@ -60,61 +132,9 @@ const FlagInspector: TOC<Signature> = <template>
       </dl>
 
       {{#if @rollout}}
-        <section class='kiln-inspector-card' aria-labelledby='kiln-operate-rollout-title'>
-          <h3 id='kiln-operate-rollout-title' class='kiln-inspector-title'>Rollout</h3>
-          <ol class='kiln-operate-chain' aria-label={{@rollout.label}}>
-            {{#each @rollout.chain as |step|}}
-              <li
-                class='kiln-operate-step'
-                data-state={{step.state}}
-                data-test-kiln-operate-step
-              >{{step.label}}</li>
-            {{/each}}
-          </ol>
-          <p class='kiln-inspector-text' data-test-kiln-operate-guards>The guards of the plan halt
-            the rollout by themselves when a metric goes past its limit.</p>
-          <div class='kiln-operate-actions'>
-            {{#if @rollout.halted}}
-              <Button
-                class='kiln-operate-action'
-                disabled={{@busy}}
-                data-test-kiln-operate-restart
-                {{on 'click' (fn @onControl @rollout.flag.key FlagControl.Restart)}}
-              >Start again at 5%</Button>
-              <span class='kiln-muted'>Fix the cause first. The rollout then goes up the steps
-                again.</span>
-            {{else}}
-              {{#if @rollout.next}}
-                <Button
-                  class='kiln-operate-action'
-                  disabled={{@busy}}
-                  data-test-kiln-operate-step-button
-                  {{on 'click' (fn @onControl @rollout.flag.key FlagControl.Step)}}
-                >{{stepLabel @rollout}}</Button>
-              {{/if}}
-              <Button
-                @variant='outline'
-                class='kiln-operate-action kiln-operate-halt'
-                disabled={{@busy}}
-                data-test-kiln-operate-halt
-                {{on 'click' (fn @onControl @rollout.flag.key FlagControl.Halt)}}
-              >Halt</Button>
-            {{/if}}
-          </div>
-        </section>
+        <RolloutCard @rollout={{@rollout}} @busy={{@busy}} @onControl={{@onControl}} />
       {{else if @readOnly}}
-        <section class='kiln-inspector-card'>
-          <p class='kiln-inspector-text' data-test-kiln-operate-note>{{readOnlyNote @flag}}</p>
-          {{#if @flag.link}}
-            <a
-              href={{@flag.link}}
-              target='_blank'
-              rel='noopener noreferrer'
-              class='kiln-operate-link'
-              data-test-kiln-operate-provider-link
-            >Open in {{providerLabel @flag}} ↗</a>
-          {{/if}}
-        </section>
+        <ReadOnlyCard @flag={{@flag}} />
       {{else if @environment}}
         {{#unless (isProduction @environment)}}
           <Alert data-test-kiln-operate-not-production as |alert|>

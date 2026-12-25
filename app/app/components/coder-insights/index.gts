@@ -1,4 +1,5 @@
 import Component from '@glimmer/component'
+import type { TOC } from '@ember/component/template-only'
 import { service } from '@ember/service'
 import { on } from '@ember/modifier'
 import { Button, Icon } from '@ember-joinery/ember'
@@ -10,7 +11,7 @@ import type ClipboardService from 'kiln/services/clipboard'
 import type HostService from 'kiln/services/host'
 import type StackListService from 'kiln/services/stack-list'
 import GroupCard from './group-card.gts'
-import { RUN_ARGS, runCommand, tilesOf } from './text.ts'
+import { RUN_ARGS, runCommand, tilesOf, type InsightTile } from './text.ts'
 
 const STEPS = [
   {
@@ -32,6 +33,73 @@ const STEPS = [
 ]
 const KINDS = ['Check', 'Review guide line', 'Rule', 'Skill']
 const isFirst = (index: number) => index === 0
+
+/** The three tiles over the groups. */
+const Tiles: TOC<{ Args: { tiles: InsightTile[] } }> = <template>
+  <ul class='kiln-stack-tiles' aria-label='Coder insights at a glance'>
+    {{#each @tiles as |tile|}}
+      <li class='kiln-stack-tile'>
+        <span class='kiln-stack-tile-name' data-test-kiln-insights-tile-name>{{tile.name}}</span>
+        <span class='kiln-stack-tile-value' data-test-kiln-insights-tile-value>{{tile.value}}
+          {{#if tile.accent}}<span
+              class='kiln-stack-tile-accent'
+              data-tone={{tile.tone}}
+            >{{tile.accent}}</span>{{/if}}</span>
+        <span class='kiln-stack-tile-note' data-test-kiln-insights-tile-note>{{tile.note}}</span>
+      </li>
+    {{/each}}
+  </ul>
+</template>
+
+/** The button that copies the command of the skill, and the arguments of a run. */
+const RunBar: TOC<{ Args: { note: string | null; onRun: () => Promise<void> } }> = <template>
+  <section class='kiln-insights-run' aria-label='Run Coder insights'>
+    {{#if @note}}
+      <p class='kiln-insights-run-note' data-test-kiln-coder-insights-run-note>
+        {{@note}}
+      </p>
+    {{else}}
+      <Button {{on 'click' @onRun}} data-test-kiln-insights-run><Icon @icon={{Play}} />Run Coder
+        insights</Button>
+    {{/if}}
+    <ul class='kiln-insights-args' aria-label='The arguments of the run'>
+      {{#each RUN_ARGS as |arg|}}
+        <li><code class='kiln-insights-arg' data-test-kiln-insights-run-arg>{{arg}}</code></li>
+      {{/each}}
+    </ul>
+    <p class='kiln-muted kiln-insights-run-text'>The run uses a temporary worktree of
+      <code>main</code>. It asks no question.</p>
+  </section>
+</template>
+
+/** The side column of the ladders board: the kinds of fix, and the steps from a group to a fix. */
+const HowItWorks: TOC<object> = <template>
+  <ShellInspector @label='How a group becomes a fix' data-test-kiln-insights-how>
+    <div class='kiln-inspector-head'><h2>How a group becomes a fix</h2></div>
+    <div class='kiln-inspector-body kiln-insights-how'>
+      <ol class='kiln-insights-kinds' aria-label='The kinds of fix, first that fits'>
+        {{#each KINDS as |kind index|}}
+          <li>
+            {{#unless (isFirst index)}}<Icon @icon={{ArrowRight}} />{{/unless}}
+            <span class='kiln-insights-kind-chip'>{{kind}}</span>
+          </li>
+        {{/each}}
+      </ol>
+      <ol class='kiln-insights-steps'>
+        {{#each STEPS as |step|}}
+          <li>
+            <strong data-test-kiln-insights-step>{{step.title}}</strong>
+            {{step.text}}
+          </li>
+        {{/each}}
+      </ol>
+      <p class='kiln-insights-how-foot'>The
+        <code>coder-insights</code>
+        skill writes each group to
+        <code>tree.json</code>. A dismissed group stays dismissed, with its reason.</p>
+    </div>
+  </ShellInspector>
+</template>
 
 /**
  * The Coder insights screen of one repo (FR-23 of the ladders and insights PRD, board
@@ -94,46 +162,9 @@ export default class CoderInsights extends Component<{ Args: { repo: string } }>
           and the live state of each insight pull request.</p>
 
         {{! The board draws plain tiles, as the stack page does: a Joinery Card is too much here. }}
-        <ul class='kiln-stack-tiles' aria-label='Coder insights at a glance'>
-          {{#each this.tiles as |tile|}}
-            <li class='kiln-stack-tile'>
-              <span
-                class='kiln-stack-tile-name'
-                data-test-kiln-insights-tile-name
-              >{{tile.name}}</span>
-              <span class='kiln-stack-tile-value' data-test-kiln-insights-tile-value>{{tile.value}}
-                {{#if tile.accent}}<span
-                    class='kiln-stack-tile-accent'
-                    data-tone={{tile.tone}}
-                  >{{tile.accent}}</span>{{/if}}</span>
-              <span
-                class='kiln-stack-tile-note'
-                data-test-kiln-insights-tile-note
-              >{{tile.note}}</span>
-            </li>
-          {{/each}}
-        </ul>
+        <Tiles @tiles={{this.tiles}} />
 
-        <section class='kiln-insights-run' aria-label='Run Coder insights'>
-          {{#if this.runNote}}
-            <p class='kiln-insights-run-note' data-test-kiln-coder-insights-run-note>
-              {{this.runNote}}
-            </p>
-          {{else}}
-            <Button {{on 'click' this.run}} data-test-kiln-insights-run><Icon @icon={{Play}} />Run
-              Coder insights</Button>
-          {{/if}}
-          <ul class='kiln-insights-args' aria-label='The arguments of the run'>
-            {{#each RUN_ARGS as |arg|}}
-              <li><code
-                  class='kiln-insights-arg'
-                  data-test-kiln-insights-run-arg
-                >{{arg}}</code></li>
-            {{/each}}
-          </ul>
-          <p class='kiln-muted kiln-insights-run-text'>The run uses a temporary worktree of
-            <code>main</code>. It asks no question.</p>
-        </section>
+        <RunBar @note={{this.runNote}} @onRun={{this.run}} />
 
         <div class='kiln-insights-body'>
           <section class='kiln-insights-groups' aria-labelledby='kiln-insights-groups-title'>
@@ -163,30 +194,6 @@ export default class CoderInsights extends Component<{ Args: { repo: string } }>
       </div>
     </article>
     {{! The three panes (TP-10): the side column of the ladders board is the inspector. }}
-    <ShellInspector @label='How a group becomes a fix' data-test-kiln-insights-how>
-      <div class='kiln-inspector-head'><h2>How a group becomes a fix</h2></div>
-      <div class='kiln-inspector-body kiln-insights-how'>
-        <ol class='kiln-insights-kinds' aria-label='The kinds of fix, first that fits'>
-          {{#each KINDS as |kind index|}}
-            <li>
-              {{#unless (isFirst index)}}<Icon @icon={{ArrowRight}} />{{/unless}}
-              <span class='kiln-insights-kind-chip'>{{kind}}</span>
-            </li>
-          {{/each}}
-        </ol>
-        <ol class='kiln-insights-steps'>
-          {{#each STEPS as |step|}}
-            <li>
-              <strong data-test-kiln-insights-step>{{step.title}}</strong>
-              {{step.text}}
-            </li>
-          {{/each}}
-        </ol>
-        <p class='kiln-insights-how-foot'>The
-          <code>coder-insights</code>
-          skill writes each group to
-          <code>tree.json</code>. A dismissed group stays dismissed, with its reason.</p>
-      </div>
-    </ShellInspector>
+    <HowItWorks />
   </template>
 }

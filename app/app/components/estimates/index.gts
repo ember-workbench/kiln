@@ -1,4 +1,5 @@
 import Component from '@glimmer/component'
+import type { TOC } from '@ember/component/template-only'
 import { cached } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import { Card, Label, NativeSelect, Progress } from '@ember-joinery/ember'
@@ -49,6 +50,42 @@ const rowsOf = (list: ScopeProgress[]): ProgressRow[] =>
     words: progressWords(progress),
     percent: donePercent(progress),
   }))
+
+/** The days to Live of each likely time. */
+const SizeGrid: TOC<{ Args: { sizes: SizeInsight[] } }> = <template>
+  <LatticeGrid
+    @data={{@sizes}}
+    @getRowId={{rowId}}
+    @label='The days to Live of each likely time'
+    as |g|
+  >
+    <g.Column @id='size' @label='Likely' @size={{96}} @value={{sizeOf}} />
+    <g.Column @id='live' @label='Live issues' @size={{96}} @value={{liveOf}} />
+    <g.Column @id='inside' @label='Inside the range' @size={{128}} @value={{insideOf}} />
+    <g.Column @id='over' @label='Over the pessimistic time' @size={{176}} @value={{overOf}} />
+    <g.Column @id='live-days' @label='Days to Live' @size={{200}} @value={{liveDaysOf}} />
+  </LatticeGrid>
+</template>
+
+/** The field that picks the whole team or one project. */
+const ScopeField: TOC<{
+  Args: { project: string | null; names: string[]; onPick: (value: string) => void }
+}> = <template>
+  <div class='kiln-issue-point-field kiln-estimates-scope'>
+    <Label for='kiln-estimates-scope'>Scope</Label>
+    <NativeSelect
+      id='kiln-estimates-scope'
+      @value={{if @project @project ''}}
+      @onValueChange={{@onPick}}
+      as |s|
+    >
+      <s.Option @value=''>The whole team</s.Option>
+      {{#each @names as |name|}}
+        <s.Option @value={{name}}>{{name}}</s.Option>
+      {{/each}}
+    </NativeSelect>
+  </div>
+</template>
 
 /**
  * The insights of the estimates (Kiln Tracker WI-23, FR-25 and FR-26) for the team or one
@@ -127,20 +164,7 @@ export default class EstimatesPage extends Component<EstimatesSignature> {
           to the pessimistic time. The days go from the first start to Live. All times are calendar
           days.
         </p>
-        <div class='kiln-issue-point-field kiln-estimates-scope'>
-          <Label for='kiln-estimates-scope'>Scope</Label>
-          <NativeSelect
-            id='kiln-estimates-scope'
-            @value={{if @project @project ''}}
-            @onValueChange={{this.pickScope}}
-            as |s|
-          >
-            <s.Option @value=''>The whole team</s.Option>
-            {{#each this.projectNames as |name|}}
-              <s.Option @value={{name}}>{{name}}</s.Option>
-            {{/each}}
-          </NativeSelect>
-        </div>
+        <ScopeField @project={{@project}} @names={{this.projectNames}} @onPick={{this.pickScope}} />
       </header>
 
       <Card as |c|>
@@ -151,33 +175,7 @@ export default class EstimatesPage extends Component<EstimatesSignature> {
           <p data-test-kiln-estimates-check>{{this.check}}</p>
           {{#if this.sizes.length}}
             <div class='kiln-estimates-grid'>
-              <LatticeGrid
-                @data={{this.sizes}}
-                @getRowId={{rowId}}
-                @label='The days to Live of each likely time'
-                as |g|
-              >
-                <g.Column @id='size' @label='Likely' @size={{96}} @value={{sizeOf}} />
-                <g.Column @id='live' @label='Live issues' @size={{96}} @value={{liveOf}} />
-                <g.Column
-                  @id='inside'
-                  @label='Inside the range'
-                  @size={{128}}
-                  @value={{insideOf}}
-                />
-                <g.Column
-                  @id='over'
-                  @label='Over the pessimistic time'
-                  @size={{176}}
-                  @value={{overOf}}
-                />
-                <g.Column
-                  @id='live-days'
-                  @label='Days to Live'
-                  @size={{200}}
-                  @value={{liveDaysOf}}
-                />
-              </LatticeGrid>
+              <SizeGrid @sizes={{this.sizes}} />
             </div>
           {{/if}}
         </c.Content>
