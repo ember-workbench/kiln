@@ -60,6 +60,18 @@ export function isRestack(
   )
 }
 
+type EventOf<T extends TimelineNode['__typename']> = Extract<Read<TimelineNode>, { __typename: T }>
+type StateEvent = Exclude<
+  Read<TimelineNode>,
+  EventOf<
+    | 'PullRequestCommit'
+    | 'HeadRefForcePushedEvent'
+    | 'PullRequestReview'
+    | 'IssueComment'
+    | 'ReviewRequestedEvent'
+  >
+>
+
 function item(
   node: Read<TimelineNode>,
   base: string,
@@ -67,44 +79,11 @@ function item(
 ): TimelineItem | null {
   switch (node.__typename) {
     case 'PullRequestCommit':
-      return {
-        kind: TimelineKind.Commit,
-        at: node.commit.committedDate,
-        actor: node.commit.author?.user?.login ?? node.commit.author?.name ?? null,
-        text: node.commit.messageHeadline,
-        short: node.commit.abbreviatedOid,
-        oid: node.commit.oid,
-      }
-    case 'HeadRefForcePushedEvent': {
-      const actor = node.actor?.login ?? null
-      if (isRestack(node.beforeCommit, node.afterCommit)) {
-        const below = heads.get(base)
-        return {
-          kind: TimelineKind.Restack,
-          at: node.createdAt,
-          actor,
-          text: `Restacked onto ${below === undefined ? base : `#${below}`}`,
-        }
-      }
-      return {
-        kind: TimelineKind.ForcePush,
-        at: node.createdAt,
-        actor,
-        text: `Force-pushed ${node.beforeCommit?.abbreviatedOid ?? 'a commit'} to ${node.afterCommit?.abbreviatedOid ?? 'a commit'}`,
-      }
-    }
-    case 'PullRequestReview': {
-      if (node.submittedAt === null || REVIEW_TEXT[node.state] === undefined) return null
-      const round = polishRoundOf(node.body)
-      return {
-        kind: TimelineKind.Review,
-        at: node.submittedAt,
-        actor: node.author?.login ?? null,
-        text: REVIEW_TEXT[node.state]!,
-        html: node.bodyHTML,
-        ...(round === null ? {} : { round }),
-      }
-    }
+      return commitItem(node)
+    case 'HeadRefForcePushedEvent':
+      return pushItem(node, base, heads)
+    case 'PullRequestReview':
+      return reviewItem(node)
     case 'IssueComment':
       return {
         kind: TimelineKind.Comment,
@@ -113,15 +92,73 @@ function item(
         text: 'Commented',
         html: node.bodyHTML,
       }
-    case 'ReviewRequestedEvent': {
-      const reviewer = node.requestedReviewer?.login ?? node.requestedReviewer?.name ?? 'a reviewer'
-      return {
-        kind: TimelineKind.Request,
-        at: node.createdAt,
-        actor: node.actor?.login ?? null,
-        text: `Requested a review from ${reviewer}`,
-      }
+    case 'ReviewRequestedEvent':
+      return requestItem(node)
+    default:
+      return stateItem(node)
+  }
+}
+
+function commitItem({ commit }: EventOf<'PullRequestCommit'>): TimelineItem {
+  return {
+    kind: TimelineKind.Commit,
+    at: commit.committedDate,
+    actor: commit.author?.user?.login ?? commit.author?.name ?? null,
+    text: commit.messageHeadline,
+    short: commit.abbreviatedOid,
+    oid: commit.oid,
+  }
+}
+
+function pushItem(
+  node: EventOf<'HeadRefForcePushedEvent'>,
+  base: string,
+  heads: Map<string, number>,
+): TimelineItem {
+  const actor = node.actor?.login ?? null
+  if (isRestack(node.beforeCommit, node.afterCommit)) {
+    const below = heads.get(base)
+    return {
+      kind: TimelineKind.Restack,
+      at: node.createdAt,
+      actor,
+      text: `Restacked onto ${below === undefined ? base : `#${below}`}`,
     }
+  }
+  return {
+    kind: TimelineKind.ForcePush,
+    at: node.createdAt,
+    actor,
+    text: `Force-pushed ${node.beforeCommit?.abbreviatedOid ?? 'a commit'} to ${node.afterCommit?.abbreviatedOid ?? 'a commit'}`,
+  }
+}
+
+function reviewItem(node: EventOf<'PullRequestReview'>): TimelineItem | null {
+  const text = REVIEW_TEXT[node.state]
+  if (node.submittedAt === null || text === undefined) return null
+  const round = polishRoundOf(node.body)
+  return {
+    kind: TimelineKind.Review,
+    at: node.submittedAt,
+    actor: node.author?.login ?? null,
+    text,
+    html: node.bodyHTML,
+    ...(round === null ? {} : { round }),
+  }
+}
+
+function requestItem(node: EventOf<'ReviewRequestedEvent'>): TimelineItem {
+  const reviewer = node.requestedReviewer?.login ?? node.requestedReviewer?.name ?? 'a reviewer'
+  return {
+    kind: TimelineKind.Request,
+    at: node.createdAt,
+    actor: node.actor?.login ?? null,
+    text: `Requested a review from ${reviewer}`,
+  }
+}
+
+function stateItem(node: StateEvent): TimelineItem {
+  switch (node.__typename) {
     case 'ReadyForReviewEvent':
       return state(node, 'Marked as ready for review')
     case 'ConvertToDraftEvent':
@@ -131,16 +168,15 @@ function item(
     case 'ReopenedEvent':
       return state(node, 'Reopened')
     case 'MergedEvent':
-      return state(
-        node,
-        `Merged ${node.mergeCommit?.abbreviatedOid ?? ''} into ${node.mergeRefName ?? 'the base'}`.replace(
-          '  ',
-          ' ',
-        ),
-      )
+      return state(node, mergeText(node))
     case 'BaseRefChangedEvent':
       return state(node, `Changed the base from ${node.previousRefName} to ${node.currentRefName}`)
   }
+}
+
+function mergeText(node: EventOf<'MergedEvent'>): string {
+  const commit = node.mergeCommit?.abbreviatedOid ?? ''
+  return `Merged ${commit} into ${node.mergeRefName ?? 'the base'}`.replace('  ', ' ')
 }
 
 function state(node: { actor: { login: string } | null; createdAt: string }, text: string) {

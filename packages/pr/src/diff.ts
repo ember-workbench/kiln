@@ -89,6 +89,39 @@ export function splitRows(lines: DiffLine[]): SplitRow[] {
 
 const bare = (text: string) => text.replace(/\s+/g, '')
 
+/** The table of the longest common subsequence of two lists, from the end. */
+function subsequenceTable(a: string[], b: string[]): number[][] {
+  const table = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0))
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      table[i]![j] =
+        a[i] === b[j] ? table[i + 1]![j + 1]! + 1 : Math.max(table[i + 1]![j]!, table[i]![j + 1]!)
+  return table
+}
+
+/** Adds the lines of one block of changes to `out`, with a line of context for each pair. */
+function addBlock(block: DiffLine[], out: DiffLine[]): void {
+  const dels = block.filter(line => line.kind === 'del')
+  const adds = block.filter(line => line.kind === 'add')
+  const a = dels.map(line => bare(line.text))
+  const b = adds.map(line => bare(line.text))
+  const table = subsequenceTable(a, b)
+  let i = 0
+  let j = 0
+  const pendingDels: DiffLine[] = []
+  const pendingAdds: DiffLine[] = []
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      out.push(...pendingDels.splice(0), ...pendingAdds.splice(0))
+      out.push({ kind: 'context', old: dels[i]!.old, new: adds[j]!.new, text: adds[j]!.text })
+      i++
+      j++
+    } else if (table[i + 1]![j]! >= table[i]![j + 1]!) pendingDels.push(dels[i++]!)
+    else pendingAdds.push(adds[j++]!)
+  }
+  out.push(...pendingDels, ...dels.slice(i), ...pendingAdds, ...adds.slice(j))
+}
+
 /**
  * Hide whitespace: in each block of changed lines, a removed line and an added line that are the
  * same with no white space become one line of context, with the text of the head. GitHub gives
@@ -99,39 +132,8 @@ export function hideWhitespace(lines: DiffLine[]): DiffLine[] {
   const out: DiffLine[] = []
   let block: DiffLine[] = []
   const flush = () => {
-    const dels = block.filter(line => line.kind === 'del')
-    const adds = block.filter(line => line.kind === 'add')
+    addBlock(block, out)
     block = []
-    const a = dels.map(line => bare(line.text))
-    const b = adds.map(line => bare(line.text))
-    // The table of the longest common subsequence, from the end.
-    const table = Array.from({ length: a.length + 1 }, () =>
-      new Array<number>(b.length + 1).fill(0),
-    )
-    for (let i = a.length - 1; i >= 0; i--)
-      for (let j = b.length - 1; j >= 0; j--)
-        table[i]![j] =
-          a[i] === b[j] ? table[i + 1]![j + 1]! + 1 : Math.max(table[i + 1]![j]!, table[i]![j + 1]!)
-    let i = 0
-    let j = 0
-    const pendingDels: DiffLine[] = []
-    const pendingAdds: DiffLine[] = []
-    const emit = () => {
-      out.push(...pendingDels.splice(0), ...pendingAdds.splice(0))
-    }
-    while (i < a.length || j < b.length) {
-      if (i < a.length && j < b.length && a[i] === b[j]) {
-        emit()
-        out.push({ kind: 'context', old: dels[i]!.old, new: adds[j]!.new, text: adds[j]!.text })
-        i++
-        j++
-      } else if (j >= b.length || (i < a.length && table[i + 1]![j]! >= table[i]![j + 1]!)) {
-        pendingDels.push(dels[i++]!)
-      } else {
-        pendingAdds.push(adds[j++]!)
-      }
-    }
-    emit()
   }
   for (const line of lines) {
     if (line.kind === 'add' || line.kind === 'del') block.push(line)
