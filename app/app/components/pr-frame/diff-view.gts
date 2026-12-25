@@ -1,43 +1,15 @@
 import Component from '@glimmer/component'
 import { htmlSafe, type SafeString } from '@ember/template'
 import { modifier } from 'ember-modifier'
-import { Badge } from '@ember-joinery/ember'
 import { VirtualScroll } from '@ember-lattice/virtual'
-import {
-  marksText,
-  RowViewCache,
-  type Annotation,
-  type DiffLine,
-  type DiffRow,
-  type RowView,
-  type SplitSide,
-} from '@kiln/pr'
+import { RowViewCache, type DiffRow, type RowView } from '@kiln/pr'
+import DiffRowView from './diff-rows.gts'
 import type { DiffScroll } from './diff-scroll.ts'
 
 type View = RowView<SafeString>
 
 const place = (start: number) => htmlSafe(`transform: translateY(${start}px)`)
-const SIGNS = { add: '+', del: '-', context: '', hunk: '', note: '' } as const
-const signOf = (side: DiffLine | SplitSide) => SIGNS[side.kind]
-const STATUS_WORDS: Record<string, string> = {
-  added: 'Added',
-  removed: 'Removed',
-  renamed: 'Renamed',
-  copied: 'Copied',
-}
-const statusWord = (status: string) => STATUS_WORDS[status] ?? null
-const levelWord = (annotation: Annotation) => annotation.level.label
-const is = (row: DiffRow, kind: DiffRow['kind']) => row.kind === kind
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '])
-const counts = (row: DiffRow) => (row.kind === 'file' ? marksText(row) : '')
-// The fields of one kind of row: the template checks the kind first with `is`.
-const fileOf = (row: DiffRow) => row as Extract<DiffRow, { kind: 'file' }>
-const lineOf = (row: DiffRow) => (row as Extract<DiffRow, { kind: 'line' }>).line
-const pairOf = (row: DiffRow) => row as Extract<DiffRow, { kind: 'pair' }>
-const threadOf = (row: DiffRow) => row as Extract<DiffRow, { kind: 'thread' }>
-const annotationOf = (row: DiffRow) => (row as Extract<DiffRow, { kind: 'annotation' }>).annotation
-const textOf = (row: DiffRow) => (row.kind === 'hunk' || row.kind === 'note' ? row.text : '')
-const urlOf = (row: DiffRow) => (row.kind === 'nopatch' || row.kind === 'file' ? row.url : '')
 
 interface DiffViewSignature {
   Args: {
@@ -158,100 +130,7 @@ export default class DiffView extends Component<DiffViewSignature> {
             {{this.measure view.id view.index}}
             {{this.focus (this.isMark view.index) (this.isFocus view.index) @focusCount}}
           >
-            {{#if (is view.row 'file')}}
-              {{#let (fileOf view.row) as |file|}}
-                <div class='kiln-diff-file'>
-                  <code class='kiln-diff-path'>{{file.path}}</code>
-                  {{#if (statusWord file.status)}}
-                    <Badge @variant='secondary'>{{statusWord file.status}}</Badge>
-                  {{/if}}
-                  <span class='kiln-counts'>
-                    <span class='kiln-added'>+{{file.additions}}</span>
-                    <span class='kiln-removed'>−{{file.deletions}}</span>
-                  </span>
-                  {{#if (counts file)}}
-                    <span class='kiln-muted'>{{counts file}}</span>
-                  {{/if}}
-                </div>
-              {{/let}}
-            {{else if (is view.row 'nopatch')}}
-              <p class='kiln-diff-nopatch'>
-                GitHub sends no diff for this file.
-                {{#if (@opens (urlOf view.row))}}
-                  <a href={{urlOf view.row}} target='_blank' rel='noopener noreferrer'>Open on
-                    GitHub</a>
-                {{/if}}
-              </p>
-            {{else if (is view.row 'hunk')}}
-              <code class='kiln-diff-hunk'>{{textOf view.row}}</code>
-            {{else if (is view.row 'note')}}
-              <span class='kiln-diff-note kiln-muted'>{{textOf view.row}}</span>
-            {{else if (is view.row 'line')}}
-              {{#let (lineOf view.row) as |line|}}
-                <div class='kiln-diff-line' data-change={{line.kind}}>
-                  <span class='kiln-ln'>{{line.old}}</span>
-                  <span class='kiln-ln'>{{line.new}}</span>
-                  <span class='kiln-sign'>{{signOf line}}</span>
-                  <code class='kiln-code'>{{line.text}}</code>
-                </div>
-              {{/let}}
-            {{else if (is view.row 'pair')}}
-              {{#let (pairOf view.row) as |pair|}}
-                <div class='kiln-diff-pair'>
-                  {{#if pair.left}}
-                    <div class='kiln-diff-side' data-change={{pair.left.kind}}>
-                      <span class='kiln-ln'>{{pair.left.num}}</span>
-                      <span class='kiln-sign'>{{signOf pair.left}}</span>
-                      <code class='kiln-code'>{{pair.left.text}}</code>
-                    </div>
-                  {{else}}
-                    <div class='kiln-diff-side' data-change='none'></div>
-                  {{/if}}
-                  {{#if pair.right}}
-                    <div class='kiln-diff-side' data-change={{pair.right.kind}}>
-                      <span class='kiln-ln'>{{pair.right.num}}</span>
-                      <span class='kiln-sign'>{{signOf pair.right}}</span>
-                      <code class='kiln-code'>{{pair.right.text}}</code>
-                    </div>
-                  {{else}}
-                    <div class='kiln-diff-side' data-change='none'></div>
-                  {{/if}}
-                </div>
-              {{/let}}
-            {{else if (is view.row 'thread')}}
-              {{#let (threadOf view.row) as |mark|}}
-                <div class='kiln-diff-mark' data-resolved={{if mark.thread.resolved 'true'}}>
-                  <p class='kiln-diff-mark-head'>
-                    {{#if mark.thread.outdated}}
-                      Outdated thread, first on line
-                      {{mark.thread.originalLine}}
-                    {{else}}
-                      Thread on line
-                      {{if mark.at mark.at mark.thread.line}}
-                    {{/if}}
-                    {{#if mark.thread.resolved}}
-                      <Badge @variant='secondary'>Resolved</Badge>
-                    {{/if}}
-                  </p>
-                  {{#each mark.thread.comments as |comment|}}
-                    <div class='kiln-diff-comment'>
-                      <b>{{comment.author}}</b>
-                      <p>{{comment.body}}</p>
-                    </div>
-                  {{/each}}
-                </div>
-              {{/let}}
-            {{else if (is view.row 'annotation')}}
-              {{#let (annotationOf view.row) as |annotation|}}
-                <div class='kiln-diff-mark' data-level={{annotation.level.value}}>
-                  <p>
-                    <b>{{levelWord annotation}}</b>
-                    {{#if annotation.title}}{{annotation.title}}{{/if}}
-                  </p>
-                  <p>{{annotation.message}}</p>
-                </div>
-              {{/let}}
-            {{/if}}
+            <DiffRowView @row={{view.row}} @opens={{@opens}} />
           </div>
         {{/each}}
       </div>

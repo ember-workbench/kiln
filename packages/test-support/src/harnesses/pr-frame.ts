@@ -121,6 +121,11 @@ export class PrFrameHarness extends ComponentHarness {
     return (await offers.texts()).map(flat)
   }
 
+  /** True when the frame has a button with this name. */
+  async hasButton(name: string): Promise<boolean> {
+    return (await this.elementBy(role('button', { name })).count()) > 0
+  }
+
   /** The address of the link with this name, or null. */
   async linkOf(name: string): Promise<string | null> {
     const link = this.elementBy(role('link', { name }))
@@ -149,6 +154,15 @@ export class PrFrameHarness extends ComponentHarness {
     )
     if (found.length !== 1) throw new Error(`There are ${found.length} documents "${title}"`)
     await found[0]!.click()
+  }
+
+  /** The address of a page of the Documents tab, or null when its title is no link. */
+  async documentLink(title: string): Promise<string | null> {
+    const found = await this.elementBy(testId('kiln-document-link')).filter(
+      async link => flat(await link.text()) === title,
+    )
+    if (!found[0]) throw new Error(`There is no document "${title}"`)
+    return found[0].attribute('href')
   }
 
   /** The link chips of the header, in the two panes and on the phone. */

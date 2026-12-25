@@ -1,3 +1,4 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
@@ -15,6 +16,43 @@ const isCheck = (item: TimelineItem) => item.kind === TimelineKind.Check
 const checksOf = (frame: PrFrame) => prModels(frame.pr, Tab.Checks)
 
 const actorOf = (item: TimelineItem) => item.actor ?? 'ghost'
+
+/** An event of the timeline: a commit, a failed check, or the words of a person. */
+const TimelineRow: TOC<{
+  Args: { item: TimelineItem; ago: string; checks: ReturnType<typeof prModels> }
+}> = <template>
+  <li class='kiln-timeline-item' data-kind={{@item.kind.value}} data-test-kiln-timeline-item>
+    <p class='kiln-timeline-line'>
+      {{#if (isCheck @item)}}
+        {{! Board Main: "✕ test (chrome) failed on 2290000 6 h ago · See the log". }}
+        <span data-test-kiln-timeline-line><span class='kiln-timeline-fail'><span
+              aria-hidden='true'
+            >✕</span>
+            {{@item.text}}</span>
+          failed on
+          <code>{{@item.short}}</code></span>
+      {{else}}
+        <span data-test-kiln-timeline-line><b>{{actorOf @item}}</b>
+          {{#if (isCommit @item)}}pushed
+            <code>{{@item.short}}</code>
+            {{@item.text}}{{else}}{{lineOf @item}}{{/if}}</span>
+      {{/if}}
+      <time class='kiln-muted' datetime={{@item.at}} data-test-kiln-timeline-time>{{@ago}}</time>
+      {{#if (isCheck @item)}}
+        <span aria-hidden='true'>·</span>
+        <LinkTo @route='pr' @models={{@checks}} class='kiln-timeline-log'>See the log</LinkTo>
+      {{/if}}
+    </p>
+    {{#if @item.html}}
+      <div
+        class='kiln-prose kiln-timeline-body'
+        data-test-kiln-timeline-body
+        data-test-kiln-html
+        {{safeHtmlOf @item.html}}
+      ></div>
+    {{/if}}
+  </li>
+</template>
 
 /**
  * The Conversation tab (FR-10): the description and the timeline. The labels and the assignees
@@ -55,46 +93,7 @@ export default class Conversation extends Component<{ Args: { frame: PrFrame } }
         <h2 class='kiln-section-title'>Timeline</h2>
         <ol class='kiln-timeline'>
           {{#each @frame.timeline as |item|}}
-            <li
-              class='kiln-timeline-item'
-              data-kind={{item.kind.value}}
-              data-test-kiln-timeline-item
-            >
-              <p class='kiln-timeline-line'>
-                {{#if (isCheck item)}}
-                  {{! Board Main: "✕ test (chrome) failed on 2290000 6 h ago · See the log". }}
-                  <span data-test-kiln-timeline-line><span class='kiln-timeline-fail'><span
-                        aria-hidden='true'
-                      >✕</span>
-                      {{item.text}}</span>
-                    failed on
-                    <code>{{item.short}}</code></span>
-                {{else}}
-                  <span data-test-kiln-timeline-line><b>{{actorOf item}}</b>
-                    {{#if (isCommit item)}}pushed
-                      <code>{{item.short}}</code>
-                      {{item.text}}{{else}}{{lineOf item}}{{/if}}</span>
-                {{/if}}
-                <time
-                  class='kiln-muted'
-                  datetime={{item.at}}
-                  data-test-kiln-timeline-time
-                >{{this.agoOf item.at}}</time>
-                {{#if (isCheck item)}}
-                  <span aria-hidden='true'>·</span>
-                  <LinkTo @route='pr' @models={{checksOf @frame}} class='kiln-timeline-log'>See the
-                    log</LinkTo>
-                {{/if}}
-              </p>
-              {{#if item.html}}
-                <div
-                  class='kiln-prose kiln-timeline-body'
-                  data-test-kiln-timeline-body
-                  data-test-kiln-html
-                  {{safeHtmlOf item.html}}
-                ></div>
-              {{/if}}
-            </li>
+            <TimelineRow @item={{item}} @ago={{this.agoOf item.at}} @checks={{checksOf @frame}} />
           {{/each}}
         </ol>
       </div>
