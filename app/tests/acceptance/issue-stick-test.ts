@@ -5,11 +5,13 @@ import { ember } from '@harnessed-ts/ember'
 import { TimelineHarness } from '@ember-lattice/test-support'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import { FakeClock, MemoryTeamSource } from '@kiln/host'
+import { ActorKind } from '@kiln/tracker-docs'
 import { HAR_NOW, harTeam } from '@kiln/tracker-docs/testing'
 import {
   IssuePanelHarness,
   IssuesHarness,
   IssueStickHarness,
+  ShellHarness,
   StickInspectorHarness,
   StoryStickHarness,
 } from '@kiln/test-support'
@@ -51,6 +53,20 @@ module('Acceptance | the story stick over issues (Kiln Tracker WI-16)', function
     await visit(PROJECT)
 
     await value(currentURL).should.equal('/')
+    await a11yAuditChecked()
+  })
+
+  test('the likely days of the sidebar show at most two decimals', async function () {
+    const team = await startHar(this.owner)
+    const { issueRows, TeamDoc } = await import('@kiln/tracker-docs')
+    const doc = new TeamDoc(team.handle)
+    const author = { actor: { kind: ActorKind.Person, id: 'dokafor' }, at: HAR_NOW, origin: 'peer' }
+    for (const { id } of issueRows(doc))
+      doc.set(id, 'time', { min: 1 / 24, median: 1 / 24, max: 1 / 24 }, author)
+    await visit('/')
+
+    const stick = (await new ShellHarness(ember()).nav()).find(link => link.startsWith('Story'))
+    await value(() => stick).should.match(/^Story stick \d(\.\d\d?)? d$/)
     await a11yAuditChecked()
   })
 

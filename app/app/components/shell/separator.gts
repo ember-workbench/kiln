@@ -56,6 +56,7 @@ export default class ShellSeparator extends Component<Signature> {
     const up = () => {
       doc.removeEventListener('pointermove', move)
       doc.removeEventListener('pointerup', up)
+      doc.removeEventListener('pointercancel', up)
       if (this.args.resizing) this.args.onDrop()
     }
     const down = (event: PointerEvent) => {
@@ -68,12 +69,14 @@ export default class ShellSeparator extends Component<Signature> {
       this.args.onGrab()
       doc.addEventListener('pointermove', move)
       doc.addEventListener('pointerup', up)
+      doc.addEventListener('pointercancel', up)
     }
     element.addEventListener('pointerdown', down)
     return () => {
       element.removeEventListener('pointerdown', down)
       doc.removeEventListener('pointermove', move)
       doc.removeEventListener('pointerup', up)
+      doc.removeEventListener('pointercancel', up)
     }
   })
 

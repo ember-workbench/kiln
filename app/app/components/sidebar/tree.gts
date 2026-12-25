@@ -1,3 +1,4 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
@@ -73,6 +74,43 @@ function stackRows(group: Group): StackRows {
   }
 }
 
+const PrLink: TOC<{ Args: { row: Row; current: boolean } }> = <template>
+  <LinkTo
+    @route='pr'
+    @models={{@row.models}}
+    class='kiln-side-tree-pr'
+    aria-current={{if @current 'page' 'false'}}
+    data-test-kiln-tree-line
+    data-test-kiln-tree-pr
+  >
+    <span class='kiln-side-tree-pos'>{{@row.position}}</span>
+    <span class='kiln-side-tree-title'>#{{@row.member.pr.number}}
+      {{@row.member.pr.title}}</span>
+    {{#if @row.signal}}
+      <span
+        class='kiln-side-tree-signal'
+        data-signal={{@row.signal.kind}}
+        role='img'
+        aria-label={{@row.signal.label}}
+        title={{@row.signal.label}}
+      >{{@row.signal.glyph}}</span>
+    {{/if}}
+  </LinkTo>
+</template>
+
+const StackHead: TOC<{ Args: { repo: string; stack: StackRows } }> = <template>
+  <LinkTo
+    @route='stack'
+    @models={{@stack.models}}
+    class='kiln-side-tree-stack-head'
+    data-test-kiln-tree-stack='{{@repo}} {{@stack.name}}'
+    data-test-kiln-tree-line
+  >
+    <span class='kiln-side-tree-stack-name'>{{@stack.name}}</span>
+    <span class='kiln-side-tree-meta'>{{@stack.meta}}</span>
+  </LinkTo>
+</template>
+
 /**
  * The tree of the sidebar (board Sidebar): each repo of the list, its stacks and their pull
  * requests, with the position, the title and one signal. The heads of the repos and the stacks
@@ -130,41 +168,12 @@ export default class SidebarTree extends Component {
             {{#each repo.stacks as |stack|}}
               <div class='kiln-side-tree-stack'>
                 {{#if stack.name}}
-                  <LinkTo
-                    @route='stack'
-                    @models={{stack.models}}
-                    class='kiln-side-tree-stack-head'
-                    data-test-kiln-tree-stack='{{repo.repo}} {{stack.name}}'
-                    data-test-kiln-tree-line
-                  >
-                    <span class='kiln-side-tree-stack-name'>{{stack.name}}</span>
-                    <span class='kiln-side-tree-meta'>{{stack.meta}}</span>
-                  </LinkTo>
+                  <StackHead @repo={{repo.repo}} @stack={{stack}} />
                 {{/if}}
                 <ul class='kiln-side-tree-prs'>
                   {{#each stack.rows key='member.pr.id' as |row|}}
                     <li>
-                      <LinkTo
-                        @route='pr'
-                        @models={{row.models}}
-                        class='kiln-side-tree-pr'
-                        aria-current={{if (this.isCurrent row) 'page' 'false'}}
-                        data-test-kiln-tree-line
-                        data-test-kiln-tree-pr
-                      >
-                        <span class='kiln-side-tree-pos'>{{row.position}}</span>
-                        <span class='kiln-side-tree-title'>#{{row.member.pr.number}}
-                          {{row.member.pr.title}}</span>
-                        {{#if row.signal}}
-                          <span
-                            class='kiln-side-tree-signal'
-                            data-signal={{row.signal.kind}}
-                            role='img'
-                            aria-label={{row.signal.label}}
-                            title={{row.signal.label}}
-                          >{{row.signal.glyph}}</span>
-                        {{/if}}
-                      </LinkTo>
+                      <PrLink @row={{row}} @current={{this.isCurrent row}} />
                     </li>
                   {{/each}}
                 </ul>

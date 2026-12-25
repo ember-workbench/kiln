@@ -136,6 +136,22 @@ module('Acceptance | the sidebar', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('one flag of Benchdog is "1 flag"', async function () {
+    const answer = operateAnswer()
+    const flags = (answer['flags'] as { source: string }[]).filter(f => f.source === 'benchdog')
+    const host = fakeHost()
+      .serve('GET', '/flags', 200, {
+        generatedAt: '2026-12-06T21:00:00Z',
+        flags: { 'tracker.operate': { value: true, variation: 'on' } },
+      })
+      .serve('GET', '/operate', 200, { ...answer, flags: flags.slice(0, 1) })
+    await startKiln(this.owner, host)
+    await visit('/')
+
+    await new ShellHarness(ember()).nav.should.contain('Operate 1 flag')
+    await a11yAuditChecked()
+  })
+
   test('the foot has the user, the time of the list and the points, the settings and the theme', async function () {
     await startKiln(this.owner, boardHost())
     await visit('/')

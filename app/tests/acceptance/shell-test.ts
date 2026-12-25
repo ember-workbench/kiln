@@ -98,6 +98,17 @@ module('Acceptance | the shell', function (hooks) {
     await value(async () => (await shell.panes()).sidebar.width).should.equal(374)
   })
 
+  test('a drag that the browser cancels ends the resize (TP-13)', async function () {
+    await startKiln(this.owner)
+    await visit('/')
+    await atWidth(1440)
+    const shell = new ShellHarness(ember())
+
+    await shell.dragSeparator('sidebar', 60, 'pointercancel')
+    await shell.resizing('sidebar').should.be.false()
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(374)
+  })
+
   test('the separator of the inspector resizes it, and a drag to the start makes it wider (TP-13)', async function () {
     await startKiln(this.owner)
     await visit('/')
