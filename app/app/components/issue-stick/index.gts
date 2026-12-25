@@ -5,7 +5,7 @@ import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { service } from '@ember/service'
-import { Breadcrumb, Button, Empty, Input, Label, NativeSelect } from '@ember-joinery/ember'
+import { Breadcrumb, Empty } from '@ember-joinery/ember'
 import {
   blockerChoices,
   parseDays,
@@ -21,6 +21,7 @@ import {
   RelationKind,
   type IssueStick as IssueStickData,
 } from '@kiln/tracker-docs'
+import { StickEdits, StickHead } from './parts.gts'
 import StickChart, { SCALE } from 'kiln/components/story-stick/chart'
 import StickForecast from 'kiln/components/story-stick/forecast'
 import { Flag, type StickView } from 'kiln/enums'
@@ -46,9 +47,6 @@ export interface IssueStickSignature {
 const DRAG_MIN = 4
 /** The px at the end of a bar that start a drag of its end. */
 const END_GRIP = 12
-
-/** A value of a select: a number or a lane as text. */
-const text = (value: number | string | null | undefined): string => String(value ?? '')
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -183,14 +181,20 @@ export default class IssueStick extends Component<IssueStickSignature> {
 
   /** Shift+Arrow on a bar steps its median; Mod+Z and Mod+Shift+Z: undo and redo (FR-31). */
   onKey = (event: KeyboardEvent): void => {
-    if (event.shiftKey && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
-      const key = barIdOf(event.target)
-      if (!key) return
-      event.preventDefault()
-      this.step(key, event.key === 'ArrowRight' ? 1 : -1)
-      return
-    }
-    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'z') return
+    if (event.shiftKey && (event.key === 'ArrowRight' || event.key === 'ArrowLeft'))
+      this.#stepKey(event)
+    else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z')
+      this.#undoKey(event)
+  }
+
+  #stepKey(event: KeyboardEvent): void {
+    const key = barIdOf(event.target)
+    if (!key) return
+    event.preventDefault()
+    this.step(key, event.key === 'ArrowRight' ? 1 : -1)
+  }
+
+  #undoKey(event: KeyboardEvent): void {
     if (isTyping(event.target)) return
     event.preventDefault()
     if (event.shiftKey) this.tracker.redo()
@@ -254,23 +258,13 @@ export default class IssueStick extends Component<IssueStickSignature> {
         </Breadcrumb></ShellToolbar>
       <section class='kiln-issue-stick' {{on 'keydown' this.onKey}}>
 
-        <header class='kiln-issue-stick-head'>
-          <div>
-            <p class='kiln-operate-eyebrow' data-test-kiln-issue-stick-eyebrow>{{this.eyebrow}}
-              ·
-              {{this.teamKey}}</p>
-            <h1 class='kiln-title' data-test-kiln-issue-stick-title>{{this.title}}</h1>
-            <p class='kiln-muted'>The story stick of the issues: when what is left lands, and how
-              the issues line up. Each assignee is a lane.</p>
-          </div>
-          <Button
-            @variant='outline'
-            @size='sm'
-            disabled={{this.noUndo}}
-            {{on 'click' this.undo}}
-            data-test-kiln-issue-stick-undo
-          >Undo my last edit</Button>
-        </header>
+        <StickHead
+          @eyebrow={{this.eyebrow}}
+          @team={{this.teamKey}}
+          @title={{this.title}}
+          @noUndo={{this.noUndo}}
+          @onUndo={{this.undo}}
+        />
 
         {{#if this.tracker.error}}
           <p class='kiln-issue-problem' role='alert' data-test-kiln-issue-stick-error>
@@ -316,50 +310,17 @@ export default class IssueStick extends Component<IssueStickSignature> {
               <:panel as |key|>
                 {{#let (this.itemOf key) as |item|}}
                   {{#if item}}
-                    <div class='kiln-stick-edits' data-test-kiln-stick-edits>
-                      <div class='kiln-issue-point-field'>
-                        <Label for='kiln-stick-median'>Likely</Label>
-                        <Input
-                          id='kiln-stick-median'
-                          inputmode='decimal'
-                          placeholder='days'
-                          @value={{this.medianText item.id item.estimate.median}}
-                          @onValueChange={{fn this.typeText item.id}}
-                          {{on 'change' (fn this.typeMedian item.id)}}
-                          {{on 'blur' this.endTyping}}
-                        />
-                      </div>
-                      <div class='kiln-issue-point-field'>
-                        <Label for='kiln-stick-lane'>Lane</Label>
-                        <NativeSelect
-                          id='kiln-stick-lane'
-                          @value={{text item.team}}
-                          @onValueChange={{fn this.pickLane item.id}}
-                          as |s|
-                        >
-                          {{#each this.lanes as |lane|}}
-                            <s.Option @value={{lane}}>{{lane}}</s.Option>
-                          {{/each}}
-                        </NativeSelect>
-                      </div>
-                      <div class='kiln-issue-point-field'>
-                        <Label for='kiln-stick-blocker'>Add a blocker</Label>
-                        <NativeSelect
-                          id='kiln-stick-blocker'
-                          @value=''
-                          @onValueChange={{fn this.pickBlocker item.id}}
-                          as |s|
-                        >
-                          <s.Option @value=''>–</s.Option>
-                          {{#each (this.choicesOf item.id) as |other|}}
-                            <s.Option
-                              @value={{other}}
-                              data-test-kiln-stick-blocker-option
-                            >{{other}}</s.Option>
-                          {{/each}}
-                        </NativeSelect>
-                      </div>
-                    </div>
+                    <StickEdits
+                      @item={{item}}
+                      @median={{this.medianText item.id item.estimate.median}}
+                      @lanes={{this.lanes}}
+                      @blockers={{this.choicesOf item.id}}
+                      @onType={{fn this.typeText item.id}}
+                      @onMedian={{fn this.typeMedian item.id}}
+                      @onLeave={{this.endTyping}}
+                      @onLane={{fn this.pickLane item.id}}
+                      @onBlocker={{fn this.pickBlocker item.id}}
+                    />
                     <LinkTo @route='issues' {{on 'click' (fn this.open item.id)}}>Open the issue in
                       Issues</LinkTo>
                   {{/if}}

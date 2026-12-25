@@ -4,39 +4,27 @@ import { service } from '@ember/service'
 import { on } from '@ember/modifier'
 import { fn } from '@ember/helper'
 import { LinkTo } from '@ember/routing'
-import { Badge, Breadcrumb, Button, Item, ItemGroup, ToggleGroup } from '@ember-joinery/ember'
+import { Breadcrumb, Button } from '@ember-joinery/ember'
 import InterviewChat from 'kiln/components/interviews/chat'
 import { scriptless } from 'kiln/components/polish-report'
+import { FeatureDrafts, FeatureSummary, StepButton, type Step, type Tab } from './page-parts.gts'
 import ShellInspector from 'kiln/components/shell/inspector'
 import ShellToolbar from 'kiln/components/shell/toolbar'
 import { InterviewKind } from 'kiln/enums'
 import type { default as InterviewsService, Feature } from 'kiln/services/interviews'
-
-/** The state of a step of a feature. */
-type StepState = 'done' | 'now' | 'later'
-
-interface Step {
-  /** The kind of the interview of the step, or null for the Stack step. */
-  kind: InterviewKind | null
-  name: string
-  number: number
-  state: StepState
-  /** False for a step with no interview yet. */
-  open: boolean
-  shown: boolean
-}
-
-interface Tab {
-  kind: InterviewKind
-  name: string
-  state: string
-}
 
 const NAMES = new Map<InterviewKind, string>([
   [InterviewKind.Idea, 'Idea'],
   [InterviewKind.Prd, 'PRD'],
   [InterviewKind.Adr, 'ADRs'],
 ])
+
+/** The words of a tab: how many of its documents the user approved. */
+function tabState(kind: InterviewKind, count: number, approved: number): string {
+  if (count === 0) return 'Not started'
+  if (approved < count) return 'Waits for you'
+  return kind === InterviewKind.Adr ? `${approved} of ${count}` : 'Approved'
+}
 
 /**
  * The page of one feature (design A of the plan "Kiln, pared down"): the steps Idea, PRD, ADRs
@@ -48,8 +36,11 @@ const NAMES = new Map<InterviewKind, string>([
 export default class InterviewPage extends Component<{ Args: { interview: Feature } }> {
   @service declare interviews: InterviewsService
 
-  /** The tab that the user chose. With none, the tab follows the last document. */
-  @tracked chosenTab: InterviewKind | null = null
+  /**
+   * The tab that the user chose, and its feature: another feature has its own tab. With none, the
+   * tab follows the last document.
+   */
+  @tracked chosen: { feature: Feature; kind: InterviewKind } | null = null
   @tracked busy = false
 
   get feature(): Feature {
@@ -98,20 +89,15 @@ export default class InterviewPage extends Component<{ Args: { interview: Featur
     return InterviewKind.values.map(kind => {
       const documents = this.feature.documentsOf(kind)
       const approved = documents.filter(document => document.approved).length
-      const state =
-        documents.length === 0
-          ? 'Not started'
-          : approved < documents.length
-            ? 'Waits for you'
-            : kind === InterviewKind.Adr
-              ? `${approved} of ${documents.length}`
-              : 'Approved'
+      const state = tabState(kind, documents.length, approved)
       return { kind, name: NAMES.get(kind) ?? kind.label, state }
     })
   }
 
   get tab(): InterviewKind {
-    return this.chosenTab ?? this.feature.draft?.kind ?? this.feature.current
+    const { feature, chosen } = this
+    if (chosen?.feature === feature) return chosen.kind
+    return feature.draft?.kind ?? feature.current
   }
 
   get shown() {
@@ -134,12 +120,13 @@ export default class InterviewPage extends Component<{ Args: { interview: Featur
   }
 
   pickTab = (value: string): void => {
-    this.chosenTab = InterviewKind.valueFor(value) ?? this.chosenTab
+    const kind = InterviewKind.valueFor(value)
+    if (kind) this.chosen = { feature: this.feature, kind }
   }
 
   startNext = async (): Promise<void> => {
     this.busy = true
-    this.chosenTab = null
+    this.chosen = null
     try {
       await this.interviews.continue(this.feature)
     } finally {
@@ -163,22 +150,7 @@ export default class InterviewPage extends Component<{ Args: { interview: Featur
         <ol>
           {{#each this.steps as |step|}}
             <li>
-              <Button
-                @variant='ghost'
-                class='kiln-feature-step'
-                data-state={{step.state}}
-                aria-current={{if step.shown 'step'}}
-                disabled={{if step.open false true}}
-                data-test-kiln-feature-step
-                {{on 'click' (fn this.openStep step)}}
-              >{{#if (isDone step)}}<span
-                    class='kiln-feature-step-mark'
-                    aria-hidden='true'
-                  >✓</span>{{else}}<span
-                    class='kiln-feature-step-mark'
-                  >{{step.number}}</span>{{/if}}
-                {{step.name}}
-                <span class='kiln-feature-step-state'>({{step.state}})</span></Button>
+              <StepButton @step={{step}} @onOpen={{fn this.openStep step}} />
             </li>
           {{/each}}
         </ol>
@@ -194,74 +166,16 @@ export default class InterviewPage extends Component<{ Args: { interview: Featur
       {{#if this.chat}}
         <InterviewChat @session={{this.chat}} />
       {{else}}
-        <section class='kiln-feature-summary' aria-labelledby='ft-h-docs'>
-          <h1>{{this.feature.text}}</h1>
-          <p>The documents of the feature are in the repo. Open the stack of their pull request to
-            review them.</p>
-          <LinkTo @route='index' class='kiln-feature-stacks'>Open Stacks</LinkTo>
-          <h2 id='ft-h-docs' class='kiln-interviews-eyebrow'>Documents</h2>
-          {{! Joinery ItemGroup: a short list with no sort and no selection, so a Lattice grid adds
-          nothing. }}
-          <ItemGroup class='kiln-interviews-list'>
-            {{#each this.documents as |row|}}
-              <Item role='listitem' data-test-kiln-feature-document as |i|>
-                <i.Content>
-                  <i.Title><Badge @variant='outline'>{{row.document.kind.label}}</Badge>
-                    <span class='kiln-interview-folder'>{{row.document.path}}</span></i.Title>
-                </i.Content>
-                <i.Actions><Badge @variant='secondary'>{{row.state}}</Badge></i.Actions>
-              </Item>
-            {{/each}}
-          </ItemGroup>
-          <h2 class='kiln-interviews-eyebrow'>Sessions</h2>
-          <ul class='kiln-feature-sessions'>
-            {{#each this.feature.sessions as |session|}}
-              <li data-test-kiln-feature-session>{{session.kind.label}} interview</li>
-            {{else}}
-              <li class='kiln-muted'>The chats of this feature ended when Kiln closed.</li>
-            {{/each}}
-          </ul>
-        </section>
+        <FeatureSummary @feature={{this.feature}} @documents={{this.documents}} />
       {{/if}}
     </div>
     <ShellInspector @label='The page so far' @width={{420}}>
-      <div class='kiln-interview-draft' data-test-kiln-interview-draft>
-        <ToggleGroup
-          @type='single'
-          @value={{this.tab.value}}
-          @onValueChange={{this.pickTab}}
-          aria-label='Documents of the feature'
-          class='kiln-feature-tabs'
-          as |g|
-        >
-          {{#each this.tabs as |tab|}}
-            <g.Item @value={{tab.kind.value}} data-test-kiln-feature-tab>{{tab.name}}
-              <span class='kiln-feature-tab-state'>{{tab.state}}</span></g.Item>
-          {{/each}}
-        </ToggleGroup>
-        {{#each this.shown as |row|}}
-          <p class='kiln-interview-draft-head'>
-            <span class='kiln-interview-folder' data-test-kiln-interview-draft-path>
-              {{row.document.path}}</span>
-            <Badge @variant='secondary'>{{row.state}}</Badge>
-          </p>
-          {{! No Joinery or Lattice part shows a document in a frame. An empty sandbox lets the
-          page run no script, so the frame cannot size itself: the page scrolls inside it. }}
-          <iframe
-            class='kiln-interview-draft-frame'
-            title={{row.document.path}}
-            sandbox=''
-            referrerpolicy='no-referrer'
-            srcdoc={{row.doc}}
-            data-test-kiln-interview-draft-frame
-          ></iframe>
-        {{else}}
-          <p class='kiln-muted' data-test-kiln-interview-draft-note>Foreman has no page yet. The
-            page shows here before Foreman writes it to the repo.</p>
-        {{/each}}
-      </div>
+      <FeatureDrafts
+        @tabs={{this.tabs}}
+        @tab={{this.tab.value}}
+        @onPick={{this.pickTab}}
+        @shown={{this.shown}}
+      />
     </ShellInspector>
   </template>
 }
-
-const isDone = (step: Step): boolean => step.state === 'done'
