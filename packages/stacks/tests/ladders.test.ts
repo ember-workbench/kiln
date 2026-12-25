@@ -172,6 +172,18 @@ describe('loadLadders', () => {
     expect(host.calls[1]!.variables.e0).toBe(`${oid(142)}:kb/tree.json`)
   })
 
+  it('reads no ladder from a file that GitHub cut', async () => {
+    const own = pr({ number: 1, head: 'wi-1', headOid: oid(1) })
+    const host = new FakeHost().respond('KilnLadders', () => ({
+      data: { p0: { tree: { text: treeOf('wi-1'), isTruncated: true } } },
+      rateLimit: null,
+    }))
+
+    const ladders = await loadLadders(graphqlOf(host), [own], new LaddersCache())
+
+    expect(ladders.get(own.id)).toBeNull()
+  })
+
   it('reads no fork: its head commit is not in the repo of the base', async () => {
     const fork = pr({ number: 9, isCrossRepository: true, headOid: oid(9) })
     const host = new FakeHost().respond('KilnLadders', laddersAnswer())
