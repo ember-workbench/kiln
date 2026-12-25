@@ -74,18 +74,28 @@ export async function loadPolishReport(
   const pr = stackList.memberOf(repo, number)?.member.pr ?? frame.pr
   await stackList.readLadder(pr)
   const rungs = stackList.ladderOf(pr)?.rungs ?? []
-  const rounds = rungs.map(rung => rung.round)
+  const found = { ...base, frame, rounds: rungs.map(rung => rung.round) }
   const rung = rungs.find(item => item.round === round)
-  const found = { ...base, frame, rounds }
   if (rung === undefined)
     return { ...found, read: failed(`#${number} has no polish round ${round}.`) }
+  return { ...found, ...(await readRound(stackList, { repo, frame }, rung)) }
+}
+
+/** The report page of a round in the knowledge base, and its read at the head commit. */
+async function readRound(
+  stackList: StackListService,
+  { repo, frame }: { repo: string; frame: PrFrame },
+  { round, url }: { round: number; url: string },
+): Promise<Pick<PolishReportModel, 'report' | 'read'>> {
   const links = stackList.repoLinks.get(repo)
-  const report = links?.state === 'ok' ? reportPage(links.docs, rung.url) : null
+  const report = links?.state === 'ok' ? reportPage(links.docs, url) : null
   if (report === null)
     return {
-      ...found,
+      report,
       read: failed(`The report of round ${round} is not a page of the knowledge base.`),
     }
-  const read = await stackList.readReport(repo, number, frame.pr.headOid, report.path)
-  return { ...found, report, read }
+  return {
+    report,
+    read: await stackList.readReport(repo, frame.pr.number, frame.pr.headOid, report.path),
+  }
 }

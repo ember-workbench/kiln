@@ -64,6 +64,9 @@ export type ReportRead = { text: string; message: null } | { text: null; message
 /** The read of a PRD page: its cards, or the message of a read that gave none (FR-18). */
 export type PrdRead = { cards: PrdCards; message: null } | { cards: null; message: string }
 
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error)
+
 // Each read of the frame writes the ladder again, so the key has no head commit.
 const ladderKey = (pr: { repo: string; number: number }) => `${pr.repo}#${pr.number}`
 
@@ -203,16 +206,19 @@ export default class StackListService extends Service {
       this.loading.done({ ...list, groups: withPolish(list.groups, this.#polish) }, at)
       await waitForPromise(this.#keep(account, kind, { at, answers }))
     } catch (error) {
-      if (stale()) return
-      // GitHub refused the token or the access: the last lists of the account must not show.
-      if (error instanceof GitHubError && error.kind === GitHubErrorKind.Auth && account !== null)
-        await waitForPromise(this.#forget(account))
-      this.loading.fail(error instanceof Error ? error.message : String(error))
+      if (!stale()) await this.#failed(account, error)
       return
     }
     if (kind !== 'created' && this.createdList === null) await this.#readCreated(account)
     await waitForPromise(this.#readLinks(account, forceLinks))
     await waitForPromise(this.#readPolish(account))
+  }
+
+  async #failed(account: string | null, error: unknown): Promise<void> {
+    // GitHub refused the token or the access: the last lists of the account must not show.
+    if (error instanceof GitHubError && error.kind === GitHubErrorKind.Auth && account !== null)
+      await waitForPromise(this.#forget(account))
+    this.loading.fail(messageOf(error))
   }
 
   /**
@@ -584,17 +590,9 @@ export default class StackListService extends Service {
         let read: PrdRead
         let failed = false
         try {
-          const { query, variables } = pageQuery(repo, path)
-          const answer = await this.host.graphql(query, variables)
-          const page = readPage(answer.data as Parameters<typeof readPage>[0])
-          read =
-            page === null
-              ? { cards: null, message: `Kiln cannot find ${path} on the default branch.` }
-              : page.truncated
-                ? { cards: null, message: 'The PRD page is too large to read.' }
-                : { cards: parsePrdPage(page.text), message: null }
+          read = await this.#prdRead(repo, path)
         } catch (error) {
-          read = { cards: null, message: error instanceof Error ? error.message : String(error) }
+          read = { cards: null, message: messageOf(error) }
           failed = true
         }
         if (account !== this.host.account) return
@@ -603,6 +601,16 @@ export default class StackListService extends Service {
         this.prdPages = new Map(this.prdPages).set(key, read)
       })(),
     )
+
+  async #prdRead(repo: string, path: string): Promise<PrdRead> {
+    const { query, variables } = pageQuery(repo, path)
+    const answer = await this.host.graphql(query, variables)
+    const page = readPage(answer.data as Parameters<typeof readPage>[0])
+    if (page === null)
+      return { cards: null, message: `Kiln cannot find ${path} on the default branch.` }
+    if (page.truncated) return { cards: null, message: 'The PRD page is too large to read.' }
+    return { cards: parsePrdPage(page.text), message: null }
+  }
 
   /**
    * Reads the report page of a polish round at a commit of the pull request (FR-16): the page is
@@ -622,7 +630,7 @@ export default class StackListService extends Service {
             return { text: null, message: 'The report page is too large to read.' }
           return { text: page.text, message: null }
         } catch (error) {
-          return { text: null, message: error instanceof Error ? error.message : String(error) }
+          return { text: null, message: messageOf(error) }
         }
       })(),
     )
@@ -660,7 +668,7 @@ export default class StackListService extends Service {
         }),
       )
     } catch (error) {
-      const why = error instanceof Error ? error.message : String(error)
+      const why = messageOf(error)
       toast.error(`GitHub did not merge #${pr.number}: ${why}`)
       return
     } finally {
