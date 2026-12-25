@@ -108,6 +108,7 @@ in `_tests/`.
 | `app.build`      | (required)     | The command that builds the app files, after `pnpm install`.                                         |
 | `app.artifacts`  | (required)     | A glob of the files to attach to the GitHub release, such as `desktop/out/make/**/*`.               |
 | `app.os`         | `["ubuntu-latest"]` | The runners of the app job. The job runs once on each.                                          |
+| `rubygemsOwner`  | none           | The ID of the RubyGems.org account that owns a new gem. A new gem cannot publish without it.         |
 
 The versions of the Python packages and the gems are not tied to the `v*` tag. A release builds
 them, and publishes only a version that the registry does not have. With nothing new, the
@@ -143,6 +144,21 @@ publish job does not run.
    })
    ```
 
+## The release App (the version PR and the tag)
+
+One GitHub App, installed on each Workbench repo, does the two steps that `GITHUB_TOKEN` cannot
+do. GitHub starts no workflow for a push made with `GITHUB_TOKEN`.
+
+1. On each push to `main` with changesets, the `version` job opens or updates the
+   "chore: version packages" PR.
+2. When no changesets are left (the version PR was merged), the `version` job tags `v<version>`
+   if the tag is not there. The tag starts the publish.
+
+So the merge of the version PR is the only manual step. The App needs Contents (read and write)
+and Pull requests (read and write). Each repo has the variable `RELEASE_APP_CLIENT_ID` and the
+secret `RELEASE_APP_PRIVATE_KEY`. Without them, the `version` job skips, and `release.sh` opens
+the version PR and pushes the tag.
+
 ## Set trust (on your laptop)
 
 `npm trust` needs npm 11.15.0 or later, your npm login and 2FA.
@@ -163,6 +179,12 @@ you push the release tag. A package can have up to 10 trusted publishers. See th
 
 For PyPI and RubyGems.org, the script prints the values to fill in on each site. A name that is
 not published yet gets a pending publisher. The environment is `release`.
+
+RubyGems.org creates a gem through a pending publisher only when the workflow names the account
+that owns it. Put the ID of your account in `rubygemsOwner`, then run `release-kit.mjs`. The ID is
+on the page of your pending trusted publishers. It is also in
+`https://rubygems.org/api/v1/gems/<a gem of yours>/owners.json`. Use the ID, not the handle: a
+handle can change. The key of the release still pushes the gems that exist.
 
 ## Claim a new npm name
 
