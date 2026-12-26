@@ -42,8 +42,11 @@ const PrCard: TOC<{ Args: { member: Member; group: Group; compact?: boolean | un
       <div class='kiln-pr-meta' data-test-kiln-pr-meta>
         {{! Board Graph A: a lane row writes the branch and the link words, as the Tree does. }}
         {{#if @compact}}
-          <code class='kiln-lane-branch'>{{@member.pr.head}}</code>
-          <LinksChips @member={{@member}} @group={{@group}} @inGrid={{true}} />
+          <code class='kiln-lane-branch'>{{@member.pr.head}}</code><LinksChips
+            @member={{@member}}
+            @group={{@group}}
+            @inGrid={{true}}
+          />
         {{else}}
           <LinksChips @member={{@member}} @group={{@group}} />
         {{/if}}

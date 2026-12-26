@@ -1112,7 +1112,7 @@ span.kiln-signal {
 .kiln-graph .kiln-lane .kiln-pr-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 4px;
+  gap: 0;
   font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
@@ -1577,7 +1577,8 @@ span.kiln-signal {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  inline-size: 60px;
+  inline-size: 68px;
+  white-space: nowrap;
   font-size: var(--kiln-text-xs);
 }
 
@@ -1783,8 +1784,8 @@ span.kiln-signal {
   align-items: center;
   min-height: 36px;
   padding: 0 10px;
-  font-size: var(--kiln-text-sm);
-  font-weight: 600;
+  font-size: var(--kiln-text-base);
+  font-weight: 400;
   color: var(--foreground);
   text-decoration: none;
 }
@@ -2042,7 +2043,7 @@ span.kiln-signal {
   grid-template-columns: 92px minmax(0, 1fr);
   gap: 10px 12px;
   margin: 0;
-  font-size: var(--kiln-text-base);
+  font-size: var(--kiln-text-sm);
   line-height: 1.4;
 }
 
@@ -6523,8 +6524,8 @@ span.kiln-signal {
   margin: 24px;
 }
 
-.kiln-page > .kiln-list[data-view='tree'] {
-  margin-block-start: 0;
+.kiln-page > .kiln-list[data-view='tree']:not(.kiln-toolbar) {
+  margin-block: 0 24px;
 }
 
 .kiln-page > .kiln-list .kiln-tree {
@@ -6543,6 +6544,10 @@ span.kiln-signal {
   padding: 2px;
   border-radius: 8px;
   background: var(--kiln-hover);
+}
+
+.dark .kiln-segmented {
+  background: var(--kiln-paper);
 }
 
 .kiln-segmented [role='radio'] {
