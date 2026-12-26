@@ -54,8 +54,8 @@ module(
       await list.skeleton.status.should.equal('Kiln reads your pull requests from GitHub.')
       await list.busy.should.be.true()
       await new ShellHarness(ember()).toolbar.should.equal(
-      'Stacks 4 pull requests Tree Cards Graph Refresh',
-    )
+        'Stacks 4 pull requests Tree Cards Graph Refresh',
+      )
       await list.refreshDisabled.should.be.true()
       await a11yAuditChecked()
 
