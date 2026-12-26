@@ -2,6 +2,7 @@
   "slug": null,
   "name": "Kiln",
   "logo": "logo.svg",
+  "header": true,
   "links": [
     ["Guide", "guide/"],
     ["Docs", "docs/index.html"],
@@ -19,7 +20,8 @@
       "type": "gts",
       "file": "docs-app/app/components/workbench-footer.gts",
       "base": "https://ember-workbench.dev/kiln/",
-      "css": "docs-app/app/styles/workbench-footer.css"
+      "css": "docs-app/app/styles/workbench-footer.css",
+      "header": "docs-app/app/components/workbench-header.gts"
     }
   ]
 }

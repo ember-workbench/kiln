@@ -1,7 +1,15 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <script>if (location.hostname === 'joegaudet.com') location.replace('https://ember-workbench.dev/kiln' + location.pathname.slice(5) + location.search + location.hash)</script>
+    <script>
+      if (location.hostname === "joegaudet.com")
+        location.replace(
+          "https://ember-workbench.dev/kiln" +
+            location.pathname.slice(5) +
+            location.search +
+            location.hash,
+        );
+    </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Kiln: review stacks of pull requests with their plan</title>
@@ -23,358 +31,729 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Kiln: review stacks of pull requests with their plan." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0b0b14" />
+    <meta name="theme-color" content="#1b1c1e" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- The font loads after the first paint; the system font shows until then. -->
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..500&family=Mona+Sans:wght@400..700&display=swap"
+      media="print"
+      onload="this.media = 'all'"
     />
+    <link rel="stylesheet" href="workbench-landing.css" />
     <link rel="stylesheet" href="site.css" />
     <script>
       // The PWA was at /kiln/ until the move to /kiln/app/. A browser with its old service worker
       // gets sw.js of this folder at the next update check: it removes the old worker and its
       // cache. Each visit asks for that check now.
-      if ('serviceWorker' in navigator)
-        navigator.serviceWorker.getRegistration('./').then(old => old && old.update())
+      if ("serviceWorker" in navigator)
+        navigator.serviceWorker.getRegistration("./").then((old) => old && old.update());
     </script>
-  <link rel="stylesheet" href="workbench-footer.css">
-</head>
+    <link rel="stylesheet" href="workbench-footer.css" />
+    <script src="site.js" defer></script>
+  </head>
   <body>
     <a class="skip" href="#main">Skip to the content</a>
 
-    <nav class="site-nav" aria-label="Site">
-      <div class="container">
-        <a class="brand" href="./"><img src="logo.svg" alt="" width="28" height="28" />Kiln</a>
-        <ul>
-          <li><a href="guide/">Guide</a></li>
-          <li><a href="demo/">Demo</a></li>
-          <li class="wide-only"><a href="docs/index.html">Docs</a></li>
-          <li class="wide-only"><a href="https://github.com/ember-workbench/kiln">GitHub</a></li>
-          <li><a class="bar-action" href="app/">Open Kiln</a></li>
-        </ul>
-      </div>
-    </nav>
+    <!-- workbench-header: written by scripts/workbench-footer/footer.mjs; do not edit -->
+    <!-- prettier-ignore -->
+    <header class="wb-header">
+<div class="wb-bar">
+<a class="wb-home" href="https://ember-workbench.dev/"><img src="https://ember-workbench.dev/images/logo.svg" alt="" width="26" height="26"><span>Ember Workbench</span></a>
+<a class="wb-tool" href="./"><img src="logo.svg" alt="" width="26" height="26">Kiln</a>
+<nav class="wb-nav" aria-label="Site">
+<ul>
+<li><a href="https://ember-workbench.dev/#tools">Tools</a></li>
+<li><a href="guide/">Guide</a></li>
+<li><a href="docs/index.html">Docs</a></li>
+<li><a href="stories/">Stories</a></li>
+<li><a href="demo/">Demo</a></li>
+<li><a href="https://github.com/ember-workbench/kiln">GitHub</a></li>
+</ul>
+</nav>
+<a class="wb-search" data-workbench-search="header" href="https://ember-workbench.dev/?q=" aria-label="Search this site and the Workbench"><svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.5 14.5 20 20"/></svg><span class="wb-search-label">Search</span><span class="wb-search-key" aria-hidden="true"></span></a>
+<details class="wb-menu">
+<summary>Menu</summary>
+<nav aria-label="Site menu">
+<ul>
+<li><a href="https://ember-workbench.dev/#tools">Tools</a></li>
+<li><a href="guide/">Guide</a></li>
+<li><a href="docs/index.html">Docs</a></li>
+<li><a href="stories/">Stories</a></li>
+<li><a href="demo/">Demo</a></li>
+<li><a href="https://github.com/ember-workbench/kiln">GitHub</a></li>
+</ul>
+</nav>
+</details>
+</div>
+</header>
+    <!-- /workbench-header -->
 
-    <header class="hero-band">
-      <div class="wood" aria-hidden="true"></div>
-      <script>
-        // A new wood grain on each load: a random seed and grain size.
-        (() => {
-          const wood = document.currentScript.previousElementSibling;
-          const s = Math.floor(Math.random() * 10000);
-          const f = `${(0.0004 + Math.random() * 0.0004).toFixed(5)} ${(0.007 + Math.random() * 0.005).toFixed(4)}`;
-          const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' preserveAspectRatio='none'><filter id='g' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='2' seed='${s}'/><feColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 0.83  0 0 0 0 0.64  1 0 0 0 0'/><feComponentTransfer><feFuncA type='table' tableValues='0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0'/></feComponentTransfer></filter><rect width='1600' height='900' filter='url(#g)'/></svg>`;
-          wood.style.backgroundImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
-        })();
-      </script>
-      <div class="container hero">
-        <div class="hero-copy">
-          <p class="eyebrow">Stacked pull requests on GitHub</p>
-          <h1>Review stacks of pull requests <span class="gradient-text">with their plan</span>.</h1>
-          <p class="hero-sub">
+    <div class="wb-page" style="--a: #c96a14; --at: #e1ad7e">
+      <header class="px top" id="top">
+        <h1>Review stacks of pull requests with their plan</h1>
+        <div>
+          <p class="s2">
             Kiln shows your open pull requests as stacks. Each pull request shows its review, its
             checks, its restack need and its state. It also links to its issue, its work item and
-            its ADRs, from the knowledge base of the repo. A tracker for that plan is next: issues,
-            three estimates for each item, and forecasts in weeks.
+            its ADRs, from the knowledge base of the repo.
           </p>
-          <div class="hero-actions">
-            <a class="button" href="demo/">Try the demo</a>
-            <a class="button ghost" href="guide/">Read the guide</a>
+          <div class="actions">
+            <a class="b1" href="demo/">Try the demo</a>
+            <a class="b2" href="guide/">Read the guide</a>
           </div>
-          <p class="hero-note">
+          <p class="open-app">
             A desktop app and a PWA. <a href="app/">Open Kiln</a>, then sign in with GitHub.
           </p>
         </div>
-
-        <figure class="hero-art">
-          <div class="window" aria-hidden="true">
-            <div class="window-bar">
-              <span class="dots"><span></span><span></span><span></span></span>
-              <strong>Stacks</strong>
-              <span class="views"><span>Tree</span><span class="on">Cards</span><span>Graph</span></span>
-            </div>
-            <div class="window-body">
-              <div class="stack-card">
-                <div class="stack-head">
-                  <span>joegaudet/ember-lattice · <b>Stack #12</b></span>
-                  <span>4 pull requests</span>
-                </div>
-                <div class="plan-line">Plan: <b>Lattice plan</b> WI-7, WI-8 · Project</div>
-                <div class="pr">
-                  <span class="num">#231</span>
-                  <span class="title">Add row pinning to the virtualizer</span>
-                  <span class="signals">
-                    <span class="sig wait">Review required</span><span class="sig wait">Checks run</span
-                    ><span class="sig ok">Up to date</span><span class="sig">Draft</span>
-                  </span>
-                  <span class="chips"><span class="chip gap">No issue</span></span>
-                </div>
-                <div class="pr">
-                  <span class="num">#229</span>
-                  <span class="title">Measure rows with ResizeObserver</span>
-                  <span class="signals">
-                    <span class="sig wait">Review required</span><span class="sig bad">Checks fail</span
-                    ><span class="sig ok">Up to date</span><span class="sig ok">Ready</span>
-                  </span>
-                  <span class="chips"
-                    ><span class="chip">LAT-42</span><span class="chip">WI-8</span
-                    ><span class="chip">ADR-0003</span></span
+      </header>
+      <div
+        class="stage"
+        role="img"
+        aria-label="An example app that uses Kiln. Each tag names a part."
+      >
+        <div class="in14">
+          <div
+            class="fg"
+            style="
+              height: 570px;
+              --f0: #1b1c1e;
+              --f1: #232427;
+              --f2: #2a2b2f;
+              --f3: #34363b;
+              --fl: rgba(255, 255, 255, 0.09);
+              --fl2: rgba(255, 255, 255, 0.15);
+              --ft: #ededee;
+              --fs: #b5b7bc;
+              --fm: #a0a3a9;
+              --fi: #ededee;
+              --fit: #1b1c1e;
+              --dot: rgba(255, 255, 255, 0.13);
+              --ok: #7bcf9d;
+              --wa: #e6b962;
+              --no: #f49a8b;
+              --in: #8fb7f0;
+              --vi: #c2a8f2;
+              --hk: #cf9bee;
+              --hs: #7bcf9d;
+              --hf: #8fb7f0;
+              --hn: #e6b962;
+              --hc: #9da0a6;
+              --rd: #33363b;
+              --rd2: #454950;
+              --mapb: #26282b;
+              --wat: #1d2f3a;
+              --prk: #26392e;
+              --a: #c96a14;
+              --at: #e1ad7e;
+            "
+          >
+            <div class="a lr" style="left: 0; top: 0; bottom: 0; width: 660px">
+              <div class="r sb lb" style="height: 74px; padding: 0 22px">
+                <div>
+                  <h4 style="font-size: 18px">Stack #12</h4>
+                  <span class="m" style="font-size: 13.5px"
+                    >joegaudet/ember-lattice, 4 pull requests</span
                   >
                 </div>
-                <div class="pr">
-                  <span class="num">#226</span>
-                  <span class="title">Port the virtualizer test file</span>
-                  <span class="signals">
-                    <span class="sig ok">Approved</span><span class="sig ok">Checks pass</span
-                    ><span class="sig wait">Needs restack</span><span class="sig ok">Ready</span>
-                  </span>
-                  <span class="chips"
-                    ><span class="chip">LAT-42</span><span class="chip">WI-8</span
-                    ><span class="chip">ADR-0003</span></span
+                <span
+                  class="r f0"
+                  style="border-radius: 9px; padding: 3px; box-shadow: inset 0 0 0 1px var(--fl)"
+                  ><span class="f3 q" style="padding: 4px 12px; border-radius: 7px">Tree</span
+                  ><span class="s" style="padding: 4px 12px">Cards</span
+                  ><span class="s" style="padding: 4px 12px">Graph</span></span
+                >
+              </div>
+              <div
+                class="g"
+                style="
+                  position: relative;
+                  grid-template-columns: 26px 1fr;
+                  gap: 12px;
+                  padding: 15px 22px 15px 20px;
+                  height: 92px;
+                "
+              >
+                <span style="position: relative; display: block"
+                  ><span
+                    style="
+                      position: absolute;
+                      left: 12px;
+                      top: 26px;
+                      height: 66px;
+                      width: 2px;
+                      background: var(--fl2);
+                    "
+                  ></span
+                  ><span
+                    style="
+                      position: absolute;
+                      left: 5px;
+                      top: 20px;
+                      width: 16px;
+                      height: 16px;
+                      border-radius: 50%;
+                      background: var(--f1);
+                      box-shadow: inset 0 0 0 3px var(--a);
+                    "
+                  ></span
+                ></span>
+                <div>
+                  <div class="r sb">
+                    <span
+                      ><b class="q" style="font-size: 15px">Add row pinning to the virtualizer</b>
+                      <span class="m num">#231</span></span
+                    ><span class="m" style="font-size: 13px">Draft</span>
+                  </div>
+                  <div
+                    class="g"
+                    style="grid-template-columns: 136px 116px 128px 1fr; gap: 8px; padding-top: 9px"
                   >
-                </div>
-                <div class="pr">
-                  <span class="num">#224</span>
-                  <span class="title">Add the virtual package</span>
-                  <span class="signals">
-                    <span class="sig ok">Approved</span><span class="sig ok">Checks pass</span
-                    ><span class="sig ok">Up to date</span><span class="sig ok">Ready</span>
-                  </span>
-                  <span class="chips"><span class="chip">LAT-41</span><span class="chip">WI-7</span></span>
+                    <span class="r wa" style="gap: 7px; font-size: 13.5px; white-space: nowrap"
+                      ><span class="d" style="width: 7px; height: 7px"></span>Review required</span
+                    ><span class="r wa" style="gap: 7px; font-size: 13.5px; white-space: nowrap"
+                      ><span class="d" style="width: 7px; height: 7px"></span>Checks run</span
+                    ><span class="r ok" style="gap: 7px; font-size: 13.5px; white-space: nowrap"
+                      ><span class="d" style="width: 7px; height: 7px"></span>Up to date</span
+                    ><span class="m" style="font-size: 13.5px; text-align: right">No issue</span>
+                  </div>
                 </div>
               </div>
+              <div
+                class="g f3"
+                style="
+                  position: relative;
+                  grid-template-columns: 26px 1fr;
+                  gap: 12px;
+                  padding: 15px 22px 15px 20px;
+                  height: 92px;
+                "
+              >
+                <span style="position: relative; display: block"
+                  ><span
+                    style="
+                      position: absolute;
+                      left: 12px;
+                      top: -15px;
+                      height: 92px;
+                      width: 2px;
+                      background: var(--fl2);
+                    "
+                  ></span
+                  ><span
+                    style="
+                      position: absolute;
+                      left: 5px;
+                      top: 20px;
+                      width: 16px;
+                      height: 16px;
+                      border-radius: 50%;
+                      background: var(--a);
+                      box-shadow: inset 0 0 0 3px var(--a);
+                    "
+                  ></span
+                ></span>
+                <div>
+                  <div class="r sb">
+                    <span
+                      ><b class="q" style="font-size: 15px">Measure rows with ResizeObserver</b>
+                      <span class="m num">#229</span></span
+                    ><span class="m" style="font-size: 13px">Ready</span>
+                  </div>
+                  <div
+                    class="g"
+                    style="grid-template-columns: 136px 116px 128px 1fr; gap: 8px; padding-top: 9px"
+                  >
+                    <span class="r wa" style="gap: 7px; font-size: 13.5px; white-space: nowrap"
+                      ><span class="d" style="width: 7px; height: 7px"></span>Review required</span
+                    ><span class="r no" style="gap: 7px; font-size: 13.5px; white-space: nowrap"
+                      ><span class="d" style="width: 7px; height: 7px"></span>Checks fail</span
+                    ><span class="r ok" style="gap: 7px; font-size: 13.5px; white-space: nowrap"
+                      ><span class="d" style="width: 7px; height: 7px"></span>Up to date</span
+                    ><span class="ac" style="font-size: 13.5px; text-align: right">LAT-42</span>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="g"
+                style="
+                  position: relative;
+                  grid-template-columns: 26px 1fr;
+                  gap: 12px;
+                  padding: 15px 22px 15px 20px;
+                  height: 92px;
+                "
+              >
+                <span style="position: relative; display: block"
+                  ><span
+                    style="
+                      position: absolute;
+                      left: 12px;
+                      top: -15px;
+                      height: 92px;
+                      width: 2px;
+                      background: var(--fl2);
+                    "
+                  ></span
+                  ><span
+                    style="
+                      position: absolute;
+                      left: 5px;
+                      top: 20px;
+                      width: 16px;
+                      height: 16px;
+                      border-radius: 50%;
+                      background: var(--f1);
+                      box-shadow: inset 0 0 0 3px var(--a);
+                    "
+                  ></span
+                ></span>
+                <div>
+                  <div class="r sb">
+                    <span
+                      ><b class="q" style="font-size: 15px">Port the virtualizer test file</b>
+                      <span class="m num">#226</span></span
+                    ><span class="m" style="font-size: 13px">Ready</span>
+                  </div>
+                  <div
+                    class="g"
+                    style="grid-template-columns: 136px 116px 128px 1fr; gap: 8px; padding-top: 9px"
+                  >
+                    <span class="r ok" style="gap: 7px; font-size: 13.5px; white-space: nowrap"
+                      ><span class="d" style="width: 7px; height: 7px"></span>Approved</span
+                    ><span class="r ok" style="gap: 7px; font-size: 13.5px; white-space: nowrap"
+                      ><span class="d" style="width: 7px; height: 7px"></span>Checks pass</span
+                    ><span class="r no" style="gap: 7px; font-size: 13.5px; white-space: nowrap"
+                      ><span class="d" style="width: 7px; height: 7px"></span>Needs restack</span
+                    ><span class="ac" style="font-size: 13.5px; text-align: right">LAT-42</span>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="g"
+                style="
+                  position: relative;
+                  grid-template-columns: 26px 1fr;
+                  gap: 12px;
+                  padding: 15px 22px 15px 20px;
+                  height: 92px;
+                "
+              >
+                <span style="position: relative; display: block"
+                  ><span
+                    style="
+                      position: absolute;
+                      left: 12px;
+                      top: -15px;
+                      height: 43px;
+                      width: 2px;
+                      background: var(--fl2);
+                    "
+                  ></span
+                  ><span
+                    style="
+                      position: absolute;
+                      left: 5px;
+                      top: 20px;
+                      width: 16px;
+                      height: 16px;
+                      border-radius: 50%;
+                      background: var(--f1);
+                      box-shadow: inset 0 0 0 3px var(--a);
+                    "
+                  ></span
+                ></span>
+                <div>
+                  <div class="r sb">
+                    <span
+                      ><b class="q" style="font-size: 15px">Add the virtual package</b>
+                      <span class="m num">#224</span></span
+                    ><span class="m" style="font-size: 13px">Ready</span>
+                  </div>
+                  <div
+                    class="g"
+                    style="grid-template-columns: 136px 116px 128px 1fr; gap: 8px; padding-top: 9px"
+                  >
+                    <span class="r ok" style="gap: 7px; font-size: 13.5px; white-space: nowrap"
+                      ><span class="d" style="width: 7px; height: 7px"></span>Approved</span
+                    ><span class="r ok" style="gap: 7px; font-size: 13.5px; white-space: nowrap"
+                      ><span class="d" style="width: 7px; height: 7px"></span>Checks pass</span
+                    ><span class="r ok" style="gap: 7px; font-size: 13.5px; white-space: nowrap"
+                      ><span class="d" style="width: 7px; height: 7px"></span>Up to date</span
+                    ><span class="ac" style="font-size: 13.5px; text-align: right">LAT-41</span>
+                  </div>
+                </div>
+              </div>
+              <div class="r" style="gap: 12px; padding: 14px 20px 0">
+                <span style="width: 26px; display: grid; place-items: center"
+                  ><span
+                    style="width: 16px; height: 16px; border-radius: 5px; background: var(--fm)"
+                  ></span></span
+                ><span class="mo s">main</span>
+              </div>
+              <div
+                class="a r lt"
+                style="left: 0; right: 0; bottom: 0; height: 60px; padding: 0 22px; gap: 9px"
+              >
+                <span class="pb">Restack #226</span><span class="sbn">Copy the stack link</span>
+              </div>
+            </div>
+            <div class="a f0" style="left: 660px; right: 0; top: 0; bottom: 0; padding: 22px 24px">
+              <p class="m" style="margin: 0; font-size: 13.5px">Pull request #229</p>
+              <h4 style="font-size: 20px; letter-spacing: -0.015em; padding: 4px 0 16px">
+                Measure rows with ResizeObserver
+              </h4>
+              <div class="bx" style="padding: 15px 16px">
+                <p class="no r" style="margin: 0; gap: 9px; font-weight: 600">
+                  <svg
+                    class="no"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                    style="flex: none"
+                  >
+                    <path d="M4 4l8 8M12 4l-8 8"></path></svg
+                  >1 of 9 checks fails
+                </p>
+                <p class="mo s" style="margin: 7px 0 0">test-app (ember-canary)</p>
+              </div>
+              <h4 style="padding: 22px 0 10px">Why this change exists</h4>
+              <div class="g" style="gap: 0">
+                <div class="r sb lt" style="height: 48px">
+                  <span
+                    ><b class="q ac">LAT-42</b>
+                    <span class="s">Rows of different heights</span></span
+                  >
+                </div>
+                <div class="r sb lt" style="height: 48px">
+                  <span><b class="q ac">WI-8</b> <span class="s">The virtualizer</span></span>
+                </div>
+                <div class="r sb lt" style="height: 48px">
+                  <span
+                    ><b class="q ac">ADR-0003</b>
+                    <span class="s">Measure after the first paint</span></span
+                  >
+                </div>
+              </div>
+              <h4 style="padding: 20px 0 8px">Lattice plan</h4>
+              <div style="height: 9px; border-radius: 9px; background: var(--f3)">
+                <div
+                  style="width: 44%; height: 9px; border-radius: 9px; background: var(--a)"
+                ></div>
+              </div>
+              <p class="s" style="margin: 9px 0 0">4 of 9 work items are done</p>
             </div>
           </div>
-          <figcaption>
-            A drawing of the stack list of Kiln in the Cards view: stack #12 of
-            joegaudet/ember-lattice. Each pull request links to the Lattice plan. The
-            <a href="#demo">live demo</a> shows Stack #5 of joegaudet/harnessed.
-          </figcaption>
-        </figure>
-      </div>
-    </header>
-
-    <main id="main">
-      <section class="section" id="review" aria-labelledby="review-title">
-        <div class="container">
-          <div class="section-head">
-            <p class="eyebrow">Review</p>
-            <h2 id="review-title">Review stacks of pull requests<a class="section-link" href="#review" aria-label="Link to “Review stacks of pull requests”">#</a></h2>
-            <p>These parts of Kiln work now, in the desktop app and in the PWA.</p>
-          </div>
-          <ul class="cards">
-            <li class="card">
-              <h3>Stacks, chains and trees</h3>
-              <p>
-                Kiln puts your open pull requests in groups: a GitHub stack, a chain of branches, a
-                tree of branches, or one pull request.
-              </p>
-              <a class="more" href="guide/#/stack-list">The stack list</a>
-            </li>
-            <li class="card">
-              <h3>Tree, Cards and Graph</h3>
-              <p>
-                Three views of the same groups. The Graph view shows each group as a lane on the
-                trunk of its base branch. On a phone, the list has a layout of its own.
-              </p>
-              <a class="more" href="guide/#/stack-list">The views</a>
-            </li>
-            <li class="card">
-              <h3>Four signals for each pull request</h3>
-              <p>
-                The review, the checks, the restack need and the state, each with an icon and a
-                word. Approved, Checks fail, Needs restack, Draft.
-              </p>
-              <a class="more" href="guide/#/stack-list">The signals</a>
-            </li>
-            <li class="card">
-              <h3>The pull request page</h3>
-              <p>
-                The conversation, the commits, the checks with the log of a failed job, and the
-                changed files. The stack rail opens the other pull requests of the stack.
-              </p>
-              <a class="more" href="guide/#/pr-page">The pull request page</a>
-            </li>
-            <li class="card">
-              <h3>Links to the issue and the plan</h3>
-              <p>
-                Kiln finds the issue of each pull request by the rules of Linear. Then it reads
-                <code>links.json</code> of the knowledge base, and shows the work item and the
-                ADRs. A gap mark shows a missing link.
-              </p>
-              <a class="more" href="guide/#/plan-links">Links to the plan</a>
-            </li>
-            <li class="card">
-              <h3>Your GitHub accounts</h3>
-              <p>
-                The desktop app uses the accounts of the GitHub CLI on your computer, or the Kiln
-                GitHub App. The PWA signs in with the Kiln GitHub App.
-              </p>
-              <a class="more" href="guide/#/sign-in">Sign in</a>
-            </li>
-          </ul>
+          <span class="tg tl_" style="top: 24px; height: 24px">a stack</span
+          ><span class="wire" style="left: 192px; top: 36px; width: 18px"></span
+          ><span class="pin" style="left: 206px; top: 32px"></span
+          ><span class="tg tl_" style="top: 200px; height: 24px">one pull request</span
+          ><span class="wire" style="left: 192px; top: 212px; width: 20px"></span
+          ><span class="pin" style="left: 208px; top: 208px"></span
+          ><span class="tg tl_" style="top: 333px; height: 24px">the order to merge</span
+          ><span class="wire" style="left: 192px; top: 345px; width: 41px"></span
+          ><span class="pin" style="left: 229px; top: 341px"></span
+          ><span class="tg tr_" style="top: 111px; height: 24px">the failed check</span
+          ><span class="wire" style="left: 1218px; top: 123px; width: 30px"></span
+          ><span class="pin" style="left: 1214px; top: 119px"></span
+          ><span class="tg tr_" style="top: 306px; height: 24px">issue, work item, ADR</span
+          ><span class="wire" style="left: 1218px; top: 318px; width: 30px"></span
+          ><span class="pin" style="left: 1214px; top: 314px"></span
+          ><span class="tg tr_" style="top: 398px; height: 24px">the plan</span
+          ><span class="wire" style="left: 1218px; top: 410px; width: 30px"></span
+          ><span class="pin" style="left: 1214px; top: 406px"></span>
         </div>
-      </section>
+      </div>
+      <p class="px stage-note">
+        A drawing of the stack list of Kiln. The <a href="#demo">live demo</a> shows Stack #5 of
+        joegaudet/harnessed.
+      </p>
 
-      <section class="section" id="plan" aria-labelledby="plan-title">
-        <div class="container">
-          <div class="section-head">
-            <p class="eyebrow">Plan</p>
-            <h2 id="plan-title">A tracker for the plan<a class="section-link" href="#plan" aria-label="Link to “A tracker for the plan”">#</a></h2>
-            <p>
-              The plans of the Workbench end with work items, but no tracker holds them. The
-              tracker of Kiln will hold them as issues. Its engine is built and tested in
-              <code>@kiln/tracker</code>. Its first screen, the story stick, is in the demo. Each
-              card says what is built now.
-            </p>
+      <main id="main">
+        <section class="px scn" id="review" aria-labelledby="review-title">
+          <div class="lft">
+            <div>
+              <h2 id="review-title">
+                Review stacks of pull requests<a
+                  class="section-link"
+                  href="#review"
+                  aria-label="Link to “Review stacks of pull requests”"
+                  >#</a
+                >
+              </h2>
+              <p class="sub">These parts of Kiln work now, in the desktop app and in the PWA.</p>
+            </div>
+            <ul class="ls">
+              <li>
+                <h3>Stacks, chains and trees</h3>
+                <p>
+                  Kiln puts your open pull requests in groups: a GitHub stack, a chain of branches,
+                  a tree of branches, or one pull request.
+                </p>
+                <a class="more" href="guide/#/stack-list">The stack list</a>
+              </li>
+              <li>
+                <h3>Tree, Cards and Graph</h3>
+                <p>
+                  Three views of the same groups. The Graph view shows each group as a lane on the
+                  trunk of its base branch. On a phone, the list has a layout of its own.
+                </p>
+                <a class="more" href="guide/#/stack-list">The views</a>
+              </li>
+              <li>
+                <h3>Four signals for each pull request</h3>
+                <p>
+                  The review, the checks, the restack need and the state, each with an icon and a
+                  word. Approved, Checks fail, Needs restack, Draft.
+                </p>
+                <a class="more" href="guide/#/stack-list">The signals</a>
+              </li>
+              <li>
+                <h3>The pull request page</h3>
+                <p>
+                  The conversation, the commits, the checks with the log of a failed job, and the
+                  changed files. The stack rail opens the other pull requests of the stack.
+                </p>
+                <a class="more" href="guide/#/pr-page">The pull request page</a>
+              </li>
+              <li>
+                <h3>Links to the issue and the plan</h3>
+                <p>
+                  Kiln finds the issue of each pull request by the rules of Linear. Then it reads
+                  <code>links.json</code> of the knowledge base, and shows the work item and the
+                  ADRs. A gap mark shows a missing link.
+                </p>
+                <a class="more" href="guide/#/plan-links">Links to the plan</a>
+              </li>
+              <li>
+                <h3>Your GitHub accounts</h3>
+                <p>
+                  The desktop app uses the accounts of the GitHub CLI on your computer, or the Kiln
+                  GitHub App. The PWA signs in with the Kiln GitHub App.
+                </p>
+                <a class="more" href="guide/#/sign-in">Sign in</a>
+              </li>
+            </ul>
           </div>
-          <ul class="cards">
-            <li class="card">
-              <span class="tag">Key ledger built</span>
-              <h3>Issues and keys</h3>
-              <p>
-                Make issues with no network. Each team is a local document that syncs, so two
-                persons can edit one issue at the same time. The server gives each issue its key,
-                for example KLN-23, at the first sync.
+        </section>
+
+        <section class="px scn" id="plan" aria-labelledby="plan-title">
+          <div class="lft">
+            <div>
+              <h2 id="plan-title">
+                A tracker for the plan<a
+                  class="section-link"
+                  href="#plan"
+                  aria-label="Link to “A tracker for the plan”"
+                  >#</a
+                >
+              </h2>
+              <p class="sub">
+                The plans of the Workbench end with work items, but no tracker holds them. The
+                tracker of Kiln will hold them as issues. Its engine is built and tested in
+                <code>@kiln/tracker</code>. Its first screen, the story stick, is in the demo. Each
+                item says what is built now.
               </p>
-              <a class="more" href="guide/#/issues">Issues and keys</a>
-            </li>
-            <li class="card">
-              <span class="tag">In the demo</span>
-              <h3>Three estimates and the story stick</h3>
-              <p>
-                Each item has a minimum, a median and a maximum. The engine runs the plan 2,000
-                times, and gives the range of the plan in points. The story stick draws each item
-                with its range. The demo draws
-                <a href="demo/#/stick/joegaudet/harnessed/2026-12-01-playwright-driver">the plan Playwright driver</a>
-                with sample estimates. The stick of a project or a cycle draws its issues, and you
-                edit a bar there.
-              </p>
-              <a class="more" href="guide/#/story-stick">Estimates and the story stick</a>
-            </li>
-            <li class="card">
-              <span class="tag">In the demo</span>
-              <h3>Forecasts in weeks</h3>
-              <p>
-                The forecast turns what is left into days or weeks, from the history of the team:
-                "lands in 1.5 to 4.5 weeks, most likely 2.5". The range check shows how often the
-                estimates were right. The demo gives the forecast of
-                <a href="demo/#/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver">the plan Playwright driver</a>.
-              </p>
-              <a class="more" href="guide/#/forecasts">Forecasts and the range check</a>
-            </li>
-            <li class="card">
-              <span class="tag later">Planned</span>
-              <h3>Rollouts and the Live state</h3>
-              <p>
-                A merge moves an issue to Done. The Benchdog flag of the feature moves it to In
-                release at the first rollout step, and to Live after 24 hours at 100%.
-              </p>
-              <a class="more" href="guide/#/rollouts">Rollouts and the Live state</a>
-            </li>
-            <li class="card">
-              <span class="tag">Engine built</span>
-              <h3>Feature cycles and predictions</h3>
-              <p>
-                The build, wait, rollout and bake of each feature, from the Benchdog audit log. A
-                new feature gets a prediction from the 10 most similar Live features, and each halt
-                changes it.
-              </p>
-              <a class="more" href="guide/#/feature-cycles">Feature cycles and predictions</a>
-            </li>
-            <li class="card">
-              <span class="tag">Engine reads them</span>
-              <h3>Works with your flags</h3>
-              <p>
-                Benchdog, Waffle, LaunchDarkly, Unleash, GrowthBook, Statsig, Vercel Flags, or no
-                flags: then GitHub deployments give the Live time. The engine reads Benchdog,
-                Waffle and GitHub deployments now. The other adapters are in review.
-              </p>
-              <a class="more" href="guide/#/flag-sources">Flag sources</a>
-            </li>
-            <li class="card">
-              <span class="tag">Database package built</span>
-              <h3>Neon, Supabase or Postgres</h3>
-              <p>
-                The Kiln server keeps its data in Postgres: Neon, Supabase, or a server of your
-                own. For Neon and Supabase, Kiln finds the direct URL of the migrations.
-              </p>
-              <a class="more" href="guide/#/database">The database</a>
-            </li>
-          </ul>
+            </div>
+            <ul class="ls">
+              <li>
+                <div class="head">
+                  <h3>Issues and keys</h3>
+                  <span class="state">Key ledger built</span>
+                </div>
+                <p>
+                  Make issues with no network. Each team is a local document that syncs, so two
+                  persons can edit one issue at the same time. The server gives each issue its key,
+                  for example KLN-23, at the first sync.
+                </p>
+                <a class="more" href="guide/#/issues">Issues and keys</a>
+              </li>
+              <li>
+                <div class="head">
+                  <h3>Three estimates and the story stick</h3>
+                  <span class="state">In the demo</span>
+                </div>
+                <p>
+                  Each item has a minimum, a median and a maximum. The engine runs the plan 2,000
+                  times, and gives the range of the plan in points. The story stick draws each item
+                  with its range. The demo draws
+                  <a href="demo/#/stick/joegaudet/harnessed/2026-12-01-playwright-driver"
+                    >the plan Playwright driver</a
+                  >
+                  with sample estimates. The stick of a project or a cycle draws its issues, and you
+                  edit a bar there.
+                </p>
+                <a class="more" href="guide/#/story-stick">Estimates and the story stick</a>
+              </li>
+              <li>
+                <div class="head">
+                  <h3>Forecasts in weeks</h3>
+                  <span class="state">In the demo</span>
+                </div>
+                <p>
+                  The forecast turns what is left into days or weeks, from the history of the team:
+                  "lands in 1.5 to 4.5 weeks, most likely 2.5". The range check shows how often the
+                  estimates were right. The demo gives the forecast of
+                  <a href="demo/#/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver"
+                    >the plan Playwright driver</a
+                  >.
+                </p>
+                <a class="more" href="guide/#/forecasts">Forecasts and the range check</a>
+              </li>
+              <li>
+                <div class="head">
+                  <h3>Rollouts and the Live state</h3>
+                  <span class="state later">Planned</span>
+                </div>
+                <p>
+                  A merge moves an issue to Done. The Benchdog flag of the feature moves it to In
+                  release at the first rollout step, and to Live after 24 hours at 100%.
+                </p>
+                <a class="more" href="guide/#/rollouts">Rollouts and the Live state</a>
+              </li>
+              <li>
+                <div class="head">
+                  <h3>Feature cycles and predictions</h3>
+                  <span class="state">Engine built</span>
+                </div>
+                <p>
+                  The build, wait, rollout and bake of each feature, from the Benchdog audit log. A
+                  new feature gets a prediction from the 10 most similar Live features, and each
+                  halt changes it.
+                </p>
+                <a class="more" href="guide/#/feature-cycles">Feature cycles and predictions</a>
+              </li>
+              <li>
+                <div class="head">
+                  <h3>Works with your flags</h3>
+                  <span class="state">Engine reads them</span>
+                </div>
+                <p>
+                  Benchdog, Waffle, LaunchDarkly, Unleash, GrowthBook, Statsig, Vercel Flags, or no
+                  flags: then GitHub deployments give the Live time. The engine reads Benchdog,
+                  Waffle and GitHub deployments now. The other adapters are in review.
+                </p>
+                <a class="more" href="guide/#/flag-sources">Flag sources</a>
+              </li>
+              <li>
+                <div class="head">
+                  <h3>Neon, Supabase or Postgres</h3>
+                  <span class="state">Database package built</span>
+                </div>
+                <p>
+                  The Kiln server keeps its data in Postgres: Neon, Supabase, or a server of your
+                  own. For Neon and Supabase, Kiln finds the direct URL of the migrations.
+                </p>
+                <a class="more" href="guide/#/database">The database</a>
+              </li>
+            </ul>
+          </div>
           <p class="note">
             The one-pager has mock-ups of the screens, with sample data:
             <a href="docs/one-pagers/2026-12-05-kiln-tracker/ui/issues.html">the issue list</a>,
-            <a href="docs/one-pagers/2026-12-05-kiln-tracker/ui/story-stick.html">the story stick</a>,
+            <a href="docs/one-pagers/2026-12-05-kiln-tracker/ui/story-stick.html">the story stick</a
+            >,
             <a href="docs/one-pagers/2026-12-05-kiln-tracker/ui/cycles.html">feature cycles</a> and
             <a href="docs/one-pagers/2026-12-05-kiln-tracker/ui/operate.html">Operate</a>. The plan
             is the <a href="docs/prd/2026-12-06-kiln-tracker/index.html">Kiln Tracker PRD</a>.
           </p>
-        </div>
-      </section>
+        </section>
 
-      <section class="section" id="lumberyard" aria-labelledby="lumberyard-title">
-        <div class="container">
-          <div class="section-head">
-            <p class="eyebrow">Connect</p>
-            <h2 id="lumberyard-title">Kiln and Lumberyard<a class="section-link" href="#lumberyard" aria-label="Link to “Kiln and Lumberyard”">#</a></h2>
-            <p>
+        <section class="px scn" id="lumberyard" aria-labelledby="lumberyard-title">
+          <div>
+            <h2 id="lumberyard-title">
+              Kiln and Lumberyard<a
+                class="section-link"
+                href="#lumberyard"
+                aria-label="Link to “Kiln and Lumberyard”"
+                >#</a
+              >
+            </h2>
+            <p class="sub">
               Lumberyard is the knowledge base app of Ember Workbench: the one-pagers, the PRDs and
               the ADRs of a team, with comment threads and shared notes. Kiln and Lumberyard stay
-              two apps, and link to each other. This is the path of a feature through the
-              Workbench tools.
+              two apps, and link to each other. This is the path of a feature through the Workbench
+              tools.
             </p>
           </div>
-          <ol class="flow">
+          <ol class="stv">
             <li>
-              <b>skillsaw writes the plan</b>
-              <p>The one-pager, the PRD and its work items go into the knowledge base of the repo.</p>
-              <span class="tag">Today</span>
+              <div class="head">
+                <h3>Skillsaw writes the plan</h3>
+                <span class="state">Today</span>
+              </div>
+              <p>
+                The one-pager, the PRD and its work items go into the knowledge base of the repo.
+              </p>
             </li>
             <li>
-              <b>The team comments in Lumberyard</b>
+              <div class="head">
+                <h3>The team comments in Lumberyard</h3>
+                <span class="state later">Planned</span>
+              </div>
               <p>Each section of the PRD has its comment threads.</p>
-              <span class="tag later">Planned</span>
             </li>
             <li>
-              <b>Kiln imports the work items</b>
+              <div class="head">
+                <h3>Kiln imports the work items</h3>
+                <span class="state">Import built, behind a flag</span>
+              </div>
               <p>Each work item becomes an issue, with its estimates, its team and its blockers.</p>
-              <span class="tag">Import built, behind a flag</span>
             </li>
             <li>
-              <b>Each pull request links to its plan</b>
+              <div class="head">
+                <h3>Each pull request links to its plan</h3>
+                <span class="state">Today</span>
+              </div>
               <p>Kiln shows the issue, the work item and the ADRs of each pull request.</p>
-              <span class="tag">Today</span>
             </li>
             <li>
-              <b>The plan link opens Lumberyard</b>
+              <div class="head">
+                <h3>The plan link opens Lumberyard</h3>
+                <span class="state later">Planned</span>
+              </div>
               <p>
                 The section of the PRD opens with its comments. The Linked panel of the page shows
                 the pull request.
               </p>
-              <span class="tag later">Planned</span>
             </li>
             <li>
-              <b>Benchdog ships the feature</b>
+              <div class="head">
+                <h3>Benchdog ships the feature</h3>
+                <span class="state later">Planned</span>
+              </div>
               <p>The flag moves the issue to In release, then to Live.</p>
-              <span class="tag later">Planned</span>
             </li>
           </ol>
-          <div class="two">
-            <div class="card">
-              <span class="tag">Today</span>
-              <h3>Links from links.json</h3>
+          <div class="win pn p2">
+            <div>
+              <div class="head">
+                <h3>Links from links.json</h3>
+                <span class="state">Today</span>
+              </div>
               <ul>
-                <li>Kiln reads <code>links.json</code>, <code>tree.json</code> and the skillsaw config of each repo.</li>
-                <li>A plan link opens the claude.ai artifact of the page, or the page on GitHub Pages.</li>
+                <li>
+                  Kiln reads <code>links.json</code>, <code>tree.json</code> and the skillsaw config
+                  of each repo.
+                </li>
+                <li>
+                  A plan link opens the claude.ai artifact of the page, or the page on GitHub Pages.
+                </li>
                 <li>The comments of Lumberyard are not on those pages.</li>
               </ul>
             </div>
-            <div class="card">
-              <span class="tag later">Planned</span>
-              <h3>Links to the comments</h3>
+            <div>
+              <div class="head">
+                <h3>Links to the comments</h3>
+                <span class="state later">Planned</span>
+              </div>
               <ul>
                 <li>
                   Each app has addresses with the GitHub organization in them, for example
@@ -388,24 +767,27 @@
                   The Linked panel of a page shows the Kiln pull requests that change it. Each
                   project links to its stacks in Kiln.
                 </li>
-                <li>Each app keeps its own GitHub App. A team can install Lumberyard with no Kiln.</li>
+                <li>
+                  Each app keeps its own GitHub App. A team can install Lumberyard with no Kiln.
+                </li>
               </ul>
             </div>
           </div>
           <p class="note"><a href="guide/#/lumberyard">Read Kiln and Lumberyard in the guide</a></p>
-        </div>
-      </section>
+        </section>
 
-      <section class="section" id="demo" aria-labelledby="demo-title">
-        <div class="container">
-          <div class="section-head">
-            <p class="eyebrow">Try it</p>
-            <h2 id="demo-title">The live demo<a class="section-link" href="#demo" aria-label="Link to “The live demo”">#</a></h2>
-            <p>
+        <section class="px scn" id="demo" aria-labelledby="demo-title">
+          <div>
+            <h2 id="demo-title">
+              The live demo<a class="section-link" href="#demo" aria-label="Link to “The live demo”"
+                >#</a
+              >
+            </h2>
+            <p class="sub">
               The demo is the Kiln PWA on recorded GitHub data:
-              <a href="demo/#/stack/joegaudet/harnessed/5">Stack #5</a> of joegaudet/harnessed,
-              with <a href="demo/#/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver">its
-              plan</a>, the polish ladder of each pull request and the
+              <a href="demo/#/stack/joegaudet/harnessed/5">Stack #5</a> of joegaudet/harnessed, with
+              <a href="demo/#/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver">its plan</a
+              >, the polish ladder of each pull request and the
               <a href="demo/#/repo/joegaudet/harnessed/insights">Coder insights</a> of the repo. It
               needs no account, and it does not call GitHub. Open a pull request, change the view,
               or click a chip to see the links.
@@ -414,30 +796,36 @@
           <div class="demo-frame">
             <iframe src="demo/" title="The Kiln demo" loading="lazy"></iframe>
           </div>
-          <div class="demo-actions">
-            <a class="button" href="demo/">Open the demo</a>
-            <a class="button ghost" href="guide/#/demo">What the demo shows</a>
+          <div class="actions">
+            <a class="b1" href="demo/">Open the demo</a>
+            <a class="b2" href="guide/#/demo">What the demo shows</a>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section class="section" id="start" aria-labelledby="start-title">
-        <div class="container">
-          <div class="section-head">
-            <p class="eyebrow">Start</p>
-            <h2 id="start-title">The desktop app and the PWA<a class="section-link" href="#start" aria-label="Link to “The desktop app and the PWA”">#</a></h2>
-            <p>One Ember app with two builds. Each build reads your pull requests from GitHub.</p>
+        <section class="px scn" id="start" aria-labelledby="start-title">
+          <div>
+            <h2 id="start-title">
+              The desktop app and the PWA<a
+                class="section-link"
+                href="#start"
+                aria-label="Link to “The desktop app and the PWA”"
+                >#</a
+              >
+            </h2>
+            <p class="sub">
+              One Ember app with two builds. Each build reads your pull requests from GitHub.
+            </p>
           </div>
-          <ul class="cards">
-            <li class="card">
+          <ul class="win pn p3">
+            <li>
               <h3>The PWA</h3>
               <p>
-                Open ember-workbench.dev/kiln/app/ in a browser, and sign in with the Kiln GitHub App. On
-                a phone, install it on the home screen.
+                Open ember-workbench.dev/kiln/app/ in a browser, and sign in with the Kiln GitHub
+                App. On a phone, install it on the home screen.
               </p>
               <a class="more" href="app/">Open Kiln</a>
             </li>
-            <li class="card">
+            <li>
               <h3>The desktop app</h3>
               <p>
                 An Electron app. It uses the accounts of the GitHub CLI (<code>gh</code>) on your
@@ -445,30 +833,95 @@
               </p>
               <a class="more" href="guide/#/install">Install the desktop app</a>
             </li>
-            <li class="card">
+            <li>
               <h3>The guide and the plan</h3>
               <p>
                 The guide tells how to use each part of Kiln. The knowledge base has the plans and
                 each decision.
               </p>
               <a class="more" href="guide/">Read the guide</a>
+
               <a class="more" href="docs/index.html">Open the knowledge base</a>
             </li>
           </ul>
           <p class="note">
-            The PWA was at ember-workbench.dev/kiln/ until December 2026. If you installed it from there,
-            install it again from <a href="app/">ember-workbench.dev/kiln/app/</a>.
+            The PWA was at ember-workbench.dev/kiln/ until December 2026. If you installed it from
+            there, install it again from <a href="app/">ember-workbench.dev/kiln/app/</a>.
           </p>
-        </div>
-      </section>
-    </main>
+        </section>
+
+        <section class="px scn" aria-labelledby="related-title">
+          <h2 id="related-title">Works well with</h2>
+          <div class="win">
+            <ul class="pn p4 rel">
+              <li>
+                <a href="https://ember-workbench.dev/lumberyard/">
+                  <img
+                    src="https://ember-workbench.dev/images/logos/lumberyard.svg"
+                    alt=""
+                    width="40"
+                    height="40"
+                  />
+                  <div>
+                    <h3>Lumberyard</h3>
+                    <p>A live knowledge base for your team</p>
+                  </div>
+                </a>
+              </li>
+              <li>
+                <a href="https://ember-workbench.dev/skillsaw/">
+                  <img
+                    src="https://ember-workbench.dev/images/logos/skillsaw.svg"
+                    alt=""
+                    width="40"
+                    height="40"
+                  />
+                  <div>
+                    <h3>Skillsaw</h3>
+                    <p>Skills for AI coding agents</p>
+                  </div>
+                </a>
+              </li>
+              <li>
+                <a href="https://ember-workbench.dev/benchdog/">
+                  <img
+                    src="https://ember-workbench.dev/images/logos/benchdog.svg"
+                    alt=""
+                    width="40"
+                    height="40"
+                  />
+                  <div>
+                    <h3>Benchdog</h3>
+                    <p>Flags, experiments, APM and access</p>
+                  </div>
+                </a>
+              </li>
+              <li>
+                <a href="https://ember-workbench.dev/biscuit/">
+                  <img
+                    src="https://ember-workbench.dev/images/logos/biscuit.svg"
+                    alt=""
+                    width="40"
+                    height="40"
+                  />
+                  <div>
+                    <h3>Biscuit</h3>
+                    <p>Connectors for agents and apps</p>
+                  </div>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </section>
+      </main>
+    </div>
 
     <!-- workbench-footer: written by scripts/workbench-footer/footer.mjs; do not edit -->
-<!-- prettier-ignore -->
-<footer class="wb-footer">
+    <!-- prettier-ignore -->
+    <footer class="wb-footer">
 <div class="wb-inner">
 <div class="wb-row">
-<p class="wb-brand"><a class="wb-name" href="./"><img src="logo.svg" alt="" width="24" height="24">Kiln</a> <span>MIT © <a class="wb-holder" href="https://joegaudet.com/"><img src="https://ember-workbench.dev/images/joe.webp" alt="" width="22" height="22">Joe Gaudet</a></span></p>
+<a class="wb-name" href="./"><img src="logo.svg" alt="" width="30" height="30">Kiln</a>
 <ul class="wb-links">
 <li><a href="guide/">Guide</a></li>
 <li><a href="docs/index.html">Docs</a></li>
@@ -476,9 +929,8 @@
 <li><a href="demo/">Demo</a></li>
 <li><a href="https://github.com/ember-workbench/kiln">GitHub</a></li>
 </ul>
+<a class="wb-search" data-workbench-search="footer" href="https://ember-workbench.dev/?q=" aria-label="Search all the tools"><svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.5 14.5 20 20"/></svg><span class="wb-search-label">Search</span><span class="wb-search-key" aria-hidden="true"></span></a>
 </div>
-<div class="wb-family">
-<a href="https://ember-workbench.dev/"><img src="https://ember-workbench.dev/images/logo.svg" alt="" width="16" height="16"> More from Ember Workbench</a>
 <div class="wb-kinds">
 <div class="wb-kind"><span>Libraries</span>
 <ul class="wb-tools" data-kind="library">
@@ -486,16 +938,20 @@
 <li><a href="https://ember-workbench.dev/formwright/"><img src="https://ember-workbench.dev/images/logos/ember-formwright.svg" alt="" width="16" height="16">Formwright</a></li>
 <li><a href="https://ember-workbench.dev/lattice/"><img src="https://ember-workbench.dev/images/logos/ember-lattice.svg" alt="" width="16" height="16">Lattice</a></li>
 <li><a href="https://ember-workbench.dev/switchyard/"><img src="https://ember-workbench.dev/images/logos/switchyard.svg" alt="" width="16" height="16">Switchyard</a></li>
-<li><a href="https://ember-workbench.dev/truss/"><img src="https://ember-workbench.dev/images/logos/truss.svg" alt="" width="16" height="16">Truss</a></li>
 <li><a href="https://ember-workbench.dev/dovetail/"><img src="https://ember-workbench.dev/images/logos/dovetail.svg" alt="" width="16" height="16">Dovetail</a></li>
+<li><a href="https://ember-workbench.dev/ledger/"><img src="https://ember-workbench.dev/images/logos/ledger.svg" alt="" width="16" height="16">Ledger</a></li>
+<li><a href="https://ember-workbench.dev/inlay/"><img src="https://ember-workbench.dev/images/logos/inlay.svg" alt="" width="16" height="16">Inlay</a></li>
 <li><a href="https://ember-workbench.dev/real-enums/"><img src="https://ember-workbench.dev/images/logos/real-enums.svg" alt="" width="16" height="16">Real Enums</a></li>
 <li><a href="https://ember-workbench.dev/millwork/"><img src="https://ember-workbench.dev/images/logos/millwork.svg" alt="" width="16" height="16">Millwork</a></li>
+<li><a href="https://ember-workbench.dev/truss/"><img src="https://ember-workbench.dev/images/logos/truss.svg" alt="" width="16" height="16">Truss</a></li>
 <li><a href="https://ember-workbench.dev/veneer/"><img src="https://ember-workbench.dev/images/logos/veneer.svg" alt="" width="16" height="16">Veneer</a></li>
 <li><a href="https://ember-workbench.dev/marquetry/"><img src="https://ember-workbench.dev/images/logos/ember-marquetry.svg" alt="" width="16" height="16">Marquetry</a></li>
 <li><a href="https://ember-workbench.dev/meridian/"><img src="https://ember-workbench.dev/images/logos/meridian.svg" alt="" width="16" height="16">Meridian</a></li>
 <li><a href="https://ember-workbench.dev/spline/"><img src="https://ember-workbench.dev/images/logos/spline.svg" alt="" width="16" height="16">Spline</a></li>
 <li><a href="https://ember-workbench.dev/scribe/"><img src="https://ember-workbench.dev/images/logos/scribe.svg" alt="" width="16" height="16">Scribe</a></li>
 <li><a href="https://ember-workbench.dev/harnessed/"><img src="https://ember-workbench.dev/images/logos/harnessed.svg" alt="" width="16" height="16">Harnessed</a></li>
+<li><a href="https://ember-workbench.dev/foreman/"><img src="https://ember-workbench.dev/images/logos/foreman.svg" alt="" width="16" height="16">Foreman</a></li>
+<li><a href="https://ember-workbench.dev/biscuit/"><img src="https://ember-workbench.dev/images/logos/biscuit.svg" alt="" width="16" height="16">Biscuit</a></li>
 </ul>
 </div>
 <div class="wb-kind"><span>Apps</span>
@@ -508,13 +964,22 @@
 <div class="wb-kind"><span>Tooling</span>
 <ul class="wb-tools" data-kind="tooling">
 <li><a href="https://ember-workbench.dev/jig/"><img src="https://ember-workbench.dev/images/logos/jig.svg" alt="" width="16" height="16">Jig</a></li>
+<li><a href="https://ember-workbench.dev/till/"><img src="https://ember-workbench.dev/images/logos/till.svg" alt="" width="16" height="16">Till</a></li>
+<li><a href="https://ember-workbench.dev/railyard/"><img src="https://ember-workbench.dev/images/logos/railyard.svg" alt="" width="16" height="16">Railyard</a></li>
 <li><a href="https://ember-workbench.dev/skillsaw/"><img src="https://ember-workbench.dev/images/logos/skillsaw.svg" alt="" width="16" height="16">Skillsaw</a></li>
 </ul>
 </div>
 </div>
+<div class="wb-end">
+<p class="wb-brand">MIT © <a class="wb-holder" href="https://joegaudet.com/"><img src="https://ember-workbench.dev/images/joe.webp" alt="" width="22" height="22">Joe Gaudet</a></p>
+<p class="wb-family"><a href="https://ember-workbench.dev/"><img src="https://ember-workbench.dev/images/logo.svg" alt="" width="16" height="16"> More from Ember Workbench</a></p>
+<ul class="wb-links">
+<li><a href="https://ember-workbench.dev/status/">Status</a></li>
+<li><a href="https://ember-workbench.dev/knowledge-base/">Knowledge base</a></li>
+</ul>
 </div>
 </div>
 </footer>
-<!-- /workbench-footer -->
+    <!-- /workbench-footer -->
   </body>
 </html>
