@@ -183,7 +183,7 @@ module('Acceptance | the shell', function (hooks) {
     await shell.openMenu()
     await shell.sidebarShown.should.be.true()
     await shell.brand.should.equal('Kiln')
-    await shell.nav.should.contain('Stacks')
+    await shell.nav.should.contain('Stacks 1')
     await value(() => shell.smallControls('sidebar')).should.eql([])
     await a11yAuditChecked('[data-test-kiln-sidebar]')
     await shell.escapeMenu()

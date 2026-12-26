@@ -151,7 +151,7 @@ module('Acceptance | the demo of the site', function (hooks) {
 
     await shell.nav.should.eql([
       'Interviews',
-      'Stacks',
+      'Stacks 3',
       'Inbox 3',
       'Review requests 2',
       'Issues 9',

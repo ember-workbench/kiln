@@ -47,7 +47,7 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await visit('/issues')
 
     await value(currentURL).should.equal('/')
-    await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
+    await new ShellHarness(ember()).nav.should.eql(['Stacks 1', 'Inbox', 'Review requests'])
     await a11yAuditChecked()
   })
 
@@ -56,7 +56,7 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await startKiln(this.owner, host, new FakeClock(HAR_NOW))
     await visit('/')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Inbox', 'Review requests', 'Issues 9'])
+    await shell.nav.should.eql(['Stacks 1', 'Inbox', 'Review requests', 'Issues 9'])
 
     await shell.openNav('Issues')
 

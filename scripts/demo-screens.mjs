@@ -207,8 +207,9 @@ function readMain() {
   const { document, getComputedStyle, NodeFilter } = globalThis
   const main = document.querySelector('[data-test-kiln-main]')
   const rect = main.getBoundingClientRect()
-  const toolbar = main.querySelector('.kiln-toolbar')
-  const inToolbar = el => toolbar && toolbar.contains(el)
+  // The toolbar, and the bar at the bottom of a phone, stay over the text that scrolls under them.
+  const bars = [...main.querySelectorAll('.kiln-toolbar, .kiln-pr-bottom')]
+  const inBar = el => bars.some(bar => bar.contains(el))
   // Text and boxes that a screen reader does not hear are not content, except the skeleton bars
   // of the loading state (boards Loading A and Loading B): they take the place of the content.
   const hidden = el => el.closest('[aria-hidden="true"]') !== null
@@ -244,7 +245,7 @@ function readMain() {
   let text = ''
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const el = node.nodeType === 3 ? node.parentElement : node
-    if (!el || inToolbar(el) || !el.checkVisibility()) continue
+    if (!el || inBar(el) || !el.checkVisibility()) continue
     if (node.nodeType === 3) {
       if (node.textContent.trim() === '' || hidden(el)) continue
       text += `${node.textContent} `
