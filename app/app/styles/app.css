@@ -6542,6 +6542,8 @@ span.kiln-signal {
  */
 .kiln-page .kiln-tree .lt-grid {
   --lt-header-height: 0px;
+  /* The row of a group: it sticks to the top, so the grid gives it this height. */
+  --lt-row-height: 46px;
 }
 
 .kiln-page .kiln-tree .lt-header-row {
@@ -6553,6 +6555,7 @@ span.kiln-signal {
 
 .kiln-tree-cell {
   display: block;
+  flex: 1;
   min-width: 0;
 }
 

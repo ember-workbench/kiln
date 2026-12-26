@@ -53,7 +53,7 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
       'Lattice plan ember-lattice, stack #12 into main',
       'Kiln three-pane workspace and white label kiln, stack #3 into main',
       'Playwright driver harnessed, stack #5 into main',
-      'Not in a stack harnessed 1 insight',
+      'Not in a stack harnessed Coder insights 1 insight',
     ])
     await a11yAuditChecked()
   })
@@ -78,11 +78,15 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
     const tree = new TreeHarness(ember())
 
     await value(async () => (await tree.rowSizes()).length).should.equal(11)
-    for (const { height, title, lines } of await tree.rowSizes()) {
-      await value(() => height).should.equal(53)
-      await value(() => lines).should.equal(1)
-      await value(() => title).should.be.above(330)
-    }
+    await value(async () => (await tree.rowSizes()).map(row => row.height)).should.eql(
+      Array<number>(11).fill(53),
+    )
+    await value(async () => (await tree.rowSizes()).map(row => row.lines)).should.eql(
+      Array<number>(11).fill(1),
+    )
+    await value(async () =>
+      Math.min(...(await tree.rowSizes()).map(row => row.title)),
+    ).should.be.above(330)
     await value(() => tree.cutLines()).should.eql([])
     // The headless window is 900 px high.
     if (window.innerHeight >= 880) await value(() => tree.wholeRows()).should.equal(11)
