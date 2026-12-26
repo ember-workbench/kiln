@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { insightBadge, insightRows, newInsights, parseLinks } from '@kiln/stacks'
+import { insightBadge, insightRows, newInsights, parseLinks, recurrenceText } from '@kiln/stacks'
 import { harnessedLinksWithInsights, latticeLinks } from '@kiln/host'
 import { StatusState } from '@kiln/github'
 import { pr } from './fixtures.ts'
@@ -207,6 +207,34 @@ describe('insightRows of the board InsightsCoder', () => {
   it('writes a recurrence with no pull request after the merge as "none after yet"', () => {
     const row = insightRows(HAR, harnessed(), [])[0]!
     expect(row.recurrence).toBe('4 of the 10 polished pull requests before, none after yet')
+  })
+})
+
+describe('recurrenceText', () => {
+  const text = (before: number[], after: number[]) => recurrenceText({ before, after })
+
+  it('gives the change with its sign, and no change with nothing before', () => {
+    expect(text([1, 10], [3, 10])).toBe(
+      '1 of the 10 polished pull requests before, 3 of the 10 after (+200%)',
+    )
+    expect(text([0, 10], [3, 10])).toBe(
+      '0 of the 10 polished pull requests before, 3 of the 10 after',
+    )
+    expect(text([1, 0], [3, 10])).toBe(
+      '1 of the 0 polished pull requests before, 3 of the 10 after',
+    )
+    expect(text([], [])).toBe('0 of the 0 polished pull requests before, none after yet')
+    expect(recurrenceText(null)).toBeNull()
+  })
+})
+
+describe('the live state of a group', () => {
+  it('keeps the recorded state for a live state that Kiln does not know, and says it is live', () => {
+    const row = insightRows(REPO, links(), [], new Map([[241, 'LATER']])).find(
+      row => row.id === 'console-log-in-src',
+    )
+
+    expect(row).toMatchObject({ state: 'open', live: true, prNumber: 241 })
   })
 })
 

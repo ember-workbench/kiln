@@ -4,12 +4,15 @@
 // org (ADR "Kiln takes roles from GitHub org teams"), on the fake GitHub API of github-org.ts.
 // Then the CSRF rule, the origins, the files of the dashboard, and the in-process client of Kiln
 // (D9).
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { KilnDatabase } from '@kiln/db'
+import type { Telemetry } from '@kiln/telemetry'
+import { fakeReceiver, spansOf, type Receiver } from '@kiln/telemetry/testing'
 import { SESSION_COOKIE } from '../src/access.ts'
 import { createApp } from '../src/app.ts'
 import { orgRoles } from '../src/org-roles.ts'
 import { createSession } from '../src/sessions.ts'
+import { startServerTelemetry } from '../src/telemetry.ts'
 import { fakeGitHub, GITHUB_API, INSTALLATION_TOKEN, ORG } from './github-org.ts'
 import { ENV, ORIGIN, migratedDatabase, serverDeps, T0 } from './support.ts'
 
@@ -39,8 +42,8 @@ describe('the Benchdog admin API and dashboard in the Kiln server', () => {
     db = (await migratedDatabase()).db
   }, 30_000)
 
-  function server(source: Record<string, string> = SOURCE) {
-    const made = serverDeps(db, [], source)
+  function server(source: Record<string, string> = SOURCE, answers: Response[] = []) {
+    const made = serverDeps(db, answers, source)
     const github = fakeGitHub({ owners: ['olga'], teams: structuredClone(TEAMS) })
     let clock = T0
     const app = createApp({
@@ -324,6 +327,76 @@ describe('the Benchdog admin API and dashboard in the Kiln server', () => {
         '/benchdog/nope.js',
       ])
         expect([path, (await call('GET', path)).status]).toEqual([path, 404])
+    })
+  })
+
+  describe('the Observe pages', () => {
+    const CLICKHOUSE = 'http://benchdog:pw@clickhouse.railway.internal:8123'
+    const range = 'environment=production&from=2026-12-15T00:00:00Z&to=2026-12-15T01:00:00Z'
+
+    it('has no Observe data with no KILN_OBSERVE_CLICKHOUSE_URL', async () => {
+      const { call, bearer } = server()
+      const joe = await bearer('joe')
+      const capabilities = await call('GET', '/benchdog/api/capabilities', joe)
+      expect(await capabilities.json()).toMatchObject({ observe: false })
+      expect((await call('GET', `/benchdog/api/observe/logs?${range}`, joe)).status).toBe(404)
+    })
+
+    it('reads the Observe data from ClickHouse when KILN_OBSERVE_CLICKHOUSE_URL is set', async () => {
+      const { call, bearer, sent } = server(
+        { ...SOURCE, KILN_OBSERVE_CLICKHOUSE_URL: CLICKHOUSE },
+        [new Response('')],
+      )
+      const joe = await bearer('joe')
+      const capabilities = await call('GET', '/benchdog/api/capabilities', joe)
+      expect(await capabilities.json()).toMatchObject({ observe: true })
+      const logs = await call('GET', `/benchdog/api/observe/logs?${range}`, joe)
+      expect([logs.status, await logs.json()]).toEqual([200, { logs: [] }])
+      expect(sent.map(s => new URL(s.url).origin)).toEqual([
+        'http://clickhouse.railway.internal:8123',
+      ])
+      expect(sent[0]!.url).not.toContain('pw')
+    })
+
+    it('lets the roles of the dashboard decide who reads the Observe data', async () => {
+      const { call, bearer } = server({ ...SOURCE, KILN_OBSERVE_CLICKHOUSE_URL: CLICKHOUSE }, [
+        new Response(''),
+      ])
+      // benchdog-viewers have observe.read. kiln-members and a person of no team do not.
+      expect(
+        (await call('GET', `/benchdog/api/observe/logs?${range}`, await bearer('vic'))).status,
+      ).toBe(200)
+      for (const login of ['ana', 'mallory'])
+        expect([
+          login,
+          (await call('GET', `/benchdog/api/observe/logs?${range}`, await bearer(login))).status,
+        ]).toEqual([login, 403])
+    })
+  })
+
+  describe('the flag checks of Kiln on the spans', () => {
+    let telemetry: Telemetry | null = null
+    let receiver: Receiver | null = null
+    afterEach(async () => {
+      await telemetry?.shutdown()
+      await receiver?.close()
+      telemetry = null
+      receiver = null
+    })
+
+    it('puts the variation of each flag of GET /flags on the span of the request', async () => {
+      receiver = await fakeReceiver()
+      telemetry = startServerTelemetry(
+        { ...SOURCE, KILN_OTLP_ENDPOINT: receiver.url },
+        { batch: false },
+      )
+      const { call, bearer, putFlag } = server()
+      const joe = await bearer('joe')
+      expect((await putFlag(joe)).status).toBe(200)
+      expect((await call('GET', '/flags', joe)).status).toBe(200)
+      await telemetry!.flush()
+      const span = spansOf(receiver).find(span => span.name === 'GET /flags')
+      expect(span?.attributes).toHaveProperty(`feature_flag.${FLAG.key}`)
     })
   })
 

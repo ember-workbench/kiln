@@ -84,6 +84,12 @@ export class FilesHarness extends ComponentHarness {
     await (await this.#file(path)).open()
   }
 
+  /** The text when the range changes no file, or an empty text. */
+  async empty(): Promise<string> {
+    const empty = this.elementBy(testId('kiln-files-empty'))
+    return (await empty.count()) === 0 ? '' : flat(await empty.text())
+  }
+
   async #file(path: string): Promise<TreeFileHarness> {
     const [file] = await this.treeFiles.filter(async entry => (await entry.path()) === path)
     if (file === undefined) throw new Error(`The file tree has no ${path}`)

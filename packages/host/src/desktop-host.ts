@@ -13,6 +13,7 @@ import {
   type DeviceSignInPort,
   type Host,
 } from './host.ts'
+import type { ForemanPort } from './foreman.ts'
 import { toWire } from './wire.ts'
 
 /** The channels of the main process (NFR-1). Each other channel is refused, and logged. */
@@ -26,6 +27,12 @@ export const CHANNELS = [
   'auth:device-wait',
   'auth:device-cancel',
   'auth:sign-out',
+  /** The interviews with Foreman (K-4). `foreman:next` is a long poll: IPC has no stream. */
+  'foreman:open',
+  'foreman:start',
+  'foreman:next',
+  'foreman:answer',
+  'foreman:stop',
 ] as const
 export type Channel = (typeof CHANNELS)[number]
 
@@ -106,6 +113,15 @@ export class DesktopHost implements Host {
     wait: (): Promise<Account> => this.#call('auth:device-wait', {}),
     cancel: async () => void (await this.#call('auth:device-cancel', {})),
     signOut: async account => void (await this.#call('auth:sign-out', { account })),
+  }
+
+  /** The interviews with Foreman (K-4). The agent runs in the main process. */
+  foreman: ForemanPort = {
+    open: like => this.#call('foreman:open', like === undefined ? {} : { like }),
+    start: (id, input) => this.#call('foreman:start', { id, input }),
+    next: id => this.#call('foreman:next', { id }),
+    answer: (id, toolCall, approved) => this.#call('foreman:answer', { id, toolCall, approved }),
+    stop: id => this.#call('foreman:stop', { id }),
   }
 
   /**

@@ -1,4 +1,4 @@
-// The roles of Kiln and of the Benchdog dashboard come from the teams of the GitHub org (ADR 0013,
+// The roles of Kiln and of the Benchdog dashboard come from the teams of the GitHub org (ADR 0014,
 // "Kiln takes roles from GitHub org teams"). `orgRoles` gives the grants of a login for Benchdog
 // Authz from `githubOrgRoles` of @benchdog-ts/authz. The fake GitHub API is in github-org.ts.
 import { describe, expect, it } from 'vitest'

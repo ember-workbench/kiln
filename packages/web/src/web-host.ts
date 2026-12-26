@@ -12,10 +12,13 @@ import {
   GitHubErrorKind,
 } from '@kiln/github'
 import {
+  DISCONNECT_PATH,
   PWA,
+  removePath,
   Unsupported,
   type Account,
   type Capabilities,
+  type ConnectionsPort,
   type Host,
   type KilnServerAnswer,
   type KilnServerPort,
@@ -74,6 +77,7 @@ export class WebHost implements Host {
     if (options.trackerServer) {
       const base = serverUrl(options.trackerServer)
       this.kilnServer = this.#kilnServer(base)
+      this.connections = this.#connections(this.kilnServer)
       this.tracker = this.#tracker(base, options.openRoom ?? openDovetailRoom)
     }
   }
@@ -83,6 +87,23 @@ export class WebHost implements Host {
 
   /** The team room of the tracker (WI-13), when the build has a Kiln server. */
   tracker?: TrackerPort
+
+  /** The writes of the Connections settings, when the build has a Kiln server. */
+  connections?: ConnectionsPort
+
+  /**
+   * A remove and a disconnect send the GitHub token of the sign-in in the body, over the session.
+   * The server checks the token with GitHub: it is the token of the user of the session, and the
+   * user may remove the install. A disconnect deletes the grant of this token. The server keeps no
+   * token.
+   */
+  #connections(server: KilnServerPort): ConnectionsPort {
+    const body = () => ({ token: this.#session.token ?? '' })
+    return {
+      remove: id => server.request('POST', removePath(id), body()),
+      disconnect: () => server.request('POST', DISCONNECT_PATH, body()),
+    }
+  }
 
   /** The session token of the Kiln server, or null when the server refuses the sign-in. */
   #sessionToken: () => Promise<string | null> = async () => null

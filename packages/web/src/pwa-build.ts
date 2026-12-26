@@ -18,23 +18,35 @@ export function basePath(value: string | undefined): string {
   return value.endsWith('/') ? value : `${value}/`
 }
 
-/** The origins of `connect-src`: GitHub, the auth server and, when set, the tracker server. */
-function connectOrigins(server: string, trackerServer: string | null): string[] {
-  const servers = trackerServer ? [server, trackerServer] : [server]
+/**
+ * The origins of `connect-src`: GitHub, the auth server and, when set, the tracker server and
+ * the OTel Collector of Benchdog Observe.
+ */
+function connectOrigins(
+  server: string,
+  trackerServer: string | null,
+  otlpEndpoint: string | null,
+): string[] {
+  const servers = [server, trackerServer, otlpEndpoint].filter(url => url !== null)
   const origins = servers.map(url => new URL(serverUrl(url)).origin)
   return [GITHUB_API, ...new Set(origins)]
 }
 
 /**
  * The policy of the PWA. Scripts come from the Kiln origin only, and the page connects only to
- * GitHub, the auth server and the tracker server (`KILN_TRACKER_SERVER`, when the build sets
- * it). Styles allow inline attributes: the components set sizes with them.
+ * GitHub, the auth server, the tracker server (`KILN_TRACKER_SERVER`) and the Collector
+ * (`KILN_OTLP_ENDPOINT`), when the build sets them. Styles allow inline attributes: the
+ * components set sizes with them.
  */
-export function contentSecurityPolicy(server: string, trackerServer: string | null = null): string {
+export function contentSecurityPolicy(
+  server: string,
+  trackerServer: string | null = null,
+  otlpEndpoint: string | null = null,
+): string {
   return [
     "default-src 'self'",
     "script-src 'self'",
-    `connect-src ${connectOrigins(server, trackerServer).join(' ')}`,
+    `connect-src ${connectOrigins(server, trackerServer, otlpEndpoint).join(' ')}`,
     "img-src 'self' data:",
     "style-src 'self' 'unsafe-inline'",
     "worker-src 'self'",
@@ -93,8 +105,13 @@ export function webManifest(base = '/'): WebManifest {
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 
 /** The tags of the PWA for the head of index.html. The policy comes before each script. */
-export function pwaHead(server: string, base = '/', trackerServer: string | null = null): string {
-  const policy = contentSecurityPolicy(server, trackerServer)
+export function pwaHead(
+  server: string,
+  base = '/',
+  trackerServer: string | null = null,
+  otlpEndpoint: string | null = null,
+): string {
+  const policy = contentSecurityPolicy(server, trackerServer, otlpEndpoint)
   return [
     `<meta http-equiv="Content-Security-Policy" content="${escape(policy)}">`,
     `<link rel="manifest" href="${base}manifest.webmanifest">`,
@@ -122,10 +139,14 @@ export function shellFiles(builtFiles: string[], base = '/'): string[] {
     .sort()
 }
 
-/** A version of the shell. The asset names have a hash of their content, so it changes with them. */
-export function shellVersion(shell: string[]): string {
+/**
+ * A version of the shell. The asset names have a hash of their content, so it changes with them.
+ * `page` is the text of index.html: its static shell (board Loading A) is inline, so a change of
+ * the page alone also gives a new version.
+ */
+export function shellVersion(shell: string[], page = ''): string {
   // cyrb53, a 53-bit string hash with no dependency.
-  const text = shell.join('\n')
+  const text = page === '' ? shell.join('\n') : `${shell.join('\n')}\n${page}`
   let h1 = 0xdeadbeef
   let h2 = 0x41c6ce57
   for (let i = 0; i < text.length; i++) {

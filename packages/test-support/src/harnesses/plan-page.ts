@@ -1,4 +1,5 @@
 import { ChildHarness, ComponentHarness, Harness, testId } from '@harnessed-ts/core'
+import { gridRows } from './grid-rows'
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
@@ -116,11 +117,11 @@ export class PlanPageHarness extends ComponentHarness {
   }
 
   /**
-   * Each row of the requirements table: the ID, the title, the work items and the pull
-   * requests, for example "FR-3 The tests of the virtualizer WI-8 #229 #226".
+   * Each row of the Lattice grid "Requirements": the ID, the title, the work items, the pull
+   * requests and their health, for example "FR-3 The tests of the virtualizer WI-8 #229 To review".
    */
   async requirements(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-plan-page-req')).texts()).map(flat)
+    return gridRows(this, 'Requirements')
   }
 
   /** Each row of the section "Polish ladders of the plan", in plan order. */
@@ -170,6 +171,15 @@ export class PlanPageHarness extends ComponentHarness {
   /** The note next to the heading of each section, for example "Lengths of time, not dates.", in order. */
   async notes(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-plan-page-note')).texts()).map(flat)
+  }
+
+  /** Follows a link of the list "On this page". */
+  async openSection(name: string): Promise<void> {
+    const links = await this.elementBy(testId('kiln-plan-page-section-link')).filter(
+      async link => flat(await link.text()) === name,
+    )
+    if (!links[0]) throw new Error(`The list "On this page" has no ${name}`)
+    await links[0].click()
   }
 
   /** The links of the list "On this page", in order. */

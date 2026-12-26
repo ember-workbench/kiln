@@ -11,7 +11,14 @@ import {
   Method,
   type RestOptions,
 } from '@kiln/github'
-import { CHANNELS, errorData, type Account, type Channel, type Reply } from '@kiln/host'
+import {
+  CHANNELS,
+  errorData,
+  type Account,
+  type Channel,
+  type ForemanPort,
+  type Reply,
+} from '@kiln/host'
 import { APP_ORIGIN } from './app.ts'
 import type { AppAccounts } from './app-accounts.ts'
 import {
@@ -35,6 +42,8 @@ export interface RouterDeps {
   /** The device flow. With no client ID, the build cannot sign in with the app. */
   device: Omit<DeviceFlowDeps, 'fetch' | 'clientId'> & { clientId: string | null }
   fetch: typeof globalThis.fetch
+  /** The interviews with Foreman (K-4). The main process fixes the command of the agent. */
+  foreman: ForemanPort
   /** api.github.com. The smoke test gives the URL of its fake GitHub. */
   apiUrl?: string
   log: (line: string) => void
@@ -68,14 +77,19 @@ const isGraphQLCall = (p: unknown): p is GraphQLCall =>
 
 const isAbortCall = (p: unknown): p is { id: string } => isObject(p) && typeof p.id === 'string'
 
+const isRestOptions = (options: unknown): options is RestOptions =>
+  isObject(options) &&
+  (options.media === undefined || options.media === 'json' || options.media === 'raw')
+
+const isMethod = (method: unknown) =>
+  typeof method === 'string' && Method.valueFor(method) !== undefined
+
 const isRestCall = (p: unknown): p is RestCall =>
   isObject(p) &&
-  typeof p.method === 'string' &&
-  Method.valueFor(p.method) !== undefined &&
+  isMethod(p.method) &&
   typeof p.path === 'string' &&
   p.path.startsWith('/') &&
-  isObject(p.options) &&
-  (p.options.media === undefined || p.options.media === 'json' || p.options.media === 'raw') &&
+  isRestOptions(p.options) &&
   typeof p.account === 'string'
 
 export type Route = (
@@ -87,7 +101,40 @@ export type Route = (
 const isAccountCall = (p: unknown): p is { account: string } =>
   isObject(p) && typeof p.account === 'string'
 
-export function createRouter({ accounts, app, device, fetch, apiUrl, log }: RouterDeps): Route {
+const isInterview = (p: unknown): p is Record<string, unknown> & { id: string } =>
+  isObject(p) && typeof p.id === 'string'
+
+/** A new interview: no field, or the ID of an interview with the same folder. Never a path. */
+const isOpen = (p: unknown): p is { like?: string } =>
+  isObject(p) && Object.keys(p).every(key => key === 'like' && typeof p.like === 'string')
+
+/** A turn of an interview. The page sends the history as text, and never a command or a path. */
+const isTurnStart = (p: unknown): p is { id: string; input: Parameters<ForemanPort['start']>[1] } =>
+  isInterview(p) &&
+  isObject(p.input) &&
+  typeof p.input.turnId === 'string' &&
+  Array.isArray(p.input.history)
+
+const isApprovalAnswer = (p: unknown): p is { id: string; toolCall: string; approved: boolean } =>
+  isInterview(p) && typeof p.toolCall === 'string' && typeof p.approved === 'boolean'
+
+/** Why the router refuses a message before it reads the payload, or null. */
+function refusalOf(channel: unknown, sender: SenderFrame | null): string | null {
+  if (!CHANNELS.includes(channel as Channel)) return ''
+  if (sender === null) return ' from no frame'
+  if (sender.origin !== APP_ORIGIN) return ` from the frame ${sender.origin}`
+  return sender.parent === null ? null : ' from a child frame'
+}
+
+export function createRouter({
+  accounts,
+  app,
+  device,
+  fetch,
+  foreman,
+  apiUrl,
+  log,
+}: RouterDeps): Route {
   /** The accounts of the last list. A GitHub call needs one of them. */
   let known: Promise<Account[]> | null = null
   /** The accounts of gh first. A login in gh and in the app is one account of gh. */
@@ -150,6 +197,7 @@ export function createRouter({ accounts, app, device, fetch, apiUrl, log }: Rout
       Method.Get,
       '/user',
     )
+    current.stop.signal.throwIfAborted()
     await app.add(data.login, token)
     if (pending === current) pending = null
     known = null
@@ -196,24 +244,22 @@ export function createRouter({ accounts, app, device, fetch, apiUrl, log }: Rout
     'auth:device-cancel': payload =>
       isObject(payload) ? Promise.resolve(cancel()).then(() => null) : null,
     'auth:sign-out': payload => (isAccountCall(payload) ? signOut(payload.account) : null),
+    'foreman:open': payload => (isOpen(payload) ? foreman.open(payload.like) : null),
+    'foreman:start': payload =>
+      isTurnStart(payload) ? foreman.start(payload.id, payload.input) : null,
+    'foreman:next': payload => (isInterview(payload) ? foreman.next(payload.id) : null),
+    'foreman:answer': payload =>
+      isApprovalAnswer(payload)
+        ? foreman.answer(payload.id, payload.toolCall, payload.approved)
+        : null,
+    'foreman:stop': payload => (isInterview(payload) ? foreman.stop(payload.id) : null),
   }
 
   return async (channel, payload, sender) => {
     const name = String(channel)
-    if (!CHANNELS.includes(channel as Channel)) {
-      log(`Kiln refused the IPC channel ${name}`)
-      return null
-    }
-    if (sender === null) {
-      log(`Kiln refused the IPC channel ${name} from no frame`)
-      return null
-    }
-    if (sender.origin !== APP_ORIGIN) {
-      log(`Kiln refused the IPC channel ${name} from the frame ${sender.origin}`)
-      return null
-    }
-    if (sender.parent !== null) {
-      log(`Kiln refused the IPC channel ${name} from a child frame`)
+    const refusal = refusalOf(channel, sender)
+    if (refusal !== null) {
+      log(`Kiln refused the IPC channel ${name}${refusal}`)
       return null
     }
     const call = handlers[channel as Channel](payload)

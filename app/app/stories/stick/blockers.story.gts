@@ -18,7 +18,7 @@ export const story = {
       bars.groups.should.eql(['Render', 'Editing and UI', 'Data and UI', 'UI', 'Docs']),
     )
     await step('The stats give the range from the worker', () =>
-      page.stats.should.contain('Span 30 to 53 points, median 38'),
+      page.stats.should.contain('Span 30 to 53 days, median 38'),
     )
   },
 }

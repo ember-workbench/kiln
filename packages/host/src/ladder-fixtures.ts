@@ -3,94 +3,96 @@
 // @kiln/github, which tests/queries.test.ts checks against the GitHub schema (FW-1).
 import type { GraphQLAnswer } from '@kiln/github'
 
+const SKILLSAW_TREE = {
+  title: 'Knowledge base of the examples',
+  owner: 'switchyard',
+  groups: [
+    {
+      id: 'coverage',
+      title: 'Coverage command',
+      summary: 'The plan, the review, the requirements and the first decision.',
+    },
+    {
+      id: 'fetch',
+      title: 'Fetch, with retries',
+      summary: 'The proof that the example app works.',
+    },
+    {
+      id: 'quality',
+      title: 'Branch feat/design-skill',
+      summary: 'Three quality reports: before and after two polish rounds.',
+    },
+  ],
+  place: {
+    'one-pager/2026-12-02-coverage-command': {
+      group: 'coverage',
+    },
+    'walkthrough/2026-12-02-fetch-with-retries': {
+      group: 'fetch',
+    },
+    'quality/2026-12-02-feat-design-skill': {
+      group: 'quality',
+      order: 1,
+    },
+    'quality/2026-12-02-feat-design-skill-02': {
+      group: 'quality',
+      order: 2,
+    },
+    'quality/2026-12-02-feat-design-skill-03': {
+      group: 'quality',
+      order: 3,
+    },
+  },
+  up: {
+    title: 'Ember Workbench',
+    url: 'https://ember-workbench.dev/knowledge-base/',
+  },
+  artifacts: {
+    'polish/feat-design-skill': {
+      title: 'feat: design a machine as one interactive page',
+      branch: 'feat/design-skill',
+      state: 'open',
+      parent: 'quality/2026-12-02-feat-design-skill',
+      parentFrom: 'flag',
+      rungs: [
+        {
+          round: 1,
+          rounds: 2,
+          date: '2026-12-02',
+          author: 'Joe Gaudet (agent)',
+          url: 'https://joegaudet.com/skillsaw/examples/skillsaw/quality/2026-12-02-feat-design-skill-02/index.html',
+          head: 'c70d6f5',
+          health: [64, 69],
+          open: {
+            Important: 8,
+            Nit: 8,
+          },
+        },
+        {
+          round: 2,
+          rounds: 2,
+          date: '2026-12-02',
+          author: 'Joe Gaudet (agent)',
+          url: 'https://joegaudet.com/skillsaw/examples/skillsaw/quality/2026-12-02-feat-design-skill-03/index.html',
+          head: '32303eb',
+          health: [69, 74],
+          open: {
+            Important: 5,
+            Nit: 9,
+          },
+        },
+      ],
+    },
+  },
+}
+
 /**
  * tree.json of the skillsaw example knowledge base, as skillsaw tree build wrote it: the ladder of
  * the branch feat/design-skill, with 2 rungs. From site/examples/skillsaw/tree.json of
  * joegaudet/skillsaw at commit 50acd3db01621959f3e628e123f7937d259cb41d.
  */
 export function skillsawTree() {
-  return {
-    title: 'Knowledge base of the examples',
-    owner: 'switchyard',
-    groups: [
-      {
-        id: 'coverage',
-        title: 'Coverage command',
-        summary: 'The plan, the review, the requirements and the first decision.',
-      },
-      {
-        id: 'fetch',
-        title: 'Fetch, with retries',
-        summary: 'The proof that the example app works.',
-      },
-      {
-        id: 'quality',
-        title: 'Branch feat/design-skill',
-        summary: 'Three quality reports: before and after two polish rounds.',
-      },
-    ],
-    place: {
-      'one-pager/2026-12-02-coverage-command': {
-        group: 'coverage',
-      },
-      'walkthrough/2026-12-02-fetch-with-retries': {
-        group: 'fetch',
-      },
-      'quality/2026-12-02-feat-design-skill': {
-        group: 'quality',
-        order: 1,
-      },
-      'quality/2026-12-02-feat-design-skill-02': {
-        group: 'quality',
-        order: 2,
-      },
-      'quality/2026-12-02-feat-design-skill-03': {
-        group: 'quality',
-        order: 3,
-      },
-    },
-    up: {
-      title: 'Ember Workbench',
-      url: 'https://ember-workbench.dev/knowledge-base/',
-    },
-    artifacts: {
-      'polish/feat-design-skill': {
-        title: 'feat: design a machine as one interactive page',
-        branch: 'feat/design-skill',
-        state: 'open',
-        parent: 'quality/2026-12-02-feat-design-skill',
-        parentFrom: 'flag',
-        rungs: [
-          {
-            round: 1,
-            rounds: 2,
-            date: '2026-12-02',
-            author: 'Joe Gaudet (agent)',
-            url: 'https://joegaudet.com/skillsaw/examples/skillsaw/quality/2026-12-02-feat-design-skill-02/index.html',
-            head: 'c70d6f5',
-            health: [64, 69],
-            open: {
-              Important: 8,
-              Nit: 8,
-            },
-          },
-          {
-            round: 2,
-            rounds: 2,
-            date: '2026-12-02',
-            author: 'Joe Gaudet (agent)',
-            url: 'https://joegaudet.com/skillsaw/examples/skillsaw/quality/2026-12-02-feat-design-skill-03/index.html',
-            head: '32303eb',
-            health: [69, 74],
-            open: {
-              Important: 5,
-              Nit: 9,
-            },
-          },
-        ],
-      },
-    },
-  }
+  return structuredClone(SKILLSAW_TREE)
 }
 
 /**
@@ -110,70 +112,80 @@ export function laddersAnswer(trees: Record<string, string> = {}) {
   }
 }
 
-/** A finding of a rung (FR-16): RungFinding of packages/cli/src/tree/core.ts of skillsaw. */
-function finding(
+/** A finding of a rung (FR-16), as a row. */
+type FindingRow = [
   severity: string,
   pass: string,
   state: string,
   text: string,
   file: string,
   line?: number,
-) {
-  return { pass, severity, file, ...(line === undefined ? {} : { line }), state, finding: text }
-}
+]
+
+/** A finding of a rung (FR-16): RungFinding of packages/cli/src/tree/core.ts of skillsaw. */
+const finding = ([severity, pass, state, text, file, line]: FindingRow) => ({
+  pass,
+  severity,
+  file,
+  ...(line === undefined ? {} : { line }),
+  state,
+  finding: text,
+})
 
 /** The findings of each round of #226 (FR-16). #229 has an older rung, with no findings. */
-// A function, not a constant: a call at the top of the module stays in the PWA bundle.
-const findings226 = () => [
+const FINDINGS_226: [FindingRow[], FindingRow[]] = [
   [
-    finding(
+    [
       'Important',
       'code-quality',
       'fixed',
       'measure() reads the layout in a loop.',
       'packages/virtual/src/measure.ts',
       40,
-    ),
+    ],
   ],
   [
-    finding(
-      'Nit',
-      'code-quality',
-      'fixed',
-      'The name m is short.',
-      'packages/virtual/src/measure.ts',
-      12,
-    ),
-    finding(
+    ['Nit', 'code-quality', 'fixed', 'The name m is short.', 'packages/virtual/src/measure.ts', 12],
+    [
       'Important',
       'code-review',
       'not-fixed',
       'The test does not wait for the observer.',
       'packages/virtual/tests/measure.test.ts',
-    ),
+    ],
   ],
 ]
 
 /** A rung of the polish fixtures, with the health after the round. */
-function rung(
-  round: number,
-  rounds: number,
-  head: string,
-  health: [number, number],
-  findings?: unknown[],
-) {
-  return {
-    ...(findings === undefined ? {} : { findings }),
-    round,
-    rounds,
-    date: '2026-12-05',
-    author: 'Joe Gaudet (agent)',
-    url: `https://claude.ai/artifact/Round${round}`,
-    head,
-    health,
-    open: { Important: 1 },
-  }
-}
+const rung = ({
+  findings,
+  ...fields
+}: {
+  round: number
+  rounds: number
+  head: string
+  health: [number, number]
+  findings?: unknown[]
+}) => ({
+  ...(findings === undefined ? {} : { findings }),
+  round: fields.round,
+  rounds: fields.rounds,
+  date: '2026-12-05',
+  author: 'Joe Gaudet (agent)',
+  url: `https://claude.ai/artifact/Round${fields.round}`,
+  head: fields.head,
+  health: fields.health,
+  open: { Important: 1 },
+})
+
+/** A ladder of a branch, as an artifact of tree.json. */
+const ladder = (title: string, branch: string, pr: number, rungs: unknown[]) => ({
+  title,
+  branch,
+  pr,
+  state: 'open',
+  rungs,
+})
 
 /**
  * tree.json of joegaudet/ember-lattice with the ladders of Stack #12 (FR-14 and FR-15 of the
@@ -187,23 +199,30 @@ export function polishTree() {
     groups: [],
     place: {},
     artifacts: {
-      'polish/virtual-port-tests': {
-        title: 'Port the virtualizer test file',
-        branch: 'virtual/port-tests',
-        pr: 226,
-        state: 'open',
-        rungs: [
-          rung(1, 2, 'b226001', [64, 72], findings226()[0]),
-          rung(2, 2, 'b226002', [72, 81], findings226()[1]),
+      'polish/virtual-port-tests': ladder(
+        'Port the virtualizer test file',
+        'virtual/port-tests',
+        226,
+        [
+          rung({
+            round: 1,
+            rounds: 2,
+            head: 'b226001',
+            health: [64, 72],
+            findings: FINDINGS_226[0].map(finding),
+          }),
+          rung({
+            round: 2,
+            rounds: 2,
+            head: 'b226002',
+            health: [72, 81],
+            findings: FINDINGS_226[1].map(finding),
+          }),
         ],
-      },
-      'polish/virtual-measure': {
-        title: 'Measure rows with ResizeObserver',
-        branch: 'virtual/measure',
-        pr: 229,
-        state: 'open',
-        rungs: [rung(1, 1, 'b229001', [70, 74])],
-      },
+      ),
+      'polish/virtual-measure': ladder('Measure rows with ResizeObserver', 'virtual/measure', 229, [
+        rung({ round: 1, rounds: 1, head: 'b229001', health: [70, 74] }),
+      ]),
     },
   }
 }
@@ -223,139 +242,171 @@ export function polishRest(): Array<[string, { data: unknown }]> {
   ]
 }
 
-/** A rung of Stack #5 of joegaudet/harnessed: the health before and after, and the open findings. */
-function harnessedRung(
-  round: number,
-  rounds: number,
-  head: string,
-  health: [number, number],
-  open: Record<string, number>,
-  report: { date?: string; url?: string; findings?: unknown[]; level?: string } = {},
-) {
-  return {
-    ...(report.findings === undefined ? {} : { findings: report.findings }),
-    ...(report.level === undefined ? {} : { level: report.level }),
-    round,
-    rounds,
-    date: report.date ?? '2026-12-03',
-    author: report.url ? 'kiln[bot]' : 'Joe Gaudet (agent)',
-    url: report.url ?? `https://claude.ai/artifact/Har${head}`,
-    head,
-    health,
-    open,
-  }
+/** A round of a ladder of Stack #5: the health before and after, and the open findings. */
+interface HarnessedRound {
+  round: number
+  rounds: number
+  head: string
+  health: [number, number]
+  open: Record<string, number>
+  level: string
 }
+
+/** A rung of Stack #5 of joegaudet/harnessed, with its report page when the round has one. */
+const harnessedRung = (
+  { level, round, rounds, head, health, open }: HarnessedRound,
+  report?: { date: string; url: string; findings: unknown[] },
+) => ({
+  ...(report === undefined ? {} : { findings: report.findings }),
+  level,
+  round,
+  rounds,
+  date: report?.date ?? '2026-12-03',
+  author: report ? 'kiln[bot]' : 'Joe Gaudet (agent)',
+  url: report?.url ?? `https://claude.ai/artifact/Har${head}`,
+  head,
+  health,
+  open,
+})
 
 const DRIVER = 'packages/playwright/src/driver.ts'
 const LAUNCH = 'packages/playwright/src/launch.ts'
 const TRACE = 'packages/playwright/src/trace.ts'
 const VIEWPORT = 'packages/playwright/src/viewport.ts'
 
+/** The head, the date and the findings of each round of #144. */
+const ROUNDS_144: { head: string; date: string; findings: FindingRow[] }[] = [
+  {
+    head: '5c1d2aa',
+    date: '2026-12-04',
+    findings: [
+      [
+        'Important',
+        'code-review',
+        'fixed',
+        'The driver starts a browser for each test. Start one for each worker.',
+        DRIVER,
+        48,
+      ],
+      [
+        'Important',
+        'code-quality',
+        'not-fixed',
+        'CQ-CC: launch has a complexity of 14. The limit is 10.',
+        LAUNCH,
+        12,
+      ],
+      [
+        'Important',
+        'security',
+        'not-fixed',
+        'The trace path comes from an environment variable with no check.',
+        TRACE,
+        21,
+      ],
+      [
+        'Nit',
+        'simplify',
+        'not-fixed',
+        'Two helpers build the same viewport. Keep one.',
+        VIEWPORT,
+        9,
+      ],
+    ],
+  },
+  {
+    head: '8e04b71',
+    date: '2026-12-05',
+    findings: [
+      [
+        'Important',
+        'code-quality',
+        'fixed',
+        'CQ-CC: launch has a complexity of 14. The limit is 10.',
+        LAUNCH,
+        12,
+      ],
+      [
+        'Important',
+        'security',
+        'fixed',
+        'The trace path comes from an environment variable with no check.',
+        TRACE,
+        21,
+      ],
+      [
+        'Nit',
+        'simplify',
+        'accepted',
+        'Two helpers build the same viewport. Keep one.',
+        VIEWPORT,
+        9,
+      ],
+      [
+        'Nit',
+        'code-quality',
+        'not-fixed',
+        'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.',
+        DRIVER,
+        77,
+      ],
+    ],
+  },
+  {
+    head: 'a1c9e02',
+    date: '2026-12-06',
+    findings: [
+      [
+        'Nit',
+        'code-quality',
+        'fixed',
+        'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.',
+        DRIVER,
+        77,
+      ],
+      ['Nit', 'code-review', 'fixed', 'close does not wait for the trace to flush.', DRIVER, 103],
+    ],
+  },
+]
+
 /**
  * The rounds of #144 on the board PullRequest of the design canvas: the head, the date, the page
  * key of the report in the quality folder (`report=repo`), and the findings of each round.
  */
 export const harnessedRounds144 = () =>
-  [
-    {
-      head: '5c1d2aa',
-      date: '2026-12-04',
-      findings: [
-        finding(
-          'Important',
-          'code-review',
-          'fixed',
-          'The driver starts a browser for each test. Start one for each worker.',
-          DRIVER,
-          48,
-        ),
-        finding(
-          'Important',
-          'code-quality',
-          'not-fixed',
-          'CQ-CC: launch has a complexity of 14. The limit is 10.',
-          LAUNCH,
-          12,
-        ),
-        finding(
-          'Important',
-          'security',
-          'not-fixed',
-          'The trace path comes from an environment variable with no check.',
-          TRACE,
-          21,
-        ),
-        finding(
-          'Nit',
-          'simplify',
-          'not-fixed',
-          'Two helpers build the same viewport. Keep one.',
-          VIEWPORT,
-          9,
-        ),
-      ],
-    },
-    {
-      head: '8e04b71',
-      date: '2026-12-05',
-      findings: [
-        finding(
-          'Important',
-          'code-quality',
-          'fixed',
-          'CQ-CC: launch has a complexity of 14. The limit is 10.',
-          LAUNCH,
-          12,
-        ),
-        finding(
-          'Important',
-          'security',
-          'fixed',
-          'The trace path comes from an environment variable with no check.',
-          TRACE,
-          21,
-        ),
-        finding(
-          'Nit',
-          'simplify',
-          'accepted',
-          'Two helpers build the same viewport. Keep one.',
-          VIEWPORT,
-          9,
-        ),
-        finding(
-          'Nit',
-          'code-quality',
-          'not-fixed',
-          'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.',
-          DRIVER,
-          77,
-        ),
-      ],
-    },
-    {
-      head: 'a1c9e02',
-      date: '2026-12-06',
-      findings: [
-        finding(
-          'Nit',
-          'code-quality',
-          'fixed',
-          'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.',
-          DRIVER,
-          77,
-        ),
-        finding(
-          'Nit',
-          'code-review',
-          'fixed',
-          'close does not wait for the trace to flush.',
-          DRIVER,
-          103,
-        ),
-      ],
-    },
-  ].map(round => ({ ...round, url: `quality/${round.date}-feat-playwright-driver` }))
+  ROUNDS_144.map(round => ({
+    ...round,
+    findings: round.findings.map(finding),
+    url: `quality/${round.date}-feat-playwright-driver`,
+  }))
+
+/** The rounds of the ladders of #141, #142 and #144. Each round of #144 has a report page. */
+const RUNGS_141: HarnessedRound[] = [
+  { round: 1, rounds: 2, head: 'e141a01', health: [71, 80], open: { Important: 1 }, level: 'low' },
+  { round: 2, rounds: 2, head: '7d20b1e', health: [80, 86], open: {}, level: 'low' },
+]
+const RUNGS_142: HarnessedRound[] = [
+  {
+    round: 1,
+    rounds: 1,
+    head: 'c142a01',
+    health: [79, 84],
+    open: { Important: 1 },
+    level: 'medium',
+  },
+]
+const RUNGS_144: HarnessedRound[] = [
+  {
+    round: 1,
+    rounds: 3,
+    head: '5c1d2aa',
+    health: [36, 52],
+    open: { Important: 2, Nit: 1 },
+    level: 'medium',
+  },
+  { round: 2, rounds: 3, head: '8e04b71', health: [52, 89], open: { Nit: 1 }, level: 'medium' },
+  { round: 3, rounds: 3, head: 'a1c9e02', health: [89, 100], open: {}, level: 'medium' },
+]
 
 /**
  * tree.json of joegaudet/harnessed with the ladders of Stack #5, the data set of the design
@@ -366,46 +417,32 @@ export const harnessedRounds144 = () =>
  * `harnessedPolishRest`.
  */
 export function harnessedPolishTree() {
-  const ROUNDS = harnessedRounds144()
-  const ladder = (title: string, branch: string, pr: number, rungs: unknown[]) => ({
-    title,
-    branch,
-    pr,
-    state: 'open',
-    rungs,
-  })
+  const reports = harnessedRounds144()
+  const rungs = (rounds: HarnessedRound[]) => structuredClone(rounds).map(r => harnessedRung(r))
+  const driver = structuredClone(RUNGS_144).map((round, i) => harnessedRung(round, reports[i]))
   return {
     title: 'Harnessed',
     owner: 'joegaudet',
     groups: [],
     place: {},
     artifacts: {
-      'polish/feat-extract-runner': ladder('Extract the runner', 'feat/extract-runner', 141, [
-        harnessedRung(1, 2, 'e141a01', [71, 80], { Important: 1 }, { level: 'low' }),
-        harnessedRung(2, 2, '7d20b1e', [80, 86], {}, { level: 'low' }),
-      ]),
+      'polish/feat-extract-runner': ladder(
+        'Extract the runner',
+        'feat/extract-runner',
+        141,
+        rungs(RUNGS_141),
+      ),
       'polish/feat-driver-interface': ladder(
         'Add the driver interface',
         'feat/driver-interface',
         142,
-        [harnessedRung(1, 1, 'c142a01', [79, 84], { Important: 1 }, { level: 'medium' })],
+        rungs(RUNGS_142),
       ),
       'polish/feat-playwright-driver': ladder(
         'Add the Playwright driver',
         'feat/playwright-driver',
         144,
-        [
-          harnessedRung(
-            1,
-            3,
-            '5c1d2aa',
-            [36, 52],
-            { Important: 2, Nit: 1 },
-            { ...ROUNDS[0], level: 'medium' },
-          ),
-          harnessedRung(2, 3, '8e04b71', [52, 89], { Nit: 1 }, { ...ROUNDS[1], level: 'medium' }),
-          harnessedRung(3, 3, 'a1c9e02', [89, 100], {}, { ...ROUNDS[2], level: 'medium' }),
-        ],
+        driver,
       ),
     },
   }

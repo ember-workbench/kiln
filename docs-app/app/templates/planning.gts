@@ -34,11 +34,11 @@ import GuideStatus from 'docs-app/components/guide-status'
 
     <h2>Cycles and their capacity</h2>
     <p>
-      A cycle has a start, an end and a capacity in points. Kiln adds the medians of the issues of
+      A cycle has a start, an end and a capacity in days. Kiln adds the likely days of the issues of
       the cycle, and compares the sum with the capacity. A canceled issue does not count. An issue
-      with no median adds no points. For example, a cycle of 30 points with medians of 34 points
-      shows "4 points over". The issue panel shows the cycle with its medians, for example "Cycle 4
-      · medians 18 of 24 points".
+      with no estimate adds no days. For example, a cycle of 30 days with 34 likely days shows "4
+      days over". The issue panel shows the cycle with its likely days, for example "Cycle 4 ·
+      likely 18 of 24 days".
     </p>
 
     <h2>Triage</h2>

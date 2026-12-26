@@ -1,5 +1,6 @@
 import { ChildHarness, ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
 import { LadderStripHarness, type LadderStripSummary } from './ladder-strip'
+import { ListSkeletonHarness, ListStateHarness } from './loading'
 
 /** The names of the three views of the list (FR-6). */
 export type ViewName = 'Tree' | 'Cards' | 'Graph'
@@ -55,6 +56,11 @@ export class PrItemHarness extends ComponentHarness {
   /** Clicks "Copy the command" in the box of a pull request with no polish round (FR-27). */
   async copyCommand(): Promise<void> {
     await this.elementBy(testId('kiln-ladder-copy')).click()
+  }
+
+  /** The text of the line under the title, with flat white space. */
+  async meta(): Promise<string> {
+    return (await this.elementBy(testId('kiln-pr-meta')).text()).replace(/\s+/g, ' ').trim()
   }
 
   /** The texts of the link chips, for example `['LAT-42', 'WI-8', 'ADR-0003']` (FR-7). */
@@ -201,6 +207,25 @@ export class StackLaneHarness extends GroupHarness {
   async nodeCount(): Promise<number> {
     return this.elementBy(testId('kiln-lane-node')).count()
   }
+
+  /**
+   * The kind of each node, top first (board Graph A): `ready`, `fail`, `restack` or `wait`. The
+   * colour of a node is the next step of its pull request.
+   */
+  async nodes(): Promise<(string | null)[]> {
+    const nodes = await this.elementBy(testId('kiln-lane-node')).all()
+    return Promise.all(nodes.map(node => node.attribute('data-node')))
+  }
+
+  /** The base branch at the trunk of the lane, for example "main". */
+  async trunk(): Promise<string> {
+    return (await this.elementBy(testId('kiln-lane-trunk')).text()).replace(/\s+/g, ' ').trim()
+  }
+
+  /** The second line of one pull request: the branch and the link words, with flat white space. */
+  async meta(number: number): Promise<string> {
+    return (await prOf(this.prs, number)).meta()
+  }
 }
 
 /** The stack list: the view switch, the notice, and the groups in each view (FR-5, FR-6). */
@@ -273,10 +298,21 @@ export class TreeHarness extends ComponentHarness {
 
 @Harness({ host: testId('kiln-stack-list') })
 export class StackListHarness extends ComponentHarness {
+  /** The skeleton of the first read (board Loading A). */
+  @ChildHarness(ListSkeletonHarness) accessor skeleton!: ListSkeletonHarness
+  /** The state of the list in the toolbar (board Loading B). */
+  @ChildHarness(ListStateHarness) accessor state!: ListStateHarness
   @ChildHarness(StackCardHarness) accessor cards!: StackCardHarness
   @ChildHarness(StackLaneHarness) accessor lanes!: StackLaneHarness
   /** Each pull request of the list, in each view: the Tree has them only in the phone layout. */
   @ChildHarness(PrItemHarness) accessor prs!: PrItemHarness
+
+  /** The key of the Graph view (board Graph A): the name of each kind of node. */
+  async graphKey(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-graph-key-item')).texts()).map(t =>
+      t.replace(/\s+/g, ' ').trim(),
+    )
+  }
 
   /** Selects a view with the switch. */
   async selectView(name: ViewName): Promise<void> {
@@ -332,6 +368,14 @@ export class StackListHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-insight-badge')).texts()).map(flat)
   }
 
+  /**
+   * The text of each repo header of the Cards or the Graph view, for example
+   * "joegaudet/kiln 2 pull requests" (TP-11): each repo has one header.
+   */
+  async repoHeads(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-repo-head')).texts()).map(flat)
+  }
+
   /** The label of each Coder insights link of the list, with no badge (FR-23). */
   async insightLinks(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-insights-link-label')).texts()).map(flat)
@@ -358,6 +402,23 @@ export class StackListHarness extends ComponentHarness {
     await this.elementBy(role('button', { name: 'Refresh' })).click()
   }
 
+  /** True when Refresh is disabled: the first read of the list runs (board Loading A). */
+  async refreshDisabled(): Promise<boolean> {
+    return (
+      (await this.elementBy(role('button', { name: 'Refresh' })).attribute('disabled')) !== null
+    )
+  }
+
+  /** True when the bar of 2 px under the toolbar runs: Kiln updates the list (board Loading B). */
+  async progress(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-list-progress')).count()) > 0
+  }
+
+  /** True when the list section says that it is busy (aria-busy): a read runs with no list. */
+  async busy(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-list-section')).attribute('aria-busy')) === 'true'
+  }
+
   /** True when the toolbar has the switch of the views: only Stacks has it (DEC-4). */
   async hasViewSwitch(): Promise<boolean> {
     return (await this.elementBy(testId('kiln-view-switch')).count()) > 0
@@ -370,7 +431,8 @@ export class StackListHarness extends ComponentHarness {
 
   /** The error of the last read, for example "The list did not refresh: Bad credentials". */
   async error(): Promise<string> {
-    return (await this.elementBy(testId('kiln-list-error')).text()).replace(/\s+/g, ' ').trim()
+    const error = this.elementBy(testId('kiln-list-error'))
+    return (await error.count()) === 0 ? '' : flat(await error.text())
   }
 
   /** The notice above the groups, for example the notice of a list with no stack data. */

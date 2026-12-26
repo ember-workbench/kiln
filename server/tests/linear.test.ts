@@ -64,22 +64,26 @@ describe('the Linear client', () => {
       id: '2174add1-f7c8-44e3-bbf3-2d60b5ea8bc9',
       category: StateCategory.Started,
       priority: Priority.High,
-      estimate: 5,
       assignee: 'dana',
       createdAt: Date.parse('2026-12-01T10:00:00.000Z'),
     })
-    expect(issues[2]).toMatchObject({ priority: Priority.None, estimate: null })
+    expect(issues[2]).toMatchObject({ priority: Priority.None })
+    // Kiln does not read the estimate of Linear: it is in points (D3).
+    expect(issues[0]).not.toHaveProperty('estimate')
   })
 
   it('sends an edit with issueUpdate, and reads the issue of the answer', async () => {
     const { linear, sent } = client(answer('linear/issue-update.json'))
-    const issue = await linear.update('2174add1-f7c8-44e3-bbf3-2d60b5ea8bc9', { estimate: 8 })
+    const issue = await linear.update('2174add1-f7c8-44e3-bbf3-2d60b5ea8bc9', {
+      title: 'Mirror the Linear team',
+    })
     expect(sent[0]!.body.query).toContain('issueUpdate(id: $id, input: $input)')
     expect(sent[0]!.body.variables).toEqual({
       id: '2174add1-f7c8-44e3-bbf3-2d60b5ea8bc9',
-      input: { estimate: 8 },
+      input: { title: 'Mirror the Linear team' },
     })
-    expect(issue.estimate).toBe(8)
+    expect(issue.title).toBe('Mirror the Linear team')
+    expect(sent[0]!.body.query).not.toContain('estimate')
   })
 
   it('gives the message of a GraphQL error, never the key', async () => {

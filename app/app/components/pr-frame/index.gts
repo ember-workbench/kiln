@@ -2,44 +2,25 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import { on } from '@ember/modifier'
-import { fn } from '@ember/helper'
-import { LinkTo } from '@ember/routing'
-import { Alert, Badge, Breadcrumb, Button, Empty, Skeleton, Tabs } from '@ember-joinery/ember'
-import { lineParam, parseLine, unreadableText, type Place, type PrFrame } from '@kiln/pr'
-import { PullRequestState } from '@kiln/github'
+import { Button, Skeleton } from '@ember-joinery/ember'
+import { lineParam, parseLine, type Place, type PrFrame } from '@kiln/pr'
 import { GroupKind, PolishSignal, isGreen, signalsOf, type Group, type Member } from '@kiln/stacks'
 import type RouterService from '@ember/routing/router-service'
 import type PrFrameService from 'kiln/services/pr-frame'
-import type { Offer } from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
 import type { PrModel } from 'kiln/routes/pr'
-import LinksChips from 'kiln/components/stack-list/links-chips'
 import LinksDialog from 'kiln/components/stack-list/links-dialog'
 import LinkOut from 'kiln/components/stack-list/link-out'
-import Signal, { type SignalKind } from 'kiln/components/stack-list/signal'
 import ShellInspector from 'kiln/components/shell/inspector'
 import ShellToolbar from 'kiln/components/shell/toolbar'
 import { frameLayoutFor, watchWidth } from 'kiln/components/stack-list/layout'
 import { FrameLayout, Tab } from 'kiln/enums'
 import { prModels } from 'kiln/components/stack-list/text'
 import { stackModels } from 'kiln/components/stack-list/group-head'
-import Checks from './checks.gts'
-import Commits from './commits.gts'
-import Conversation from './conversation.gts'
-import Documents, { documentsOf } from './documents.gts'
-import Files from './files.gts'
+import { documentsOf } from './documents.gts'
+import { Crumbs, FrameHead, Problem } from './head.gts'
 import PrInspector from './inspector.gts'
-import PolishTab from './polish.gts'
-
-interface TabItem {
-  tab: Tab
-  /** The value of the tab: the key of each item, and the value of the Tabs component. */
-  id: string
-  count: number
-  models: [string, string, number, string]
-}
-
-const isTab = (item: TabItem, tab: Tab) => item.tab === tab
+import FrameTabs, { type TabItem } from './frame-tabs.gts'
 
 /**
  * The count in the label of a tab, for example the 3 of "Checks 3". Documents counts the pages,
@@ -54,22 +35,6 @@ const countOf = (counts: PrFrame['counts'], pages: number, rounds: number, tab: 
     .when([Tab.Documents], () => pages)
     .when([Tab.Polish], () => rounds)
     .exhaustive()
-const commitsText = (count: number) => `${count} ${count === 1 ? 'commit' : 'commits'}`
-const isAccount = (offer: Offer) => offer.kind === 'account'
-const loginOf = (offer: Offer) => (offer.kind === 'account' ? offer.login : '')
-const urlOf = (offer: Offer) => (offer.kind === 'install' ? offer.url : '')
-/**
- * The signals of the header as pills (board Main), and the polish signal of FR-14 last. Board
- * Main draws four pills: a pull request with no polish round has no polish pill.
- */
-const PILLS: SignalKind[] = ['review', 'checks', 'restack', 'state']
-const pillsOf = (member: Member): SignalKind[] =>
-  member.signals.polish.value === PolishSignal.None.value ? PILLS : [...PILLS, 'polish']
-/** The name of the repo with no owner, for the first crumb: "ember-lattice". */
-const repoName = (repo: string) => repo.split('/').at(-1) ?? repo
-/** The header names a pull request that is not open: Merged or Closed. */
-const stateWord = (frame: PrFrame) =>
-  frame.state === PullRequestState.Open ? null : frame.state.label
 
 /**
  * The PR frame (FR-9) in the three panes (board Main). The toolbar has the breadcrumb (repo,
@@ -168,6 +133,11 @@ export default class PrFrameView extends Component<{
     return this.layout === FrameLayout.Desktop
   }
 
+  /** The group of the link chips, which take the place of the inspector in the other layouts. */
+  get chipsGroup(): Group | null {
+    return this.showInspector ? null : this.group
+  }
+
   /** The place of Files changed in the route: the file and the line (FR-25). */
   get place(): Place | null {
     const { file, line } = this.args
@@ -241,30 +211,7 @@ export default class PrFrameView extends Component<{
       <ShellToolbar @inspector={{this.showInspector}}>
         <:default>
           {{#if this.frame}}
-            <Breadcrumb class='kiln-crumbs' as |b|>
-              <b.List>
-                <b.Item data-test-kiln-pr-crumb>
-                  <LinkTo @route='index' {{b.link}}>{{repoName this.frame.pr.repo}}</LinkTo>
-                </b.Item>
-                <b.Separator>/</b.Separator>
-                {{#if this.stack}}
-                  <b.Item data-test-kiln-pr-crumb>
-                    <LinkTo
-                      @route='stack'
-                      @models={{this.stack.models}}
-                      {{b.link}}
-                    >{{this.stack.text}}</LinkTo>
-                  </b.Item>
-                  <b.Separator>/</b.Separator>
-                {{/if}}
-                <b.Item data-test-kiln-pr-crumb>
-                  <b.Page>#{{this.frame.pr.number}} {{this.frame.pr.title}}</b.Page>
-                </b.Item>
-              </b.List>
-            </Breadcrumb>
-            {{#if this.position}}
-              <span class='kiln-pill' data-test-kiln-pr-frame-position>{{this.position}}</span>
-            {{/if}}
+            <Crumbs @pr={{this.frame.pr}} @stack={{this.stack}} @position={{this.position}} />
           {{/if}}
         </:default>
         <:actions>
@@ -275,127 +222,25 @@ export default class PrFrameView extends Component<{
         </:actions>
       </ShellToolbar>
       {{#if this.problemText}}
-        <Empty class='kiln-pr-problem' as |e|>
-          <e.Header>
-            <e.Title id='kiln-pr-frame-heading' data-test-kiln-pr-frame-problem>
-              {{this.problemText}}
-            </e.Title>
-          </e.Header>
-          <e.Content>
-            {{#if this.prFrame.problem}}
-              {{#each this.prFrame.problem.offers as |offer|}}
-                {{#if (isAccount offer)}}
-                  <Button
-                    @variant='outline'
-                    data-test-kiln-pr-frame-offer
-                    {{on 'click' (fn this.useAccount (loginOf offer))}}
-                  >Use {{loginOf offer}}</Button>
-                {{else}}
-                  <Button
-                    @as='a'
-                    href={{urlOf offer}}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    data-test-kiln-pr-frame-offer
-                  >Install Kiln on this repo</Button>
-                {{/if}}
-              {{/each}}
-            {{else}}
-              <Button @variant='outline' {{on 'click' this.retry}}>Try again</Button>
-            {{/if}}
-          </e.Content>
-        </Empty>
+        <Problem
+          @text={{this.problemText}}
+          @problem={{this.prFrame.problem}}
+          @onAccount={{this.useAccount}}
+          @onRetry={{this.retry}}
+        />
       {{else if this.frame}}
         <article class='kiln-pr-article'>
-          <header class='kiln-pr-head'>
-            <p class='kiln-eyebrow' data-test-kiln-pr-frame-overline>Pull request ·
-              {{this.frame.pr.repo}}</p>
-            <h1 id='kiln-pr-frame-heading' class='kiln-pr-heading'>
-              <span data-test-kiln-pr-frame-title>{{this.frame.pr.title}}</span>
-              <span
-                class='kiln-pr-number'
-                data-test-kiln-pr-frame-number
-              >#{{this.frame.pr.number}}</span>
-            </h1>
-            <p class='kiln-pr-sub' data-test-kiln-pr-frame-branches>
-              {{#if (stateWord this.frame)}}
-                <Badge @variant='secondary' data-test-kiln-pr-frame-state>{{stateWord
-                    this.frame
-                  }}</Badge>
-              {{/if}}
-              {{this.frame.pr.author}}
-              wants to merge
-              {{commitsText this.frame.counts.commits}}
-              into
-              <code>{{this.frame.pr.base}}</code>
-              from
-              <code>{{this.frame.pr.head}}</code>
-            </p>
-            {{#let (unreadableText this.frame.unreadable) as |notice|}}
-              {{#if notice}}
-                <Alert role='status' class='kiln-notice' as |alert|>
-                  <alert.Description data-test-kiln-pr-frame-notice>{{notice}}</alert.Description>
-                </Alert>
-              {{/if}}
-            {{/let}}
-            {{#if this.member}}
-              <ul class='kiln-pr-pills' aria-label='Signals' data-test-kiln-pr-frame-signals>
-                {{#each (pillsOf this.member) as |kind|}}
-                  <li><Signal @member={{this.member}} @kind={{kind}} /></li>
-                {{/each}}
-              </ul>
-              {{#if this.group}}
-                {{#unless this.showInspector}}
-                  <LinksChips @member={{this.member}} @group={{this.group}} />
-                {{/unless}}
-              {{/if}}
-            {{/if}}
-          </header>
-          <Tabs
-            @value={{@model.tab.value}}
-            @activationMode='manual'
-            @name='pr'
-            class='kiln-pr-tabset'
-            as |t|
-          >
-            <div {{t.list variant='line'}} class='kiln-pr-tabs' aria-label='Pull request'>
-              {{#each this.tabs key='id' as |tab|}}
-                <LinkTo
-                  @route='pr'
-                  @models={{tab.models}}
-                  data-test-kiln-pr-tab
-                  {{t.trigger value=tab.id}}
-                >
-                  {{tab.tab.label}}
-                  <Badge @variant='secondary' class='kiln-count'>{{tab.count}}</Badge>
-                </LinkTo>
-              {{/each}}
-            </div>
-            {{#each this.tabs key='id' as |tab|}}
-              <t.Content @value={{tab.id}} class='kiln-pr-panel'>
-                {{#if (isTab tab Tab.Conversation)}}
-                  <Conversation @frame={{this.frame}} />
-                {{else if (isTab tab Tab.Commits)}}
-                  <Commits @frame={{this.frame}} />
-                {{else if (isTab tab Tab.Checks)}}
-                  <Checks @frame={{this.frame}} />
-                {{else if (isTab tab Tab.Polish)}}
-                  <PolishTab @frame={{this.frame}} />
-                {{else if (isTab tab Tab.Documents)}}
-                  <Documents @frame={{this.frame}} />
-                {{else}}
-                  <Files
-                    @frame={{this.frame}}
-                    @range={{this.range}}
-                    @layout={{this.layout}}
-                    @onRange={{this.setRange}}
-                    @place={{this.place}}
-                    @onPlace={{this.setPlace}}
-                  />
-                {{/if}}
-              </t.Content>
-            {{/each}}
-          </Tabs>
+          <FrameHead @frame={{this.frame}} @member={{this.member}} @group={{this.chipsGroup}} />
+          <FrameTabs
+            @tabs={{this.tabs}}
+            @selected={{@model.tab.value}}
+            @frame={{this.frame}}
+            @range={{this.range}}
+            @layout={{this.layout}}
+            @onRange={{this.setRange}}
+            @place={{this.place}}
+            @onPlace={{this.setPlace}}
+          />
         </article>
         {{#if this.showInspector}}
           <ShellInspector @label='Inspector' @hideable={{true}} data-test-kiln-pr-inspector>

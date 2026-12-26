@@ -127,7 +127,7 @@ module('Acceptance | Issue views (Kiln Tracker WI-20)', function (hooks) {
     await value(field(team, 65, 'state')).should.equal('started')
     await value(field(team, 67, 'state')).should.equal('triage')
     await page.bulkReport.should.equal(
-      'Kiln changed 2 issues. HAR-67: Give all three numbers on the scale of the team before the issue leaves Triage.',
+      'Kiln changed 2 issues. HAR-67: Give all three times (optimistic, likely and pessimistic) before the issue leaves Triage.',
     )
 
     await page.bulkSet('Priority', 'Low')
@@ -162,7 +162,7 @@ module('Acceptance | Issue views (Kiln Tracker WI-20)', function (hooks) {
     await page.chooseSavedView('All issues')
     await page.view.should.equal('List')
     await page.rows.should.contain(
-      '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a',
+      '!! High HAR-62 The Playwright driver 5 d 3–13 A Assignee: agent-a',
     )
 
     await page.chooseSavedView('Work of dokafor')

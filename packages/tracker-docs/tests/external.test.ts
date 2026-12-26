@@ -41,7 +41,6 @@ const issue = (change: Partial<ExternalIssue> = {}): ExternalIssue => ({
   category: StateCategory.Started,
   state: STATES[2]!.id,
   priority: Priority.High,
-  estimate: 5,
   assignee: 'Dana Okafor',
   createdAt: 500,
   ...change,
@@ -78,14 +77,15 @@ describe('a Linear-backed team', () => {
     expect(problems.map(p => p.problem)).toEqual([DocProblem.ServerOnly])
   })
 
-  it('mirrors a Linear issue with its key, state and estimate, and each later move', () => {
+  it('mirrors a Linear issue with its key and state, and each later move', () => {
     const team = linked()
     mirrorIssue(team, issue(), linear)
     const read = team.issue(ISSUE)!
     expect(read.key).toBe('ENG-12')
     expect(read.state).toBe(STATES[2]!.id)
     expect(read.priority).toBe(Priority.High)
-    expect(read.estimate).toEqual({ min: null, median: 5, max: null })
+    // The estimate of Linear is in points, so Kiln does not mirror it (D3).
+    expect(read.estimate).toEqual({ min: null, median: null, max: null })
     expect(read.assignee).toBe('Dana Okafor')
     expect(read.createdAt).toBe(500)
     expect(team.history(ISSUE)).toEqual([])
@@ -102,21 +102,31 @@ describe('a Linear-backed team', () => {
     expect(team.issue(ISSUE)).toBeNull()
   })
 
+  it('mirrors each field that changed, also a new identifier of a moved issue', () => {
+    const team = linked()
+    mirrorIssue(team, issue({ assignee: null }), linear)
+    expect(team.issue(ISSUE)).toMatchObject({ assignee: null, createdAt: 500 })
+
+    const change = { key: 'OPS-3', title: 'New', priority: Priority.Low, assignee: 'Bo' }
+    mirrorIssue(team, issue(change), linear)
+    expect(team.issue(ISSUE)).toMatchObject({ ...change, state: STATES[2]!.id })
+    expect(team.history(ISSUE)).toHaveLength(0)
+  })
+
+  it('puts an issue in the first state of its category, else in the first state', () => {
+    const team = linked()
+    mirrorIssue(team, issue({ state: 'gone', category: StateCategory.Todo }), linear)
+    expect(team.issue(ISSUE)?.state).toBe(STATES[1]!.id)
+    mirrorIssue(team, issue({ state: null, category: StateCategory.Live }), linear)
+    expect(team.issue(ISSUE)?.state).toBe(STATES[0]!.id)
+  })
+
   it('writes nothing when Linear sends the same issue again', () => {
     const team = linked()
     mirrorIssue(team, issue(), linear)
     const before = team.doc.encodeStateVector()
     mirrorIssue(team, issue(), linearAuthor(3000))
     expect(team.doc.encodeStateVector()).toEqual(before)
-  })
-
-  it('keeps the minimum and the maximum of Kiln while they hold the median of Linear', () => {
-    const team = linked()
-    mirrorIssue(team, issue(), linear)
-    mirrorIssue(team, issue(), linear, { min: 3, median: 5, max: 8 })
-    expect(team.issue(ISSUE)!.estimate).toEqual({ min: 3, median: 5, max: 8 })
-    mirrorIssue(team, issue({ estimate: 13 }), linear)
-    expect(team.issue(ISSUE)!.estimate).toEqual({ min: null, median: 13, max: null })
   })
 
   it('refuses each write of a person, with the words of the backing', () => {
@@ -134,6 +144,17 @@ describe('a Linear-backed team', () => {
     expect(DocProblem.LinearBacked.word).toBe(
       'Linear backs this team. Kiln sends each edit to Linear, so this team needs the network.',
     )
+  })
+
+  it('takes the estimate in days of a person: it stays in Kiln, because Linear keeps points (D3)', () => {
+    const team = linked()
+    mirrorIssue(team, issue(), linear)
+
+    team.set(ISSUE, 'time', { min: 1, median: 2, max: 4 }, joe)
+    mirrorIssue(team, issue({ title: 'Mirror the team again' }), linear)
+
+    expect(team.issue(ISSUE)!.estimate).toEqual({ min: 1, median: 2, max: 4 })
+    expect(() => team.set(ISSUE, 'priority', 'low', joe)).toThrow(DocRefused)
   })
 
   it('the server refuses an update of a person to the team document', () => {
@@ -162,7 +183,6 @@ describe('an import from another tracker', () => {
         key: 'PROJ-7',
         category: StateCategory.Started,
         state: null,
-        estimate: null,
       }),
     ])
     expect(report.created).toEqual(['PROJ-7'])
@@ -178,6 +198,11 @@ describe('an import from another tracker', () => {
     const team = kilnTeam()
     const item = issue({ id: '', key: 'PROJ-7', state: null })
     await importIssues(team, 'jira', [item])
+    expect(await importIssues(team, 'jira', [item])).toMatchObject({
+      created: [],
+      changed: [],
+      same: ['PROJ-7'],
+    })
     const report = await importIssues(team, 'jira', [{ ...item, title: 'A new title' }])
     expect(report.created).toEqual([])
     expect(report.changed).toEqual(['PROJ-7'])

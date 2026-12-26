@@ -78,6 +78,15 @@ export interface PullRequestMove {
 /** The actions that open a pull request for review. A draft counts too (FR-15). */
 const OPEN_ACTIONS = new Set(['opened', 'reopened', 'ready_for_review'])
 
+/** The step of an event, or null when it moves no issue. */
+function stepOf({ action, pull_request: p, repository }: PullRequestHookWire) {
+  if (OPEN_ACTIONS.has(action)) return PullRequestStep.Open
+  // A merge into a branch of the stack has not landed: only a merge into the trunk is Done.
+  const landed =
+    action === 'closed' && p.merged === true && p.base.ref === repository.default_branch
+  return landed ? PullRequestStep.Merge : null
+}
+
 /**
  * The move of a `pull_request` payload. Throws `UnreadableAnswer` when the payload is not a
  * pull request event.
@@ -85,14 +94,7 @@ const OPEN_ACTIONS = new Set(['opened', 'reopened', 'ready_for_review'])
 export function pullRequestMove(raw: unknown, now: number): PullRequestMove {
   const hook = readValue(PullRequestHookValue, raw).value
   const p = hook.pull_request
-  const merged = hook.action === 'closed' && p.merged === true
-  // A merge into a branch of the stack has not landed: only a merge into the trunk is Done.
-  const landed = merged && p.base.ref === hook.repository.default_branch
-  const step = OPEN_ACTIONS.has(hook.action)
-    ? PullRequestStep.Open
-    : landed
-      ? PullRequestStep.Merge
-      : null
+  const step = stepOf(hook)
   const mergedAt = p.merged_at === null ? NaN : Date.parse(p.merged_at)
   return {
     action: hook.action,

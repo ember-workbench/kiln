@@ -15,9 +15,10 @@ import {
   reportPage,
   treeFolder,
   workItemsOf,
+  type PrLinks,
   type RepoLinks,
 } from '@kiln/stacks'
-import { harnessedLinksWithInsights, latticeLinks, latticeLinksV2, latticeTree } from '@kiln/host'
+import { harnessedLinksWithInsights, latticeLinks, latticeLinksV3, latticeTree } from '@kiln/host'
 import { pr, stack12 } from './fixtures.ts'
 
 const PRD = 'prd/2026-12-01-lattice-plan'
@@ -54,10 +55,21 @@ describe('parseLinks', () => {
     expect(links.items[`${PRD}#WI-8`]).toMatchObject({ estimate: null, team: null, state: null })
   })
 
-  it('reads the three estimates, the team and the state of version 2 (Tracker FR-7)', () => {
-    const links = parseLinks(JSON.stringify(latticeLinksV2()))
+  it('reads version 2 with no estimate: its estimates are in points, not days', () => {
+    const links = parseLinks(JSON.stringify({ ...latticeLinksV3(), version: 2 }))
 
     expect(links.version).toBe(2)
+    expect(links.items[`${TEMPLATE}#WI-6`]).toMatchObject({
+      estimate: null,
+      team: 'Editing and UI',
+      state: 'started',
+    })
+  })
+
+  it('reads the three estimates in days, the team and the state of version 3 (Tracker FR-7)', () => {
+    const links = parseLinks(JSON.stringify(latticeLinksV3()))
+
+    expect(links.version).toBe(3)
     expect(links.items[`${TEMPLATE}#WI-6`]).toEqual({
       title: 'Column args of editing, ui, column types and charts',
       issue: null,
@@ -74,13 +86,13 @@ describe('parseLinks', () => {
   })
 
   it('reads a card with no range as a median with no minimum and no maximum', () => {
-    const links = parseLinks(JSON.stringify(latticeLinksV2()))
+    const links = parseLinks(JSON.stringify(latticeLinksV3()))
 
     expect(links.items[`${PRD}#WI-8`]!.estimate).toEqual({ min: null, median: 8, max: null })
   })
 
   it('reads a median of 0 as no estimate: skillsaw writes 0 for a card with none', () => {
-    const file = latticeLinksV2()
+    const file = latticeLinksV3()
     Object.assign(file.items[`${TEMPLATE}#WI-9`]!, { min: null, median: 0, max: null })
 
     const links = parseLinks(JSON.stringify(file))
@@ -89,7 +101,7 @@ describe('parseLinks', () => {
   })
 
   it('leaves out an item of version 2 with a bad estimate, and keeps the others', () => {
-    const file = latticeLinksV2()
+    const file = latticeLinksV3()
     Object.assign(file.items[`${TEMPLATE}#WI-9`]!, { min: 'two' })
 
     const links = parseLinks(JSON.stringify(file))
@@ -99,7 +111,7 @@ describe('parseLinks', () => {
   })
 
   it('reads the insights of version 2: ID, title, kind, state, pull request, evidence and recurrence (FR-11, FR-23)', () => {
-    const links = parseLinks(JSON.stringify(latticeLinksV2()))
+    const links = parseLinks(JSON.stringify(latticeLinksV3()))
 
     expect(Object.keys(links.insights)).toEqual([
       'console-log-in-src',
@@ -133,13 +145,13 @@ describe('parseLinks', () => {
   })
 
   it('reads a links.json with no insights key as no insights (FR-11)', () => {
-    const { insights: _, ...file } = latticeLinksV2()
+    const { insights: _, ...file } = latticeLinksV3()
 
     expect(parseLinks(JSON.stringify(file)).insights).toEqual({})
   })
 
   it('leaves out a bad insight, and keeps the others (FR-11)', () => {
-    const file = latticeLinksV2()
+    const file = latticeLinksV3()
     const insights = file.insights as Record<string, Record<string, unknown>>
     insights['console-log-in-src']!.pr = 'javascript:alert(1)'
     insights['dialog-focus-return']!.evidence = ['#210']
@@ -181,7 +193,7 @@ describe('parseLinks', () => {
   })
 
   it('reads a group of FR-11 with no optional part as no why, no findings, no replay and no note', () => {
-    const insight = parseLinks(JSON.stringify(latticeLinksV2())).insights['console-log-in-src']!
+    const insight = parseLinks(JSON.stringify(latticeLinksV3())).insights['console-log-in-src']!
 
     expect([insight.why, insight.findings, insight.replay, insight.dismissed]).toEqual([
       null,
@@ -206,15 +218,15 @@ describe('parseLinks', () => {
   })
 
   it('refuses a links.json of an unknown version (FR-7)', () => {
-    expect(() => parseLinks(JSON.stringify({ ...latticeLinks(), version: 3 }))).toThrow(
-      'links.json has the version 3. Kiln reads the versions 1 and 2.',
+    expect(() => parseLinks(JSON.stringify({ ...latticeLinks(), version: 4 }))).toThrow(
+      'links.json has the version 4. Kiln reads the versions 1, 2, 3.',
     )
   })
 
   it('refuses a file that is not a links file', () => {
     expect(() => parseLinks('{"version":1')).toThrow('links.json is not valid JSON.')
     expect(() => parseLinks('[]')).toThrow(
-      'links.json has the version none. Kiln reads the versions 1 and 2.',
+      'links.json has the version none. Kiln reads the versions 1, 2, 3.',
     )
     expect(() => parseLinks('{"version":1,"issues":[]}')).toThrow(
       'Kiln cannot read links.json: issues: not an object.',
@@ -298,7 +310,7 @@ describe('knownKeys', () => {
   })
 
   it('has the key of a Kiln team, so the links read Kiln keys (Tracker WI-15)', () => {
-    const kiln = lattice({ ...latticeLinksV2(), tracker: { kind: 'kiln', space: 'KLN' } })
+    const kiln = lattice({ ...latticeLinksV3(), tracker: { kind: 'kiln', space: 'KLN' } })
     const keys = knownKeys([kiln])
     expect(keys.has('KLN')).toBe(true)
     const pr = { repo: 'joegaudet/kiln', head: 'kln-14-stick-edits', title: 'Edits', body: '' }
@@ -353,6 +365,17 @@ describe('findIssue: the issue ID by the rules of Linear (FR-7)', () => {
     expect(find({ head: 'feat/ABC-12-cache' })).toBeNull()
     expect(find({ head: 'flat-42' })).toBeNull()
     expect(find({ head: 'lat-42x' })!.id).toBe('LAT-42')
+  })
+
+  it('reads a long run of spaces after a magic word in a short time', () => {
+    const body = `fixes${' '.repeat(65_000)}x`
+    const start = performance.now()
+
+    expect(findIssue({ ...pr({ number: 1 }), body }, new Set(['LAT']))).toBeNull()
+    expect(performance.now() - start).toBeLessThan(2_000)
+    expect(
+      findIssue({ ...pr({ number: 1 }), body: 'Fixes  :  [LAT-7]' }, new Set(['LAT']))?.id,
+    ).toBe('LAT-7')
   })
 
   it('reads a GitHub issue after a magic word, in the repo or in another repo', () => {
@@ -542,9 +565,121 @@ describe('linksMarkdown', () => {
   })
 })
 
+describe('linksMarkdown with parts that are not there', () => {
+  const issue = {
+    id: 'LAT-1',
+    source: IssueSource.Branch,
+    quote: 'lat-1-x',
+    url: null,
+  }
+  const text = (links: Partial<PrLinks>) =>
+    linksMarkdown(pr({ number: 7, title: 'T' }), {
+      issue: null,
+      items: [],
+      adrs: [],
+      project: null,
+      gap: null,
+      ...links,
+    })
+
+  it('gives only the title with no link', () => {
+    expect(text({})).toBe('### #7 T\n\n')
+  })
+
+  it('gives an issue with no URL as text, an epic and the gap', () => {
+    expect(
+      text({
+        issue,
+        project: { kind: 'epic', url: 'https://jira.example/1' },
+        gap: Gap.NotInPlan,
+      }),
+    ).toBe(
+      `### #7 T\n\n- Issue: LAT-1 (${IssueSource.Branch.text})\n- Epic: https://jira.example/1\n- Not in a plan\n`,
+    )
+  })
+
+  it('writes no line for a work item with no requirement and no decision', () => {
+    const prd = { key: 'prd/a', title: 'A', url: null }
+    const item = { key: 'prd/a#WI-1', id: 'WI-1', title: 'One', reqs: [], decisions: [] }
+
+    expect(text({ items: [{ ...item, url: null, prd }] })).toBe(
+      '### #7 T\n\n- Work item: WI-1 One in the PRD A\n',
+    )
+  })
+})
+
+describe('prLinks with pages that are not in the file', () => {
+  it('names a page by its key, and gives no project', () => {
+    const file = {
+      ...latticeLinks(),
+      issues: { 'LAT-1': ['prd/gone#WI-1', 'prd/gone#WI-none'] },
+      items: {
+        'prd/gone#WI-1': {
+          title: 'One',
+          issue: null,
+          reqs: [],
+          decisions: [],
+          adrs: ['adr/0009-gone', 'adr/draft', 'adr/0009-gone'],
+          depends: [],
+        },
+      },
+      pages: {},
+    }
+    const repo = lattice(file)
+    const found = prLinks(pr({ number: 1, head: 'lat-1' }), repo, new Set(['LAT']))!
+
+    expect(found.items).toHaveLength(1)
+    expect(found.items[0]).toMatchObject({
+      id: 'WI-1',
+      prd: { key: 'prd/gone', title: 'prd/gone' },
+    })
+    expect(found.adrs.map(adr => [adr.label, adr.title])).toEqual([
+      ['ADR-0009', 'adr/0009-gone'],
+      ['ADR-adr/draft', 'adr/draft'],
+    ])
+    expect(found.project).toBeNull()
+    expect(found.gap).toBeNull()
+  })
+})
+
+describe('repoDocs', () => {
+  it('keeps only the https links of the published pages', () => {
+    const docs = repoDocs({
+      folder: 'docs',
+      links: parseLinks(JSON.stringify(latticeLinks())),
+      tree: JSON.stringify({
+        published: {
+          'prd/a': { url: 'https://claude.ai/a' },
+          'prd/b': { url: 'http://claude.ai/b' },
+          'prd/c': { url: 7 },
+          'prd/d': null,
+        },
+      }),
+      config: JSON.stringify({ tracker: { pagesUrl: 'http://pages.example' } }),
+    })
+
+    expect(docs.published).toEqual({ 'prd/a': 'https://claude.ai/a' })
+    expect(docs.pagesUrl).toBeNull()
+  })
+})
+
 describe('the plans of a links file (Kiln Tracker FR-7)', () => {
+  it('leaves out an item that is in no PRD, and sorts the plans by key', () => {
+    const item = { title: 'One', issue: null, reqs: [], decisions: [], adrs: [], depends: [] }
+    const file = {
+      ...latticeLinks(),
+      items: { 'prd/b#WI-1': item, 'prd/a#WI-1': item, 'idea/x#WI-1': item, loose: item },
+      pages: {},
+    }
+
+    expect(plansOf(parseLinks(JSON.stringify(file))).map(plan => [plan.key, plan.title])).toEqual([
+      ['prd/a', 'prd/a'],
+      ['prd/b', 'prd/b'],
+    ])
+  })
+
   it('lists each PRD with work items: its folder, title, item count and estimates', () => {
-    expect(plansOf(parseLinks(JSON.stringify(latticeLinksV2())))).toEqual([
+    expect(plansOf(parseLinks(JSON.stringify(latticeLinksV3())))).toEqual([
       {
         key: PRD,
         folder: '2026-12-01-lattice-plan',
@@ -575,7 +710,7 @@ describe('the plans of a links file (Kiln Tracker FR-7)', () => {
   })
 
   it('gives the work items of one plan in order of number, with their blockers', () => {
-    const items = workItemsOf(parseLinks(JSON.stringify(latticeLinksV2())), TEMPLATE)
+    const items = workItemsOf(parseLinks(JSON.stringify(latticeLinksV3())), TEMPLATE)
 
     expect(items.map(item => item.id)).toEqual([
       'WI-1',
@@ -601,12 +736,12 @@ describe('the plans of a links file (Kiln Tracker FR-7)', () => {
   })
 
   it('gives no work item for a plan that is not in the file', () => {
-    expect(workItemsOf(parseLinks(JSON.stringify(latticeLinksV2())), 'prd/none')).toEqual([])
+    expect(workItemsOf(parseLinks(JSON.stringify(latticeLinksV3())), 'prd/none')).toEqual([])
   })
 })
 
 describe('insightHint (FR-24)', () => {
-  const links = () => parseLinks(JSON.stringify(latticeLinksV2()))
+  const links = () => parseLinks(JSON.stringify(latticeLinksV3()))
 
   it('gives the group of a pull request that is evidence, with the count of the other pull requests (FR-24)', () => {
     expect(insightHint(links(), 219)).toEqual({

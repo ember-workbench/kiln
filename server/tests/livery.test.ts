@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { KilnDatabase } from '@kiln/db'
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
-import { addMembers, ENV, migratedDatabase, ORIGIN, serverDeps, T0 } from './support.ts'
+import { Role } from '../src/policy.ts'
+import { addMembers, ENV, migratedDatabase, ORIGIN, serverDeps, T0, testGrants } from './support.ts'
 
 const ACME = { name: 'Acme Review', accent: '#2F5BD3', accentDark: '#8fb0ff', paper: '#f2f4f8' }
 
@@ -105,6 +106,18 @@ describe('/team/livery', () => {
     const res = await call('GET', 'dee')
     expect(res.status).toBe(403)
     expect(await res.json()).toEqual({ error: 'You are not in this team' })
+  })
+
+  it('takes the first team where the user has a role, as GET /teams does', async () => {
+    // `dee` left ACE: the row of the room stays, and the org gives no role there. `eve` has a role
+    // in each team, and joined no room.
+    await db.insertInto('kiln_team_members').values({ team: 'ACE', login: 'dee' }).execute()
+    await addMembers(db, [{ team: 'HAR', login: 'dee', role: 'guest' }])
+    await testGrants().grant({ subject: 'eve', role: Role.TeamMember })
+    await call('PUT', 'ana', ACME)
+    expect((await call('GET', 'dee')).status).toBe(200)
+    await db.deleteFrom('kiln_team_members').where('team', '=', 'ACE').execute()
+    expect((await call('GET', 'eve')).status).toBe(200)
   })
 
   it('answers 422 for a bad value, and keeps no part of it', async () => {

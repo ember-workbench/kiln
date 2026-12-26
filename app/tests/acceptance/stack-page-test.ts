@@ -7,11 +7,15 @@ import { setupToaster, ToasterHarness } from '@ember-joinery/test-support'
 import {
   DESKTOP,
   DemoStore,
+  harnessedDocs,
+  harnessedLinks,
   latticePlanPage,
+  linksAnswer,
   listAnswer,
   listNode,
   pageAnswer,
   stack5Nodes,
+  type LinksItemV3,
 } from '@kiln/host'
 import { REST } from '@kiln/github'
 import {
@@ -226,7 +230,7 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
       'Checks 1 failing',
     ])
     await page.notes.should.eql([
-      '15 of 18 points are left. 4 of 5 work items have a pull request.',
+      '15 d of 18 d are left. 4 of 5 work items have a pull request.',
       '3 of 4 polished in 6 rounds. One ladder is stale.',
       'Re-review #142, then review #144.',
       '#142: e2e (webkit).',
@@ -249,15 +253,13 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
     await a11yAuditChecked()
   })
 
-  test('with no history of the team, the Plan tile shows the work items and the points (FR-17)', async function () {
+  test('with no history of the team, the Plan tile shows the work items and the days (FR-17)', async function () {
     await startKiln(this.owner, stack5Host())
     await visit(STACK5)
     const page = new StackPageHarness(ember())
 
     await page.tiles.should.contain('Plan 5 work items')
-    await page.notes.should.contain(
-      '15 of 18 points are left. 4 of 5 work items have a pull request.',
-    )
+    await page.notes.should.contain('15 d of 18 d are left. 4 of 5 work items have a pull request.')
     await a11yAuditChecked()
   })
 
@@ -326,6 +328,28 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
     ])
     await a11yAuditChecked()
   })
+
+  // Two plans can each have a DEC-2. The panel shows the first plan of the stack.
+  test('the decisions of another plan that a pull request links are not in the plan panel', async function () {
+    const links = harnessedLinks()
+    const items: Record<string, LinksItemV3> = links.items
+    const [first] = Object.values(items)
+    const other = 'prd/2026-12-20-reporter'
+    const issues: Record<string, string[]> = links.issues
+    issues['HAR-62']!.push(`${other}#WI-1`)
+    items[`${other}#WI-1`] = { ...first!, title: 'The reporter', decisions: ['DEC-2'] }
+    const docs = { ...harnessedDocs(), 'docs/links.json': JSON.stringify(links) }
+    const host = stack5Host().respond('KilnLinks', linksAnswer({ 'joegaudet/harnessed': docs }))
+    await startKiln(this.owner, host)
+    await visit(STACK5)
+
+    await new StackPageHarness(ember()).decisions.should.eql([
+      'ADR-0011 Drivers implement one interface. #142, #144',
+      'DEC-2 The runner owns the browser, and the driver only drives it. #141, #142',
+    ])
+    await a11yAuditChecked()
+  })
+
   // Board Main: the bottom pull request is ready to merge, so the header offers "Merge #141".
   test('the header of Stack #5 has Refresh, Open on GitHub and "Merge #141" (board Main)', async function () {
     await startKiln(this.owner, stack5Host())

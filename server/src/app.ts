@@ -5,7 +5,7 @@
 import { GitHubOrgError } from '@benchdog-ts/authz'
 import { verifyWebhookSignature } from '@benchdog-ts/core'
 import { authz } from '@benchdog-ts/hono/authz'
-import { Hono } from 'hono'
+import { Hono, type ErrorHandler, type MiddlewareHandler } from 'hono'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { sql } from 'kysely'
@@ -28,10 +28,13 @@ import { agentRoutes, type AgentTracker } from './agents.ts'
 import { linearRoutes, type LinearTracker } from './linear-routes.ts'
 import { memberRoutes } from './members.ts'
 import { liveryRoutes } from './livery.ts'
+import { connectionRoutes } from './connections.ts'
 import { webhookRoutes } from './webhooks.ts'
 import { searchIssues } from './search.ts'
 import { createSession, findSession } from './sessions.ts'
 import { createAccess, need, ROLES_UNAVAILABLE, type Need } from './access.ts'
+import { corsAllowHeaders } from '@kiln/telemetry'
+import { observeStoreOf, requestSpans } from './telemetry.ts'
 import type { GrantSource } from './org-roles.ts'
 import { hasRole, Permission, rolesIn, TEAM_ROLES } from './policy.ts'
 import { OPS_TEAM, WORKSPACE, type Tracker } from './tracker.ts'
@@ -93,22 +96,90 @@ function inProcessBase(deps: Pick<ServerDeps, 'env' | 'flagEnv'>): string | null
   return own && url === `${own}${API_PATH}` ? url : null
 }
 
+/**
+ * D9: the calls of Kiln to its own Benchdog go to `app.fetch`, so they never leave the process
+ * and the service token stays in it. Each other URL goes to the fetch of the deps.
+ */
+function inProcessFetch(app: Hono, given: ServerDeps): typeof globalThis.fetch {
+  const base = inProcessBase(given)
+  return async (input, init) => {
+    const url = input instanceof Request ? input.url : String(input)
+    if (base && (url === base || url.startsWith(`${base}/`) || url.startsWith(`${base}?`)))
+      return app.fetch(new Request(input, init))
+    return given.fetch(input, init)
+  }
+}
+
+/**
+ * The teams of a login, OPS last: each team of the server where the GitHub org gives the login
+ * a team role. A team of the server has a room member or a key of the ledger.
+ */
+async function teamsWithRole(db: KilnDatabase, grants: GrantSource, login: string) {
+  const rows = await db
+    .selectFrom('kiln_team_members')
+    .select('team')
+    .union(db.selectFrom('key_teams').select('team').where('workspace', '=', WORKSPACE))
+    .execute()
+  const teams: string[] = []
+  for (const team of new Set(rows.map(row => row.team)))
+    if (hasRole(await rolesIn(grants, team, login), TEAM_ROLES)) teams.push(team)
+  // The app opens the first team, so the team of Benchdog (OPS, WI-18) goes last.
+  return teams.sort((a, b) => Number(a === OPS_TEAM) - Number(b === OPS_TEAM) || a.localeCompare(b))
+}
+
+/** Logs the method, the path, the status and the time of each request. */
+const requestLog =
+  (deps: ServerDeps): MiddlewareHandler =>
+  async (c, next) => {
+    const started = deps.now()
+    await next()
+    deps.log(`${c.req.method} ${c.req.path} ${c.res.status} ${Math.max(0, deps.now() - started)}ms`)
+  }
+
+/**
+ * Refuses a request from another origin. A browser sends its origin. The desktop main process
+ * sends none. On /benchdog/* only the origin of the server itself may call: the dashboard is on
+ * the same origin.
+ */
+function originGuard(env: ServerEnv): MiddlewareHandler {
+  const origins = allowedOrigins(env)
+  const own = publicOrigin(env)
+  return async (c, next) => {
+    const origin = c.req.header('origin')
+    const allowed = isBenchdogPath(c.req.path) ? (own ? [own] : []) : origins
+    if (origin !== undefined && !allowed.includes(origin))
+      return c.json({ error: 'This origin may not call the server' }, 403)
+    await next()
+  }
+}
+
+/**
+ * The routes of Kiln allow GET and POST from the origins of the apps, and PUT for the team
+ * livery of the White label screen (TP-9). /benchdog/* has no CORS: the dashboard calls the
+ * admin API from the same origin, with PUT, PATCH and DELETE too. The trace headers
+ * (`traceparent`, `tracestate`, `baggage`) let a click of the PWA and the spans of the server
+ * be one trace.
+ */
+function kilnCors(env: ServerEnv): MiddlewareHandler {
+  const handler = cors({
+    origin: allowedOrigins(env),
+    allowMethods: ['GET', 'POST', 'PUT'],
+    allowHeaders: corsAllowHeaders(['content-type', 'authorization']),
+  })
+  return async (c, next) => (isBenchdogPath(c.req.path) ? next() : handler(c, next))
+}
+
+/** The answer to an error of a route. It names nothing of an error that Kiln does not know. */
+const answerError: ErrorHandler = (error, c) => {
+  if (error instanceof HTTPException) return c.json({ error: error.message }, error.status)
+  // Fail closed when GitHub does not give the roles. The access logs the error of GitHub.
+  if (error instanceof GitHubOrgError) return c.json({ error: ROLES_UNAVAILABLE }, 503)
+  return c.json({ error: 'The server failed' }, 500)
+}
+
 export function createApp(given: ServerDeps): Hono {
   const app = new Hono()
-  const base = inProcessBase(given)
-  // D9: the calls of Kiln to its own Benchdog go to `app.fetch`, so they never leave the process
-  // and the service token stays in it. Each other URL goes to the fetch of the deps.
-  const deps: ServerDeps = {
-    ...given,
-    fetch: async (input, init) => {
-      const url = input instanceof Request ? input.url : String(input)
-      if (base && (url === base || url.startsWith(`${base}/`) || url.startsWith(`${base}?`)))
-        return app.fetch(new Request(input, init))
-      return given.fetch(input, init)
-    },
-  }
-  const origins = allowedOrigins(deps.env)
-  const own = publicOrigin(deps.env)
+  const deps: ServerDeps = { ...given, fetch: inProcessFetch(app, given) }
   const access = createAccess({
     db: deps.db,
     grants: deps.grants,
@@ -128,24 +199,8 @@ export function createApp(given: ServerDeps): Hono {
     return kilnFlags({ ...deps, owners: owner ? [login] : [] }, login)
   }
 
-  /**
-   * The teams of a login, OPS last: each team of the server where the GitHub org gives the login
-   * a team role. A team of the server has a room member or a key of the ledger.
-   */
-  const teamsOf = async (login: string): Promise<string[]> => {
-    const rows = await deps.db
-      .selectFrom('kiln_team_members')
-      .select('team')
-      .union(deps.db.selectFrom('key_teams').select('team').where('workspace', '=', WORKSPACE))
-      .execute()
-    const teams: string[] = []
-    for (const team of new Set(rows.map(row => row.team)))
-      if (hasRole(await rolesIn(access.grants, team, login), TEAM_ROLES)) teams.push(team)
-    // The app opens the first team, so the team of Benchdog (OPS, WI-18) goes last.
-    return teams.sort(
-      (a, b) => Number(a === OPS_TEAM) - Number(b === OPS_TEAM) || a.localeCompare(b),
-    )
-  }
+  /** The teams of a login, in the order of GET /teams. */
+  const teamsOf = (login: string) => teamsWithRole(deps.db, access.grants, login)
 
   /** The GitHub login of the session of the request, or null. */
   const loginOf = async (header: string | undefined): Promise<string | null> => {
@@ -153,29 +208,12 @@ export function createApp(given: ServerDeps): Hono {
     return session ? ((await findSession(deps.db, session, deps.now()))?.id ?? null) : null
   }
 
-  app.use(async (c, next) => {
-    const started = deps.now()
-    await next()
-    deps.log(`${c.req.method} ${c.req.path} ${c.res.status} ${Math.max(0, deps.now() - started)}ms`)
-  })
-  // A browser sends its origin. The desktop main process sends none. On /benchdog/* only the
-  // origin of the server itself may call: the dashboard is on the same origin.
-  app.use(async (c, next) => {
-    const origin = c.req.header('origin')
-    const allowed = isBenchdogPath(c.req.path) ? (own ? [own] : []) : origins
-    if (origin !== undefined && !allowed.includes(origin))
-      return c.json({ error: 'This origin may not call the server' }, 403)
-    await next()
-  })
-  // The routes of Kiln allow GET and POST from the origins of the apps, and PUT for the team
-  // livery of the White label screen (TP-9). /benchdog/* has no CORS: the dashboard calls the
-  // admin API from the same origin, with PUT, PATCH and DELETE too.
-  const kilnCors = cors({
-    origin: origins,
-    allowMethods: ['GET', 'POST', 'PUT'],
-    allowHeaders: ['content-type', 'authorization'],
-  })
-  app.use(async (c, next) => (isBenchdogPath(c.req.path) ? next() : kilnCors(c, next)))
+  // A server span for each request (Benchdog Observe). With no KILN_OTLP_ENDPOINT, the global
+  // tracer records nothing.
+  app.use(requestSpans())
+  app.use(requestLog(deps))
+  app.use(originGuard(deps.env))
+  app.use(kilnCors(deps.env))
   // The principal of each request for the guards: the Kiln session of the bearer header, or the
   // service token. A Kiln route reads no cookie.
   app.use(authz({ authz: access.authz, principal: c => access.principalOf(c.req.raw) }))
@@ -317,7 +355,11 @@ export function createApp(given: ServerDeps): Hono {
   })
 
   // The Benchdog admin API and the dashboard (D1 to D3).
-  benchdogRoutes(app, deps, { access, store: benchdogStore(deps) })
+  benchdogRoutes(app, deps, {
+    access,
+    store: benchdogStore(deps),
+    observe: observeStoreOf(deps.env, deps.fetch),
+  })
 
   // FR-27 (WI-24): Linear-backed teams, the webhook of Linear and the imports.
   linearRoutes(app, deps, { loginOf, need: guard })
@@ -327,14 +369,11 @@ export function createApp(given: ServerDeps): Hono {
   memberRoutes(app, deps, { loginOf, need: guard })
   webhookRoutes(app, deps, { loginOf, need: guard })
   // The team livery of the White label screen (TP-9).
-  liveryRoutes(app, deps, { loginOf, need: guard })
+  liveryRoutes(app, deps, { loginOf, need: guard, teamsOf })
+  // The Connections settings: remove an install of the Kiln GitHub App, or the grant of the user.
+  connectionRoutes(app, deps, { loginOf })
 
   app.notFound(c => c.json({ error: 'No such route' }, 404))
-  app.onError((error, c) => {
-    if (error instanceof HTTPException) return c.json({ error: error.message }, error.status)
-    // Fail closed when GitHub does not give the roles. The access logs the error of GitHub.
-    if (error instanceof GitHubOrgError) return c.json({ error: ROLES_UNAVAILABLE }, 503)
-    return c.json({ error: 'The server failed' }, 500)
-  })
+  app.onError(answerError)
   return app
 }

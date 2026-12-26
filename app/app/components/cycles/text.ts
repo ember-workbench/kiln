@@ -113,7 +113,7 @@ export function stagesOf(current: CurrentWire): StageChip[] {
 export function signalsOf(current: CurrentWire): string[] {
   const s = current.signals
   return [
-    `${plural(s.points, 'point')}`,
+    `${plural(s.likelyDays, 'likely day')}`,
     `${plural(s.issues, 'issue')}`,
     `${plural(s.teams, 'team')}`,
     `spread ${tenth(s.min)} to ${tenth(s.max)}`,
@@ -140,30 +140,34 @@ function beyondWord(stage: CycleStage): string {
   return `No similar feature ${took}, so Kiln adds no days for the ${stage.value}.`
 }
 
+/** The words of a rollout that a guard halted or a person killed. */
+function haltNote(answer: CyclesAnswer, current: CurrentWire): string {
+  const restore = answer.metrics.restore
+  const took = restore
+    ? ` Halted features of ${answer.team} took ${dayWord(restore.p50)} to restore.`
+    : ''
+  const who = current.killed ? 'A person killed' : 'A guard halted'
+  return `${who} the rollout at ${percent(current.exposure)}.${took} Kiln now compares the halts too.`
+}
+
+/** The range of a stage that is not over, such as "Bake: 1 day.", or no words. */
+function stageRange(at: CycleStage, name: string, stage: CycleStage, range: DayRange | null) {
+  if (!range || stage.order > at.order) return []
+  return [`${name}: ${rangeWord(range)}${stage === at ? ' left' : ''}.`]
+}
+
 /** The text under the prediction. */
 export function noteOf(answer: CyclesAnswer, current: CurrentWire): string {
   const { prediction } = current
   if (!prediction.ready) return ''
-  if (current.halted) {
-    const restore = answer.metrics.restore
-    const took = restore
-      ? ` Halted features of ${answer.team} took ${dayWord(restore.p50)} to restore.`
-      : ''
-    const who = current.killed ? 'A person killed' : 'A guard halted'
-    return `${who} the rollout at ${percent(current.exposure)}.${took} Kiln now compares the halts too.`
-  }
+  if (current.halted) return haltNote(answer, current)
   const stage = CycleStage.valueFor(current.stage) ?? CycleStage.Planned
-  const parts: string[] = []
-  const left = (at: CycleStage) => (stage === at ? ' left' : '')
-  if (prediction.rollout && stage.order <= CycleStage.Rollout.order)
-    parts.push(`Rollout: ${rangeWord(prediction.rollout)}${left(CycleStage.Rollout)}.`)
-  if (prediction.bake && stage.order <= CycleStage.Bake.order)
-    parts.push(`Bake: ${rangeWord(prediction.bake)}${left(CycleStage.Bake)}.`)
-  parts.push(
+  return [
+    ...stageRange(CycleStage.Rollout, 'Rollout', stage, prediction.rollout),
+    ...stageRange(CycleStage.Bake, 'Bake', stage, prediction.bake),
     `From ${runsWord(prediction.runs)} runs over the ${prediction.neighbours.length} Live features most like it.`,
-  )
-  if (prediction.beyond) parts.push(beyondWord(stage))
-  return parts.join(' ')
+    ...(prediction.beyond ? [beyondWord(stage)] : []),
+  ].join(' ')
 }
 
 export interface RunBar {

@@ -78,7 +78,6 @@ export interface LinearIssueWire {
   identifier: string
   title: string
   priority: number
-  estimate: number | null
   createdAt: string
   state: { id: string; type: string }
   assignee: { displayName: string } | null
@@ -89,7 +88,6 @@ export const LinearIssueValue = defineValue<LinearIssueWire>('linear-issue', {
   identifier: text(),
   title: text(),
   priority: num(),
-  estimate: orNull(num()),
   createdAt: text(),
   state: one(IssueStateValue),
   assignee: orNull(one(UserValue)),
@@ -153,7 +151,7 @@ const EnvelopeValue = defineValue<EnvelopeWire>('linear-envelope', {
 /* The queries ------------------------------------------------------------------------------- */
 
 const ISSUE_FIELDS = `fragment KilnIssue on Issue {
-  id identifier title priority estimate createdAt
+  id identifier title priority createdAt
   state { id type }
   assignee { displayName }
   team { id }
@@ -182,16 +180,16 @@ ${ISSUE_FIELDS}`
 /* The mapping ------------------------------------------------------------------------------- */
 
 /** `WorkflowState.type` of Linear. Linear has no review type; a duplicate is canceled. */
-const CATEGORY: Record<string, StateCategory> = {
-  triage: StateCategory.Triage,
-  backlog: StateCategory.Backlog,
-  unstarted: StateCategory.Todo,
-  started: StateCategory.Started,
-  completed: StateCategory.Done,
-  canceled: StateCategory.Canceled,
-  duplicate: StateCategory.Canceled,
-}
-const categoryOf = (type: string) => CATEGORY[type] ?? StateCategory.Backlog
+const CATEGORY = new Map<string, StateCategory>([
+  ['triage', StateCategory.Triage],
+  ['backlog', StateCategory.Backlog],
+  ['unstarted', StateCategory.Todo],
+  ['started', StateCategory.Started],
+  ['completed', StateCategory.Done],
+  ['canceled', StateCategory.Canceled],
+  ['duplicate', StateCategory.Canceled],
+])
+const categoryOf = (type: string) => CATEGORY.get(type) ?? StateCategory.Backlog
 
 /** The priority numbers of Linear: 0 none, 1 urgent, 2 high, 3 medium, 4 low. */
 const PRIORITIES: readonly Priority[] = [
@@ -206,7 +204,7 @@ export const linearPriority = (p: Priority): number => PRIORITIES.indexOf(p)
 
 /** The workflow of the team in Kiln: the states of Linear, in the order of their type. */
 export function linearStates(team: LinearTeamWire): WorkflowState[] {
-  const order = Object.keys(CATEGORY)
+  const order = [...CATEGORY.keys()]
   return [...team.states.nodes]
     .sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || a.position - b.position)
     .map(s => ({ id: s.id, name: s.name, category: categoryOf(s.type) }))
@@ -221,7 +219,6 @@ export function issueOf(issue: LinearIssueWire): ExternalIssue {
     category: categoryOf(issue.state.type),
     state: issue.state.id,
     priority: priorityOf(issue.priority),
-    estimate: issue.estimate,
     assignee: issue.assignee?.displayName ?? null,
     createdAt: Date.parse(issue.createdAt),
   }
@@ -239,7 +236,6 @@ export interface LinearEdit {
   title?: string
   stateId?: string
   priority?: number
-  estimate?: number | null
 }
 
 export class LinearClient {
@@ -291,6 +287,8 @@ export class LinearClient {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: this.#key },
       body: JSON.stringify({ query, variables }),
+    }).catch(() => {
+      throw new LinearError('Linear did not answer')
     })
     const raw: unknown = await response.json().catch(() => null)
     const body = raw === null ? null : readValue(EnvelopeValue, raw).value

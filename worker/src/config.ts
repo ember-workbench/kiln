@@ -10,6 +10,13 @@ export const KEYS = [
   'KILN_ALLOWED_ORIGINS',
 ] as const
 
+/**
+ * The optional keys. KILN_OTLP_ENDPOINT is the OTLP/HTTP URL of the OTel Collector of Benchdog
+ * Observe, such as `http://collector.railway.internal:4318`. With none, the worker sends no
+ * telemetry. Only the Node server (Railway) reads it.
+ */
+export const OPTIONAL_KEYS = ['KILN_OTLP_ENDPOINT'] as const
+
 export interface WorkerConfig {
   appId: number
   clientId: string

@@ -1,3 +1,4 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { on } from '@ember/modifier'
@@ -19,11 +20,21 @@ export interface Bar {
   style: ReturnType<typeof htmlSafe>
 }
 
+interface Range {
+  low: number
+  high: number
+}
+
+interface Limits {
+  min: number
+  max: number
+}
+
 /** The height of a bar in px, from `min` to `max`, on the range of the health of this ladder. */
-const heightOf = (health: number | null, low: number, high: number, min: number, max: number) =>
-  health === null || high === low
+const heightOf = (health: number | null, range: Range, { min, max }: Limits) =>
+  health === null || range.high === range.low
     ? Math.round((min + max) / 2)
-    : min + Math.round(((health - low) / (high - low)) * (max - min))
+    : min + Math.round(((health - range.low) / (range.high - range.low)) * (max - min))
 
 const openText = (open: number) => (open === 0 ? 'None open' : `${open} open`)
 
@@ -39,9 +50,71 @@ export function barsOf(ladder: PolishSignal, min = 8, max = 64): Bar[] {
     open: openText(opens[i] ?? 0),
     clear: (opens[i] ?? 0) === 0,
     last: i === healths.length - 1,
-    style: htmlSafe(`block-size: ${heightOf(health, low, high, min, max)}px`),
+    style: htmlSafe(`block-size: ${heightOf(health, { low, high }, { min, max })}px`),
   }))
 }
+
+/** A bar for each round, and the dashed bar of the round that is due. */
+const Rungs: TOC<{ Args: { ladder: PolishSignal; bars: Bar[]; number: number } }> = <template>
+  <ol class='kiln-ladder-rungs' aria-label='Rounds of #{{@number}}'>
+    {{#each @bars as |bar|}}
+      <li class='kiln-rung' data-last={{if bar.last 'true'}} data-test-kiln-rung>
+        <b class='kiln-rung-health'>{{bar.health}}</b>
+        <span class='kiln-rung-bar' style={{bar.style}} aria-hidden='true'></span>
+        <span class='kiln-rung-label'>{{bar.round}}</span>
+        <span class='kiln-rung-open' data-clear={{if bar.clear 'true'}}>{{bar.open}}</span>
+      </li>
+    {{/each}}
+    {{#if @ladder.due}}
+      <li class='kiln-rung kiln-rung-due' data-test-kiln-rung data-test-kiln-ladder-due>
+        <b class='kiln-rung-health'>?</b>
+        <span class='kiln-rung-bar' aria-hidden='true'></span>
+        <span class='kiln-rung-label'>Round {{@ladder.nextRound}}</span>
+        <span class='kiln-rung-open'>Due</span>
+      </li>
+    {{/if}}
+  </ol>
+</template>
+
+/** The health, the open count and the next action of a ladder. */
+const LadderEnd: TOC<{
+  Args: {
+    ladder: PolishSignal
+    openText: string
+    models: ReturnType<typeof prModels>
+    copy: () => Promise<void>
+  }
+}> = <template>
+  <div class='kiln-ladder-end'>
+    {{#if @ladder.healthText}}
+      <span data-test-kiln-ladder-health>Health
+        <b>{{@ladder.healthText}}</b>
+        <span class='kiln-ladder-delta'>{{@ladder.deltaText}}</span></span>
+    {{/if}}
+    <Badge
+      @variant='outline'
+      class='kiln-ladder-open'
+      data-clear={{if @ladder.open '' 'true'}}
+      data-test-kiln-ladder-open
+    >{{@openText}}</Badge>
+    {{#if @ladder.due}}
+      <Button
+        @variant='outline'
+        @size='sm'
+        class='kiln-ladder-run'
+        data-test-kiln-ladder-action
+        {{on 'click' @copy}}
+      >Run round {{@ladder.nextRound}}</Button>
+    {{else}}
+      <LinkTo
+        @route='pr'
+        @models={{@models}}
+        class='kiln-ladder-link'
+        data-test-kiln-ladder-action
+      >Open the ladder</LinkTo>
+    {{/if}}
+  </div>
+</template>
 
 /**
  * The ladder strip of a card (FR-14 and FR-15 of the ladders and insights PRD), as the design
@@ -91,53 +164,13 @@ export default class LadderStrip extends Component<{ Args: { member: Member } }>
             {{this.ladder.statusText}}
           </span>
         </div>
-        <ol class='kiln-ladder-rungs' aria-label='Rounds of #{{@member.pr.number}}'>
-          {{#each this.bars as |bar|}}
-            <li class='kiln-rung' data-last={{if bar.last 'true'}} data-test-kiln-rung>
-              <b class='kiln-rung-health'>{{bar.health}}</b>
-              <span class='kiln-rung-bar' style={{bar.style}} aria-hidden='true'></span>
-              <span class='kiln-rung-label'>{{bar.round}}</span>
-              <span class='kiln-rung-open' data-clear={{if bar.clear 'true'}}>{{bar.open}}</span>
-            </li>
-          {{/each}}
-          {{#if this.ladder.due}}
-            <li class='kiln-rung kiln-rung-due' data-test-kiln-rung data-test-kiln-ladder-due>
-              <b class='kiln-rung-health'>?</b>
-              <span class='kiln-rung-bar' aria-hidden='true'></span>
-              <span class='kiln-rung-label'>Round {{this.ladder.nextRound}}</span>
-              <span class='kiln-rung-open'>Due</span>
-            </li>
-          {{/if}}
-        </ol>
-        <div class='kiln-ladder-end'>
-          {{#if this.ladder.healthText}}
-            <span data-test-kiln-ladder-health>Health
-              <b>{{this.ladder.healthText}}</b>
-              <span class='kiln-ladder-delta'>{{this.ladder.deltaText}}</span></span>
-          {{/if}}
-          <Badge
-            @variant='outline'
-            class='kiln-ladder-open'
-            data-clear={{if this.ladder.open '' 'true'}}
-            data-test-kiln-ladder-open
-          >{{this.openText}}</Badge>
-          {{#if this.ladder.due}}
-            <Button
-              @variant='outline'
-              @size='sm'
-              class='kiln-ladder-run'
-              data-test-kiln-ladder-action
-              {{on 'click' this.copy}}
-            >Run round {{this.ladder.nextRound}}</Button>
-          {{else}}
-            <LinkTo
-              @route='pr'
-              @models={{this.prModels}}
-              class='kiln-ladder-link'
-              data-test-kiln-ladder-action
-            >Open the ladder</LinkTo>
-          {{/if}}
-        </div>
+        <Rungs @ladder={{this.ladder}} @bars={{this.bars}} @number={{@member.pr.number}} />
+        <LadderEnd
+          @ladder={{this.ladder}}
+          @openText={{this.openText}}
+          @models={{this.prModels}}
+          @copy={{this.copy}}
+        />
       </div>
     {{else}}
       <div class='kiln-ladder kiln-ladder-none' data-test-kiln-ladder-empty>

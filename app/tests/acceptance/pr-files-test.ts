@@ -232,4 +232,21 @@ module('Acceptance | Files changed (FR-12)', function (hooks) {
     await files.range.should.equal('All changes (7 files)')
     await files.tree.should.eql(TREE_226)
   })
+  test('a commit that changes no file says so', async function () {
+    const sha = oid('c3bbbbb')
+    const host = fakeHost().respond(`GET ${REST.commit.path('joegaudet', 'ember-lattice', sha)}`, {
+      data: { sha, files: [] },
+    })
+    await startKiln(this.owner, host)
+    await visit(`${PR}/226/files?range=c3bbbbb`)
+
+    const files = new FilesHarness(ember())
+    await files.empty.should.equal('No file changes here.')
+    await files.range.should.equal('c3bbbbb Fix the scroll offset test')
+    await a11yAuditChecked()
+
+    await files.selectRange('all')
+    await files.empty.should.equal('')
+    await files.tree.should.eql(TREE_226)
+  })
 })

@@ -181,7 +181,7 @@ describe('fileOpsIssue', () => {
   it('files a new issue for a halt after the first issue is closed', async () => {
     const doc = team()
     const first = await fileOpsIssue(doc, halt(7), benchdog(5000))
-    doc.set(first.id, 'estimate', ESTIMATE, ana)
+    doc.set(first.id, 'time', ESTIMATE, ana)
     doc.move(first.id, 'canceled', ana)
     const next = await fileOpsIssue(doc, halt(9), benchdog(6000))
     expect(next.filed).toBe(true)

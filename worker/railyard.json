@@ -6,7 +6,8 @@
       "repo": "joegaudet/kiln",
       "variables": {
         "RAILWAY_DOCKERFILE_PATH": "worker/Dockerfile",
-        "PORT": "3000"
+        "PORT": "3000",
+        "KILN_OTLP_ENDPOINT": "http://collector.railway.internal:4318"
       },
       "domain": {
         "port": 3000

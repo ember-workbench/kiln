@@ -27,6 +27,8 @@ export function kilnPwa({
   base = basePath(process.env.KILN_BASE),
   // The tracker server (config/environment.js reads the same key). The policy must allow it.
   trackerServer = process.env.KILN_TRACKER_SERVER || null,
+  // The OTel Collector of Benchdog Observe (config/environment.js reads the same key).
+  otlpEndpoint = process.env.KILN_OTLP_ENDPOINT || null,
 } = {}) {
   let production = false
   return {
@@ -40,7 +42,7 @@ export function kilnPwa({
       if (!production || !context.filename.endsWith('/app/index.html')) return html
       return html.replace(
         /(<meta charset="utf-8"\s*\/?>)/i,
-        `$1\n${pwaHead(server, base, trackerServer)}`,
+        `$1\n${pwaHead(server, base, trackerServer, otlpEndpoint)}`,
       )
     },
     async generateBundle(_options, bundle) {
@@ -55,7 +57,11 @@ export function kilnPwa({
         [...Object.keys(bundle), ...filesIn(PUBLIC), manifest, 'index.html'],
         base,
       )
-      const version = shellVersion(shell)
+      // The text of the page: its static shell (board Loading A) is part of the version.
+      const page = Object.values(bundle).find(
+        file => file.type === 'asset' && file.fileName === 'index.html',
+      )
+      const version = shellVersion(shell, page === undefined ? '' : String(page.source))
       const worker = await build({
         entryPoints: [SW_ENTRY],
         bundle: true,

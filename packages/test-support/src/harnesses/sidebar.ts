@@ -9,6 +9,11 @@ const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
  */
 @Harness({ host: testId('kiln-sidebar') })
 export class SidebarHarness extends ComponentHarness {
+  /** The features of the interviews, each with its stage: "Virtual scroll for long lists Idea". */
+  async features(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-feature-link')).texts()).map(flat)
+  }
+
   /** The note "Built on Kiln" at the bottom of the sidebar, or an empty text. */
   async builtOn(): Promise<string> {
     const note = this.elementBy(testId('kiln-built-on'))
@@ -50,6 +55,11 @@ export class SidebarHarness extends ComponentHarness {
   async tree(): Promise<string[]> {
     const shown = await this.elementBy(testId('kiln-tree-line')).filter(line => line.isVisible())
     return Promise.all(shown.map(async line => flat(await line.text())))
+  }
+
+  /** The number of skeleton bars in the place of the tree: the first read of the list runs. */
+  async treeSkeleton(): Promise<number> {
+    return this.elementBy(testId('kiln-tree-skeleton')).count()
   }
 
   /** The pull request that the tree marks as the current page, or an empty text. */

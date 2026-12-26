@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest'
 
 const worker = join(import.meta.dirname, '..')
 const read = (file: string) => JSON.parse(readFileSync(join(worker, file), 'utf8'))
+const BANNER =
+  "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
 
 describe('the worker as Railway deploys it', () => {
   it('starts from the bundle of src/main.ts and answers on PORT', async () => {
@@ -22,6 +24,8 @@ describe('the worker as Railway deploys it', () => {
       target: 'node24',
       outfile: out,
       logLevel: 'silent',
+      // The OpenTelemetry modules are CommonJS: the ESM bundle needs `require`, as in package.json.
+      banner: { js: BANNER },
     })
     // PORT 0: the system gives a free port, and the worker logs it.
     const child = spawn(process.execPath, [out], { env: { PORT: '0' }, stdio: 'pipe' })
@@ -58,5 +62,13 @@ describe('the worker as Railway deploys it', () => {
     expect(service.domain.port).toBe(Number(service.variables.PORT))
     expect(Object.keys(service.variables)).not.toContain('KILN_CLIENT_SECRET')
     expect(Object.keys(service.variables)).not.toContain('KILN_PRIVATE_KEY')
+  })
+
+  it('bundles with the same banner as the test, and sends telemetry to the Collector', () => {
+    expect(read('package.json').scripts.bundle).toContain(`--banner:js=${BANNER}`)
+    const { services } = read('railyard.json')
+    expect(services['kiln-auth'].variables.KILN_OTLP_ENDPOINT).toBe(
+      'http://collector.railway.internal:4318',
+    )
   })
 })

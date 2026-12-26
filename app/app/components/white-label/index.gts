@@ -1,23 +1,33 @@
 import Component from '@glimmer/component'
 import type Owner from '@ember/owner'
+import { isDestroying } from '@ember/destroyable'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import { on } from '@ember/modifier'
 import { htmlSafe } from '@ember/template'
-import { Breadcrumb, Button, Checkbox, Input, toast, ToggleGroup } from '@ember-joinery/ember'
+import { Breadcrumb, Button, Checkbox, toast } from '@ember-joinery/ember'
 import {
   KILN_LIVERY,
   LIVERY_PRESETS,
   liveryChecks,
   logoSrc,
   readLivery,
-  type ContrastCheck,
   type Livery,
   type Rgb,
 } from '@kiln/stacks'
 import ShellInspector from 'kiln/components/shell/inspector'
 import ShellToolbar from 'kiln/components/shell/toolbar'
 import WhiteLabelPreview from 'kiln/components/white-label/preview'
+import {
+  AccentPicker,
+  ContrastChecks,
+  LiveryConfig,
+  NameAndLogo,
+  PaperPicker,
+  PresetPicker,
+  type CheckRow,
+  type Swatch,
+} from './sections.gts'
 import type LiveryService from 'kiln/services/livery'
 
 /** The accent swatches of board Branding: the colour and its name. */
@@ -41,23 +51,12 @@ const PAPERS = [
 const HEX = /^#[0-9a-f]{6}$/i
 const rgb = ([r, g, b]: Rgb) => `rgb(${r}, ${g}, ${b})`
 
-interface Swatch {
-  color: string
-  label: string
-  style: ReturnType<typeof htmlSafe>
-}
-
 const swatches = (list: readonly (readonly [string, string])[]): Swatch[] =>
   list.map(([color, name]) => ({
     color,
     label: `${name} ${color}`,
     style: htmlSafe(`background: ${color}`),
   }))
-
-interface CheckRow extends ContrastCheck {
-  ratioText: string
-  sample: ReturnType<typeof htmlSafe>
-}
 
 /**
  * The White label settings (TP-8 of the three-pane plan, FR-8, board Branding). Each change shows
@@ -233,6 +232,8 @@ export default class WhiteLabel extends Component {
             reader.readAsDataURL(file)
           })
         : await file.text()
+    // The person left while Kiln read the file: the app has its own livery again.
+    if (isDestroying(this)) return
     const logo = readLivery({ logo: content }).logo
     if (logo === undefined) {
       toast.error('Kiln cannot use this file. Upload an SVG, or a PNG of 100 KB or less.')
@@ -277,196 +278,39 @@ export default class WhiteLabel extends Component {
               the team.</p>
           </div>
 
-          <section class='kiln-white-label-group' aria-labelledby='wl-h-preset'>
-            <h2 id='wl-h-preset' class='kiln-white-label-eyebrow'>Start from</h2>
-            <ToggleGroup
-              @type='single'
-              @value={{this.preset}}
-              @onValueChange={{this.pickPreset}}
-              aria-label='Start from'
-              class='kiln-white-label-presets'
-              as |g|
-            >
-              {{#each this.presets as |preset|}}
-                <g.Item
-                  @value={{preset.name}}
-                  class='kiln-white-label-preset'
-                  data-test-kiln-white-label-preset
-                ><span
-                    class='kiln-white-label-dot'
-                    aria-hidden='true'
-                    style={{preset.dot}}
-                  ></span>{{preset.name}}</g.Item>
-              {{/each}}
-            </ToggleGroup>
-          </section>
+          <PresetPicker
+            @presets={{this.presets}}
+            @preset={{this.preset}}
+            @onPick={{this.pickPreset}}
+          />
 
-          <section class='kiln-white-label-fields' aria-labelledby='wl-h-name'>
-            <h2 id='wl-h-name' class='kiln-sr-only'>Name and logo</h2>
-            <div class='kiln-white-label-field'>
-              <label for='wl-name'>Name</label>
-              <Input
-                id='wl-name'
-                value={{this.name}}
-                maxlength='40'
-                aria-describedby='wl-name-help'
-                {{on 'input' this.setName}}
-              />
-              <span id='wl-name-help' class='kiln-white-label-help'>Shows in the sidebar, the window
-                title and the sign-in page.</span>
-            </div>
-            <div class='kiln-white-label-field'>
-              <span class='kiln-white-label-label'>Logo</span>
-              <div class='kiln-white-label-logo-row'>
-                {{#if this.logoSrc}}
-                  <img
-                    class='kiln-white-label-mark'
-                    alt=''
-                    src={{this.logoSrc}}
-                    data-test-kiln-white-label-logo
-                  />
-                {{else}}
-                  <span
-                    class='kiln-white-label-mark'
-                    aria-hidden='true'
-                    data-test-kiln-white-label-mark
-                  >{{this.mark}}</span>
-                {{/if}}
-                {{! A label opens the file picker: Joinery FileDrop is a drop zone, and the board
-                has a button. }}
-                <label for='wl-logo' class='kiln-white-label-upload'>Upload an SVG or PNG</label>
-                <input
-                  id='wl-logo'
-                  type='file'
-                  accept='.svg,.png,image/svg+xml,image/png'
-                  class='kiln-sr-only'
-                  {{on 'change' this.uploadLogo}}
-                />
-              </div>
-              <span class='kiln-white-label-help'>With no logo, the first letter of the name shows.
-                The app removes scripts and outside links from an SVG.</span>
-            </div>
-          </section>
+          <NameAndLogo
+            @name={{this.name}}
+            @mark={{this.mark}}
+            @logoSrc={{this.logoSrc}}
+            @onName={{this.setName}}
+            @onLogo={{this.uploadLogo}}
+          />
 
-          <section class='kiln-white-label-group' aria-labelledby='wl-h-accent'>
-            <h2 id='wl-h-accent' class='kiln-white-label-h2'>Accent</h2>
-            <div class='kiln-white-label-swatches'>
-              <ToggleGroup
-                @type='single'
-                @value={{this.accent}}
-                @onValueChange={{this.pickAccent}}
-                aria-label='Accent'
-                class='kiln-white-label-swatch-group'
-                as |g|
-              >
-                {{#each this.accents as |swatch|}}
-                  <g.Item
-                    @value={{swatch.color}}
-                    class='kiln-white-label-swatch'
-                    aria-label={{swatch.label}}
-                    style={{swatch.style}}
-                    data-test-kiln-white-label-swatch
-                  />
-                {{/each}}
-              </ToggleGroup>
-              <label for='wl-accent' class='kiln-sr-only'>Accent as a hex colour</label>
-              <Input
-                id='wl-accent'
-                class='kiln-white-label-hex'
-                value={{this.accentText}}
-                spellcheck='false'
-                aria-invalid={{if this.accentInvalid 'true' 'false'}}
-                aria-describedby='wl-accent-help'
-                {{on 'input' this.setAccent}}
-              />
-            </div>
-            <span
-              id='wl-accent-help'
-              class='kiln-white-label-help'
-              data-invalid={{this.accentInvalid}}
-              data-test-kiln-white-label-accent-help
-            >{{this.accentHelp}}</span>
-          </section>
+          <AccentPicker
+            @swatches={{this.accents}}
+            @accent={{this.accent}}
+            @text={{this.accentText}}
+            @invalid={{this.accentInvalid}}
+            @help={{this.accentHelp}}
+            @onPick={{this.pickAccent}}
+            @onText={{this.setAccent}}
+          />
 
-          <section class='kiln-white-label-group' aria-labelledby='wl-h-paper'>
-            <h2 id='wl-h-paper' class='kiln-white-label-h2'>Paper
-              <span class='kiln-white-label-aside'>· the ground of the sidebar and the inspector</span></h2>
-            <ToggleGroup
-              @type='single'
-              @value={{this.paper}}
-              @onValueChange={{this.pickPaper}}
-              aria-label='Paper'
-              class='kiln-white-label-swatch-group'
-              as |g|
-            >
-              {{#each this.papers as |swatch|}}
-                <g.Item
-                  @value={{swatch.color}}
-                  class='kiln-white-label-swatch'
-                  aria-label={{swatch.label}}
-                  style={{swatch.style}}
-                  data-test-kiln-white-label-swatch
-                />
-              {{/each}}
-            </ToggleGroup>
-          </section>
+          <PaperPicker @swatches={{this.papers}} @paper={{this.paper}} @onPick={{this.pickPaper}} />
 
-          <section class='kiln-white-label-group' aria-labelledby='wl-h-checks'>
-            <h2 id='wl-h-checks' class='kiln-white-label-h2'>Contrast checks
-              <span class='kiln-white-label-aside'>· WCAG 2.2 AA</span></h2>
-            {{! A plain table: five fixed rows with no sort and no selection, so a Lattice grid adds
-            nothing. }}
-            <div class='kiln-white-label-table'>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope='col'>Where</th>
-                    <th scope='col'>Sample</th>
-                    <th scope='col' class='kiln-num'>Ratio</th>
-                    <th scope='col' class='kiln-num'>Needs</th>
-                    <th scope='col'>Result</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {{#each this.checks as |check|}}
-                    <tr data-test-kiln-white-label-check>
-                      <td>{{check.where}}</td>
-                      <td><span
-                          class='kiln-white-label-sample'
-                          style={{check.sample}}
-                        >Aa</span></td>
-                      <td class='kiln-num'>{{check.ratioText}}</td>
-                      <td class='kiln-num kiln-white-label-needs'>{{check.needs}}:1</td>
-                      <td><span class='kiln-white-label-result' data-pass={{check.pass}}>{{if
-                            check.pass
-                            '✓ Pass'
-                            '✕ Fail'
-                          }}</span></td>
-                    </tr>
-                  {{/each}}
-                </tbody>
-              </table>
-            </div>
-            <p
-              role='status'
-              class='kiln-white-label-verdict'
-              data-pass={{if this.blocked 'false' 'true'}}
-              data-test-kiln-white-label-verdict
-            >{{this.verdict}}</p>
-          </section>
+          <ContrastChecks
+            @checks={{this.checks}}
+            @blocked={{this.blocked}}
+            @verdict={{this.verdict}}
+          />
 
-          <section class='kiln-white-label-group' aria-labelledby='wl-h-config'>
-            <h2 id='wl-h-config' class='kiln-white-label-h2'>As config
-              <span class='kiln-white-label-aside'>· proposed</span></h2>
-            <pre
-              class='kiln-white-label-config'
-              data-test-kiln-white-label-config
-            >{{this.config}}</pre>
-            <p class='kiln-white-label-note'>It is the same livery block that Skillsaw reads, so the
-              plans and the review app of a team look the same. The app uses the livery of the team
-              on the server first, then the livery in the repo, then the Kiln look. Skillsaw has no
-              paper key yet.</p>
-          </section>
+          <LiveryConfig @config={{this.config}} />
         </section>
       </div>
     </div>

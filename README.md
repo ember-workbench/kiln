@@ -1,6 +1,7 @@
 # Kiln
 
-Kiln is a review app for stacks of pull requests on GitHub. It is part of Ember Workbench.
+Kiln does two things: it reviews stacks of pull requests on GitHub, and it runs interviews with
+Foreman that write the plan of a feature. It is part of Ember Workbench.
 
 - The page of Kiln, with the live demo: https://ember-workbench.dev/kiln/
 - The guide: https://ember-workbench.dev/kiln/guide/
@@ -18,6 +19,11 @@ Kiln is a review app for stacks of pull requests on GitHub. It is part of Ember 
 - **Links to the plan.** Kiln finds the issue of each pull request, then reads `links.json` of the
   knowledge base of the repo. It shows the work item and the ADRs of each pull request, and the
   plan line of each stack.
+- **Interviews with Foreman.** Only in the desktop app. You pick a kind (an idea or a PRD), write
+  one line and pick the folder of a repo. Foreman starts Claude Code there with your `claude`
+  login, and asks you questions. Each write waits for your approval, and the page shows beside
+  the chat first. It needs Node.js, for `npx`. The decision:
+  [docs/adr/0013-foreman-in-the-main-process/index.html](docs/adr/0013-foreman-in-the-main-process/index.html).
 
 Kiln is one Ember app with two builds:
 
@@ -29,9 +35,9 @@ Kiln is one Ember app with two builds:
 ## What is next
 
 - **The tracker.** Issues with keys such as `KLN-23`, three estimates for each work item, forecasts
-  in weeks, rollouts and the Live state, and feature cycles with predictions. The engine is built
-  and tested in `packages/tracker`, and the database package for Neon, Supabase or Postgres is in
-  `packages/db`. The screens and the server are not built. The plan:
+  in weeks, rollouts and the Live state, and feature cycles with predictions. It is in the code
+  behind the Benchdog flag `tracker`, and the 12 `tracker.*` flags of its parts. When `tracker` is
+  off, each part is off. The demo of the site hides it; the address `?tracker=on` shows it. The plan:
   [docs/prd/2026-12-06-kiln-tracker/index.html](docs/prd/2026-12-06-kiln-tracker/index.html).
 - **Lumberyard.** A plan link opens the section of the PRD in Lumberyard, with its comments, and
   the Linked panel of a page shows the Kiln pull requests that change it.
@@ -49,10 +55,10 @@ pnpm --filter docs-app start   # the guide
 KILN_BASE=/kiln/app/ pnpm build && pnpm site   # the site in dist-site, as GitHub Pages serves it
 ```
 
-`CLAUDE.md` has the rules of the repo and each step of the gate.
+`AGENTS.md` has the rules of the repo and each step of the gate.
 
 To test Kiln, the Benchdog dashboard and Lumberyard together on your computer, with the real
-GitHub Apps, run `compose.local.yaml`. See "Local Q/A" in `CLAUDE.md`.
+GitHub Apps, run `compose.local.yaml`. See "Local Q/A" in `AGENTS.md`.
 
 ## License
 

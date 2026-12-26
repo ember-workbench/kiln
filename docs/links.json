@@ -26,7 +26,7 @@
       "depends": [],
       "issue": null,
       "max": null,
-      "median": 21,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-1",
@@ -54,7 +54,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-7"
@@ -76,7 +76,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 13,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-9",
@@ -102,7 +102,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 13,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-8",
@@ -129,7 +129,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 13,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-17",
@@ -159,7 +159,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 13,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-20",
@@ -185,7 +185,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 8,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-26",
@@ -210,7 +210,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-28"
@@ -232,7 +232,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 8,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-29"
@@ -250,7 +250,7 @@
       "depends": [],
       "issue": null,
       "max": null,
-      "median": 2,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-1",
@@ -268,7 +268,7 @@
       "depends": [],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-5",
@@ -289,7 +289,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-5",
@@ -313,7 +313,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 3,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-12",
@@ -337,7 +337,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 3,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-10"
@@ -359,7 +359,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 3,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-11"
@@ -376,7 +376,7 @@
       "depends": [],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-13"
@@ -393,7 +393,7 @@
       "depends": [],
       "issue": null,
       "max": null,
-      "median": 1,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-14"
@@ -417,7 +417,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 2,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-1",
@@ -436,7 +436,7 @@
       "depends": [],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-2"
@@ -455,7 +455,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 3,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-3",
@@ -475,7 +475,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-6",
@@ -493,7 +493,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 3,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-7"
@@ -515,7 +515,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-8",
@@ -533,7 +533,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 3,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-9"
@@ -550,7 +550,7 @@
       "depends": [],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-4"
@@ -570,7 +570,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 3,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-4",
@@ -585,9 +585,9 @@
       "decisions": [],
       "depends": [],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-4",
         "NFR-2"
@@ -606,9 +606,9 @@
       ],
       "depends": [],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-12"
       ],
@@ -627,9 +627,9 @@
       ],
       "depends": [],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-8",
         "FR-9",
@@ -659,9 +659,9 @@
         "WI-34"
       ],
       "issue": null,
-      "max": 13,
-      "median": 8,
-      "min": 5,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-8",
         "FR-9",
@@ -689,9 +689,9 @@
         "WI-28"
       ],
       "issue": null,
-      "max": 13,
-      "median": 8,
-      "min": 5,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-9",
         "FR-10",
@@ -714,9 +714,9 @@
         "WI-12"
       ],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-14",
         "FR-17"
@@ -732,9 +732,9 @@
         "WI-12"
       ],
       "issue": null,
-      "max": 5,
-      "median": 3,
-      "min": 2,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-15"
       ],
@@ -752,9 +752,9 @@
         "WI-13"
       ],
       "issue": null,
-      "max": 13,
-      "median": 8,
-      "min": 5,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-16",
         "FR-31"
@@ -772,9 +772,9 @@
         "WI-5"
       ],
       "issue": null,
-      "max": 13,
-      "median": 8,
-      "min": 5,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-18",
         "FR-20"
@@ -794,9 +794,9 @@
         "WI-17"
       ],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-18",
         "FR-19",
@@ -812,9 +812,9 @@
       "decisions": [],
       "depends": [],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-21"
       ],
@@ -832,9 +832,9 @@
         "WI-1"
       ],
       "issue": null,
-      "max": 5,
-      "median": 3,
-      "min": 2,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-5",
         "FR-6",
@@ -852,9 +852,9 @@
         "WI-19"
       ],
       "issue": null,
-      "max": 13,
-      "median": 8,
-      "min": 5,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-21"
       ],
@@ -869,9 +869,9 @@
         "WI-13"
       ],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-22"
       ],
@@ -886,9 +886,9 @@
         "WI-13"
       ],
       "issue": null,
-      "max": 21,
-      "median": 13,
-      "min": 8,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-23"
       ],
@@ -909,9 +909,9 @@
         "WI-22"
       ],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-24",
         "FR-25",
@@ -930,9 +930,9 @@
         "WI-12"
       ],
       "issue": null,
-      "max": 21,
-      "median": 13,
-      "min": 8,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-27"
       ],
@@ -948,9 +948,9 @@
         "WI-15"
       ],
       "issue": null,
-      "max": 13,
-      "median": 8,
-      "min": 5,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-28"
       ],
@@ -968,9 +968,9 @@
         "WI-22"
       ],
       "issue": null,
-      "max": 21,
-      "median": 13,
-      "min": 8,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-29",
         "FR-30"
@@ -990,9 +990,9 @@
       ],
       "depends": [],
       "issue": null,
-      "max": 13,
-      "median": 8,
-      "min": 5,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-12",
         "FR-15",
@@ -1010,9 +1010,9 @@
         "WI-27"
       ],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-16",
         "FR-21"
@@ -1028,9 +1028,9 @@
         "WI-17"
       ],
       "issue": null,
-      "max": 5,
-      "median": 3,
-      "min": 2,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-33"
       ],
@@ -1048,9 +1048,9 @@
         "WI-2"
       ],
       "issue": null,
-      "max": 5,
-      "median": 3,
-      "min": 2,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-24",
         "FR-25",
@@ -1067,9 +1067,9 @@
       ],
       "depends": [],
       "issue": null,
-      "max": 5,
-      "median": 3,
-      "min": 2,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-32",
         "FR-33",
@@ -1090,9 +1090,9 @@
         "WI-30"
       ],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-34",
         "FR-35",
@@ -1115,9 +1115,9 @@
         "WI-31"
       ],
       "issue": null,
-      "max": 13,
-      "median": 8,
-      "min": 5,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-32",
         "FR-33",
@@ -1140,9 +1140,9 @@
       ],
       "depends": [],
       "issue": null,
-      "max": 5,
-      "median": 3,
-      "min": 2,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-9",
         "FR-15",
@@ -1163,9 +1163,9 @@
         "WI-33"
       ],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-37",
         "NFR-7",
@@ -1188,9 +1188,9 @@
         "WI-34"
       ],
       "issue": null,
-      "max": 13,
-      "median": 8,
-      "min": 5,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-1",
         "FR-12",
@@ -1206,9 +1206,9 @@
       "decisions": [],
       "depends": [],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-2"
       ],
@@ -1224,9 +1224,9 @@
         "WI-5"
       ],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-2",
         "FR-3"
@@ -1242,9 +1242,9 @@
       ],
       "depends": [],
       "issue": null,
-      "max": 21,
-      "median": 13,
-      "min": 8,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-5",
         "NFR-1",
@@ -1259,9 +1259,9 @@
       "decisions": [],
       "depends": [],
       "issue": null,
-      "max": 5,
-      "median": 3,
-      "min": 2,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-7"
       ],
@@ -1282,9 +1282,9 @@
         "WI-8"
       ],
       "issue": null,
-      "max": 8,
-      "median": 5,
-      "min": 3,
+      "max": null,
+      "median": 0,
+      "min": null,
       "reqs": [
         "FR-4",
         "FR-5",
@@ -1310,7 +1310,7 @@
       "depends": [],
       "issue": null,
       "max": null,
-      "median": 1,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-1",
@@ -1337,7 +1337,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-9",
@@ -1357,7 +1357,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-1"
@@ -1379,7 +1379,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-2"
@@ -1398,7 +1398,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 3,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-3"
@@ -1417,7 +1417,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 3,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-4"
@@ -1434,7 +1434,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 3,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-5"
@@ -1453,7 +1453,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 2,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-6"
@@ -1472,7 +1472,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 3,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-7"
@@ -1491,7 +1491,7 @@
       ],
       "issue": null,
       "max": null,
-      "median": 5,
+      "median": 0,
       "min": null,
       "reqs": [
         "FR-8"
@@ -1572,10 +1572,17 @@
       "title": "The source order of the livery",
       "tracker": null
     },
-    "adr/0013-github-org-roles": {
+    "adr/0013-foreman-in-the-main-process": {
       "kind": "adr",
       "onePager": null,
-      "path": "docs/adr/0013-github-org-roles/index.html",
+      "path": "docs/adr/0013-foreman-in-the-main-process/index.html",
+      "title": "Foreman Runs in the Main Process of the Desktop App",
+      "tracker": null
+    },
+    "adr/0014-github-org-roles": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0014-github-org-roles/index.html",
       "title": "Kiln takes roles from GitHub org teams",
       "tracker": null
     },
@@ -1623,5 +1630,5 @@
     }
   },
   "tracker": null,
-  "version": 2
+  "version": 3
 }

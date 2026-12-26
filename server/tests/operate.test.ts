@@ -4,7 +4,7 @@
 // and the tokens of the sources never leave the server.
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { FlagSourceKind, SnapshotHistory } from '@kiln/flags'
+import { FlagSourceKind, SnapshotHistory, type OperateAnswer } from '@kiln/flags'
 import { DEFAULT_WORKFLOW, workflowWire, type OpsIssue, type ReleaseStep } from '@kiln/tracker-docs'
 import type { KilnDatabase } from '@kiln/db'
 import { createApp } from '../src/app.ts'
@@ -266,7 +266,6 @@ describe('Operate on the Kiln server', () => {
         team: 'OPS',
         key: 'OPS',
         name: 'Operations',
-        scale: JSON.stringify([1, 2, 3]),
         workflow: JSON.stringify(workflowWire(DEFAULT_WORKFLOW)),
         projected_at: new Date(T0),
       })
@@ -290,7 +289,7 @@ describe('Operate on the Kiln server', () => {
         category: 'triage',
         priority: 'urgent',
         kind: 'rollout-halted',
-        points: null,
+        likelyDays: null,
         at: new Date(T0).toISOString(),
       },
       {
@@ -301,7 +300,7 @@ describe('Operate on the Kiln server', () => {
         category: 'backlog',
         priority: 'low',
         kind: 'stale-flag',
-        points: 1,
+        likelyDays: 1,
         at: new Date(T0 - 9e6).toISOString(),
       },
     ])
@@ -314,6 +313,29 @@ describe('Operate on the Kiln server', () => {
     const body = (await res.json()) as { environment: string; flags: { source: string }[] }
     expect(body.environment).toBe('development')
     expect(body.flags.filter(f => f.source === 'waffle')).toEqual([])
+  })
+
+  it('shows the sources of the settings: Waffle by SQL with no admin page, and no Benchdog', async () => {
+    await savedWaffle(T0)
+    const { deps } = serverDeps(db, [], {
+      ...ENV,
+      KILN_WAFFLE_DATABASE_URL: 'postgres://reader@django.example.com/app',
+    })
+    const app = createApp(deps)
+    const body = (await (await app.fetch(get('/operate', owner))).json()) as OperateAnswer
+    expect(body.environments).toEqual(['production'])
+    expect(body.audit).toEqual([])
+    expect(body.flags.map(flag => [flag.key, flag.link])).toEqual([
+      ['flag:checkout.v2', null],
+      ['sample:log.sample', null],
+      ['switch:maintenance', null],
+    ])
+    expect(body.sources.map(({ kind, via, error }) => [kind, via, error])).toEqual([
+      ['waffle', 'database', null],
+      ['deployments', null, null],
+    ])
+    const step = await app.fetch(post('/operate/flags/kiln.x/step', owner))
+    expect([step.status, await step.json()]).toEqual([404, { error: 'The server has no Benchdog' }])
   })
 
   it('still shows the other sources when Benchdog does not answer', async () => {

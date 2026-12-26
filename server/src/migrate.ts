@@ -32,7 +32,7 @@ export const BENCHDOG_MIGRATIONS: Record<string, Migration> = {
         await db.schema.dropTable(table).ifExists().execute()
     },
   },
-  // The copy of the roles of `kiln_team_members` into grants (D3). Since ADR 0013, the teams of the
+  // The copy of the roles of `kiln_team_members` into grants (D3). Since ADR 0014, the teams of the
   // GitHub org give the roles, and nothing reads these grants. The migration stays for its history.
   '2026_12_11_kiln_team_member_grants': {
     async up(db) {

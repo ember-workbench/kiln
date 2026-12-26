@@ -69,6 +69,22 @@ async function storageOf(): Promise<Storage> {
   return { persisted, usage: estimate.usage ?? null, quota: estimate.quota ?? null }
 }
 
+const layoutText = (width: number | null) =>
+  width === null
+    ? 'Kiln measures the shell'
+    : `${frameLayoutFor(width).value}, at ${css(String(width))}`
+
+const storageReadings = (storage: Storage | null): Reading[] => [
+  {
+    name: 'Persistent storage',
+    value: storage === null || storage.persisted === null ? NONE : yesNo(storage.persisted),
+  },
+  {
+    name: 'Storage used',
+    value: storage === null ? NONE : `${megabytes(storage.usage)} of ${megabytes(storage.quota)}`,
+  },
+]
+
 const probeWindow = () => window as unknown as ProbeWindow
 
 /**
@@ -116,23 +132,12 @@ export default class Fw7Probe extends Component {
       { name: 'Orientation', value: v.orientation ?? NONE },
       {
         name: 'Kiln layout',
-        value:
-          this.shellWidth === null
-            ? 'Kiln measures the shell'
-            : `${frameLayoutFor(this.shellWidth).value}, at ${css(String(this.shellWidth))}`,
+        value: layoutText(this.shellWidth),
       },
       { name: 'Home screen app', value: yesNo(v.standalone) },
       { name: 'Posture', value: v.posture ?? NONE },
       { name: 'Viewport segments', value: v.segments ?? NONE },
-      {
-        name: 'Persistent storage',
-        value: storage === null || storage.persisted === null ? NONE : yesNo(storage.persisted),
-      },
-      {
-        name: 'Storage used',
-        value:
-          storage === null ? NONE : `${megabytes(storage.usage)} of ${megabytes(storage.quota)}`,
-      },
+      ...storageReadings(storage),
       { name: 'Service worker', value: yesNo(navigator.serviceWorker?.controller != null) },
       { name: 'Caches', value: this.cacheNames.length === 0 ? 'None' : this.cacheNames.join(', ') },
     ]

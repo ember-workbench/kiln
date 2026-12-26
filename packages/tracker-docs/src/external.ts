@@ -5,8 +5,7 @@
 // Linear, and the key of each issue is the identifier of Linear (for example ENG-12). An import
 // copies issues into a team of Kiln one time. The ID of each imported issue is a UUID version 5
 // of the source and the old key, so a second import changes the same issues.
-import type { JsonValue } from '@dovetail-ts/crdt'
-import type { EstimateInput, StateCategory } from '@kiln/tracker'
+import type { StateCategory } from '@kiln/tracker'
 import { ActorKind, Backing, type Priority } from './enums.ts'
 import { uuid5 } from './import.ts'
 import { SERVER_ACTOR, workflowWire, type WorkflowState } from './schema.ts'
@@ -22,9 +21,8 @@ export interface ExternalIssue {
   category: StateCategory
   /** The state of the workflow of the team, or null to take the first state of the category. */
   state: string | null
+  /** No estimate: the other trackers keep points, and Kiln estimates in days (D3). */
   priority: Priority
-  /** The one estimate number of the other tracker: Kiln reads it as the median. */
-  estimate: number | null
   /** The name of the assignee in the other tracker. Kiln does not map it to a GitHub login. */
   assignee: string | null
   createdAt: number
@@ -48,34 +46,6 @@ export function linkLinear(
   team.setTeam('backing', Backing.Linear.value)
 }
 
-const sameEstimate = (a: EstimateInput, b: EstimateInput) =>
-  (a.min ?? null) === (b.min ?? null) &&
-  (a.median ?? null) === (b.median ?? null) &&
-  (a.max ?? null) === (b.max ?? null)
-
-/**
- * The estimate of Kiln for the one number of the other tracker. A minimum and a maximum of Kiln
- * stay while they hold the median. `kiln` is the full estimate of an edit in Kiln.
- */
-function estimateOf(
-  number: number | null,
-  current: EstimateInput,
-  kiln?: EstimateInput,
-): EstimateInput {
-  const median = number !== null && number > 0 ? number : null
-  if (kiln && (kiln.median ?? null) === median) return kiln
-  const { min = null, max = null } = current
-  const holds =
-    median !== null && (min === null || min <= median) && (max === null || median <= max)
-  return holds ? { min, median, max } : { min: null, median, max: null }
-}
-
-const wire = (e: EstimateInput): JsonValue => ({
-  min: e.min ?? null,
-  median: e.median ?? null,
-  max: e.max ?? null,
-})
-
 /** The state of the team for an issue: its own state, else the first state of its category. */
 function stateOf(team: TeamDoc, issue: ExternalIssue): string {
   const { workflow } = team.team()
@@ -83,60 +53,52 @@ function stateOf(team: TeamDoc, issue: ExternalIssue): string {
   return (workflow.find(s => s.category === issue.category) ?? workflow[0]!).id
 }
 
+/** Writes a new issue of the other tracker. */
+function create(team: TeamDoc, issue: ExternalIssue, author: Author, extra: Extra): void {
+  const { id, title, priority } = issue
+  team.createIssue(
+    { id, title, priority, state: stateOf(team, issue) },
+    { ...author, at: issue.createdAt },
+  )
+  if (issue.assignee !== null) team.set(id, 'assignee', issue.assignee, author)
+  if (extra.import) team.set(id, 'import', extra.import, author)
+  if (extra.key) team.giveKey(id, extra.key)
+}
+
+/** The key that the server gives, and the source of an import. */
+interface Extra {
+  key?: string
+  import?: string
+}
+
 /**
  * Writes an issue of the other tracker into the team, field by field. A field with the same
  * value gets no write, so the second delivery of one change writes nothing. True when it wrote.
  */
-function write(
-  team: TeamDoc,
-  issue: ExternalIssue,
-  author: Author,
-  extra: { key?: string; import?: string; kiln?: EstimateInput },
-): boolean {
-  const now = team.issue(issue.id)
-  const state = stateOf(team, issue)
-  const estimate = estimateOf(issue.estimate, now?.estimate ?? {}, extra.kiln)
+function write(team: TeamDoc, issue: ExternalIssue, author: Author, extra: Extra): boolean {
+  const { id, title, priority, assignee } = issue
+  const now = team.issue(id)
   if (!now) {
-    team.createIssue(
-      { id: issue.id, title: issue.title, priority: issue.priority, estimate, state },
-      { ...author, at: issue.createdAt },
-    )
-    if (issue.assignee !== null) team.set(issue.id, 'assignee', issue.assignee, author)
-    if (extra.import) team.set(issue.id, 'import', extra.import, author)
-    if (extra.key) team.giveKey(issue.id, extra.key)
+    create(team, issue, author, extra)
     return true
   }
-  let wrote = false
-  const set = (field: 'title' | 'priority' | 'assignee' | 'estimate', value: JsonValue) => {
-    team.set(issue.id, field, value, author)
-    wrote = true
-  }
-  if (now.title !== issue.title) set('title', issue.title)
-  if (now.priority !== issue.priority) set('priority', issue.priority.value)
-  if (now.assignee !== issue.assignee) set('assignee', issue.assignee)
-  if (!sameEstimate(now.estimate, estimate)) set('estimate', wire(estimate))
-  if (now.state !== state) {
-    team.move(issue.id, state, author)
-    wrote = true
-  }
-  if (extra.key && now.key !== extra.key) {
-    team.giveKey(issue.id, extra.key)
-    wrote = true
-  }
-  return wrote
+  const state = stateOf(team, issue)
+  const { key } = extra
+  const fields: [changed: boolean, write: () => void][] = [
+    [now.title !== title, () => team.set(id, 'title', title, author)],
+    [now.priority !== priority, () => team.set(id, 'priority', priority.value, author)],
+    [now.assignee !== assignee, () => team.set(id, 'assignee', assignee, author)],
+    [now.state !== state, () => team.move(id, state, author)],
+    [Boolean(key) && now.key !== key, () => team.giveKey(id, key as string)],
+  ]
+  const changed = fields.filter(([changed]) => changed)
+  for (const [, writeField] of changed) writeField()
+  return changed.length > 0
 }
 
-/**
- * Mirrors one Linear issue into a Linear-backed team. `kiln` is the full estimate of an edit
- * in Kiln that Linear took: Linear keeps only its median.
- */
-export function mirrorIssue(
-  team: TeamDoc,
-  issue: ExternalIssue,
-  author: Author,
-  kiln?: EstimateInput,
-): void {
-  write(team, issue, author, { key: issue.key, ...(kiln ? { kiln } : {}) })
+/** Mirrors one Linear issue into a Linear-backed team. */
+export function mirrorIssue(team: TeamDoc, issue: ExternalIssue, author: Author): void {
+  write(team, issue, author, { key: issue.key })
 }
 
 /** The source of an import. */

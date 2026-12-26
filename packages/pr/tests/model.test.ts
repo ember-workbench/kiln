@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { StatusState } from '@kiln/github'
+import { PullRequestState, StatusState, type TimelineNode } from '@kiln/github'
 import { prNode } from '@kiln/host'
 import { fromPrNode, polishRoundOf, timelineOf, TimelineKind } from '@kiln/pr'
 
@@ -44,6 +44,59 @@ describe('fromPrNode (FR-9)', () => {
   it('gives the commit of the last review of the viewer, or null', () => {
     expect(fromPrNode(prNode(226), 'joegaudet').reviewedOid).toBe('c2aaaaa'.padEnd(40, '0'))
     expect(fromPrNode(prNode(226), 'octo-reviewer').reviewedOid).toBeNull()
+  })
+})
+
+describe('a pull request with parts that GitHub does not give', () => {
+  it('has no rail and no position when it is in no stack', () => {
+    const frame = fromPrNode({ ...prNode(226), stack: null }, 'joegaudet')
+
+    expect(frame.rail).toEqual([])
+    expect(frame.positionText).toBeNull()
+  })
+
+  it('reads a state that GitHub adds later as open', () => {
+    expect(fromPrNode({ ...prNode(226), state: 'PAUSED' as never }, 'joegaudet').state).toBe(
+      PullRequestState.Open,
+    )
+  })
+
+  it('names the author of a commit by the login, then the name, then unknown', () => {
+    const node = prNode(226)
+    const [first, second, third] = node.commits.nodes
+    first!.commit.author = { name: 'Joe G', user: { login: 'joegaudet' } } as never
+    second!.commit.author = { name: 'Joe G', user: null } as never
+    third!.commit.author = null as never
+
+    expect(fromPrNode(node, 'x').commits.map(commit => commit.author)).toEqual(
+      expect.arrayContaining(['joegaudet', 'Joe G', 'unknown']),
+    )
+  })
+
+  it('names the author of a comment with no account ghost', () => {
+    const node = prNode(226)
+    node.reviewThreads.nodes[0]!.comments.nodes[0]!.author = null
+
+    expect(fromPrNode(node, 'x').threads[0]!.comments[0]!.author).toBe('ghost')
+  })
+
+  it('skips a pending review of the viewer', () => {
+    const node = prNode(226)
+    for (const review of node.latestReviews.nodes) review.state = 'PENDING' as never
+
+    expect(fromPrNode(node, 'joegaudet').reviewedOid).toBeNull()
+  })
+
+  it('names the pull request below from the stack, then from the heads of the list', () => {
+    const restack = (heads: Map<string, number>, stack: boolean) =>
+      fromPrNode({ ...prNode(226), ...(stack ? {} : { stack: null }) }, 'x', heads).timeline.find(
+        item => item.kind === TimelineKind.Restack,
+      )?.text
+    const heads = new Map([['virtual/package', 99]])
+
+    expect(restack(heads, true)).toBe('Restacked onto #224')
+    expect(restack(heads, false)).toBe('Restacked onto #99')
+    expect([...heads]).toEqual([['virtual/package', 99]])
   })
 })
 
@@ -98,6 +151,133 @@ describe('the timeline (FR-10)', () => {
       actor: 'joegaudet',
       html: expect.stringContaining('jsdom'),
     })
+  })
+})
+
+describe('each event of the timeline (FR-10)', () => {
+  const at = '2026-12-04T08:00:00Z'
+  const joe = { login: 'joegaudet' }
+  const one = (event: object) =>
+    timelineOf(
+      { ...prNode(226), timelineItems: { nodes: [event as unknown as TimelineNode] } } as never,
+      new Map(),
+    )
+  const stateText = (event: object) => {
+    const [item] = one({ actor: joe, createdAt: at, ...event })
+    expect(item).toMatchObject({ kind: TimelineKind.State, at, actor: 'joegaudet' })
+    return item!.text
+  }
+
+  it('gives a text for each change of state', () => {
+    expect(stateText({ __typename: 'ReadyForReviewEvent' })).toBe('Marked as ready for review')
+    expect(stateText({ __typename: 'ConvertToDraftEvent' })).toBe('Converted to a draft')
+    expect(stateText({ __typename: 'ClosedEvent' })).toBe('Closed')
+    expect(stateText({ __typename: 'ReopenedEvent' })).toBe('Reopened')
+    expect(
+      stateText({
+        __typename: 'BaseRefChangedEvent',
+        previousRefName: 'main',
+        currentRefName: 'next',
+      }),
+    ).toBe('Changed the base from main to next')
+  })
+
+  it('says what a merge gives, with the commit and the branch or with none', () => {
+    const merged = { __typename: 'MergedEvent' }
+
+    expect(
+      stateText({ ...merged, mergeCommit: { abbreviatedOid: 'abc1234' }, mergeRefName: 'main' }),
+    ).toBe('Merged abc1234 into main')
+    expect(stateText({ ...merged, mergeCommit: null, mergeRefName: null })).toBe(
+      'Merged into the base',
+    )
+  })
+
+  it('gives no actor when GitHub gives none', () => {
+    const event = { actor: null, author: null, createdAt: at }
+
+    expect(one({ __typename: 'ClosedEvent', ...event })[0]!.actor).toBeNull()
+    expect(
+      one({ __typename: 'ReviewRequestedEvent', requestedReviewer: null, ...event })[0],
+    ).toEqual({
+      kind: TimelineKind.Request,
+      at,
+      actor: null,
+      text: 'Requested a review from a reviewer',
+    })
+    expect(one({ __typename: 'IssueComment', bodyHTML: '<p>a</p>', ...event })[0]).toEqual({
+      kind: TimelineKind.Comment,
+      at,
+      actor: null,
+      text: 'Commented',
+      html: '<p>a</p>',
+    })
+    expect(
+      one({
+        __typename: 'HeadRefForcePushedEvent',
+        beforeCommit: null,
+        afterCommit: null,
+        ...event,
+      })[0],
+    ).toEqual({
+      kind: TimelineKind.ForcePush,
+      at,
+      actor: null,
+      text: 'Force-pushed a commit to a commit',
+    })
+  })
+
+  it('names a team that gets a request', () => {
+    const [item] = one({
+      __typename: 'ReviewRequestedEvent',
+      actor: joe,
+      createdAt: at,
+      requestedReviewer: { name: 'Core' },
+    })
+
+    expect(item!.text).toBe('Requested a review from Core')
+  })
+
+  it('names the author of a commit by the login, then the name, then none', () => {
+    const commit = (author: object | null) =>
+      one({
+        __typename: 'PullRequestCommit',
+        commit: {
+          author,
+          committedDate: at,
+          messageHeadline: 'Fix',
+          abbreviatedOid: 'abc1234',
+          oid: 'abc1234f',
+        },
+      })[0]
+
+    expect(commit({ name: 'Joe G', user: joe })).toEqual({
+      kind: TimelineKind.Commit,
+      at,
+      actor: 'joegaudet',
+      text: 'Fix',
+      short: 'abc1234',
+      oid: 'abc1234f',
+    })
+    expect(commit({ name: 'Joe G', user: null })!.actor).toBe('Joe G')
+    expect(commit(null)!.actor).toBeNull()
+  })
+
+  it('leaves out a review that is not sent, or with a state that Kiln does not know', () => {
+    const review = {
+      __typename: 'PullRequestReview',
+      author: null,
+      body: '',
+      bodyHTML: '',
+      submittedAt: at,
+      state: 'APPROVED',
+    }
+
+    expect(one(review)).toEqual([
+      { kind: TimelineKind.Review, at, actor: null, text: 'Approved', html: '' },
+    ])
+    expect(one({ ...review, submittedAt: null })).toEqual([])
+    expect(one({ ...review, state: 'PENDING' })).toEqual([])
   })
 })
 

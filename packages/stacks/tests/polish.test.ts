@@ -116,6 +116,14 @@ describe('polishOf', () => {
     expect(polishOf(l, null).healthText).toBe('74')
   })
 
+  it('gives no health before the ladder when round 1 has one health only', () => {
+    const l = ladder(74, 80)
+    l.rungs[0]!.health = [74]
+
+    expect(polishOf(l, null).before).toBeNull()
+    expect(polishOf(l, null).healthText).toBe('74 → 80')
+  })
+
   it('uses the health before the round when the rung has no health after it', () => {
     const l = ladder(81)
     l.rungs[0]!.health = [64, null]

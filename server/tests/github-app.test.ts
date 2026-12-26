@@ -1,5 +1,5 @@
 // The installation token of the Kiln GitHub App on the org, for the GitHub calls of the roles
-// (ADR 0013). The server signs a JWT with the private key of the app, finds the installation of
+// (ADR 0014). The server signs a JWT with the private key of the app, finds the installation of
 // the org, and asks for a token with the organization permission Members: read only.
 // https://docs.github.com/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-json-web-token-jwt-for-a-github-app
 import { createVerify, generateKeyPairSync } from 'node:crypto'

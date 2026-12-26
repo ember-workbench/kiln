@@ -124,7 +124,6 @@ export interface TrackerTeamsTable {
   /** The key that the server wrote into the document, or null. */
   key: string | null
   name: string
-  scale: unknown
   workflow: unknown
   projected_at: Date
 }

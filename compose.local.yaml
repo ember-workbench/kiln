@@ -11,7 +11,7 @@
 #   docker compose --env-file .env.local -f compose.local.yaml up --build --wait
 #   node --use-system-ca scripts/qa-local-smoke.mjs
 #
-# Read "Local Q/A" in CLAUDE.md first: the GitHub Apps need the .test callback URLs, and the
+# Read "Local Q/A" in AGENTS.md first: the GitHub Apps need the .test callback URLs, and the
 # names need a line in /etc/hosts. Each URL here is a URL of the browser, never a service name:
 # the PWA, the origin checks and the callbacks compare the exact origin. The secrets are only in
 # .env.local, and each service gets only the secrets that it uses.

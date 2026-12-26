@@ -223,6 +223,15 @@ export class IssuesHarness extends ComponentHarness {
     await rows[0].click()
   }
 
+  /** Enter on the card of an issue: the board keeps Space for a move. */
+  async openWithEnter(key: string): Promise<void> {
+    const cards = await this.elementBy(role('option')).filter(async row =>
+      flat(await row.text()).includes(` ${key} `),
+    )
+    if (!cards[0]) throw new Error(`No card of the issue ${key}`)
+    await cards[0].press('Enter')
+  }
+
   /** Why the document refused the last edit, for example a move to Live, or an empty text. */
   async error(): Promise<string> {
     const error = this.elementBy(testId('kiln-issues-error'))
@@ -333,14 +342,11 @@ export class IssuePanelHarness extends ComponentHarness {
     return names.map((name, i) => `${flat(name)}: ${flat(values[i] ?? '')}`)
   }
 
-  /** The three estimate fields as "3 / 5 / 13", or an empty text with no fields. */
+  /** The three estimate fields in days as "3 / 5 / 13", or an empty text with no fields. */
   async estimate(): Promise<string> {
-    const names = ['Minimum', 'Median', 'Maximum']
-    if ((await this.elementBy(label('Minimum')).count()) === 0) return ''
-    const values = await Promise.all(
-      names.map(async name => (await this.elementBy(label(name)).selectedOptions())[0] ?? ''),
-    )
-    // The empty option has the value '' and the text '–'.
+    const names = ['Optimistic', 'Likely', 'Pessimistic']
+    if ((await this.elementBy(label('Optimistic')).count()) === 0) return ''
+    const values = await Promise.all(names.map(name => this.elementBy(label(name)).inputValue()))
     return values.map(value => flat(value) || '–').join(' / ')
   }
 
@@ -349,9 +355,14 @@ export class IssuePanelHarness extends ComponentHarness {
     await this.elementBy(role('button', { name: 'Set an estimate' })).click()
   }
 
-  /** Picks a number in one estimate field. */
-  async setEstimate(field: 'Minimum' | 'Median' | 'Maximum', points: number): Promise<void> {
-    await this.elementBy(label(field)).selectOption(String(points))
+  /** Types a time in one estimate field, for example 2, "6h", "2d" or "1w", and leaves it. */
+  async setEstimate(
+    field: 'Optimistic' | 'Likely' | 'Pessimistic',
+    time: number | string,
+  ): Promise<void> {
+    const input = this.elementBy(label(field))
+    await input.fill(String(time))
+    await input.blur()
   }
 
   /** The hint under the estimate, or an empty text with the flag tracker.forecast off. */

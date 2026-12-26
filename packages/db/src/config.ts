@@ -151,7 +151,8 @@ interface ParsedUrl {
   channelBinding: boolean
 }
 
-function parseUrl(text: string, name: string): ParsedUrl {
+/** The URL of a setting. Refuses a text that is not a URL of Postgres. */
+function postgresUrl(text: string, name: string): URL {
   let url: URL
   try {
     url = new URL(text)
@@ -160,7 +161,11 @@ function parseUrl(text: string, name: string): ParsedUrl {
   }
   if (url.protocol !== 'postgres:' && url.protocol !== 'postgresql:')
     throw new DatabaseConfigError(ConfigProblem.BadUrl, `${name} starts with ${url.protocol}//.`)
-  const params = url.searchParams
+  return url
+}
+
+/** Refuses the TLS parameters that Kiln cannot use. */
+function checkTlsParams(params: URLSearchParams, name: string): void {
   if (params.has('sslcert') || params.has('sslkey'))
     throw new DatabaseConfigError(
       ConfigProblem.BadSetting,
@@ -169,6 +174,13 @@ function parseUrl(text: string, name: string): ParsedUrl {
   const sslmode = params.get('sslmode')
   if (sslmode !== null && !SSL_MODES.includes(sslmode))
     throw new DatabaseConfigError(ConfigProblem.BadSetting, `${name} has sslmode=${sslmode}.`)
+}
+
+function parseUrl(text: string, name: string): ParsedUrl {
+  const url = postgresUrl(text, name)
+  const params = url.searchParams
+  checkTlsParams(params, name)
+  const sslmode = params.get('sslmode')
   const rootCert = params.get('sslrootcert')
   const channelBinding = params.get('channel_binding') === 'require'
   for (const param of TLS_PARAMS) params.delete(param)
@@ -248,6 +260,49 @@ const positive = (text: string) => {
 /** A CA from the environment. A value with `\n` in place of new lines gets the new lines back. */
 const pem = (text: string) => (text.includes('\n') ? text : text.replaceAll('\\n', '\n'))
 
+/** True for a server that Kiln reaches with no TLS by default: a private network or this computer. */
+function isPrivate(url: URL, provider: DatabaseProvider): boolean {
+  if (provider === DatabaseProvider.Railway) return true
+  return provider === DatabaseProvider.Postgres && isLocal(hostOf(url))
+}
+
+/** The TLS that the URL asks for. `KILN_DATABASE_TLS` wins over it. */
+function tlsOfUrl(main: ParsedUrl, provider: DatabaseProvider): TlsMode {
+  if (main.sslmode === 'disable') return TlsMode.Off
+  if (main.sslmode === 'no-verify') return TlsMode.NoVerify
+  if (main.sslmode === null && isPrivate(main.url, provider)) return TlsMode.Off
+  return TlsMode.Verify
+}
+
+function tlsOf(env: DatabaseEnv, main: ParsedUrl, provider: DatabaseProvider): TlsMode {
+  const tls =
+    setting(env, 'KILN_DATABASE_TLS', value => TlsMode.valueFor(value)) ?? tlsOfUrl(main, provider)
+  if (tls === TlsMode.Off && provider.tlsRequired)
+    throw new DatabaseConfigError(ConfigProblem.TlsRequired)
+  return tls
+}
+
+function migrationUrlOf(
+  env: DatabaseEnv,
+  main: ParsedUrl,
+  provider: DatabaseProvider,
+  mode: PoolMode,
+): string {
+  const direct = env.KILN_DATABASE_DIRECT_URL?.trim()
+  if (direct) return parseUrl(direct, 'KILN_DATABASE_DIRECT_URL').clean
+  if (mode.keepsSession) return main.clean
+  const url = sessionUrlOf(main, provider)
+  if (url === null) throw new DatabaseConfigError(ConfigProblem.NeedsDirectUrl)
+  return url
+}
+
+function caOf(env: DatabaseEnv, main: ParsedUrl, readFile: (path: string) => string) {
+  const text = env.KILN_DATABASE_CA
+  if (text?.trim()) return pem(text)
+  const file = env.KILN_DATABASE_CA_FILE?.trim() || main.rootCert
+  return file ? readFile(file) : null
+}
+
 /**
  * The database config from the environment of the server:
  * - `KILN_DATABASE_URL`: the URL of the server. With a pooler, the pooled URL.
@@ -263,35 +318,12 @@ export function databaseConfig(env: DatabaseEnv, options: ConfigOptions = {}): D
   if (!text) throw new DatabaseConfigError(ConfigProblem.MissingUrl)
   const main = parseUrl(text, 'KILN_DATABASE_URL')
   const provider = providerOf(main.url)
-
-  const tls =
-    setting(env, 'KILN_DATABASE_TLS', value => TlsMode.valueFor(value)) ??
-    (main.sslmode === 'disable'
-      ? TlsMode.Off
-      : main.sslmode === 'no-verify'
-        ? TlsMode.NoVerify
-        : main.sslmode === null &&
-            (provider === DatabaseProvider.Railway ||
-              (provider === DatabaseProvider.Postgres && isLocal(hostOf(main.url))))
-          ? TlsMode.Off
-          : TlsMode.Verify)
-  if (tls === TlsMode.Off && provider.tlsRequired)
-    throw new DatabaseConfigError(ConfigProblem.TlsRequired)
-
+  const tls = tlsOf(env, main, provider)
   const mode =
     setting(env, 'KILN_DATABASE_POOL_MODE', value => PoolMode.valueFor(value)) ??
     modeOf(main.url, provider)
-  const directText = env.KILN_DATABASE_DIRECT_URL?.trim()
-  const migrationUrl = directText
-    ? parseUrl(directText, 'KILN_DATABASE_DIRECT_URL').clean
-    : mode.keepsSession
-      ? main.clean
-      : sessionUrlOf(main, provider)
-  if (migrationUrl === null) throw new DatabaseConfigError(ConfigProblem.NeedsDirectUrl)
-
-  const caText = env.KILN_DATABASE_CA
-  const caFile = env.KILN_DATABASE_CA_FILE?.trim() || main.rootCert
-  const ca = caText?.trim() ? pem(caText) : caFile ? readFile(caFile) : null
+  const migrationUrl = migrationUrlOf(env, main, provider, mode)
+  const ca = caOf(env, main, readFile)
   if (tls === TlsMode.Verify && provider === DatabaseProvider.Supabase && ca === null)
     throw new DatabaseConfigError(ConfigProblem.NeedsCa, `The host is ${hostOf(main.url)}.`)
 

@@ -15,9 +15,7 @@ export const story = {
       ),
     )
     await step('The issues keep their keys', () =>
-      page.rows.should.contain(
-        '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a',
-      ),
+      page.rows.should.contain('!! High HAR-62 The Playwright driver 5 d 3–13 A Assignee: agent-a'),
     )
   },
 }

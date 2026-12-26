@@ -111,8 +111,8 @@ export interface OperateFiled {
   priority: string
   /** The label of its `OpsKind` (`rollout-halted` or `stale-flag`), or null. */
   kind: string | null
-  /** The median estimate in points, or null. */
-  points: number | null
+  /** The likely days of its estimate, or null. */
+  likelyDays: number | null
   /** When Benchdog filed it. */
   at: string
 }
@@ -161,7 +161,7 @@ const FiledValue = defineValue<OperateFiled>('operate-filed', {
   category: text(),
   priority: text(),
   kind: orNull(text()),
-  points: orNull(num()),
+  likelyDays: orNull(num()),
   at: text(),
 })
 

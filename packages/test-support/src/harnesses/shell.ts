@@ -42,6 +42,22 @@ export interface PaneBoxes {
 }
 
 /** How the desktop window frame reads: where its controls are, and the drag region. */
+/** The window splitter of a side bar (TP-13): its name and its values in CSS px. */
+export interface BarSeparator {
+  label: string
+  value: number
+  min: number
+  max: number
+}
+
+/** The side bar of a separator. */
+export type Bar = 'sidebar' | 'inspector'
+
+const SEPARATOR_NAMES: Record<Bar, string> = {
+  sidebar: 'Resize the sidebar',
+  inspector: 'Resize the inspector',
+}
+
 export interface WindowFrame {
   /** `start` (macOS), `overlay` (Windows and Linux), or an empty text in the PWA. */
   controls: string
@@ -60,7 +76,7 @@ const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
  * The name of a nav link, with no count or meta: "Review requests" of "Review requests 2", and
  * "Operate" of "Operate 5 flags".
  */
-const nameOf = (text: string) => flat(text).replace(/ \d[\d,]*( pt| flags?)?$/, '')
+const nameOf = (text: string) => flat(text).replace(/ \d[\d,]*( d| flags?)?$/, '')
 
 /**
  * The shell of Kiln (board Main): the sidebar, the centre pane with its toolbar, and the
@@ -138,6 +154,69 @@ export class ShellHarness extends ComponentHarness {
   /** Presses a key chord in the centre pane, for example `ControlOrMeta+b`. */
   async press(chord: string): Promise<void> {
     await this.elementBy(testId('kiln-main')).press(chord)
+  }
+
+  /** The separator of a side bar (TP-13), or null when the bar has none. */
+  async separator(bar: Bar): Promise<BarSeparator | null> {
+    const separator = this.elementBy(role('separator', { name: SEPARATOR_NAMES[bar] }))
+    if ((await separator.count()) === 0) return null
+    const number = async (name: string) => Number(await separator.attribute(name))
+    return {
+      label: (await separator.attribute('aria-label')) ?? '',
+      value: await number('aria-valuenow'),
+      min: await number('aria-valuemin'),
+      max: await number('aria-valuemax'),
+    }
+  }
+
+  /** Presses a key on the separator of a side bar: an arrow, Home, End or Enter. */
+  async pressSeparator(bar: Bar, key: string): Promise<void> {
+    await this.elementBy(role('separator', { name: SEPARATOR_NAMES[bar] })).press(key)
+  }
+
+  /**
+   * Drags the separator of a side bar by `dx` CSS px with a pointer, then lets go. The harnessed
+   * Query API has no drag, so this sends the pointer events in the page: in-page driver only.
+   * With `end` = `pointercancel`, the browser takes the pointer, for example for a gesture.
+   */
+  async dragSeparator(
+    bar: Bar,
+    dx: number,
+    end: 'pointerup' | 'pointercancel' = 'pointerup',
+  ): Promise<void> {
+    const separator = globalThis.document?.querySelector<HTMLElement>(
+      `[role="separator"][aria-label="${SEPARATOR_NAMES[bar]}"]`,
+    )
+    if (!separator) throw new Error(`The page has no separator of the ${bar}`)
+    const box = separator.getBoundingClientRect()
+    const scale = box.width / separator.offsetWidth || 1
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    const send = (type: string, at: number) =>
+      separator.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, clientX: at, clientY: y, pointerId: 1, button: 0 }),
+      )
+    send('pointerdown', x)
+    send('pointermove', x + (dx / 2) * scale)
+    send('pointermove', x + dx * scale)
+    send(end, x + dx * scale)
+    await new Promise(resolve => globalThis.requestAnimationFrame(() => resolve(undefined)))
+  }
+
+  /** True while a pointer drags the separator of a side bar. */
+  async resizing(bar: Bar): Promise<boolean> {
+    const separator = this.elementBy(role('separator', { name: SEPARATOR_NAMES[bar] }))
+    return (await separator.attribute('data-resizing')) === 'true'
+  }
+
+  /** Double clicks the separator of a side bar: its width of the start. In-page driver only. */
+  async restoreSeparator(bar: Bar): Promise<void> {
+    const separator = globalThis.document?.querySelector<HTMLElement>(
+      `[role="separator"][aria-label="${SEPARATOR_NAMES[bar]}"]`,
+    )
+    if (!separator) throw new Error(`The page has no separator of the ${bar}`)
+    separator.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    await new Promise(resolve => globalThis.requestAnimationFrame(() => resolve(undefined)))
   }
 
   /** True when the inspector shows. */

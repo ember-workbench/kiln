@@ -1,3 +1,4 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { cached } from '@glimmer/tracking'
 import { service } from '@ember/service'
@@ -7,7 +8,7 @@ import {
   DEFAULT_RUNS,
   RANGE_TARGET,
   describeDuration,
-  formatPoints,
+  formatDays,
   sayDuration,
   type Outlook,
   type RangeTally,
@@ -16,6 +17,7 @@ import {
   type StickRequest,
   type TeamHistory,
 } from '@kiln/tracker'
+import { short } from './short.ts'
 import type StickRangeService from 'kiln/services/stick-range'
 
 export interface StickForecastSignature {
@@ -28,7 +30,7 @@ export interface StickForecastSignature {
     team: string
     /**
      * The flag tracker.forecast (Tracker WI-23): with it off, the panel shows only where the plan
-     * ends in points, with no time and no range check.
+     * ends in estimated days, with no bias and no range check.
      */
     inTime: boolean
   }
@@ -52,6 +54,64 @@ const MODE_WORDS: Record<string, string> = {
   blockers: 'by blockers only',
   lanes: 'one bar at a time in each lane',
 }
+
+const Histogram: TOC<{ Args: { width: string; label: string; bars: Bar[]; marks: Mark[] } }> =
+  <template>
+    {{! A histogram of markup, as the Plan board draws it: no Joinery or Lattice part draws one. }}
+    <figure class='kiln-forecast-figure'>
+      <figcaption class='kiln-forecast-caption'>
+        <span class='kiln-label'>Where the plan ends in {{RUNS}} runs</span>
+        <span class='kiln-muted'>Estimated days · {{@width}}</span>
+      </figcaption>
+      <div
+        class='kiln-forecast-bins'
+        role='img'
+        aria-label={{@label}}
+        data-test-kiln-forecast-histogram
+      >
+        {{#each @bars as |bar|}}
+          <span
+            class='kiln-forecast-bin'
+            data-outside={{if bar.outside 'true' 'false'}}
+            style={{bar.style}}
+            title={{bar.tip}}
+          ></span>
+        {{/each}}
+        {{#each @marks as |mark|}}
+          <span class='kiln-forecast-mark' style={{mark.style}} aria-hidden='true'>
+            <span>{{mark.label}}</span>
+          </span>
+        {{/each}}
+      </div>
+      <p class='kiln-muted kiln-forecast-note'>The runs draw each item from its range and add the
+        build of the lane. Light bars are outside P10 to P90.</p>
+    </figure>
+  </template>
+
+/** The chance to land by each count of weeks, and the item that sets the span. */
+const Chances: TOC<{
+  Args: { chances: { label: string; value: string; percent: number }[]; critical: string | null }
+}> = <template>
+  <Card class='kiln-forecast-card' as |card|>
+    <card.Content class='kiln-forecast-chances'>
+      <span class='kiln-label' id='kiln-forecast-chance-title'>Chance to land</span>
+      <ul aria-labelledby='kiln-forecast-chance-title'>
+        {{#each @chances as |chance|}}
+          <li data-test-kiln-forecast-chance>
+            <span>{{chance.label}}</span>
+            <Progress @value={{chance.percent}} aria-label='Chance to land in {{chance.label}}' />
+            <span class='kiln-forecast-value'>{{chance.value}}</span>
+          </li>
+        {{else}}
+          <li class='kiln-muted'>No chance shows before the forecast.</li>
+        {{/each}}
+      </ul>
+      {{#if @critical}}
+        <p data-test-kiln-forecast-critical>{{@critical}}</p>
+      {{/if}}
+    </card.Content>
+  </Card>
+</template>
 
 /**
  * The forecast panel of the Plan board (Kiln Tracker FR-6, FR-24 and FR-25): when what is left
@@ -80,11 +140,10 @@ export default class StickForecast extends Component<StickForecastSignature> {
     const mode = MODE_WORDS[request.mode] ?? request.mode
     const runs = `${RUNS} seeded runs of the ranges, ${mode}.`
     if (history.live === 0) return runs
-    const { perPoint, ship } = history
+    const { bias } = history
     return (
-      `${runs} Build time ${tenth(perPoint.min)} to ${tenth(perPoint.max)} days for each point, ` +
-      `most likely ${tenth(perPoint.median)}, from ${history.live} Live issues of ${team}. ` +
-      `Ship time from merge to Live ${tenth(ship.min) === tenth(ship.max) ? tenth(ship.min) : `${tenth(ship.min)} to ${tenth(ship.max)}`} days.`
+      `${runs} ${team} takes ${tenth(bias.min)} to ${tenth(bias.max)} times its likely time to ` +
+      `Live, most likely ${tenth(bias.median)}, from ${history.live} Live issues.`
     )
   }
 
@@ -112,16 +171,16 @@ export default class StickForecast extends Component<StickForecastSignature> {
     if (!range || ends.length === 0) return 'The runs of the plan end come next.'
     return (
       `Histogram of the end of the plan in ${RUNS} runs. 10% of the runs end before ` +
-      `${formatPoints(range.p10)} points, half before ${formatPoints(range.p50)}, and 10% after ` +
-      `${formatPoints(range.p90)}. The runs go from ${formatPoints(ends[0]!.from)} to ` +
-      `${formatPoints(ends.at(-1)!.to)} points.`
+      `${formatDays(range.p10)}, half before ${formatDays(range.p50)}, and 10% after ` +
+      `${formatDays(range.p90)}. The runs go from ${formatDays(ends[0]!.from)} to ` +
+      `${formatDays(ends.at(-1)!.to)}, in estimated days.`
     )
   }
 
   get width(): string {
     const ends = this.outlook?.ends ?? []
     const first = ends[0]
-    return first ? `one bar for each ${tenth(first.to - first.from)} points` : ''
+    return first ? `one bar for each ${tenth(first.to - first.from)} days` : ''
   }
 
   @cached
@@ -132,7 +191,7 @@ export default class StickForecast extends Component<StickForecastSignature> {
     return ends.map(bin => ({
       style: htmlSafe(`block-size: ${Math.round((bin.runs / most) * 100)}%`),
       outside: range !== null && (bin.to <= range.p10 || bin.from >= range.p90),
-      tip: `${bin.runs} runs end from ${tenth(bin.from)} to ${tenth(bin.to)} points`,
+      tip: `${bin.runs} runs end from ${tenth(bin.from)} to ${tenth(bin.to)} days`,
     }))
   }
 
@@ -145,9 +204,9 @@ export default class StickForecast extends Component<StickForecastSignature> {
     const span = Math.max(ends.at(-1)!.to - lo, 1)
     const at = (value: number) => htmlSafe(`inset-inline-start: ${((value - lo) / span) * 100}%`)
     return [
-      { style: at(range.p10), label: `P10 ${formatPoints(range.p10)}` },
-      { style: at(range.p50), label: `median ${formatPoints(range.p50)}` },
-      { style: at(range.p90), label: `P90 ${formatPoints(range.p90)}` },
+      { style: at(range.p10), label: `P10 ${formatDays(range.p10)}` },
+      { style: at(range.p50), label: `median ${formatDays(range.p50)}` },
+      { style: at(range.p90), label: `P90 ${formatDays(range.p90)}` },
     ]
   }
 
@@ -181,7 +240,7 @@ export default class StickForecast extends Component<StickForecastSignature> {
     const { min, max } = top.estimate
     return (
       `${top.id} sets the span in ${percent(share[top.id] ?? 0)} of the runs: its range is ` +
-      `${min} to ${max} points. A smaller range for ${top.id} makes the forecast shorter.`
+      `${short(min)} to ${short(max)} days. A smaller range for ${top.id} makes the forecast shorter.`
     )
   }
 
@@ -198,8 +257,8 @@ export default class StickForecast extends Component<StickForecastSignature> {
           <span class='kiln-muted'>Lengths of time, not dates. The forecast runs again on each
             change to the plan.</span>
         {{else}}
-          <span class='kiln-muted' data-test-kiln-forecast-off>Where the plan ends, in points only.
-            The forecast in time is off for this account.</span>
+          <span class='kiln-muted' data-test-kiln-forecast-off>Where the plan ends, in estimated
+            days only. The forecast in time is off for this account.</span>
         {{/if}}
       </div>
       {{#if @inTime}}
@@ -214,60 +273,16 @@ export default class StickForecast extends Component<StickForecastSignature> {
       <div class='kiln-forecast-grid'>
         <Card class='kiln-forecast-card' as |card|>
           <card.Content>
-            {{! A histogram of markup, as the Plan board draws it: no Joinery or Lattice part draws one. }}
-            <figure class='kiln-forecast-figure'>
-              <figcaption class='kiln-forecast-caption'>
-                <span class='kiln-label'>Where the plan ends in {{RUNS}} runs</span>
-                <span class='kiln-muted'>Points of difficulty · {{this.width}}</span>
-              </figcaption>
-              <div
-                class='kiln-forecast-bins'
-                role='img'
-                aria-label={{this.histogramLabel}}
-                data-test-kiln-forecast-histogram
-              >
-                {{#each this.bars as |bar|}}
-                  <span
-                    class='kiln-forecast-bin'
-                    data-outside={{if bar.outside 'true' 'false'}}
-                    style={{bar.style}}
-                    title={{bar.tip}}
-                  ></span>
-                {{/each}}
-                {{#each this.marks as |mark|}}
-                  <span class='kiln-forecast-mark' style={{mark.style}} aria-hidden='true'>
-                    <span>{{mark.label}}</span>
-                  </span>
-                {{/each}}
-              </div>
-              <p class='kiln-muted kiln-forecast-note'>The runs draw each item from its range and
-                add the build of the lane. Light bars are outside P10 to P90.</p>
-            </figure>
+            <Histogram
+              @width={{this.width}}
+              @label={{this.histogramLabel}}
+              @bars={{this.bars}}
+              @marks={{this.marks}}
+            />
           </card.Content>
         </Card>
         {{#if @inTime}}
-          <Card class='kiln-forecast-card' as |card|>
-            <card.Content class='kiln-forecast-chances'>
-              <span class='kiln-label' id='kiln-forecast-chance-title'>Chance to land</span>
-              <ul aria-labelledby='kiln-forecast-chance-title'>
-                {{#each this.chances as |chance|}}
-                  <li data-test-kiln-forecast-chance>
-                    <span>{{chance.label}}</span>
-                    <Progress
-                      @value={{chance.percent}}
-                      aria-label='Chance to land in {{chance.label}}'
-                    />
-                    <span class='kiln-forecast-value'>{{chance.value}}</span>
-                  </li>
-                {{else}}
-                  <li class='kiln-muted'>No chance shows before the forecast.</li>
-                {{/each}}
-              </ul>
-              {{#if this.critical}}
-                <p data-test-kiln-forecast-critical>{{this.critical}}</p>
-              {{/if}}
-            </card.Content>
-          </Card>
+          <Chances @chances={{this.chances}} @critical={{this.critical}} />
         {{/if}}
       </div>
     </section>

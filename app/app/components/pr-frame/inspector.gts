@@ -1,3 +1,4 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
@@ -19,6 +20,49 @@ const REVIEWERS = new Map<ReviewSignal, string>([
   [ReviewSignal.Required, 'No approval yet. The base branch needs a review.'],
   [ReviewSignal.None, 'The base branch has no review rule.'],
 ])
+
+const MergeCard: TOC<{ Args: { ready: number | null | undefined; line: string; todo: string } }> =
+  <template>
+    <section class='kiln-inspector-card' aria-labelledby='kiln-pr-merge-title'>
+      <h2 id='kiln-pr-merge-title' class='kiln-inspector-title'>Merge line</h2>
+      <p class='kiln-inspector-text' data-test-kiln-pr-inspector-merge>
+        <b class='kiln-merge-line' data-ready={{if @ready 'true'}}>{{@line}}</b>
+        {{@todo}}
+      </p>
+    </section>
+  </template>
+
+/** The author, the branches, the labels and the assignees. */
+const Details: TOC<{ Args: { frame: PrFrame; opened: string } }> = <template>
+  <section class='kiln-inspector-card' aria-label='Details'>
+    <dl class='kiln-inspector-dl'>
+      <dt data-test-kiln-pr-detail-term>Author</dt>
+      <dd data-test-kiln-pr-detail-value>{{@frame.pr.author}}</dd>
+      <dt data-test-kiln-pr-detail-term>Head</dt>
+      <dd data-test-kiln-pr-detail-value><code>{{@frame.pr.head}}</code></dd>
+      <dt data-test-kiln-pr-detail-term>Base</dt>
+      <dd data-test-kiln-pr-detail-value><code>{{@frame.pr.base}}</code></dd>
+      <dt data-test-kiln-pr-detail-term>Opened</dt>
+      <dd data-test-kiln-pr-detail-value><time datetime={{@frame.createdAt}}>{{@opened}}</time></dd>
+      <dt data-test-kiln-pr-detail-term>Labels</dt>
+      <dd data-test-kiln-pr-detail-value>
+        {{#each @frame.labels as |label|}}
+          <Badge @variant='outline' data-test-kiln-pr-label>{{label.name}}</Badge>
+        {{else}}
+          <span class='kiln-muted'>None</span>
+        {{/each}}
+      </dd>
+      <dt data-test-kiln-pr-detail-term>Assignees</dt>
+      <dd data-test-kiln-pr-detail-value>
+        {{#each @frame.assignees as |login|}}
+          <span class='kiln-assignee' data-test-kiln-pr-assignee>{{login}}</span>
+        {{else}}
+          <span class='kiln-muted'>None</span>
+        {{/each}}
+      </dd>
+    </dl>
+  </section>
+</template>
 
 /**
  * The inspector of the PR frame (board Main): the tabs Plan, Review and Details. Plan has the
@@ -96,16 +140,11 @@ export default class PrInspector extends Component<{
       </t.Content>
       <t.Content @value='review' class='kiln-inspector-body'>
         {{#if this.merge}}
-          <section class='kiln-inspector-card' aria-labelledby='kiln-pr-merge-title'>
-            <h2 id='kiln-pr-merge-title' class='kiln-inspector-title'>Merge line</h2>
-            <p class='kiln-inspector-text' data-test-kiln-pr-inspector-merge>
-              <b
-                class='kiln-merge-line'
-                data-ready={{if @group.mergeLine 'true'}}
-              >{{this.merge.line}}</b>
-              {{this.merge.todo}}
-            </p>
-          </section>
+          <MergeCard
+            @ready={{@group.mergeLine}}
+            @line={{this.merge.line}}
+            @todo={{this.merge.todo}}
+          />
         {{/if}}
         <section class='kiln-inspector-card' aria-labelledby='kiln-pr-reviewers-title'>
           <h2 id='kiln-pr-reviewers-title' class='kiln-inspector-title'>Reviewers</h2>
@@ -123,36 +162,7 @@ export default class PrInspector extends Component<{
         </section>
       </t.Content>
       <t.Content @value='details' class='kiln-inspector-body'>
-        <section class='kiln-inspector-card' aria-label='Details'>
-          <dl class='kiln-inspector-dl'>
-            <dt data-test-kiln-pr-detail-term>Author</dt>
-            <dd data-test-kiln-pr-detail-value>{{@frame.pr.author}}</dd>
-            <dt data-test-kiln-pr-detail-term>Head</dt>
-            <dd data-test-kiln-pr-detail-value><code>{{@frame.pr.head}}</code></dd>
-            <dt data-test-kiln-pr-detail-term>Base</dt>
-            <dd data-test-kiln-pr-detail-value><code>{{@frame.pr.base}}</code></dd>
-            <dt data-test-kiln-pr-detail-term>Opened</dt>
-            <dd data-test-kiln-pr-detail-value><time
-                datetime={{@frame.createdAt}}
-              >{{this.opened}}</time></dd>
-            <dt data-test-kiln-pr-detail-term>Labels</dt>
-            <dd data-test-kiln-pr-detail-value>
-              {{#each @frame.labels as |label|}}
-                <Badge @variant='outline' data-test-kiln-pr-label>{{label.name}}</Badge>
-              {{else}}
-                <span class='kiln-muted'>None</span>
-              {{/each}}
-            </dd>
-            <dt data-test-kiln-pr-detail-term>Assignees</dt>
-            <dd data-test-kiln-pr-detail-value>
-              {{#each @frame.assignees as |login|}}
-                <span class='kiln-assignee' data-test-kiln-pr-assignee>{{login}}</span>
-              {{else}}
-                <span class='kiln-muted'>None</span>
-              {{/each}}
-            </dd>
-          </dl>
-        </section>
+        <Details @frame={{@frame}} @opened={{this.opened}} />
       </t.Content>
     </Tabs>
   </template>

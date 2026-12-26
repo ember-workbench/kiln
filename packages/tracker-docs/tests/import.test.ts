@@ -117,16 +117,19 @@ describe('importPlan', () => {
     expect(report.outside).toEqual(['WI-2'])
   })
 
-  it('puts a work item in Triage when its estimate is not full or not on the scale', async () => {
+  it('puts a work item in Triage when its estimate is not full, and takes any time in days', async () => {
     const doc = team()
     await importPlan(
       doc,
-      plan({ 'WI-8': { estimate: null }, 'WI-12': { estimate: { min: 4, median: 6, max: 9 } } }),
+      plan({
+        'WI-8': { estimate: null },
+        'WI-12': { estimate: { min: 0.5, median: 1.5, max: 4 } },
+      }),
       owner,
     )
     const ids = await importIds(PLAN, ['WI-8', 'WI-12'])
     expect(doc.issue(ids.get('WI-8')!)!.state).toBe('triage')
-    expect(doc.issue(ids.get('WI-12')!)!.state).toBe('triage')
+    expect(doc.issue(ids.get('WI-12')!)!.state).toBe('backlog')
   })
 
   it('puts a new issue in the first Backlog state of the workflow of the team', async () => {
@@ -143,6 +146,54 @@ describe('importPlan', () => {
     const ids = await importIds(PLAN, ['WI-8', 'WI-12'])
     expect(doc.issue(ids.get('WI-12')!)!.state).toBe('ready')
     expect(doc.issue(ids.get('WI-8')!)!.state).toBe('inbox')
+  })
+
+  it('takes the first state of a workflow with no Triage and no Backlog', async () => {
+    const doc = new TeamDoc(engine.create())
+    doc.createTeam({ name: 'Kiln' }, owner)
+    const next = [{ id: 'next', name: 'Next', category: StateCategory.Todo }]
+    doc.setTeam('workflow', workflowWire(next))
+
+    await importPlan(doc, plan({ 'WI-8': { team: null } }), owner)
+
+    const { issues } = doc.issues()
+    expect(issues.map(issue => issue.state)).toEqual(['next', 'next', 'next'])
+    expect(issues.map(issue => issue.labels)).toEqual([[], ['Kiln'], ['Kiln']])
+  })
+
+  it('gives the import ID to an issue of the same work item that has none', async () => {
+    const doc = new TeamDoc(engine.create())
+    doc.createTeam({ name: 'Kiln' }, owner)
+    const id = (await importIds(PLAN, ['WI-12'])).get('WI-12')!
+    doc.createIssue({ id, title: 'The server of the rooms' }, owner)
+
+    const report = await importPlan(doc, plan(), owner)
+
+    expect(report).toMatchObject({ created: ['WI-8', 'WI-14'], changed: ['WI-12'], same: [] })
+    expect(doc.issue(id)).toMatchObject({
+      import: `${PLAN}#WI-12`,
+      estimate: { min: 5, median: 8, max: 13 },
+      project: null,
+    })
+  })
+
+  it('names an outside blocker one time, and keeps the relations of another kind', async () => {
+    const doc = new TeamDoc(engine.create())
+    doc.createTeam({ name: 'Kiln' }, owner)
+    const ids = await importIds(PLAN, ['WI-8', 'WI-12'])
+    await importPlan(doc, plan(), owner)
+    doc.relate(ids.get('WI-8')!, RelationKind.Duplicate, ids.get('WI-12')!, owner)
+
+    const again = plan({ 'WI-12': { blockers: ['WI-2', 'WI-2'] } })
+    const report = await importPlan(doc, again, later)
+
+    expect(report).toMatchObject({ outside: ['WI-2'], blockers: 2 })
+    expect(
+      doc
+        .relations()
+        .map(r => r.kind.value)
+        .sort(),
+    ).toEqual(['blocks', 'blocks', 'duplicate'])
   })
 
   it('changes the issues that exist on a second import, and makes no copy', async () => {
@@ -170,6 +221,14 @@ describe('importPlan', () => {
       rank,
       createdAt: 1000,
     })
+  })
+
+  it('writes nothing on a second import of the same plan', async () => {
+    const doc = team()
+    await importPlan(doc, plan(), owner)
+    const before = doc.doc.encodeStateVector()
+    await importPlan(doc, plan(), later)
+    expect(doc.doc.encodeStateVector()).toEqual(before)
   })
 
   it('makes no copy when two peers import the same plan before they sync', async () => {

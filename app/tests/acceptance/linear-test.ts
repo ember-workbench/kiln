@@ -29,81 +29,104 @@ const EDIT_PATH = `/teams/HAR/linear/issues/${harId(62)}`
 const EDIT = `POST ${EDIT_PATH}`
 
 /** The team HAR, backed by Linear. Only the server writes it. */
+/** Sets the state of HAR-62 with the palette: a field that Kiln sends to Linear. */
+async function setState(page: IssuesHarness, palette: PaletteHarness, state: string) {
+  await page.openPalette()
+  await palette.choose('Set the state of HAR-62')
+  await palette.choose(state)
+}
+
 async function openLinear(owner: Parameters<typeof startKiln>[0], linear = true) {
   const doc = harTeam(engine)
   linkLinear(doc, { key: 'HAR', name: 'Harnessed', states: doc.team().workflow })
   const team = new MemoryTeamSource(doc.doc, 'joegaudet')
   const host = fakeHost()
-    .serve('GET', '/flags', 200, flags(linear))
+    .serve('GET', '/flags', 200, flags(linear, true))
     .serve('POST', EDIT_PATH, 200, { key: 'HAR-62' })
     .withTeam(team)
   await startKiln(owner, host, new FakeClock(HAR_NOW))
   await visit('/issues')
   const page = new IssuesHarness(ember())
   await page.open('HAR-62')
-  return { host, team, page, panel: new IssuePanelHarness(ember()) }
+  return {
+    host,
+    team,
+    page,
+    palette: new PaletteHarness(ember()),
+    panel: new IssuePanelHarness(ember()),
+  }
 }
 
 // Linear-backed teams and imports (Kiln Tracker WI-24, FR-27).
 module('Acceptance | Linear-backed teams (Kiln Tracker WI-24)', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('an edit of an estimate goes to Linear through the server, not into the local copy', async function () {
-    const { host, page, panel, team } = await openLinear(this.owner)
+  test('an edit of the state goes to Linear through the server, not into the local copy', async function () {
+    const { host, page, palette, team } = await openLinear(this.owner)
+    const state = () => team.handle.map('issues').get(`${harId(62)}/state`)
+    const before = state()
 
     await page.linear.should.equal(
       'Linear backs this team Kiln sends each edit to Linear first. The issues change when Linear has the edit.',
     )
-    await panel.setEstimate('Median', 8)
+    await setState(page, palette, 'In review')
 
     await value(() => host.serverCalls).should.include(EDIT)
-    await value(() => host.serverBodies.at(-1)).should.eql({
-      field: 'estimate',
-      value: { min: 3, median: 8, max: 13 },
-    })
+    await value(() => host.serverBodies.at(-1)).should.eql({ field: 'state', value: 'review' })
     // The server writes the answer of Linear into the team document, not the page.
-    await value(() => team.handle.map('issues').get(`${harId(62)}/estimate`)).should.eql({
-      min: 3,
-      median: 5,
-      max: 13,
-    })
+    await value(state).should.equal(before)
     await page.error.should.equal('')
     await a11yAuditChecked()
   })
 
-  test('with no network, Kiln says that this team needs the network', async function () {
+  test('an estimate stays in Kiln, with no call to Linear: Linear keeps points (D3)', async function () {
     const { host, page, panel, team } = await openLinear(this.owner)
+
+    await panel.setEstimate('Likely', 8)
+
+    await page.error.should.equal('')
+    await value(() => host.serverCalls.includes(EDIT)).should.equal(false)
+    await value(() => team.handle.map('issues').get(`${harId(62)}/time`)).should.eql({
+      min: 3,
+      median: 8,
+      max: 13,
+    })
+    await a11yAuditChecked()
+  })
+
+  test('with no network, Kiln says that this team needs the network', async function () {
+    const { host, page, palette, team } = await openLinear(this.owner)
     team.setOnline(false)
     await settled()
 
     await page.offline.should.equal(`Offline: this team needs the network ${LINEAR_WORDS}`)
-    await panel.setEstimate('Median', 8)
+    await setState(page, palette, 'In review')
 
-    await page.error.should.equal(LINEAR_WORDS)
+    await palette.error.should.equal(LINEAR_WORDS)
     await value(() => host.serverCalls.includes(EDIT)).should.equal(false)
     await page.sync.should.equal('Offline')
     await a11yAuditChecked()
   })
 
   test('the server answers a refusal of Linear, and the page shows it', async function () {
-    const { host, page, panel } = await openLinear(this.owner)
+    const { host, page, palette } = await openLinear(this.owner)
     host.serve('POST', EDIT_PATH, 502, {
       error: 'Linear: Authentication required, not authenticated',
     })
 
-    await panel.setEstimate('Median', 8)
+    await setState(page, palette, 'In review')
 
     await page.error.should.equal('Linear: Authentication required, not authenticated')
     await a11yAuditChecked()
   })
 
   test('with the flag off, the local copy refuses each edit, and Kiln sends nothing', async function () {
-    const { host, page, panel } = await openLinear(this.owner, false)
+    const { host, page, palette } = await openLinear(this.owner, false)
 
     await page.linear.should.equal('')
-    await panel.setEstimate('Median', 8)
+    await setState(page, palette, 'In review')
 
-    await page.error.should.equal(LINEAR_WORDS)
+    await palette.error.should.equal(LINEAR_WORDS)
     await value(() => host.serverCalls.includes(EDIT)).should.equal(false)
     await a11yAuditChecked()
   })

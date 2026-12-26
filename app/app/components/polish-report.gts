@@ -1,4 +1,5 @@
 import ShellToolbar from 'kiln/components/shell/toolbar'
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { array } from '@ember/helper'
 import { service } from '@ember/service'
@@ -25,6 +26,63 @@ export function scriptless(html: string): string {
       if (/^on/i.test(name)) element.removeAttribute(name)
   return `<!doctype html>${doc.documentElement.outerHTML}`
 }
+
+const ReportCrumbs: TOC<{
+  Args: {
+    repo: string
+    stack: { label: string; models: [string, string, string] } | null
+    pr: string
+    conversation: ReturnType<typeof prModels>
+    polish: ReturnType<typeof prModels>
+    round: number
+  }
+}> = <template>
+  <Breadcrumb class='kiln-crumbs' as |b|>
+    <b.List>
+      <b.Item data-test-kiln-polish-report-crumb>
+        <LinkTo @route='index' {{b.link}}>{{@repo}}</LinkTo>
+      </b.Item>
+      <b.Separator>/</b.Separator>
+      {{#if @stack}}
+        <b.Item data-test-kiln-polish-report-crumb>
+          <LinkTo @route='stack' @models={{@stack.models}} {{b.link}}>
+            {{@stack.label}}
+          </LinkTo>
+        </b.Item>
+        <b.Separator>/</b.Separator>
+      {{/if}}
+      <b.Item data-test-kiln-polish-report-crumb>
+        <LinkTo @route='pr' @models={{@conversation}} {{b.link}}>{{@pr}}</LinkTo>
+      </b.Item>
+      <b.Separator>/</b.Separator>
+      <b.Item data-test-kiln-polish-report-crumb>
+        <LinkTo @route='pr' @models={{@polish}} {{b.link}}>Polish</LinkTo>
+      </b.Item>
+      <b.Separator>/</b.Separator>
+      <b.Item data-test-kiln-polish-report-crumb>
+        <b.Page>The report of round {{@round}}</b.Page>
+      </b.Item>
+    </b.List>
+  </Breadcrumb>
+</template>
+
+const RoundSwitch: TOC<{
+  Args: { rounds: string[]; selected: string; onPick: (values: string | string[]) => void }
+}> = <template>
+  <ToggleGroup
+    @type='multiple'
+    @value={{array @selected}}
+    @onValueChange={{@onPick}}
+    aria-label='Round'
+    class='kiln-polish-report-rounds'
+    as |g|
+  >
+    {{#each @rounds as |round|}}
+      <g.Item @value={{round}} data-test-kiln-polish-report-round>Round
+        {{round}}</g.Item>
+    {{/each}}
+  </ToggleGroup>
+</template>
 
 /**
  * The polish report of a round (FR-16 of the ladders and insights PRD, board PolishReport): the
@@ -91,33 +149,14 @@ export default class PolishReport extends Component<{ Args: { model: PolishRepor
 
   <template>
     <div class='kiln-page' data-test-kiln-polish-report>
-      <ShellToolbar><Breadcrumb class='kiln-crumbs' as |b|>
-          <b.List>
-            <b.Item data-test-kiln-polish-report-crumb>
-              <LinkTo @route='index' {{b.link}}>{{@model.ref.repo}}</LinkTo>
-            </b.Item>
-            <b.Separator>/</b.Separator>
-            {{#if this.stack}}
-              <b.Item data-test-kiln-polish-report-crumb>
-                <LinkTo @route='stack' @models={{this.stack.models}} {{b.link}}>
-                  {{this.stack.label}}
-                </LinkTo>
-              </b.Item>
-              <b.Separator>/</b.Separator>
-            {{/if}}
-            <b.Item data-test-kiln-polish-report-crumb>
-              <LinkTo @route='pr' @models={{this.conversation}} {{b.link}}>{{this.prLabel}}</LinkTo>
-            </b.Item>
-            <b.Separator>/</b.Separator>
-            <b.Item data-test-kiln-polish-report-crumb>
-              <LinkTo @route='pr' @models={{this.polish}} {{b.link}}>Polish</LinkTo>
-            </b.Item>
-            <b.Separator>/</b.Separator>
-            <b.Item data-test-kiln-polish-report-crumb>
-              <b.Page>The report of round {{@model.round}}</b.Page>
-            </b.Item>
-          </b.List>
-        </Breadcrumb></ShellToolbar>
+      <ShellToolbar><ReportCrumbs
+          @repo={{@model.ref.repo}}
+          @stack={{this.stack}}
+          @pr={{this.prLabel}}
+          @conversation={{this.conversation}}
+          @polish={{this.polish}}
+          @round={{@model.round}}
+        /></ShellToolbar>
       <article class='kiln-polish-report'>
 
         <header class='kiln-polish-report-head'>
@@ -135,19 +174,11 @@ export default class PolishReport extends Component<{ Args: { model: PolishRepor
           </div>
           <div class='kiln-polish-report-actions'>
             {{#if this.rounds.length}}
-              <ToggleGroup
-                @type='multiple'
-                @value={{array this.selected}}
-                @onValueChange={{this.pick}}
-                aria-label='Round'
-                class='kiln-polish-report-rounds'
-                as |g|
-              >
-                {{#each this.rounds as |round|}}
-                  <g.Item @value={{round}} data-test-kiln-polish-report-round>Round
-                    {{round}}</g.Item>
-                {{/each}}
-              </ToggleGroup>
+              <RoundSwitch
+                @rounds={{this.rounds}}
+                @selected={{this.selected}}
+                @onPick={{this.pick}}
+              />
             {{/if}}
             <LinkTo
               @route='pr'

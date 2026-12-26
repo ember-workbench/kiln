@@ -8,6 +8,7 @@ import type {
   ContextNode,
   DiffEntry,
   GraphQLAnswer,
+  ListNode,
   PrData,
   PrNode,
   PushedCommit,
@@ -15,11 +16,18 @@ import type {
   TimelineNode,
 } from '@kiln/github'
 import { kilnStack3Nodes, stack12Nodes, stack5Nodes } from './fixtures.ts'
+import { insightPr147 } from './insight-fixtures.ts'
 
 const REPO = 'joegaudet/ember-lattice'
-const oid = (seed: string) => seed.padEnd(40, '0')
+export const oid = (seed: string) => seed.padEnd(40, '0')
 
-function commit(seed: string, headline: string, at: string, login = 'joegaudet'): CommitNode {
+/** A commit of a pull request, with green checks. */
+export function commit(
+  seed: string,
+  headline: string,
+  at: string,
+  login = 'joegaudet',
+): CommitNode {
   return {
     oid: oid(seed),
     abbreviatedOid: seed.slice(0, 7),
@@ -134,13 +142,16 @@ const COMMENTS_144: TimelineNode[] = [
   bodyHTML: `<p>${text}</p>`,
 }))
 
-function job(
+/** A job of GitHub Actions in the workflow CI of the repo. A null conclusion is a job that runs. */
+// skillsaw-exempt CQ-PARAM: a public fixture; the tests of other packages call it with these parameters
+export function job(
   id: number,
   name: string,
   conclusion: 'SUCCESS' | 'FAILURE' | null,
   annotations: NonNullable<
     Extract<ContextNode, { __typename: 'CheckRun' }>['annotations']
   >['nodes'] = [],
+  repo = REPO,
 ): ContextNode {
   return {
     __typename: 'CheckRun',
@@ -148,7 +159,7 @@ function job(
     name,
     status: conclusion === null ? 'IN_PROGRESS' : 'COMPLETED',
     conclusion,
-    detailsUrl: `https://github.com/${REPO}/actions/runs/7001/job/${id}`,
+    detailsUrl: `https://github.com/${repo}/actions/runs/7001/job/${id}`,
     startedAt: '2026-12-04T08:31:00Z',
     completedAt: conclusion === null ? null : '2026-12-04T08:35:00Z',
     checkSuite: { workflowRun: { databaseId: 7001, workflow: { name: 'CI' } } },
@@ -160,7 +171,7 @@ function job(
 export const FAILED_JOB = 9001
 
 /** The counts of the PR query for these contexts. The state of a run is its conclusion or status. */
-function countsOf(nodes: ContextNode[]): CheckCounts {
+export function countsOf(nodes: ContextNode[]): CheckCounts {
   const tally = (states: string[]) =>
     [...new Set(states)].map(state => ({ state, count: states.filter(s => s === state).length }))
   const runs = nodes.flatMap(n => (n.__typename === 'CheckRun' ? [n.conclusion ?? n.status] : []))
@@ -200,6 +211,8 @@ function harnessedContexts(number: number): ContextNode[] {
       number * 100 + i,
       name,
       number === 145 ? null : number === 142 && name === 'e2e (webkit)' ? 'FAILURE' : 'SUCCESS',
+      [],
+      'joegaudet/harnessed',
     ),
   )
 }
@@ -230,60 +243,61 @@ function contexts(number: number): ContextNode[] {
   ]
 }
 
-function threads226(): ThreadNode[] {
-  return [
-    {
-      id: 'PRRT_1',
-      path: 'packages/virtual/src/virtualizer.ts',
-      line: 12,
-      startLine: null,
-      originalLine: 12,
-      diffSide: 'RIGHT',
-      isResolved: false,
-      isOutdated: false,
-      subjectType: 'LINE',
-      comments: {
-        totalCount: 2,
-        nodes: [
-          {
-            id: 'C1',
-            author: { login: 'octo-reviewer' },
-            bodyText: 'Why 32 here?',
-            createdAt: '2026-12-04T09:01:00Z',
-          },
-          {
-            id: 'C2',
-            author: { login: 'joegaudet' },
-            bodyText: 'The default row height.',
-            createdAt: '2026-12-04T09:05:00Z',
-          },
-        ],
-      },
+/** The threads of #226: an open one, and one that is out of date. */
+const THREADS_226: ThreadNode[] = [
+  {
+    id: 'PRRT_1',
+    path: 'packages/virtual/src/virtualizer.ts',
+    line: 12,
+    startLine: null,
+    originalLine: 12,
+    diffSide: 'RIGHT',
+    isResolved: false,
+    isOutdated: false,
+    subjectType: 'LINE',
+    comments: {
+      totalCount: 2,
+      nodes: [
+        {
+          id: 'C1',
+          author: { login: 'octo-reviewer' },
+          bodyText: 'Why 32 here?',
+          createdAt: '2026-12-04T09:01:00Z',
+        },
+        {
+          id: 'C2',
+          author: { login: 'joegaudet' },
+          bodyText: 'The default row height.',
+          createdAt: '2026-12-04T09:05:00Z',
+        },
+      ],
     },
-    {
-      id: 'PRRT_2',
-      path: 'packages/virtual/src/index.ts',
-      line: null,
-      startLine: null,
-      originalLine: 3,
-      diffSide: 'RIGHT',
-      isResolved: false,
-      isOutdated: true,
-      subjectType: 'LINE',
-      comments: {
-        totalCount: 1,
-        nodes: [
-          {
-            id: 'C3',
-            author: { login: 'octo-reviewer' },
-            bodyText: 'Export the type too.',
-            createdAt: '2026-12-03T11:00:00Z',
-          },
-        ],
-      },
+  },
+  {
+    id: 'PRRT_2',
+    path: 'packages/virtual/src/index.ts',
+    line: null,
+    startLine: null,
+    originalLine: 3,
+    diffSide: 'RIGHT',
+    isResolved: false,
+    isOutdated: true,
+    subjectType: 'LINE',
+    comments: {
+      totalCount: 1,
+      nodes: [
+        {
+          id: 'C3',
+          author: { login: 'octo-reviewer' },
+          bodyText: 'Export the type too.',
+          createdAt: '2026-12-03T11:00:00Z',
+        },
+      ],
     },
-  ]
-}
+  },
+]
+
+const threads226 = () => structuredClone(THREADS_226)
 
 /** One line of code for a patch. */
 const code = (file: string, i: number) =>
@@ -383,6 +397,39 @@ const ROUNDS_144: Array<[string, string, number]> = [
   ['2026-12-06', '2 fixed', 211],
 ]
 
+type Gate = [command: string, result: string]
+
+/** The review of a round as GitHub renders it. */
+const roundHtml = (round: number, line: string, gates: Gate[]) =>
+  [
+    `<h3 dir="auto">Polish round ${round} of 3 · level medium</h3>`,
+    `<p dir="auto">${line}.</p>`,
+    '<details><summary>Gates (3)</summary>',
+    '<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Gates</h4></div>',
+    '<markdown-accessiblity-table><table><thead><tr><th>Command</th><th>Result</th></tr></thead><tbody>',
+    ...gates.map(
+      ([command, result]) => `<tr><td><code>${command}</code></td><td>${result}</td></tr>`,
+    ),
+    '</tbody></table></markdown-accessiblity-table></details>',
+  ].join('\n')
+
+/** The review of a round as Markdown, before its marker. */
+const roundText = (round: number, line: string, gates: Gate[]) =>
+  [
+    `### Polish round ${round} of 3 · level medium`,
+    '',
+    `${line}.`,
+    '',
+    '<details><summary>Gates (3)</summary>',
+    '',
+    '#### Gates',
+    '| Command | Result |',
+    '| --- | --- |',
+    ...gates.map(([command, result]) => `| \`${command}\` | ${result} |`),
+    '</details>',
+    '',
+  ].join('\n')
+
 /**
  * The marker review of a polish round of #144, as skillsaw polish-once posts it: the title with
  * the level, a short line, and the Gates table of the round record in a details block. GitHub
@@ -392,145 +439,155 @@ export function harnessedRoundReview(round: number) {
   const found = ROUNDS_144[round - 1]
   if (found === undefined) throw new Error(`#144 has no round ${round}`)
   const [date, line, tests] = found
-  const gates: Array<[string, string]> = [
+  const gates: Gate[] = [
     ['pnpm lint', 'It passed.'],
     ['pnpm typecheck', 'It passed.'],
     ['pnpm test', `${tests} passed, 0 failed.`],
   ]
-  const report = `quality/${date}-feat-playwright-driver`
+  const marker = { round, report: `quality/${date}-feat-playwright-driver` }
   return {
     __typename: 'PullRequestReview' as const,
     author: { login: 'kiln[bot]' },
     state: 'COMMENTED' as const,
     submittedAt: `${date}T10:00:00Z`,
-    bodyHTML: [
-      `<h3 dir="auto">Polish round ${round} of 3 · level medium</h3>`,
-      `<p dir="auto">${line}.</p>`,
-      '<details><summary>Gates (3)</summary>',
-      '<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Gates</h4></div>',
-      '<markdown-accessiblity-table><table><thead><tr><th>Command</th><th>Result</th></tr></thead><tbody>',
-      ...gates.map(
-        ([command, result]) => `<tr><td><code>${command}</code></td><td>${result}</td></tr>`,
-      ),
-      '</tbody></table></markdown-accessiblity-table></details>',
-    ].join('\n'),
-    body: [
-      `### Polish round ${round} of 3 · level medium`,
-      '',
-      `${line}.`,
-      '',
-      '<details><summary>Gates (3)</summary>',
-      '',
-      '#### Gates',
-      '| Command | Result |',
-      '| --- | --- |',
-      ...gates.map(([command, result]) => `| \`${command}\` | ${result} |`),
-      '</details>',
-      '',
-      `<!-- skillsaw:polish {"round":${round},"report":"${report}"} -->`,
-    ].join('\n'),
+    bodyHTML: roundHtml(round, line, gates),
+    body: `${roundText(round, line, gates)}\n<!-- skillsaw:polish ${JSON.stringify(marker)} -->`,
   }
 }
 
-/** The PR node of one pull request of Stack #12. */
+/** What the boards give for one pull request. Each other one has one commit and no file. */
+interface Board {
+  commits: CommitNode[]
+  files: typeof FILES_226
+  /** The parts of the PR node that differ from an empty pull request. */
+  fields?: () => Partial<PrNode>
+}
+
+const commitItems = (commits: CommitNode[]) =>
+  commits.map(c => ({ __typename: 'PullRequestCommit' as const, commit: c }))
+
+/** #226 has a review, two threads and a timeline with a restack. */
+const fields226 = (): Partial<PrNode> => ({
+  additions: 625,
+  deletions: 15,
+  labels: { nodes: [{ name: 'virtual', color: '0e8a16' }] },
+  latestReviews: {
+    nodes: [
+      {
+        author: { login: 'joegaudet' },
+        state: 'COMMENTED',
+        submittedAt: '2026-12-03T10:00:00Z',
+        commit: { oid: COMMITS_226[1]!.oid },
+      },
+    ],
+  },
+  timelineItems: { totalCount: 8, nodes: timeline226() },
+  reviewThreads: { totalCount: 2, nodes: threads226() },
+})
+
+/** #144 has 7 commits, the review of each of its 3 polish rounds, and 3 comments. */
+const fields144 = (): Partial<PrNode> => ({
+  timelineItems: {
+    totalCount: 13,
+    nodes: [
+      ...commitItems(COMMITS_144.slice(0, 3)),
+      harnessedRoundReview(1),
+      ...COMMENTS_144.slice(0, 2),
+      ...commitItems(COMMITS_144.slice(3, 5)),
+      harnessedRoundReview(2),
+      ...commitItems(COMMITS_144.slice(5)),
+      harnessedRoundReview(3),
+      COMMENTS_144[2]!,
+    ],
+  },
+})
+
+const oneCommit = (number: number, title: string) => [
+  commit(`${number}0000`.slice(0, 7), title, '2026-12-04T08:00:00Z'),
+]
+
+function boardOf(number: number, title: string): Board {
+  if (number === 226) return { commits: COMMITS_226, files: FILES_226, fields: fields226 }
+  if (number === 144) return { commits: COMMITS_144, files: FILES_144, fields: fields144 }
+  return { commits: oneCommit(number, title), files: number === 229 ? FILES_229 : [] }
+}
+
+/**
+ * The nodes of the stack of a pull request, and its own node: Stack #12 of ember-lattice, Stack #5
+ * of harnessed and Stack #3 of kiln (the boards), and the single insight pull request #147 of
+ * harnessed.
+ */
+function stackOf(number: number): { nodes: ListNode[]; list: ListNode } {
+  for (const nodes of [stack12Nodes(), stack5Nodes(), kilnStack3Nodes(), [insightPr147()]]) {
+    const list = nodes.find(node => node.number === number)
+    if (list) return { nodes, list }
+  }
+  throw new Error(`Stack #12, Stack #5, Stack #3 and #147 have no #${number}`)
+}
+
+/** The stack of the PR query, bottom first, or null for a pull request with no stack. */
+const stackEntries = (list: ListNode, nodes: ListNode[]): PrNode['stack'] =>
+  list.stack && {
+    number: list.stack.number,
+    size: list.stack.size,
+    baseRefName: 'main',
+    entries: {
+      nodes: [...nodes].reverse().map((node, i) => ({
+        position: i + 1,
+        pullRequest: {
+          number: node.number,
+          title: node.title,
+          state: node.state,
+          isDraft: node.isDraft,
+          headRefName: node.headRefName,
+        },
+      })),
+    },
+  }
+
+const fileNodes = (rows: typeof FILES_226) =>
+  rows.map(([path, status, additions, deletions]) => ({
+    path,
+    additions,
+    deletions,
+    changeType: status === 'added' ? ('ADDED' as const) : ('MODIFIED' as const),
+    viewerViewedState: 'UNVIEWED' as const,
+  }))
+
+const paragraphs = (body: string) =>
+  body
+    .split('\n\n')
+    .map(paragraph => `<p>${paragraph}</p>`)
+    .join('\n')
+
+/** The PR node of one pull request of Stack #12, Stack #5, Stack #3 or #147. */
 export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
-  // Stack #12 of ember-lattice, Stack #5 of harnessed and Stack #3 of kiln (the boards).
-  const nodes = [stack12Nodes(), stack5Nodes(), kilnStack3Nodes()].find(stack =>
-    stack.some(node => node.number === number),
-  )
-  const list = nodes?.find(node => node.number === number)
-  if (nodes === undefined || list === undefined)
-    throw new Error(`Stack #12, Stack #5 and Stack #3 have no #${number}`)
-  const bottomFirst = [...nodes].reverse()
-  const is226 = number === 226
-  const commits = is226
-    ? COMMITS_226
-    : number === 144
-      ? COMMITS_144
-      : [commit(`${number}0000`.slice(0, 7), list.title, '2026-12-04T08:00:00Z')]
-  const fileRows = is226 ? FILES_226 : number === 144 ? FILES_144 : number === 229 ? FILES_229 : []
-  const files = fileRows.length
-    ? fileRows.map(([path, status, additions, deletions]) => ({
-        path,
-        additions,
-        deletions,
-        changeType: status === 'added' ? ('ADDED' as const) : ('MODIFIED' as const),
-        viewerViewedState: 'UNVIEWED' as const,
-      }))
-    : []
+  const { nodes, list } = stackOf(number)
+  const board = boardOf(number, list.title)
+  const { commits } = board
+  const files = fileNodes(board.files)
   return {
     ...list,
-    stack: {
-      number: list.stack?.number ?? 12,
-      size: list.stack?.size ?? 4,
-      baseRefName: 'main',
-      entries: {
-        nodes: bottomFirst.map((node, i) => ({
-          position: i + 1,
-          pullRequest: {
-            number: node.number,
-            title: node.title,
-            state: node.state,
-            isDraft: node.isDraft,
-            headRefName: node.headRefName,
-          },
-        })),
-      },
-    },
-    bodyHTML: list.body
-      .split('\n\n')
-      .map(paragraph => `<p>${paragraph}</p>`)
-      .join('\n'),
+    stack: stackEntries(list, nodes),
+    bodyHTML: paragraphs(list.body),
     createdAt: '2026-12-02T15:00:00Z',
     baseRefOid: oid('base'),
     headRefOid: commits.at(-1)!.oid,
-    additions: is226 ? 625 : 10,
-    deletions: is226 ? 15 : 2,
+    additions: 10,
+    deletions: 2,
     changedFiles: files.length,
     statusCheckRollup: {
       state: list.statusCheckRollup?.state ?? 'SUCCESS',
       contexts: { ...countsOf(contexts(number)), nodes: contexts(number) },
     },
-    labels: { nodes: is226 ? [{ name: 'virtual', color: '0e8a16' }] : [] },
+    labels: { nodes: [] },
     assignees: { nodes: [{ login: 'joegaudet' }] },
-    latestReviews: {
-      nodes: is226
-        ? [
-            {
-              author: { login: 'joegaudet' },
-              state: 'COMMENTED',
-              submittedAt: '2026-12-03T10:00:00Z',
-              commit: { oid: COMMITS_226[1]!.oid },
-            },
-          ]
-        : [],
-    },
+    latestReviews: { nodes: [] },
     commits: { totalCount: commits.length, nodes: commits.map(c => ({ commit: c })) },
-    timelineItems: is226
-      ? { totalCount: 8, nodes: timeline226() }
-      : number === 144
-        ? {
-            totalCount: 13,
-            nodes: [
-              ...commits
-                .slice(0, 3)
-                .map(c => ({ __typename: 'PullRequestCommit' as const, commit: c })),
-              harnessedRoundReview(1),
-              ...COMMENTS_144.slice(0, 2),
-              ...commits
-                .slice(3, 5)
-                .map(c => ({ __typename: 'PullRequestCommit' as const, commit: c })),
-              harnessedRoundReview(2),
-              ...commits
-                .slice(5)
-                .map(c => ({ __typename: 'PullRequestCommit' as const, commit: c })),
-              harnessedRoundReview(3),
-              COMMENTS_144[2]!,
-            ],
-          }
-        : { totalCount: 1, nodes: [{ __typename: 'PullRequestCommit', commit: commits[0]! }] },
-    reviewThreads: is226 ? { totalCount: 2, nodes: threads226() } : { totalCount: 0, nodes: [] },
+    timelineItems: { totalCount: 1, nodes: commitItems(commits.slice(0, 1)) },
+    reviewThreads: { totalCount: 0, nodes: [] },
     files: { totalCount: files.length, nodes: files },
+    ...board.fields?.(),
     ...fields,
   }
 }

@@ -3,14 +3,21 @@
 // modules of the app: only the Jig page and the story tests (jig/stories.ts) load it. The check of
 // the PWA build refuses a build with the code of FakeHost.
 import type Owner from '@ember/owner'
+import type ConnectionsService from 'kiln/services/connections'
 import {
   OPERATE_NOW,
   cyclesAnswer,
+  demoDocs,
+  demoListNodes,
+  demoPrAnswer,
+  demoPrRest,
   operateAnswer,
   DemoStore,
   DESKTOP,
+  serveConnections,
   FakeClock,
   FakeHost,
+  fakeForeman,
   fakeMainProcess,
   MemoryTeamSource,
   FOUR_G,
@@ -26,7 +33,7 @@ import {
   insightStatesAnswer,
   laddersAnswer,
   latticeDocs,
-  latticeLinksV2,
+  latticeLinksV3,
   latticePlanPage,
   linksAnswer,
   pageAnswer,
@@ -41,15 +48,15 @@ import {
   prRest,
   restackAnswer,
   PWA,
-  kilnStack3Nodes,
   stack12Nodes,
   stack5Nodes,
   type Account,
   type Capabilities,
   type NetworkProfile,
 } from '@kiln/host'
-import { listSearch, REST, type ListNode } from '@kiln/github'
-import { LIVERY_PATH } from '@kiln/stacks'
+import { listSearch, REST, type ListKind, type ListNode } from '@kiln/github'
+import { ListCache, MemoryKeyStore, type CachedAnswer, type CachedList } from '@kiln/web'
+import { LIVERY_PATH, loadList } from '@kiln/stacks'
 import type { LiveRecord, TeamHistory } from '@kiln/tracker'
 import { Flag } from 'kiln/enums'
 import type ClipboardService from 'kiln/services/clipboard'
@@ -176,23 +183,20 @@ export function harnessedInsightsHost(
 }
 
 /**
- * The history of the team HAR from its 28 Live issues, in calendar days, as the design spec gives
- * it: a point takes 0.4 to 1.6 days, most likely 0.8, and the ship time is 1.1 to 4 days. With it,
- * the forecast of the plan "Playwright driver" is 1 to 3 weeks, most likely 1.5 (Kiln Tracker FR-24).
+ * The history of the team HAR from its 28 Live issues: the team takes 0.6 to 1.8 times its likely
+ * time to Live, most likely 1.2 times, and 1 to 6 calendar days in review (Kiln Tracker FR-24).
  */
 export const HAR_HISTORY: TeamHistory = {
   live: 28,
-  perPoint: { min: 0.4, median: 0.8, max: 1.6 },
+  bias: { min: 0.6, median: 1.2, max: 1.8 },
   review: { min: 1, median: 2, max: 6 },
-  ship: { min: 1.1, median: 2, max: 4 },
 }
 
 const DAY = 86_400_000
 
 /**
  * The 28 Live issues of HAR for the check of the ranges (Kiln Tracker FR-25): each has the range
- * 2 to 5 points. 22 merged in 2.4 days, inside 1.6 to 4 days at 0.8 days for each point. 6 merged
- * in 6 days, outside. shortcut: HAR_HISTORY and these records are two fixtures, so the history
+ * 2 to 5 days to Live. 22 are Live in 4.4 days, inside the range. 6 are Live in 8 days, outside. shortcut: HAR_HISTORY and these records are two fixtures, so the history
  * does not come from the records; make one fixture when the tracker server sends the Live issues.
  */
 export const HAR_LIVE: LiveRecord[] = Array.from({ length: 28 }, (_, n) => {
@@ -239,8 +243,57 @@ function nodesOf(search: string, nodes: ListNode[]): ListNode[] {
   return nodes
 }
 
-export function siteDemo() {
-  // The team HAR of the design data set, for the issues of the demo (Kiln Tracker WI-13).
+/**
+ * The loading screens of the demo (boards Loading A and Loading B): `?loading=first` or
+ * `?loading=repeat` in the address of the demo page (demo/main.ts).
+ */
+export type DemoLoading = 'first' | 'repeat'
+
+/** The loading screen of the demo in the query of the page, or null. */
+export function demoLoadingOf(search: string): DemoLoading | null {
+  const loading = new URLSearchParams(search).get('loading')
+  return loading === 'first' || loading === 'repeat' ? loading : null
+}
+
+/**
+ * True when the demo shows the tracker: `?tracker=on` in the address of the demo page
+ * (demo/main.ts). With no query, the demo of the site hides the tracker.
+ */
+export function demoTrackerOf(search: string): boolean {
+  return new URLSearchParams(search).get('tracker') === 'on'
+}
+
+/**
+ * The cache of the last list in the demo (board Loading B), in memory. The list of the account
+ * goes in at the start, so each read of the cache waits for it.
+ */
+class DemoListCache extends ListCache {
+  readonly #ready: Promise<void>
+  /** True when the list of the account is in the cache. */
+  seeded = false
+
+  constructor(host: FakeHost) {
+    super(new MemoryKeyStore())
+    const answers: CachedAnswer[] = []
+    this.#ready = loadList(async (query, variables) => {
+      const answer = await host.github.graphql(query, variables, 'joegaudet')
+      answers.push({ query, variables, answer })
+      return answer
+    }, 'created')
+      .then(() => this.put('joegaudet', 'created', { at: LAST_LIST_AT, answers }))
+      .then(() => {
+        this.seeded = true
+      })
+  }
+
+  override async get(login: string, kind: ListKind, now: number): Promise<CachedList | null> {
+    await this.#ready
+    return super.get(login, kind, now)
+  }
+}
+
+/** The team HAR of the design data set, for the issues of the demo (Kiln Tracker WI-13). */
+function demoTeam(): MemoryTeamSource {
   // The demo has one clock (START): the history of HAR ends at it, as the Issues board draws it.
   const team = new MemoryTeamSource(
     harTeam(yjsEngine({ now: () => START }), START).doc,
@@ -248,6 +301,55 @@ export function siteDemo() {
   )
   // The Issues board: agent-a has HAR-62 open, so the panel says "You and agent-a edit now".
   team.handle.awareness.applyRemoteState('agent-a', { user: 'agent-a', issue: harId(62) })
+  return team
+}
+
+/**
+ * Board Loading A: GitHub does not answer the list, so the three panes keep their skeleton bars.
+ * Board Loading B: the last list shows from the cache, and the first update does not end. Refresh
+ * reads the list again, and that read ends. Gives the cache of board Loading B, or null.
+ */
+function holdList(host: FakeHost, loading: DemoLoading | null): DemoListCache | null {
+  if (loading === 'first') host.hold('KilnList')
+  if (loading !== 'repeat') return null
+  // The cache records its list first, so the hold counts only the reads of the app.
+  let reads = 0
+  const cache = new DemoListCache(host)
+  host.hold('KilnList', () => cache.seeded && ++reads === 1)
+  return cache
+}
+
+/** Merge on the stack page: GitHub merges the pull request, and the list has it no more. */
+function serveMerges(host: FakeHost, store: DemoStore, nodes: readonly ListNode[]): void {
+  for (const node of nodes) {
+    const repo = node.repository.nameWithOwner
+    const [owner = '', name = ''] = repo.split('/')
+    host.respond(`PUT ${REST.merge.path(owner, name, node.number)}`, () => {
+      store.merge(repo, node.number)
+      return {
+        data: { sha: node.headRefOid, merged: true, message: 'Pull Request successfully merged' },
+      }
+    })
+  }
+}
+
+/** Operate: the Waffle flag of the board, and Step, Halt and Restart on each Benchdog flag. */
+function serveOperate(host: FakeHost, store: DemoStore): void {
+  host.serve('GET', '/operate', () => ({ status: 200, body: store.answer('production') }))
+  for (const environment of ['development', 'beta', 'production']) {
+    const query = `?env=${environment}`
+    host.serve('GET', `/operate${query}`, () => ({ status: 200, body: store.answer(environment) }))
+    const flags = store.answer(environment)['flags'] as { key: string; source: string }[]
+    for (const { key } of flags.filter(flag => flag.source === 'benchdog'))
+      for (const control of ['step', 'halt', 'restart'] as const)
+        host.serve('POST', `/operate/flags/${key}/${control}${query}`, () =>
+          store.control(environment, key, control),
+        )
+  }
+}
+
+export function siteDemo(loading: DemoLoading | null = null, tracker = true) {
+  const team = demoTeam()
   // The data set of the design canvas: Stack #5 of joegaudet/harnessed, its plan, its polish
   // rounds, the Coder insights and the history of the team HAR. The Kiln server gives the
   // feature cycles and the Operate board, so the demo shows each screen of the joined design.
@@ -258,8 +360,10 @@ export function siteDemo() {
   const store = new DemoStore({
     operate: environment => operateAnswer({ waffle: 'one', environment }),
   })
-  const nodes = [...stack12Nodes(), ...kilnStack3Nodes(), ...harnessedInsightNodes()]
-  const pr = prAnswer()
+  // TP-11: each pull request of the demo has its description, commits, checks, files, reviews and
+  // the issue of a plan (demo-fixtures.ts of @kiln/host).
+  const nodes = demoListNodes()
+  const pr = demoPrAnswer()
   // Board Sidebar: the avatar of the account has the initials "JG".
   // The demo merges in its store (TP-9). The PWA and the desktop open the merge box of GitHub.
   const host = harnessedInsightsHost({ ...PWA, merge: true }, [
@@ -279,47 +383,27 @@ export function siteDemo() {
       return answer
     })
     .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
-    .respond(
-      'KilnLinks',
-      linksAnswer({
-        // The template plan of the Story stick board, and the plans of harnessed.
-        'joegaudet/ember-lattice': latticeDocs(latticeLinksV2()),
-        'joegaudet/harnessed': {
-          ...harnessedDocs(),
-          'docs/links.json': JSON.stringify(harnessedLinksWithInsights()),
-        },
-      }),
-    )
+    // The template plan of the Story stick board, the plans of harnessed and the three-pane plan
+    // of kiln.
+    .respond('KilnLinks', linksAnswer(demoDocs()))
     .withTeam(team)
     .serve('GET', '/cycles', 200, cyclesAnswer({ scenario: 'running' }))
     // The team of the demo has no livery on the server until a save of the White label screen.
     .serve('GET', LIVERY_PATH, () => store.livery('GET', undefined))
     .serve('PUT', LIVERY_PATH, body => store.livery('PUT', body))
-  // Merge on the stack page: GitHub merges the pull request, and the list has it no more.
-  for (const node of nodes) {
-    const repo = node.repository.nameWithOwner
-    const [owner = '', name = ''] = repo.split('/')
-    host.respond(`PUT ${REST.merge.path(owner, name, node.number)}`, () => {
-      store.merge(repo, node.number)
-      return {
-        data: { sha: node.headRefOid, merged: true, message: 'Pull Request successfully merged' },
-      }
-    })
-  }
-  // Operate: the Waffle flag of the board, and Step, Halt and Restart on each Benchdog flag.
-  host.serve('GET', '/operate', () => ({ status: 200, body: store.answer('production') }))
-  for (const environment of ['development', 'beta', 'production']) {
-    const query = `?env=${environment}`
-    host.serve('GET', `/operate${query}`, () => ({ status: 200, body: store.answer(environment) }))
-    const flags = store.answer(environment)['flags'] as { key: string; source: string }[]
-    for (const { key } of flags.filter(flag => flag.source === 'benchdog'))
-      for (const control of ['step', 'halt', 'restart'] as const)
-        host.serve('POST', `/operate/flags/${key}/${control}${query}`, () =>
-          store.control(environment, key, control),
-        )
-  }
+  for (const [operation, answer] of demoPrRest()) host.respond(operation, answer)
+  // Design A: the demo has the recorded interview of the fixtures, so the site shows the flow of a
+  // feature with no desktop app and no agent.
+  host.foreman = fakeForeman('~/dev/ember-lattice')
+  const cache = holdList(host, loading)
+  serveMerges(host, store, nodes)
+  // Connections: the two installs of the Kiln GitHub App of board Connections. Remove removes
+  // an install from the store until a reload.
+  serveConnections(host, store)
+  serveOperate(host, store)
   return {
     host,
+    ...(cache === null ? {} : { listCache: cache }),
     teams: { HAR: { history: HAR_HISTORY, live: HAR_LIVE } },
     clock: new FakeClock(START),
     appUrl: '../app/',
@@ -327,19 +411,23 @@ export function siteDemo() {
     // Board Stacks: #229 is the current pull request.
     currentPr: 'joegaudet/ember-lattice#229',
     // Kiln has no flags server in the demo: the demo turns on each screen of the joined nav.
-    flags: Object.fromEntries(
-      [
-        Flag.StoryStick,
-        Flag.Issues,
-        Flag.Operate,
-        Flag.Cycles,
-        Flag.Forecast,
-        Flag.Palette,
-        Flag.Planning,
-        Flag.IssueStick,
-        Flag.Import,
-      ].map(flag => [flag.value, true]),
-    ),
+    // With `tracker` false, the flag `tracker` turns each of them off again.
+    flags: {
+      ...Object.fromEntries(
+        [
+          Flag.StoryStick,
+          Flag.Issues,
+          Flag.Operate,
+          Flag.Cycles,
+          Flag.Forecast,
+          Flag.Palette,
+          Flag.Planning,
+          Flag.IssueStick,
+          Flag.Import,
+        ].map(flag => [flag.value, true]),
+      ),
+      ...(tracker ? {} : { [Flag.Tracker.value]: false }),
+    },
   }
 }
 
@@ -385,6 +473,45 @@ export function withList(host: () => FakeHost = () => storyHost()) {
     lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
     await lookup<HostService>(owner, 'service:host').use(host())
     await lookup<StackListService>(owner, 'service:stack-list').load()
+  }
+}
+
+/**
+ * A story setup of board Loading A: an account, and the first read of the list. The story calls
+ * no network, so the three panes keep their skeleton bars.
+ */
+export function withFirstRead(host: () => FakeHost = () => storyHost()) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    await lookup<HostService>(owner, 'service:host').use(host())
+    // The first read starts and does not end: the load is in Loading with no list.
+    lookup<StackListService>(owner, 'service:stack-list').loading.read()
+  }
+}
+
+/** The time of the last list of the account: 9:02 AM in New York, as board Loading B draws it. */
+export const LAST_LIST_AT = START
+
+/**
+ * A story setup of board Loading B: the last list of the account shows from the cache, and Kiln
+ * updates it (`updating`), or the update ended (`updated`). The story calls no network: the list
+ * comes from the recorded answers, and the load moves through its states with no read.
+ */
+export function withLastList(
+  stage: 'updating' | 'updated',
+  host: () => FakeHost = () => storyHost(),
+) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const service = lookup<HostService>(owner, 'service:host')
+    await service.use(host())
+    const list = await loadList(service.graphql, 'created')
+    const { loading } = lookup<StackListService>(owner, 'service:stack-list')
+    loading.fromCache(list, LAST_LIST_AT)
+    loading.read()
+    if (stage === 'updated') loading.done(list, START)
   }
 }
 
@@ -458,7 +585,7 @@ export function perfPr(ref: PrRef) {
 }
 
 /** The story host, with this links.json in the knowledge base of ember-lattice. */
-export function stickHost(links: object = latticeLinksV2()): FakeHost {
+export function stickHost(links: object = latticeLinksV3()): FakeHost {
   return withPlanLinks(storyHost(), links)
 }
 
@@ -469,9 +596,9 @@ function withPlanLinks(host: FakeHost, links: object): FakeHost {
 
 /**
  * A story setup of the story stick (Kiln Tracker FR-7): the list, and the links of its repos.
- * ember-lattice has this links.json: by default version 2, with the template plan.
+ * ember-lattice has this links.json: by default version 3, with the template plan.
  */
-export function withStick(links: object = latticeLinksV2()) {
+export function withStick(links: object = latticeLinksV3()) {
   return withList(() => stickHost(links))
 }
 
@@ -544,6 +671,20 @@ export function withOperate(scenario: 'running' | 'halted' | 'not-owner' = 'runn
 }
 
 /**
+ * The Connections settings (board Connections): the two installs of the Kiln GitHub App. With
+ * `remove: false`, the Kiln server has no private key of the app.
+ */
+export function withConnections(options: { remove?: boolean; server?: boolean } = {}) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const host = serveConnections(storyHost(), new DemoStore(), options)
+    await lookup<HostService>(owner, 'service:host').use(host)
+    await lookup<ConnectionsService>(owner, 'service:connections').load()
+  }
+}
+
+/**
  * The feature cycles of the team HAR (Kiln Tracker WI-32): the data set of the InsightsCycles
  * board, with driver.playwright in its rollout or halted, or a team with 9 Live features.
  */
@@ -556,28 +697,37 @@ export function withCycles(scenario: 'running' | 'halted' | 'few' = 'running') {
   }
 }
 
+/** The flags of the issues that a story turns on. */
+interface IssueFlags {
+  /** The flag tracker.views, with HAR-63 and HAR-64 as sub-issues of HAR-62 (WI-20). */
+  views?: boolean
+  /** The flag tracker.palette (WI-21). */
+  palette?: boolean
+  /** The flag tracker.planning: projects, cycles, triage and the inbox (WI-22). */
+  planning?: boolean
+  /** The flag tracker.forecast: the forecasts, the range check and the hints (WI-23). */
+  forecast?: boolean
+  /** Linear backs the team, with the flag tracker.linear (WI-24). */
+  linear?: boolean
+  /** The flag tracker.parity, with a type Bug and the fields Size and Website (WI-26). */
+  parity?: boolean
+}
+
+const issueFlags = (options: IssueFlags): Record<string, boolean> => ({
+  [Flag.Parity.value]: options.parity ?? false,
+  [Flag.Linear.value]: options.linear ?? false,
+  [Flag.Views.value]: options.views ?? false,
+  [Flag.Palette.value]: options.palette ?? false,
+  [Flag.Planning.value]: options.planning ?? false,
+  [Flag.Forecast.value]: options.forecast ?? false,
+})
+
 /**
  * The team HAR of the design data set in memory (Kiln Tracker WI-13), with the issue `select`
  * open. `offline`: no network, and two edits that wait. `presence`: Agent A has the issue open.
  */
 export function withIssues(
-  options: {
-    select?: number
-    offline?: boolean
-    presence?: boolean
-    /** The flag tracker.views, with HAR-63 and HAR-64 as sub-issues of HAR-62 (WI-20). */
-    views?: boolean
-    /** The flag tracker.palette (WI-21). */
-    palette?: boolean
-    /** The flag tracker.planning: projects, cycles, triage and the inbox (WI-22). */
-    planning?: boolean
-    /** The flag tracker.forecast: the forecasts, the range check and the hints (WI-23). */
-    forecast?: boolean
-    /** Linear backs the team, with the flag tracker.linear (WI-24). */
-    linear?: boolean
-    /** The flag tracker.parity, with a type Bug and the fields Size and Website (WI-26). */
-    parity?: boolean
-  } = {},
+  options: IssueFlags & { select?: number; offline?: boolean; presence?: boolean } = {},
 ) {
   return async ({ owner }: StorySetupContext): Promise<void> => {
     lookup<ClockService>(owner, 'service:clock').use(new FakeClock(HAR_NOW))
@@ -586,20 +736,12 @@ export function withIssues(
     if (options.linear)
       linkLinear(doc, { key: 'HAR', name: 'Harnessed', states: doc.team().workflow })
     if (options.parity) parityOf(doc)
+    const flags = issueFlags(options)
     const team = new MemoryTeamSource(doc.doc, 'joegaudet')
     await lookup<HostService>(owner, 'service:host').use(storyHost().withTeam(team))
     const tracker = lookup<TrackerService>(owner, 'service:tracker')
     await tracker.use(team)
-    const any = [options.views, options.palette, options.planning, options.forecast]
-    if (any.some(Boolean) || options.linear || options.parity)
-      lookup<FlagsService>(owner, 'service:flags').use({
-        [Flag.Parity.value]: options.parity ?? false,
-        [Flag.Linear.value]: options.linear ?? false,
-        [Flag.Views.value]: options.views ?? false,
-        [Flag.Palette.value]: options.palette ?? false,
-        [Flag.Planning.value]: options.planning ?? false,
-        [Flag.Forecast.value]: options.forecast ?? false,
-      })
+    if (Object.values(flags).some(Boolean)) lookup<FlagsService>(owner, 'service:flags').use(flags)
     if (options.views) {
       for (const n of [63, 64]) tracker.setField(harId(n), 'parent', harId(62), 'the parent')
     }

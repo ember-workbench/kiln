@@ -9,6 +9,8 @@ import {
   StackListHarness,
   TreeHarness,
 } from '@kiln/test-support'
+import { listNode, stack12Nodes } from '@kiln/host'
+import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import type HostService from 'kiln/services/host'
 import { siteDemo } from 'kiln/stories/seed'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
@@ -39,12 +41,26 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
     await visit('/')
 
     const rows = await new TreeHarness(ember()).rows()
-    // Board Stacks: plain text, with the issue and the work items of each pull request.
+    // Board Stacks: plain text, with the issue and the work items of each pull request. TP-11:
+    // each pull request of the demo names an issue, so #231 has LAT-42, not the "No issue" of
+    // the board.
     await value(() => rows.slice(0, 3)).should.eql([
       'Stack #12 · 4 pull requests into main · Ready to merge: #224 · Plan: Lattice plan, WI-7, WI-8',
-      '4/4 Add row pinning to the virtualizer #231 · virtual/pinning · No issue',
+      '4/4 Add row pinning to the virtualizer #231 · virtual/pinning · LAT-42 · WI-8',
       '3/4 Measure rows with ResizeObserver #229 · virtual/measure · LAT-42 · WI-8',
     ])
+    await a11yAuditChecked()
+  })
+
+  test('after the stack page read the failed checks, the next step names them (board Stacks)', async function () {
+    await startDemo(this.owner)
+    // The stack page reads the failed checks of #229 with its PR query.
+    await visit('/stack/joegaudet/ember-lattice/12')
+    await visit('/')
+
+    await new StackInspectorHarness(ember()).nextStep.should.equal(
+      'Merge #224, then restack #226 on main. #229 waits for a fix to test (chrome).',
+    )
     await a11yAuditChecked()
   })
 
@@ -122,4 +138,22 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
       await value(pulls).should.eql([...numbers])
       await a11yAuditChecked()
     })
+
+  test('a click on a repo row shows the single pull requests of the repo in the inspector', async function () {
+    const repository = { nameWithOwner: 'joegaudet/solo' }
+    const single = (number: number) =>
+      listNode({ number, repository, headRefName: `solo-${number}` })
+    await startKiln(this.owner, fakeHost([...stack12Nodes(), single(7), single(8)]))
+    await visit('/')
+    const tree = new TreeHarness(ember())
+    const inspector = new StackInspectorHarness(ember())
+    await inspector.title.should.equal('Stack #12')
+
+    await tree.select('joegaudet/solo')
+
+    await inspector.title.should.equal('joegaudet/solo')
+    await inspector.numbers.should.eql(['2 ready', '0 failing', '0 to restack'])
+    await tree.selectedRow.should.contain('joegaudet/solo')
+    await a11yAuditChecked()
+  })
 })

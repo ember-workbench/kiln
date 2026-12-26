@@ -19,6 +19,15 @@ describe('kiln://app serves the files of the Ember app, and no other file (NFR-1
     expect(appFile('kiln://app/..%2f..%2fetc%2fpasswd', ROOT)).toBeNull()
     expect(appFile('kiln://other/index.html', ROOT)).toBeNull()
     expect(appFile('https://app/index.html', ROOT)).toBeNull()
+    expect(appFile('kiln://app/..%2fapp-two/x.js', ROOT)).toBeNull()
+    expect(appFile('kiln://app/..%2f', ROOT)).toBeNull()
+    expect(appFile('kiln://app/.%2f', ROOT)).toBeNull()
+    expect(appFile('kiln://app/%zz', ROOT)).toBeNull()
+    expect(appFile('not a url', ROOT)).toBeNull()
+  })
+
+  it('serves a file with a name that starts with two dots', () => {
+    expect(appFile('kiln://app/..a/x.js', ROOT)).toBe('/opt/kiln/app/..a/x.js')
   })
 
   it('gives the type of each file of the build', () => {

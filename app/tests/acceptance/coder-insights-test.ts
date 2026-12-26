@@ -52,6 +52,8 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
 
     await screen.overline.should.equal('joegaudet/ember-lattice · TEAM LAT')
     await screen.title.should.equal('Insights')
+    // Only the group with 10 pull requests after its merge has the colour of a measured change.
+    await screen.measuredChanges.should.eql(['−67%'])
     const rows = await screen.rows()
     await value(() =>
       rows.map(row => [row.title, row.kind, row.state, row.evidence.join(' '), row.pr]),
@@ -184,8 +186,8 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
     await visit('/?view=cards')
     const list = new StackListHarness(ember())
 
-    // The head of each group of the repo has the badge: Stack #12 and #250.
-    await list.insightBadges.should.eql(['1 insight', '1 insight'])
+    // TP-11: the repo has one header for Stack #12 and #250, and the header has the badge.
+    await list.insightBadges.should.eql(['1 insight'])
     await list.openInsights()
     await value(currentURL).should.equal(SCREEN)
     await a11yAuditChecked()
@@ -249,7 +251,7 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
     const list = new StackListHarness(ember())
 
     await list.insightBadges.should.eql([])
-    await list.insightLinks.should.eql(['Coder insights', 'Coder insights'])
+    await list.insightLinks.should.eql(['Coder insights'])
     await a11yAuditChecked()
   })
 

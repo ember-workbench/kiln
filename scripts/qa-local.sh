@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the local Q/A stack of Kiln, the Benchdog dashboard and Lumberyard (compose.local.yaml),
-# signed in with the real GitHub Apps on the Ember-Workbench org. See "Local Q/A" in CLAUDE.md.
+# signed in with the real GitHub Apps on the Ember-Workbench org. See "Local Q/A" in AGENTS.md.
 #
 #   https://kiln.test                 Kiln PWA
 #   https://kiln-api.test/benchdog/   Benchdog dashboard

@@ -4,7 +4,7 @@
 // base is restacked, and has no due round.
 import { REST, type CompareAnswer, type Method, type Read, type RestAnswer } from '@kiln/github'
 import type { Group } from './groups.ts'
-import { loadLadders, type Ladder, type LaddersCache } from './ladders.ts'
+import { loadLadders, type Ladder, type LaddersCache, type Rung } from './ladders.ts'
 import type { GraphQLCall } from './load.ts'
 import type { PullRequest } from './model.ts'
 
@@ -206,6 +206,9 @@ const VALUES: Partial<Record<CompareStatus, PolishValue>> = {
   diverged: 'restacked',
 }
 
+/** The health before the first round, or null when the rung has only the health after it. */
+const healthBefore = ({ health }: Read<Rung>) => (health.length > 1 ? (health[0] ?? null) : null)
+
 /**
  * The polish signal of a ladder. `compare` is the status of the compare call from the head of the
  * last round to the head of the pull request, or null when the call failed, and `ahead` its
@@ -221,16 +224,15 @@ export function polishOf(
 ): PolishSignal {
   const rungs = ladder?.rungs ?? []
   if (rungs.length === 0) return PolishSignal.None
+  const last = rungs.at(-1)!
   const healths = rungs.map(rung => rung.health.findLast(h => h !== null) ?? null)
-  const first = rungs[0]!.health
-  const before = first.length > 1 ? (first[0] ?? null) : null
   const value = (compare === null ? undefined : VALUES[compare]) ?? 'ok'
-  return new PolishSignal(value, healths, before, {
+  return new PolishSignal(value, healths, healthBefore(rungs[0]!), {
     opens: rungs.map(rung => Object.values(rung.open).reduce((sum, n) => sum + n, 0)),
-    head: rungs.at(-1)!.head,
+    head: last.head,
     ahead: value === 'stale' ? ahead : 0,
     current: compare === 'identical',
-    ...(rungs.at(-1)!.level ? { level: rungs.at(-1)!.level } : {}),
+    ...(last.level ? { level: last.level } : {}),
   })
 }
 
@@ -289,6 +291,7 @@ async function compareOf(
  * compare call for each pull request with a ladder. A failed ladders query gives No rounds, and
  * a failed compare call gives the health with no due (FR-15).
  */
+// skillsaw-exempt CQ-PARAM: a public function, and a change of its parameters breaks its callers
 export async function loadPolish(
   graphql: GraphQLCall,
   rest: RestCall,

@@ -1,7 +1,7 @@
 import { module, test } from 'qunit'
 import { listNode, stack12Nodes } from '@kiln/host'
 import { fromListNodes, groupPullRequests } from '@kiln/stacks'
-import { nextStepText } from 'kiln/components/stack-list/text'
+import { nextStepParts, nextStepText } from 'kiln/components/stack-list/text'
 import { groupOfRow, treeRows } from 'kiln/components/stack-list/tree-rows'
 
 /** The groups of the nodes, with the head branches in `behind` behind their base by 2 commits. */
@@ -26,6 +26,22 @@ module('Unit | the words of the Stacks list (board Stacks)', function () {
     assert.strictEqual(
       nextStepText(group!),
       'Merge #224, then restack #226 on main and #231 on virtual/measure. #229 waits for a fix to its checks.',
+    )
+  })
+
+  test('the next step names the failed checks of a pull request that the stack page read', function (assert) {
+    const [group] = groupsOf(stack12Nodes(), ['virtual/port-tests'])
+    const pr229 = group!.members.find(member => member.pr.number === 229)!.pr
+
+    assert.strictEqual(
+      nextStepText(group!, new Map([[pr229.id, ['test (chrome)']]])),
+      'Merge #224, then restack #226 on main. #229 waits for a fix to test (chrome).',
+    )
+    assert.deepEqual(
+      nextStepParts(group!, new Map([[pr229.id, ['test (chrome)', 'lint']]]))
+        .filter(part => part.kind !== 'text')
+        .map(part => `${part.kind}:${part.text}`),
+      ['pr:#224', 'pr:#226', 'pr:#229', 'check:test (chrome)', 'check:lint'],
     )
   })
 

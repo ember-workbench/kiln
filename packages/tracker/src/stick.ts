@@ -8,8 +8,8 @@ import { compareIds, schedule, type Bar, type PlanItem, type Wait } from './sche
 import { forecast, type Forecast, type TeamHistory } from './forecast.ts'
 import { DEFAULT_RUNS, rangeOf, simulate, simulateRuns, type SpanRange } from './simulate.ts'
 
-/** The estimate of an item with no estimate: the team default of the shared vectors. */
-export const TEAM_DEFAULT_ESTIMATE: Estimate = Object.freeze({ min: 2, median: 3, max: 8 })
+/** The estimate of an item with no estimate, in days, before a team has a history (D5). */
+export const TEAM_DEFAULT_ESTIMATE: Estimate = Object.freeze({ min: 0.5, median: 1, max: 3 })
 
 /** The team of an item of links.json version 1, which has no team. */
 const NO_TEAM = 'Plan'
@@ -70,7 +70,7 @@ export interface StickBar {
 }
 
 export interface StickStats {
-  /** The medians of each item, in points, with the team default for an item with none. */
+  /** The medians of each item, in days, with the team default for an item with none. */
   work: number
   done: number
   left: number
@@ -112,8 +112,8 @@ const stateOf = (state: string | null): StateCategory =>
 
 export const stateWord = (state: StateCategory): string => STATE_WORDS[state.value] ?? state.value
 
-/** A number of points: whole above 10, else to the half point. */
-export const formatPoints = (value: number): string =>
+/** A number of days: whole above 10, else to the half day. */
+const num = (value: number): string =>
   value >= 10 ? String(Math.round(value)) : String(Math.round(value * 2) / 2)
 
 const tenth = (value: number) => Math.round(value * 10) / 10
@@ -155,98 +155,113 @@ function toneOf(state: StateCategory, defaulted: boolean): string {
   return 'todo'
 }
 
-function estimateWords(bar: Pick<StickBar, 'state' | 'estimate' | 'defaulted' | 'ranged'>) {
+function estimateWords(bar: BarFacts) {
   const { min, median, max } = bar.estimate
-  if (bar.state.finished) return `done at ${formatPoints(median)} points`
-  if (bar.defaulted) return `no estimate: the team default of ${formatPoints(median)} points`
-  if (!bar.ranged) return `${formatPoints(median)} points with no range`
-  return `${min}, ${median} and ${max} points`
+  if (bar.state.finished) return `done at ${num(median)} days`
+  if (bar.defaulted) return `no estimate: the team default of ${num(median)} days`
+  if (!bar.ranged) return `${num(median)} days with no range`
+  return `${min}, ${median} and ${max} days`
 }
 
-/** Places the work items of a plan, and gives the rows of the stick (FR-4, FR-5 and FR-7). */
-export function stickOf(stickItems: readonly StickItem[], options: StickOptions): Stick {
-  const items = byNumber(stickItems)
-  const teams = teamsOf(items)
-  const remaining = options.remaining === true
-  const plan = planItems(items)
-  const placed = schedule(plan, {
-    mode: options.mode,
-    lanes: options.lanes,
-    teams,
-    remaining,
-    defaultEstimate: TEAM_DEFAULT_ESTIMATE,
-  })
+/** The items of a plan, by ID, for its bars. */
+interface StickPlan {
+  itemOf: ReadonlyMap<string, StickItem>
+  planOf: ReadonlyMap<string, PlanItem>
+  /** The items that each item blocks. */
+  blocks: ReadonlyMap<string, string[]>
+}
+
+function stickPlan(items: readonly StickItem[], plan: readonly PlanItem[]): StickPlan {
   const itemOf = new Map(items.map(item => [item.id, item]))
   const planOf = new Map(plan.map(item => [item.id, item]))
   const blocks = new Map<string, string[]>()
   for (const item of items)
     for (const blocker of new Set(item.blockers))
       if (itemOf.has(blocker)) blocks.set(blocker, [...(blocks.get(blocker) ?? []), item.id])
+  return { itemOf, planOf, blocks }
+}
 
-  const shown = placed.bars.filter(bar => !(remaining && planOf.get(bar.id)!.state.finished))
-  const ids = new Set(shown.map(bar => bar.id))
-  const toBar = (bar: Bar): StickBar => {
-    const item = itemOf.get(bar.id)!
-    const state = planOf.get(bar.id)!.state
-    const estimate = planOf.get(bar.id)!.estimate ?? TEAM_DEFAULT_ESTIMATE
-    const ranged = item.estimate?.min != null && item.estimate.max != null
-    const open = !state.finished && bar.length > 0
-    const range =
-      open && (ranged || bar.defaulted)
-        ? { from: bar.start + estimate.min, to: bar.start + estimate.max }
-        : null
-    const facts = { state, estimate, defaulted: bar.defaulted, ranged }
-    return {
-      id: bar.id,
-      start: bar.start,
-      end: bar.end,
-      group: bar.lane ?? item.team ?? NO_TEAM,
-      label: bar.id,
-      description: `${item.title}, ${estimateWords(facts)}, starts at ${formatPoints(bar.start)}, ${stateWord(state)}`,
-      range,
-      after: [...new Set(item.blockers)].filter(id => ids.has(id)),
-      tone: toneOf(state, bar.defaulted),
-      critical: bar.critical,
-      title: item.title,
-      team: item.team ?? NO_TEAM,
-      lane: bar.lane,
-      ...facts,
-      wait: bar.wait,
-      slack: bar.slack,
-      blockers: [...new Set(item.blockers)].filter(id => itemOf.has(id)),
-      blocks: blocks.get(bar.id) ?? [],
-    }
+/** True for a card with a minimum and a maximum. */
+const isRanged = ({ estimate }: StickItem) => estimate?.min != null && estimate.max != null
+
+type BarFacts = Pick<StickBar, 'state' | 'estimate' | 'defaulted' | 'ranged'>
+
+/** From start + minimum to start + maximum, for an open bar with a range (FR-5). */
+function rangeOfBar(bar: Bar, { state, estimate, ranged }: BarFacts): StickBar['range'] {
+  if (state.finished || !(bar.length > 0) || !(ranged || bar.defaulted)) return null
+  return { from: bar.start + estimate.min, to: bar.start + estimate.max }
+}
+
+/** One bar of the stick. `shown` has the IDs with a bar. */
+function toStickBar(bar: Bar, plan: StickPlan, shown: ReadonlySet<string>): StickBar {
+  const item = plan.itemOf.get(bar.id)!
+  const { state, estimate: given } = plan.planOf.get(bar.id)!
+  const estimate = given ?? TEAM_DEFAULT_ESTIMATE
+  const facts = { state, estimate, defaulted: bar.defaulted, ranged: isRanged(item) }
+  const team = item.team ?? NO_TEAM
+  const blockers = [...new Set(item.blockers)]
+  return {
+    id: bar.id,
+    start: bar.start,
+    end: bar.end,
+    group: bar.lane ?? team,
+    label: bar.id,
+    description: `${item.title}, ${estimateWords(facts)}, starts at ${num(bar.start)}, ${stateWord(state)}`,
+    range: rangeOfBar(bar, facts),
+    after: blockers.filter(id => shown.has(id)),
+    tone: toneOf(state, bar.defaulted),
+    critical: bar.critical,
+    title: item.title,
+    team,
+    lane: bar.lane,
+    ...facts,
+    wait: bar.wait,
+    slack: bar.slack,
+    blockers: blockers.filter(id => plan.itemOf.has(id)),
+    blocks: plan.blocks.get(bar.id) ?? [],
   }
-  const groups = options.mode === PlaceMode.Lanes ? placed.lanes : teams
-  const bars = shown
-    .map(toBar)
-    .sort(
-      (a, b) =>
-        groups.indexOf(a.group) - groups.indexOf(b.group) ||
-        a.start - b.start ||
-        compareIds(a.id, b.id),
-    )
+}
 
+function planStats(plan: readonly PlanItem[], unplaced: number): StickStats {
   const live = plan.filter(item => item.state !== StateCategory.Canceled)
   const median = (item: PlanItem) => (item.estimate ?? TEAM_DEFAULT_ESTIMATE).median
   const work = live.reduce((sum, item) => sum + median(item), 0)
   const done = live.filter(item => item.state.finished).reduce((sum, item) => sum + median(item), 0)
   return {
-    mode: options.mode,
+    work,
+    done,
+    left: work - done,
+    unestimated: live.filter(item => item.estimate === null).length,
+    unplaced,
+  }
+}
+
+/** Places the work items of a plan, and gives the rows of the stick (FR-4, FR-5 and FR-7). */
+export function stickOf(stickItems: readonly StickItem[], options: StickOptions): Stick {
+  const { mode, lanes } = options
+  const items = byNumber(stickItems)
+  const teams = teamsOf(items)
+  const remaining = options.remaining === true
+  const defaultEstimate = TEAM_DEFAULT_ESTIMATE
+  const plan = planItems(items)
+  const placed = schedule(plan, { mode, lanes, teams, remaining, defaultEstimate })
+  const parts = stickPlan(items, plan)
+  const isGone = (bar: Bar) => remaining && parts.planOf.get(bar.id)!.state.finished
+  const shown = placed.bars.filter(bar => !isGone(bar))
+  const ids = new Set(shown.map(bar => bar.id))
+  const groups = mode === PlaceMode.Lanes ? placed.lanes : teams
+  const byRow = (a: StickBar, b: StickBar) =>
+    groups.indexOf(a.group) - groups.indexOf(b.group) || a.start - b.start || compareIds(a.id, b.id)
+  return {
+    mode,
     remaining,
-    bars,
+    bars: shown.map(bar => toStickBar(bar, parts, ids)).sort(byRow),
     span: placed.span,
     lanes: placed.lanes,
     loop: placed.loop,
     unplaced: placed.unplaced,
     estimated: items.some(item => item.estimate !== null),
-    stats: {
-      work,
-      done,
-      left: work - done,
-      unestimated: live.filter(item => item.estimate === null).length,
-      unplaced: placed.unplaced.length,
-    },
+    stats: planStats(plan, placed.unplaced.length),
     items,
   }
 }
@@ -281,7 +296,7 @@ export function bandOf(stick: Stick, range: SpanRange | null): StickBand {
       to: stick.span,
       marks: [medians],
     }
-  // A tenth of a point is 2.4 px at the default scale of LatticeTimeline: enough for the band.
+  // A tenth of a day is 2.4 px at the default scale of LatticeTimeline: enough for the band.
   const [p10, p50, p90] = [range.p10, range.p50, range.p90].map(tenth) as [number, number, number]
   return {
     label: 'The plan ends',
@@ -289,9 +304,9 @@ export function bandOf(stick: Stick, range: SpanRange | null): StickBand {
     from: p10,
     to: p90,
     marks: [
-      { at: p10, label: `min ${formatPoints(range.p10)}`, shape: 'line' },
-      { at: p50, label: `median ${formatPoints(range.p50)}`, shape: 'line' },
-      { at: p90, label: `max ${formatPoints(range.p90)}`, shape: 'line' },
+      { at: p10, label: `min ${num(range.p10)}`, shape: 'line' },
+      { at: p50, label: `median ${num(range.p50)}`, shape: 'line' },
+      { at: p90, label: `max ${num(range.p90)}`, shape: 'line' },
       medians,
     ],
   }
@@ -300,21 +315,21 @@ export function bandOf(stick: Stick, range: SpanRange | null): StickBand {
 /** The card "The plan ends" of the panel of a bar: the range of the span and its median. */
 export function planEndsText(range: SpanRange | null): string {
   if (range === null) return 'The range comes next.'
-  return `Between ${formatPoints(range.p10)} and ${formatPoints(range.p90)} points, median ${formatPoints(range.p50)}, in ${DEFAULT_RUNS.toLocaleString('en')} runs of the ranges.`
+  return `Between ${num(range.p10)} and ${num(range.p90)} days, median ${num(range.p50)}, in ${DEFAULT_RUNS.toLocaleString('en')} runs of the ranges.`
 }
 
 /**
  * The stats line of the stick (FR-6): the range of the span, the span of the medians, the work
- * in points, and the items with no estimate or with no place.
+ * in days, and the items with no estimate or with no place.
  */
 export function statsOf(stick: Stick, range: SpanRange | null): string[] {
   const { stats } = stick
   return [
     range === null
       ? 'Span: the range comes next'
-      : `Span ${formatPoints(range.p10)} to ${formatPoints(range.p90)} points, median ${formatPoints(range.p50)}`,
-    `The medians alone ${formatPoints(stick.span)} points`,
-    `Work ${formatPoints(stats.work)} points · done ${formatPoints(stats.done)} · left ${formatPoints(stats.left)}`,
+      : `Span ${num(range.p10)} to ${num(range.p90)} days, median ${num(range.p50)}`,
+    `The medians alone ${num(stick.span)} days`,
+    `Work ${num(stats.work)} days · done ${num(stats.done)} · left ${num(stats.left)}`,
     ...(stats.unestimated > 0 ? [`No estimate ${stats.unestimated}`] : []),
     ...(stats.unplaced > 0 ? [`Not placed ${stats.unplaced}`] : []),
   ]
@@ -370,7 +385,7 @@ export function simulateStick(request: StickRequest): SpanRange {
   return simulate(planItems(byNumber(request.items)), simulateOptions(request))
 }
 
-/** One bar of the plan end: the runs that end from `from` to `to` points. */
+/** One bar of the plan end: the runs that end from `from` to `to` days. */
 export interface EndBin {
   from: number
   to: number
@@ -449,6 +464,61 @@ export function nextBarOf(stick: Stick): string | null {
   return stick.bars.find(bar => bar.tone === 'todo' && bar.after.every(ready))?.id ?? null
 }
 
+/** The words of the estimate of a bar, and where the bar ends with it. */
+function estimateReason(bar: StickBar): string {
+  const { min, median, max } = bar.estimate
+  if (bar.state.finished) return `Done at ${num(median)} days.`
+  if (bar.defaulted)
+    return `No estimate. The stick uses the team default: minimum ${min}, median ${median}, maximum ${max} days.`
+  const ends = `With the median it ends at ${num(bar.end)}`
+  if (!bar.ranged) return `Median ${median} days, with no range. ${ends}.`
+  return `${ends}, and with the range between ${num(bar.start + min)} and ${num(bar.start + max)}.`
+}
+
+/** Why a bar starts where it starts. */
+function startReason(stick: Stick, bar: StickBar): string {
+  const { kind, on } = bar.wait
+  const start = num(bar.start)
+  const holder = on && stick.bars.find(candidate => candidate.id === on.id)
+  if (kind === WaitKind.After && on)
+    return `It starts at ${start} days, after ${on.id} (${holder?.title ?? on.id}).`
+  if (kind === WaitKind.Lane && on)
+    return `It starts at ${start} days, because the lane ${on.lane} does ${on.id} until ${num(holder?.end ?? bar.start)}.`
+  if (bar.blockers.length === 0) return 'It starts at 0: it has no blocker.'
+  return 'It starts at 0: its blockers are done.'
+}
+
+/** The slack of a bar or its place in the chain, and its share of the runs. */
+function spanReason(
+  stick: Stick,
+  bar: StickBar,
+  share: Readonly<Record<string, number>> | null,
+): string {
+  const shareWords =
+    share === null
+      ? 'The share of the runs comes when the range is ready.'
+      : `It sets the span in ${Math.round((share[bar.id] ?? 0) * 100)}% of the runs.`
+  if (stick.mode === PlaceMode.Blockers)
+    return `Slack ${num(bar.slack ?? 0)} days with the medians. ${shareWords}`
+  return `${bar.critical ? 'It is in the chain that sets the span. Another lane can shorten this chain.' : 'It is not in the chain that sets the span.'} ${shareWords}`
+}
+
+/** The parts of the panel that come from the item and from its place. */
+function panelOf(stick: Stick, item: StickItem, lane: string, stateNow: StateCategory) {
+  const state = stateWord(stateNow)
+  const isItem = (id: string) => stick.items.some(candidate => candidate.id === id)
+  return {
+    id: item.id,
+    name: item.title,
+    title: `${item.id} ${item.title}`,
+    place: `${lane} · ${state}`,
+    lane,
+    state,
+    blockedBy: [...new Set(item.blockers)].filter(isItem),
+    blocks: stick.items.filter(other => other.blockers.includes(item.id)).map(other => other.id),
+  }
+}
+
 /**
  * Why a bar is where it is: its estimates, why it starts there, its slack, and how often it sets
  * the span. `share` is null while the simulation runs. Null for an item that is not in the plan.
@@ -460,71 +530,16 @@ export function reasonsOf(
 ): StickReasons | null {
   const item = stick.items.find(candidate => candidate.id === id)
   if (item === undefined) return null
-  const blockedBy = [...new Set(item.blockers)].filter(other =>
-    stick.items.some(candidate => candidate.id === other),
-  )
-  const blocks = stick.items.filter(other => other.blockers.includes(id)).map(other => other.id)
-  const title = `${item.id} ${item.title}`
   const bar = stick.bars.find(candidate => candidate.id === id)
-  if (bar === undefined) {
-    if (!stick.unplaced.includes(id)) return null
-    const lane = item.team ?? NO_TEAM
-    const state = stateWord(stateOf(item.state))
+  if (bar !== undefined)
     return {
-      id: item.id,
-      name: item.title,
-      title,
-      place: `${lane} · ${state}`,
-      lane,
-      state,
-      lines: ['This item is in a loop of blockers, so the stick does not place it.'],
-      blockedBy,
-      blocks,
+      ...panelOf(stick, item, bar.lane ?? bar.team, bar.state),
+      lines: [estimateReason(bar), startReason(stick, bar), spanReason(stick, bar, share)],
     }
-  }
-
-  const { min, median, max } = bar.estimate
-  const ends = `With the median it ends at ${formatPoints(bar.end)}`
-  const estimate = bar.state.finished
-    ? `Done at ${formatPoints(median)} points.`
-    : bar.defaulted
-      ? `No estimate. The stick uses the team default: minimum ${min}, median ${median}, maximum ${max} points.`
-      : bar.ranged
-        ? `${ends}, and with the range between ${formatPoints(bar.start + min)} and ${formatPoints(bar.start + max)}.`
-        : `Median ${median} points, with no range. ${ends}.`
-
-  const holder = bar.wait.on && stick.bars.find(candidate => candidate.id === bar.wait.on!.id)
-  const start = formatPoints(bar.start)
-  const why =
-    bar.wait.kind === WaitKind.After && bar.wait.on
-      ? `It starts at ${start} points, after ${bar.wait.on.id} (${holder?.title ?? bar.wait.on.id}).`
-      : bar.wait.kind === WaitKind.Lane && bar.wait.on
-        ? `It starts at ${start} points, because the lane ${bar.wait.on.lane} does ${bar.wait.on.id} until ${formatPoints(holder?.end ?? bar.start)}.`
-        : bar.blockers.length === 0
-          ? 'It starts at 0: it has no blocker.'
-          : 'It starts at 0: its blockers are done.'
-
-  const shareWords =
-    share === null
-      ? 'The share of the runs comes when the range is ready.'
-      : `It sets the span in ${Math.round((share[id] ?? 0) * 100)}% of the runs.`
-  const chain =
-    stick.mode === PlaceMode.Blockers
-      ? `Slack ${formatPoints(bar.slack ?? 0)} points with the medians. ${shareWords}`
-      : `${bar.critical ? 'It is in the chain that sets the span. Another lane can shorten this chain.' : 'It is not in the chain that sets the span.'} ${shareWords}`
-
-  const lane = bar.lane ?? bar.team
-  const state = stateWord(bar.state)
+  if (!stick.unplaced.includes(id)) return null
   return {
-    id: item.id,
-    name: item.title,
-    title,
-    place: `${lane} · ${state}`,
-    lane,
-    state,
-    lines: [estimate, why, chain],
-    blockedBy,
-    blocks,
+    ...panelOf(stick, item, item.team ?? NO_TEAM, stateOf(item.state)),
+    lines: ['This item is in a loop of blockers, so the stick does not place it.'],
   }
 }
 
@@ -567,7 +582,5 @@ export function withMedian(estimate: EstimateInput, median: number): EstimateInp
   }
 }
 
-/** The number of the scale that is nearest to `points`: a drag snaps to the scale of the team. */
-export function nearestOnScale(scale: readonly number[], points: number): number {
-  return scale.reduce((best, n) => (Math.abs(n - points) < Math.abs(best - points) ? n : best))
-}
+/** A dragged length in days, on the nearest half day and never under a half day. */
+export const snapDays = (days: number): number => Math.max(0.5, Math.round(days * 2) / 2)

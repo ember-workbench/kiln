@@ -134,6 +134,29 @@ describe('PrLoad: the load of the PR frame (rebuild FR-9)', () => {
     expect(load.error).toBeNull()
   })
 
+  it('drops the offers of a read that stopped while Kiln looked for them', async () => {
+    const reads: ((error: unknown) => void)[] = []
+    let offer = (_: string[]) => {}
+    const load = new PrLoad<string[]>({
+      read: () => new Promise<PrFrame>((_, fail) => reads.push(fail)),
+      offers: () => new Promise(resolve => (offer = resolve)),
+    })
+    load.start()
+    load.open(request(226))
+    reads[0]!(new CannotRead('Could not resolve to a PullRequest'))
+    await new Promise(done => setTimeout(done, 0))
+
+    load.open(request(229))
+    reads[1]!(new Error('GitHub did not answer'))
+    await settled(load)
+    offer(['jg-review'])
+    await new Promise(done => setTimeout(done, 0))
+
+    expect(load.matches(PrLoadState.Failed)).toBe(true)
+    expect(load.error).toBe('GitHub did not answer')
+    expect(load.offers).toBeNull()
+  })
+
   it('goes to Failed with the message of another error, and Retry reads again', async () => {
     const { load, reads } = setup()
     load.open(request(226))

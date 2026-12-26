@@ -73,7 +73,7 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
     await page.audit.should.contain('flag.update driver.playwright 5% → 25% Kiln · 2 h ago')
     await page.filedCount.should.equal('1 open')
     await page.filed.should.eql([
-      'OPS-4 Remove the flag reporter.html Team OPS · 1 point · filed by the stale-flag report Backlog',
+      'OPS-4 Remove the flag reporter.html Team OPS · 1 day · filed by the stale-flag report Backlog',
     ])
     await page.flagSources.should.eql([
       'Benchdog Connected Control Step, halt and start again. Reports halts.',
@@ -102,6 +102,36 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
 
     await new OperateHarness(ember()).selectedFlag.should.equal('driver.playwright')
     await new FlagInspectorHarness(ember()).controls.should.eql(['Step to 50%', 'Halt'])
+    await a11yAuditChecked()
+  })
+
+  // Two sources can have a flag with one key. Halt must not show on the flag that Kiln only reads.
+  test('a read-only flag with the key of the rollout has no rollout card and no control', async function () {
+    const answer = operateAnswer() as { flags: object[]; sources: object[] }
+    const twin = { key: 'driver.playwright', source: 'launchdarkly', exposure: 1, groups: [] }
+    answer.flags.unshift({ ...twin, status: 'on', link: null })
+    answer.sources.push({
+      kind: 'launchdarkly',
+      connected: true,
+      via: null,
+      polledAt: null,
+      error: null,
+    })
+    const host = fakeHost().serve('GET', '/flags', 200, ON).serve('GET', '/operate', 200, answer)
+    await startKiln(this.owner, host, new FakeClock(OPERATE_NOW))
+    await visit('/operate')
+    const inspector = new FlagInspectorHarness(ember())
+    // With no pick, the flag of the rollout is selected, not its twin in the first row.
+    await inspector.head.should.equal('Benchdog · production')
+    await inspector.controls.should.eql(['Step to 50%', 'Halt'])
+
+    await new OperateHarness(ember()).selectFlag('driver.playwright')
+
+    await inspector.head.should.equal('LaunchDarkly · production')
+    await inspector.controls.should.eql([])
+    await inspector.note.should.equal(
+      'Kiln reads this flag from LaunchDarkly and cannot change it.',
+    )
     await a11yAuditChecked()
   })
 

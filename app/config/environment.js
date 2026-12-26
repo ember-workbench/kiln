@@ -1,5 +1,8 @@
 'use strict'
 
+// The product has one version: the version of this package (CLAUDE.md).
+const { version } = require('../package.json')
+
 module.exports = function (environment) {
   const ENV = {
     modulePrefix: 'kiln',
@@ -22,6 +25,12 @@ module.exports = function (environment) {
       // The auth server of the sign-in of the PWA (FR-3). With none, the hosted server. The
       // local Q/A stack (compose.local.yaml) sets it to its own worker.
       server: process.env.KILN_SERVER || null,
+      // The OTel Collector of Benchdog Observe (OTLP/HTTP), for the RUM core of the PWA
+      // (services/observe.ts). With none, the PWA sends no telemetry. The demo of the site calls
+      // no network, so it never gets one.
+      otlpEndpoint: (!process.env.KILN_DEMO && process.env.KILN_OTLP_ENDPOINT) || null,
+      // `service.version` of the records: the release of the source maps and the regressions.
+      release: version,
     },
   }
 

@@ -44,7 +44,8 @@ export const serverManifest = defineManifest({
   KILN_BENCHDOG_TEAM_PREFIX: server(string, 'benchdog-'),
   /**
    * The App ID of the Kiln GitHub App (a number), for the installation token of the role
-   * lookups. With no ID or no key, no person has a role (fail closed). It is text here, because
+   * lookups and for the Remove button of the Connections settings. With no ID or no key, no person
+   * has a role (fail closed), and the app shows no Remove button. It is text here, because
    * `databaseConfig` reads this env as text.
    */
   KILN_APP_ID: server(string, undefined, optional),
@@ -91,6 +92,12 @@ export const serverManifest = defineManifest({
   KILN_BENCHDOG_DASHBOARD_DIR: server(string, undefined, optional),
   /** The GraphQL API of Linear. */
   KILN_LINEAR_API_URL: server(url, 'https://api.linear.app/graphql'),
+  /**
+   * The ClickHouse of Benchdog Observe, with its user and password, such as
+   * `http://benchdog:<password>@clickhouse.railway.internal:8123`. The Observe pages of the
+   * dashboard at /benchdog/ read it. With no URL, the Observe pages answer 404.
+   */
+  KILN_OBSERVE_CLICKHOUSE_URL: secret(string, undefined, optional),
 })
 
 /**
@@ -101,9 +108,14 @@ export const standaloneManifest = defineManifest({
   PORT: server(int, 3000),
   /** The Docker image listens on each interface. */
   HOST: server(string, '0.0.0.0'),
+  /**
+   * The OTLP/HTTP URL of the OTel Collector of Benchdog Observe, such as
+   * `http://collector.railway.internal:4318`. With no URL, the server sends no telemetry.
+   */
+  KILN_OTLP_ENDPOINT: server(url, undefined, optional),
 })
 
-/** The port and the host of a server of your own. */
+/** The port, the host and the Collector of a server of your own. */
 export function readStandaloneEnv(source: EnvSource) {
   return checkEnv(standaloneManifest, source, { where: 'the Kiln server of your own' })
 }

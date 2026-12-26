@@ -167,6 +167,27 @@ export class LaddersCache {
   }
 }
 
+function ladderItem(key: string, pr: PullRequest, folder: string): LadderItem {
+  const [owner = '', repo = ''] = pr.repo.split('/')
+  return { key, owner, repo, oid: pr.headOid, folder }
+}
+
+/** Reads the tree.json of each item with one query, and puts its ladders in the cache. */
+async function readTrees(
+  graphql: GraphQLCall,
+  items: LadderItem[],
+  cache: LaddersCache,
+): Promise<void> {
+  const { query, variables } = laddersQuery(items)
+  const answer = await graphql(query, variables)
+  const trees = readLadders(items, answer.data as Parameters<typeof readLadders>[1])
+  for (const { key } of items) {
+    const file = trees.get(key) ?? null
+    // A cut file is not valid JSON, so it has no ladder.
+    cache.put(key, file === null || file.truncated ? null : laddersOf(file.text))
+  }
+}
+
 /**
  * The ladder of each pull request of one stack, by node id: one ladders query for the files that
  * the cache does not have, and no query when it has each one (NFR-5). Pull requests with one head
@@ -185,20 +206,9 @@ export async function loadLadders(
   for (const pr of own) {
     const key = keyOf.get(pr.id)!
     if (cache.has(key) || due.has(key)) continue
-    const [owner = '', repo = ''] = pr.repo.split('/')
-    due.set(key, { key, owner, repo, oid: pr.headOid, folder: folderOf(pr.repo) })
+    due.set(key, ladderItem(key, pr, folderOf(pr.repo)))
   }
-  if (due.size > 0) {
-    const items = [...due.values()]
-    const { query, variables } = laddersQuery(items)
-    const answer = await graphql(query, variables)
-    const trees = readLadders(items, answer.data as Parameters<typeof readLadders>[1])
-    for (const { key } of items) {
-      const file = trees.get(key) ?? null
-      // A cut file is not valid JSON, so it has no ladder.
-      cache.put(key, file === null || file.truncated ? null : laddersOf(file.text))
-    }
-  }
+  if (due.size > 0) await readTrees(graphql, [...due.values()], cache)
   return new Map(
     prs.map(pr => {
       const key = keyOf.get(pr.id)

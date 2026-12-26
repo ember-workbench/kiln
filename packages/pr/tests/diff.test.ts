@@ -71,6 +71,44 @@ describe('hideWhitespace', () => {
   })
 })
 
+describe('the pairs of a block of changes', () => {
+  const kinds = (text: string[]) =>
+    hideWhitespace(parsePatch(['@@ -1,9 +1,9 @@', ...text].join('\n')))
+      .slice(1)
+      .map(line => `${line.kind} ${line.old ?? '.'} ${line.new ?? '.'} ${line.text}`)
+
+  it('gives the removed lines before the added lines between two pairs', () => {
+    expect(kinds(['-a', '-x', '-y', '-b', '+ a', '+1', '+2', '+ b'])).toEqual([
+      'context 1 1  a',
+      'del 2 . x',
+      'del 3 . y',
+      'add . 2 1',
+      'add . 3 2',
+      'context 4 4  b',
+    ])
+  })
+
+  it('keeps the lines after the last pair, on each side', () => {
+    expect(kinds(['-a', '-x', '-y', '+ a'])).toEqual(['context 1 1  a', 'del 2 . x', 'del 3 . y'])
+    expect(kinds(['-a', '+ a', '+1', '+2'])).toEqual(['context 1 1  a', 'add . 2 1', 'add . 3 2'])
+  })
+
+  it('starts the longest list of pairs, not the first pair', () => {
+    expect(kinds(['-a', '-b', '-c', '+c ', '+a ', '+b '])).toEqual([
+      'add . 1 c ',
+      'context 1 2 a ',
+      'context 2 3 b ',
+      'del 3 . c',
+    ])
+    expect(kinds(['-c', '-a', '-b', '+a ', '+b ', '+c '])).toEqual([
+      'del 1 . c',
+      'context 2 1 a ',
+      'context 3 2 b ',
+      'add . 3 c ',
+    ])
+  })
+})
+
 describe('diffFiles', () => {
   it('gives each file with its counts, its lines, and a note for a file with no patch', () => {
     const files = diffFiles(files226())
