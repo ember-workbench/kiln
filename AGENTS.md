@@ -271,7 +271,8 @@ The Electron binary downloads when it starts for the first time.
   - `POST /session` checks the GitHub token of the app with `GET /user` and gives a session for
     one day. The database keeps the SHA-256 of the session token, and never the GitHub token.
     With `KILN_CLIENT_ID` and `KILN_CLIENT_SECRET`, `checkTokenApp` (`src/github.ts`) first asks
-    GitHub if the token is of the Kiln GitHub App. When one has no value, the log names the two.
+    GitHub if the token is of the Kiln GitHub App, and compares `app.client_id` of the answer.
+    When one has no value, the log names the two, at the start and at each sign-in.
   - `GET /dovetail/ws` (`api/dovetail.ts`) is the Dovetail server of `nodeServer`, with the
     Postgres stores and the Postgres bus of `@dovetail-ts/server/postgres` (Dovetail ADR 0028).
     A session joins the room `team:<KEY>` only when the GitHub org gives its login a team role
@@ -306,7 +307,12 @@ The Electron binary downloads when it starts for the first time.
     other event answers 200 with no move. `Tracker.movePullRequest` finds the key with
     `findIssue` of `@kiln/stacks` and the prefixes of the ledger. It moves the issue with
     `moveByPullRequest` of `@kiln/tracker-docs`, as GitHub, in the lock of the team, then runs
-    the pass. Open, open again and ready for review give In review. A merge into the default
+    the pass. Open, open again and ready for review give In review, when the author has a role in
+    the repo or the org (`allowedMove`): a branch of the same repo (this includes Dependabot and
+    the apps of the org), or `author_association` OWNER, MEMBER or COLLABORATOR. A webhook can name
+    a private member CONTRIBUTOR or NONE, so `isMember` of `src/org-roles.ts` looks up each other
+    author with the installation token of the roles. When GitHub fails, the hook answers 503, and
+    the owner delivers the event again. A merge has no rule of the author. A merge into the default
     branch gives Done. A move only goes forward. A refused move is logged and answers 200. The
     HTTP functions have a tracker whose bus only publishes: only `startRooms` opens the LISTEN.
   - `POST /hooks/benchdog` (`src/benchdog-hook.ts`, Tracker WI-18, FR-19 and FR-20) takes each
