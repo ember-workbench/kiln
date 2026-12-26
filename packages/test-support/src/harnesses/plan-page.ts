@@ -173,6 +173,15 @@ export class PlanPageHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-plan-page-note')).texts()).map(flat)
   }
 
+  /** Follows a link of the list "On this page". */
+  async openSection(name: string): Promise<void> {
+    const links = await this.elementBy(testId('kiln-plan-page-section-link')).filter(
+      async link => flat(await link.text()) === name,
+    )
+    if (!links[0]) throw new Error(`The list "On this page" has no ${name}`)
+    await links[0].click()
+  }
+
   /** The links of the list "On this page", in order. */
   async sections(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-plan-page-section-link')).texts()).map(flat)

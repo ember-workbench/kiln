@@ -22,6 +22,8 @@ export class FeatureDocument {
   @tracked html: string
   /** True after the user approved the write, and Foreman wrote the page. */
   @tracked approved = false
+  /** The HTML of the last approved write, which is in the repo, or null. */
+  written: string | null = null
 
   constructor(
     readonly kind: InterviewKind,
@@ -29,6 +31,12 @@ export class FeatureDocument {
     html: string,
   ) {
     this.html = html
+  }
+
+  /** Shows the write that waits for the user, else the page of the repo. */
+  show(waiting: string | null): void {
+    this.html = waiting ?? this.written ?? this.html
+    this.approved = waiting === null && this.written !== null
   }
 }
 
@@ -50,8 +58,8 @@ export class Feature {
   @tracked step: InterviewKind | null = null
   /** The kind of the last interview of an earlier run of Kiln: a kept feature has no session. */
   kept: InterviewKind = InterviewKind.Idea
-  /** The document of each write that waits for its result, by tool call. */
-  readonly #writes = new Map<string, FeatureDocument>()
+  /** Each write that waits for its result, by tool call. */
+  readonly #writes = new Map<string, { document: FeatureDocument; html: string }>()
 
   constructor(
     readonly id: string,
@@ -114,8 +122,8 @@ export class Feature {
       text: this.text,
       kind: this.current.value,
       documents: this.documents
-        .filter(document => document.approved)
-        .map(({ path, html }) => ({ path, html })),
+        .filter(document => document.written !== null)
+        .map(({ path, written }) => ({ path, html: written })),
     }
   }
 
@@ -131,7 +139,8 @@ export class Feature {
       const { path, html } = document
       if (typeof path !== 'string' || typeof html !== 'string') return []
       const kept = new FeatureDocument(InterviewKind.ofPath(path), path, html)
-      kept.approved = true
+      kept.written = html
+      kept.show(null)
       return [kept]
     })
     return feature
@@ -140,28 +149,41 @@ export class Feature {
   /**
    * Reads the events of a turn. A tool call that writes an HTML file gives a document: Claude Code
    * sends the path as `file_path` and the page as `content`. The result of the call approves the
-   * document, or removes it after a denial.
+   * document. After a denial, the page of the repo shows again, or the document goes.
    */
   see(event: AgentEvent): void {
-    if (event.type === 'tool-call') {
-      const { file_path: path, content: html } = event.arguments
-      if (typeof path !== 'string' || typeof html !== 'string' || !/\.html?$/i.test(path)) return
-      let document = this.documents.find(known => known.path === path)
-      if (document === undefined) {
-        document = new FeatureDocument(InterviewKind.ofPath(path), path, html)
-        this.documents = [...this.documents, document]
-      }
-      document.html = html
-      document.approved = false
-      this.#writes.set(event.toolCall, document)
+    if (event.type === 'tool-call') this.#write(event.toolCall, event.arguments)
+    if (event.type === 'tool-result') this.#result(event.toolCall, event.outcome.ok)
+  }
+
+  #write(toolCall: string, { file_path: path, content: html }: Record<string, unknown>): void {
+    if (typeof path !== 'string' || typeof html !== 'string' || !/\.html?$/i.test(path)) return
+    let document = this.documents.find(known => known.path === path)
+    if (document === undefined) {
+      document = new FeatureDocument(InterviewKind.ofPath(path), path, html)
+      this.documents = [...this.documents, document]
     }
-    if (event.type === 'tool-result') {
-      const document = this.#writes.get(event.toolCall)
-      this.#writes.delete(event.toolCall)
-      if (document === undefined) return
-      if (event.outcome.ok) document.approved = true
-      else this.documents = this.documents.filter(known => known !== document)
-    }
+    document.show(html)
+    this.#writes.set(toolCall, { document, html })
+  }
+
+  /**
+   * The agent can send a second write of a page before the user answers the first one, so a later
+   * write still waits. An earlier one can be of a turn that the user stopped: it gets no result.
+   */
+  #result(toolCall: string, ok: boolean): void {
+    const write = this.#writes.get(toolCall)
+    if (write === undefined) return
+    const { document, html } = write
+    const calls = [...this.#writes.keys()]
+    const later = calls.slice(calls.indexOf(toolCall) + 1).map(call => this.#writes.get(call)!)
+    this.#writes.delete(toolCall)
+    if (ok) document.written = html
+    const waiting = later.findLast(other => other.document === document)?.html ?? null
+    document.show(waiting)
+    const others = this.documents.filter(known => known !== document)
+    if (waiting === null && document.written === null) this.documents = others
+    else if (others.length === this.documents.length) this.documents = [...others, document]
   }
 }
 

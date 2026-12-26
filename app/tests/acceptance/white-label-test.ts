@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { currentURL, visit } from '@ember/test-helpers'
+import { currentURL, settled, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { setupToaster, ToasterHarness } from '@ember-joinery/test-support'
 import { GridHarness } from '@ember-lattice/test-support'
@@ -154,6 +154,25 @@ module('Acceptance | White label', function (hooks) {
     await page.mark.should.equal('')
     await new SidebarHarness(ember()).logo.should.equal(clean)
     await a11yAuditChecked()
+  })
+
+  test('a logo that Kiln reads after the person leaves changes nothing', async function () {
+    const page = await openWhiteLabel(this.owner)
+    const file = new File(['x'], 'logo.svg', { type: 'image/svg+xml' })
+    let read = (_text: string) => {}
+    const { text } = File.prototype
+    File.prototype.text = () => new Promise(resolve => (read = resolve))
+    try {
+      await page.uploadLogo(file)
+    } finally {
+      File.prototype.text = text
+    }
+    await visit('/')
+    read('<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>')
+    await settled()
+
+    await new SidebarHarness(ember()).logo.should.equal('')
+    await new ShellHarness(ember()).brand.should.equal('Kiln')
   })
 
   test('Save for the team sends the livery to the Kiln server, and the app keeps it', async function () {

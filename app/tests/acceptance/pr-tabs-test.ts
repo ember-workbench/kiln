@@ -199,6 +199,20 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
       .should.equal('https://github.com/joegaudet/ember-lattice/actions/runs/7001/job/7229')
   })
 
+  test('a failed job with an empty log says so', async function () {
+    const host = withPrAnswers(fakeHost()).respond(
+      'GET /repos/joegaudet/ember-lattice/actions/jobs/9001/logs',
+      { data: '' },
+    )
+    await startKiln(this.owner, host)
+    await visit(`${PR}/229/checks`)
+
+    const failed = await new ChecksHarness(ember()).job('test (chrome)')
+    await failed.log.should.eql([])
+    await failed.logNote.should.equal('The log is empty.')
+    await a11yAuditChecked()
+  })
+
   test('the PWA cannot read a log: the failed job links to it on GitHub', async function () {
     const host = withPrAnswers(
       new FakeHost({ capabilities: PWA, accounts: [{ login: 'joegaudet', source: 'app' }] })

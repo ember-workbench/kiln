@@ -260,6 +260,18 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await value(currentURL).should.equal(`${URL_226}?account=jg-review`)
   })
 
+  test('with no other account, the problem has no offer and no "Try again"', async function () {
+    await startKiln(this.owner, fakeHost().respond('KilnPr', notFound()))
+
+    await visit(URL_226)
+
+    const frame = new PrFrameHarness(ember())
+    await frame.problem.should.equal('The account joegaudet cannot read this pull request.')
+    await frame.offers.should.eql([])
+    await value(() => frame.hasButton('Try again')).should.be.false()
+    await a11yAuditChecked()
+  })
+
   test('the route holds the account: a link with an account reads the pull request with it (FR-25)', async function () {
     const host = fakeHost(stack12Nodes(), ['joegaudet', 'jg-review'])
     await startKiln(this.owner, host)

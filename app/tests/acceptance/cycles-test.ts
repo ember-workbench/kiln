@@ -125,6 +125,21 @@ module('Acceptance | Feature cycles (Kiln Tracker WI-32)', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('a server that fails shows the empty page with its error', async function () {
+    await startKiln(
+      this.owner,
+      fakeHost()
+        .serve('GET', '/flags', 200, ON)
+        .serve('GET', '/cycles', 500, { error: 'The server failed' }),
+    )
+    await visit('/insights/cycles')
+
+    const page = new CyclesHarness(ember())
+    await page.empty.should.equal('Kiln cannot show the feature cycles')
+    await page.error.should.equal('The server answered 500')
+    await a11yAuditChecked()
+  })
+
   test('a person in no team sees why', async function () {
     await startKiln(
       this.owner,

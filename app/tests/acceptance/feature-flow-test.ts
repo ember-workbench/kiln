@@ -154,6 +154,30 @@ module('Acceptance | the flow of a feature (design A)', function (hooks) {
     ])
   })
 
+  test('another feature opens at the tab of its own last document', async function () {
+    const host = fakeHost()
+    host.foreman = fakeForeman()
+    await startKiln(this.owner, host)
+    await visit('/interviews')
+    const list = new InterviewsHarness(ember())
+    await list.fillText(LINE)
+    await list.start()
+    await new ChatHarness(ember()).composer.write('The row keeps its place.')
+    await new FeatureHarness(ember()).approve()
+    await visit('/interviews')
+    await list.fillText('Sticky heads')
+    await list.start()
+    const docs = new FeatureDocumentsHarness(ember())
+    await docs.openTab('ADRs')
+    await docs.paths.should.eql([])
+
+    const { list: features } = this.owner.lookup('service:interviews') as InterviewsService
+    await visit(`/interview/${features.at(-1)!.id}`)
+
+    await docs.paths.should.eql([INTERVIEW_DRAFT_PATH])
+    await a11yAuditChecked()
+  })
+
   // Features on disk: Kiln keeps a feature and its approved documents for the next start. The
   // chat of an interview does not come back, because its agent stopped with Kiln.
   test('a feature and its approved documents stay after a restart of Kiln', async function () {

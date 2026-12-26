@@ -5,11 +5,14 @@ import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
 import { TimelineHarness } from '@ember-lattice/test-support'
 import {
+  harnessedDocs,
   latticeDocs,
   latticeLinks,
   latticeLinksV3,
   latticeLinksV3With,
   linksAnswer,
+  stack12Nodes,
+  stack5Nodes,
   type FakeHost,
 } from '@kiln/host'
 import {
@@ -85,6 +88,31 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
 
     await value(currentURL).should.equal(TEMPLATE)
     await new StoryStickHarness(ember()).plan.should.equal('The template is the configuration')
+  })
+
+  test('with no plan with estimates, the link of the sidebar opens the list of the plans', async function () {
+    await startStick(this.owner, stickHost(latticeLinks()))
+    await visit('/')
+
+    await new ShellHarness(ember()).openNav('Story stick')
+
+    await value(currentURL).should.equal('/stick')
+  })
+
+  test('with the plans of two repos, the link of the sidebar opens the newest one', async function () {
+    const host = fakeHost([...stack12Nodes(), ...stack5Nodes()]).respond(
+      'KilnLinks',
+      linksAnswer({
+        'joegaudet/ember-lattice': latticeDocs(latticeLinksV3()),
+        'joegaudet/harnessed': harnessedDocs(),
+      }),
+    )
+    await startStick(this.owner, host)
+    await visit('/')
+
+    await new ShellHarness(ember()).openNav('Story stick')
+
+    await value(currentURL).should.equal(TEMPLATE)
   })
 
   // Board Stick shows one plan: the link of the sidebar opens it, and the breadcrumb goes back to the list.

@@ -1,3 +1,4 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { cached } from '@glimmer/tracking'
 import { LinkTo } from '@ember/routing'
@@ -36,6 +37,15 @@ interface Notice {
   title: string
   text: string
 }
+
+const StickNotice: TOC<{ Args: { title: string; text: string } }> = <template>
+  <Empty class='kiln-empty' data-test-kiln-stick-notice as |e|>
+    <e.Header>
+      <e.Title>{{@title}}</e.Title>
+      <e.Description>{{@text}}</e.Description>
+    </e.Header>
+  </Empty>
+</template>
 
 /**
  * The story stick of one plan (Kiln Tracker FR-7): its work items on an axis of days, read
@@ -146,12 +156,7 @@ export default class StoryStick extends Component<StoryStickSignature> {
           </div>
         {{/if}}
         {{#if this.notice}}
-          <Empty class='kiln-empty' data-test-kiln-stick-notice as |e|>
-            <e.Header>
-              <e.Title>{{this.notice.title}}</e.Title>
-              <e.Description>{{this.notice.text}}</e.Description>
-            </e.Header>
-          </Empty>
+          <StickNotice @title={{this.notice.title}} @text={{this.notice.text}} />
         {{else}}
           <StickChart
             @items={{this.items}}

@@ -1,3 +1,4 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
@@ -13,6 +14,23 @@ import { gapText } from './links-text.ts'
 import { positionOf } from './text.ts'
 
 const isNoIssue = (links: PrLinks) => links.gap === Gap.NoIssue
+
+/** Opens the first work item, or copies its link when this build does not open it. */
+const FirstItemAction: TOC<{
+  Args: {
+    item: PrLinks['items'][number]
+    opens: boolean
+    copy: (name: string, url: string) => Promise<void>
+  }
+}> = <template>
+  {{#if @opens}}
+    <Button @as='a' href={{@item.url}} target='_blank' rel='noopener noreferrer'>Open
+      {{@item.id}}</Button>
+  {{else if @item.url}}
+    <Button {{on 'click' (fn @copy @item.id @item.url)}}>Copy the link of
+      {{@item.id}}</Button>
+  {{/if}}
+</template>
 
 /**
  * The links dialog of a pull request (FR-7): the issue and where Kiln found it, the work items
@@ -108,18 +126,11 @@ export default class LinksDialog extends Component {
               {{/if}}
             {{/if}}
             {{#if this.firstItem}}
-              {{#if this.opensFirstItem}}
-                <Button
-                  @as='a'
-                  href={{this.firstItem.url}}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                >Open {{this.firstItem.id}}</Button>
-              {{else if this.firstItem.url}}
-                <Button {{on 'click' (fn this.copyLink this.firstItem.id this.firstItem.url)}}>Copy
-                  the link of
-                  {{this.firstItem.id}}</Button>
-              {{/if}}
+              <FirstItemAction
+                @item={{this.firstItem}}
+                @opens={{this.opensFirstItem}}
+                @copy={{this.copyLink}}
+              />
             {{/if}}
           </d.Footer>
         {{/if}}

@@ -123,6 +123,19 @@ module('Acceptance | import a plan into the team (Kiln Tracker WI-14)', function
     await a11yAuditChecked()
   })
 
+  test('the report of an import does not show on another plan', async function () {
+    const { host } = importHost()
+    const page = await start(this.owner, host)
+    await page.import()
+    await page.report.should.have.length(3)
+
+    await visit('/stick/joegaudet/ember-lattice/2026-12-01-lattice-plan')
+
+    await page.present.should.equal(true)
+    await page.report.should.eql([])
+    await a11yAuditChecked()
+  })
+
   // Two peers that import the same plan offline write two times of creation, and the server
   // refuses the update of one of them. So the import waits for the network.
   test('offline, the owner cannot import the plan', async function () {

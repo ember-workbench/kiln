@@ -1,7 +1,7 @@
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
-import { Alert, Label, NativeSelect } from '@ember-joinery/ember'
+import { Alert } from '@ember-joinery/ember'
 import { createExpandedRowModel, rowExpandingFeature } from '@ember-lattice/core'
 import { LatticeGrid, type GridState } from '@ember-lattice/ember'
 import {
@@ -18,6 +18,7 @@ import {
 } from '@kiln/tracker-docs'
 import { StateCategory } from '@kiln/tracker'
 import type TrackerService from 'kiln/services/tracker'
+import SelectField from './select-field.gts'
 import { bulkWords, keyLabel, PRIORITY, times } from './text.ts'
 
 interface Signature {
@@ -115,7 +116,9 @@ export default class IssueTable extends Component<Signature> {
   }
 
   get states() {
-    return this.args.workflow.filter(state => !RELEASE.includes(state.category))
+    return this.args.workflow
+      .filter(state => !RELEASE.includes(state.category))
+      .map(state => ({ value: state.id, text: state.name }))
   }
 
   get priorities() {
@@ -156,51 +159,33 @@ export default class IssueTable extends Component<Signature> {
     {{#if @sheet}}
       <div class='kiln-issues-bulk' role='group' aria-label='Bulk edit'>
         <span class='kiln-muted' data-test-kiln-issues-selected>{{this.selectedText}}</span>
-        <div class='kiln-issue-point-field'>
-          <Label for='kiln-bulk-state'>Set the state</Label>
-          <NativeSelect
-            id='kiln-bulk-state'
-            @value=''
-            @onValueChange={{this.setState}}
-            disabled={{this.none}}
-            as |s|
-          >
-            <s.Option @value=''>–</s.Option>
-            {{#each this.states as |state|}}
-              <s.Option @value={{state.id}}>{{state.name}}</s.Option>
-            {{/each}}
-          </NativeSelect>
-        </div>
-        <div class='kiln-issue-point-field'>
-          <Label for='kiln-bulk-priority'>Set the priority</Label>
-          <NativeSelect
-            id='kiln-bulk-priority'
-            @value=''
-            @onValueChange={{this.setPriority}}
-            disabled={{this.none}}
-            as |s|
-          >
-            <s.Option @value=''>–</s.Option>
-            {{#each this.priorities as |priority|}}
-              <s.Option @value={{priority.value}}>{{priority.text}}</s.Option>
-            {{/each}}
-          </NativeSelect>
-        </div>
-        <div class='kiln-issue-point-field'>
-          <Label for='kiln-bulk-assignee'>Set the assignee</Label>
-          <NativeSelect
-            id='kiln-bulk-assignee'
-            @value=''
-            @onValueChange={{this.setAssignee}}
-            disabled={{this.none}}
-            as |s|
-          >
-            <s.Option @value=''>–</s.Option>
-            {{#each this.assignees as |assignee|}}
-              <s.Option @value={{assignee.value}}>{{assignee.text}}</s.Option>
-            {{/each}}
-          </NativeSelect>
-        </div>
+        <SelectField
+          @id='kiln-bulk-state'
+          @label='Set the state'
+          @value=''
+          @choices={{this.states}}
+          @blank='–'
+          @disabled={{this.none}}
+          @onChange={{this.setState}}
+        />
+        <SelectField
+          @id='kiln-bulk-priority'
+          @label='Set the priority'
+          @value=''
+          @choices={{this.priorities}}
+          @blank='–'
+          @disabled={{this.none}}
+          @onChange={{this.setPriority}}
+        />
+        <SelectField
+          @id='kiln-bulk-assignee'
+          @label='Set the assignee'
+          @value=''
+          @choices={{this.assignees}}
+          @blank='–'
+          @disabled={{this.none}}
+          @onChange={{this.setAssignee}}
+        />
       </div>
       {{#if this.report}}
         <Alert class='kiln-issues-bulk-report' as |alert|>

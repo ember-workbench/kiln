@@ -20,6 +20,17 @@ export const DEFAULT_COLUMNS: readonly IssueColumn[] = [
   IssueColumn.Assignee,
 ]
 
+/** The view "All issues", which no person saved. */
+const ALL_ISSUES = {
+  id: '',
+  layout: ViewLayout.List,
+  filters: NO_FILTERS,
+  fields: [],
+  group: IssueDimension.State,
+  swimlanes: null,
+  columns: DEFAULT_COLUMNS,
+}
+
 export class ViewState {
   @tracked layout: IssuesView = IssuesView.List
   @tracked filters: ViewFilters = NO_FILTERS
@@ -33,13 +44,14 @@ export class ViewState {
 
   /** Opens a saved view, or the default view with no view. */
   open(view: SavedView | null): void {
-    this.saved = view?.id ?? ''
-    this.layout = IssuesView.valueFor(view?.layout.value ?? '') ?? IssuesView.List
-    this.filters = view?.filters ?? NO_FILTERS
-    this.fields = view?.fields ?? []
-    this.group = view?.group ?? IssueDimension.State
-    this.swimlanes = view?.swimlanes ?? null
-    this.columns = view?.columns ?? DEFAULT_COLUMNS
+    const { id, layout, filters, fields, group, swimlanes, columns } = view ?? ALL_ISSUES
+    this.saved = id
+    this.layout = IssuesView.valueFor(layout.value) ?? IssuesView.List
+    this.filters = filters
+    this.fields = fields
+    this.group = group
+    this.swimlanes = swimlanes
+    this.columns = columns
   }
 
   /** The view now as a saved view, for `owner` (a login) or for the team (null). */

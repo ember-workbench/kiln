@@ -1,7 +1,7 @@
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
-import { pageUrl, reportPage } from '@kiln/stacks'
+import { pageUrl, reportPage, type PrLinks, type RepoDocs } from '@kiln/stacks'
 import type { PrFrame } from '@kiln/pr'
 import type StackListService from 'kiln/services/stack-list'
 import LinkOut from 'kiln/components/stack-list/link-out'
@@ -28,49 +28,62 @@ const LINKED = 'Pages of its links'
  * changes, Pages of its links.
  */
 export function documentsOf(frame: PrFrame, stackList: StackListService): Document[] {
-  const { pr } = frame
-  const [owner = '', name = ''] = pr.repo.split('/')
-  const links = stackList.repoLinks.get(pr.repo)
+  const links = stackList.repoLinks.get(frame.pr.repo)
   const docs = links?.state === 'ok' ? links.docs : null
   const out = new Map<string, Document>()
-  const add = (doc: Document) => {
-    if (!out.has(doc.path)) out.set(doc.path, doc)
-  }
-  for (const rung of stackList.ladderOf(pr)?.rungs ?? []) {
-    const page = docs ? reportPage(docs, rung.url) : null
-    if (page)
-      add({
-        group: REPORTS,
-        title: `Round ${rung.round}`,
-        path: page.path,
-        report: [owner, name, pr.number, rung.round],
-        url: page.url,
-      })
-  }
-  const blob = (path: string) => `https://github.com/${pr.repo}/blob/${frame.headOid}/${path}`
-  const folder = docs?.folder ?? 'docs'
-  for (const file of frame.files)
-    if (file.path.startsWith(`${folder}/`) && file.path.endsWith('/index.html'))
-      add({ group: CHANGED, title: file.path, path: file.path, report: null, url: blob(file.path) })
-  const pagesOf = stackList.linksOf(pr)
-  const keys = [
-    ...new Set(pagesOf?.items.map(item => item.prd.key) ?? []),
-    ...(pagesOf?.adrs.map(adr => adr.key) ?? []),
+  const all = [
+    ...(docs ? reportsOf(frame, docs, stackList) : []),
+    ...changedPages(frame, docs?.folder ?? 'docs'),
+    ...(docs ? linkedPages(docs, stackList.linksOf(frame.pr)) : []),
   ]
-  for (const key of keys) {
-    const page = docs?.links.pages[key]
-    if (docs && page)
-      add({
-        group: LINKED,
-        title: page.title,
-        path: page.path,
-        report: null,
-        url: pageUrl(docs, key),
-      })
-  }
+  for (const doc of all) if (!out.has(doc.path)) out.set(doc.path, doc)
   // The groups in the order of the plan: changed pages, linked pages, then the polish reports.
   const order = [CHANGED, LINKED, REPORTS]
   return [...out.values()].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group))
+}
+
+/** The report page of each polish round. */
+function reportsOf(frame: PrFrame, docs: RepoDocs, stackList: StackListService): Document[] {
+  const { pr } = frame
+  const [owner = '', name = ''] = pr.repo.split('/')
+  return (stackList.ladderOf(pr)?.rungs ?? []).flatMap(rung => {
+    const page = reportPage(docs, rung.url)
+    if (!page) return []
+    const report: Document['report'] = [owner, name, pr.number, rung.round]
+    return [
+      { group: REPORTS, title: `Round ${rung.round}`, path: page.path, report, url: page.url },
+    ]
+  })
+}
+
+/** The pages of the knowledge base that the pull request changes. */
+function changedPages({ pr, headOid, files }: PrFrame, folder: string): Document[] {
+  const blob = (path: string) =>
+    `https://github.com/${pr.repo}/blob/${headOid}/${path.split('/').map(encodeURIComponent).join('/')}`
+  return files
+    .filter(file => file.path.startsWith(`${folder}/`) && file.path.endsWith('/index.html'))
+    .map(({ path, change }) => ({
+      group: CHANGED,
+      title: path,
+      path,
+      report: null,
+      // The head has no page that the pull request deletes.
+      url: change === 'DELETED' ? null : blob(path),
+    }))
+}
+
+/** The PRD of each work item of the pull request, and its ADRs. */
+function linkedPages(docs: RepoDocs, links: PrLinks | null): Document[] {
+  const keys = [
+    ...new Set(links?.items.map(item => item.prd.key) ?? []),
+    ...(links?.adrs.map(adr => adr.key) ?? []),
+  ]
+  return keys.flatMap(key => {
+    const page = docs.links.pages[key]
+    if (!page) return []
+    const { title, path } = page
+    return [{ group: LINKED, title, path, report: null, url: pageUrl(docs, key) }]
+  })
 }
 
 /**

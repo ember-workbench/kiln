@@ -44,6 +44,114 @@ function estimateOption(q: string): Option[] {
   return [{ label: `${min}, ${median} and ${max} days`, value: `${min} ${median} ${max}` }]
 }
 
+/** The issue of the commands, the choices of its team, and the end of a write. */
+interface CommandContext {
+  tracker: TrackerService
+  row: IssueRow
+  key: string
+  workflow: readonly WorkflowState[]
+  people: readonly string[]
+  /** A refused write keeps the palette open on its error, in the words of the document. */
+  done: (ok: boolean) => void
+}
+
+const estimateCommand = ({ tracker, row, key, done }: CommandContext): Command =>
+  defineCommand({
+    id: 'issue.estimate',
+    title: `Set the estimates of ${key}`,
+    section: 'page',
+    aliases: ['estimate', 'time'],
+    steps: [
+      {
+        name: 'estimate',
+        title: 'Type three times',
+        options: q => page(estimateOption(q)),
+      },
+    ],
+    run: ({ args }) => {
+      const [min, median, max] = (args['estimate'] ?? '').split(' ').map(Number)
+      done(tracker.setEstimate(row.id, { min, median, max }, `the estimate of ${key}`))
+    },
+  })
+
+const stateCommand = ({ tracker, row, key, workflow, done }: CommandContext): Command =>
+  defineCommand({
+    id: 'issue.state',
+    title: `Set the state of ${key}`,
+    section: 'page',
+    aliases: ['move', 'status'],
+    steps: [
+      {
+        name: 'state',
+        title: 'Choose a state',
+        options: q =>
+          page(
+            matching(
+              workflow
+                .filter(state => !MACHINE_STATES.includes(state.category))
+                .map(state => ({ label: state.name, value: state.id })),
+              q,
+            ),
+          ),
+      },
+    ],
+    run: ({ args }) => done(tracker.move(row.id, args['state'] ?? '', `the state of ${key}`)),
+  })
+
+const priorityCommand = ({ tracker, row, key, done }: CommandContext): Command =>
+  defineCommand({
+    id: 'issue.priority',
+    title: `Set the priority of ${key}`,
+    section: 'page',
+    steps: [
+      {
+        name: 'priority',
+        title: 'Choose a priority',
+        options: q =>
+          page(
+            matching(
+              [
+                ...[...PRIORITY].map(([priority, { name }]) => ({
+                  label: name,
+                  value: priority.value,
+                })),
+                { label: 'No priority', value: Priority.None.value },
+              ],
+              q,
+            ),
+          ),
+      },
+    ],
+    run: ({ args }) =>
+      done(tracker.setField(row.id, 'priority', args['priority'] ?? '', `the priority of ${key}`)),
+  })
+
+const assignCommand = ({ tracker, row, key, people, done }: CommandContext): Command =>
+  defineCommand({
+    id: 'issue.assign',
+    title: `Assign ${key}`,
+    section: 'page',
+    aliases: ['assignee', 'owner'],
+    steps: [
+      {
+        name: 'login',
+        title: 'Choose a person',
+        options: q =>
+          page(
+            matching(
+              [
+                ...people.map(login => ({ label: login, value: login })),
+                { label: 'No assignee', value: '' },
+              ],
+              q,
+            ),
+          ),
+      },
+    ],
+    run: ({ args }) =>
+      done(tracker.setField(row.id, 'assignee', args['login'] || null, `the assignee of ${key}`)),
+  })
+
 /**
  * The commands of the issue `row` of the panel. The palette reads them each time it opens, so the
  * titles name the issue now, for example "Set the estimates of HAR-62". With no issue, none.
@@ -56,102 +164,15 @@ export function issueCommands(
 ): Command[] {
   if (!row) return []
   const key = row.display
-  // A refused write keeps the palette open on its error, in the words of the document.
   const done = (ok: boolean) => {
     if (!ok) throw new Error(tracker.error ?? `Kiln could not change ${key}.`)
   }
+  const context = { tracker, row, key, workflow, people, done }
   return [
-    defineCommand({
-      id: 'issue.estimate',
-      title: `Set the estimates of ${key}`,
-      section: 'page',
-      aliases: ['estimate', 'time'],
-      steps: [
-        {
-          name: 'estimate',
-          title: 'Type three times',
-          options: q => page(estimateOption(q)),
-        },
-      ],
-      run: ({ args }) => {
-        const [min, median, max] = (args['estimate'] ?? '').split(' ').map(Number)
-        done(tracker.setEstimate(row.id, { min, median, max }, `the estimate of ${key}`))
-      },
-    }),
-    defineCommand({
-      id: 'issue.state',
-      title: `Set the state of ${key}`,
-      section: 'page',
-      aliases: ['move', 'status'],
-      steps: [
-        {
-          name: 'state',
-          title: 'Choose a state',
-          options: q =>
-            page(
-              matching(
-                workflow
-                  .filter(state => !MACHINE_STATES.includes(state.category))
-                  .map(state => ({ label: state.name, value: state.id })),
-                q,
-              ),
-            ),
-        },
-      ],
-      run: ({ args }) => done(tracker.move(row.id, args['state'] ?? '', `the state of ${key}`)),
-    }),
-    defineCommand({
-      id: 'issue.priority',
-      title: `Set the priority of ${key}`,
-      section: 'page',
-      steps: [
-        {
-          name: 'priority',
-          title: 'Choose a priority',
-          options: q =>
-            page(
-              matching(
-                [
-                  ...[...PRIORITY].map(([priority, { name }]) => ({
-                    label: name,
-                    value: priority.value,
-                  })),
-                  { label: 'No priority', value: Priority.None.value },
-                ],
-                q,
-              ),
-            ),
-        },
-      ],
-      run: ({ args }) =>
-        done(
-          tracker.setField(row.id, 'priority', args['priority'] ?? '', `the priority of ${key}`),
-        ),
-    }),
-    defineCommand({
-      id: 'issue.assign',
-      title: `Assign ${key}`,
-      section: 'page',
-      aliases: ['assignee', 'owner'],
-      steps: [
-        {
-          name: 'login',
-          title: 'Choose a person',
-          options: q =>
-            page(
-              matching(
-                [
-                  ...people.map(login => ({ label: login, value: login })),
-                  { label: 'No assignee', value: '' },
-                ],
-                q,
-              ),
-            ),
-        },
-      ],
-      run: ({ args }) =>
-        done(tracker.setField(row.id, 'assignee', args['login'] || null, `the assignee of ${key}`)),
-    }),
+    estimateCommand(context),
+    stateCommand(context),
+    priorityCommand(context),
+    assignCommand(context),
   ]
 }
 
@@ -210,6 +231,25 @@ export class IssueSearch implements SearchProvider {
     }))
   }
 
+  /** The hits of the other teams from the server. Null with no server or no network. */
+  async #others<T extends Doc>(query: SearchQuery): Promise<SearchResult<T> | null> {
+    const { q, perPage = 5, signal } = query
+    const team = this.tracker.team?.team().key ?? ''
+    if (!this.remote || !this.tracker.source?.online) return null
+    return (
+      this.remote
+        .search<T>(ISSUE_INDEX, {
+          q,
+          perPage,
+          typo: false,
+          filter: { field: 'team', op: 'neq', value: team },
+          ...(signal ? { signal } : {}),
+        })
+        // The local hits show without the server: an error there is not an error of search.
+        .catch(() => null)
+    )
+  }
+
   async search<T extends Doc = Doc>(_index: string, query: SearchQuery): Promise<SearchResult<T>> {
     const { q, perPage = 5, signal } = query
     const found = await this.#provider.search<T>(ISSUE_INDEX, {
@@ -217,20 +257,7 @@ export class IssueSearch implements SearchProvider {
       perPage,
       ...(signal ? { signal } : {}),
     })
-    const team = this.tracker.team?.team().key ?? ''
-    const others =
-      this.remote && this.tracker.source?.online
-        ? await this.remote
-            .search<T>(ISSUE_INDEX, {
-              q,
-              perPage,
-              typo: false,
-              filter: { field: 'team', op: 'neq', value: team },
-              ...(signal ? { signal } : {}),
-            })
-            // The local hits show without the server: an error there is not an error of search.
-            .catch(() => null)
-        : null
+    const others = await this.#others<T>(query)
     const hits = [...found.hits, ...(others?.hits ?? [])]
     return { ...found, hits, total: found.total + (others?.total ?? 0) }
   }

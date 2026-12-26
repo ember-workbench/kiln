@@ -1,4 +1,5 @@
 import Component from '@glimmer/component'
+import type { TOC } from '@ember/component/template-only'
 import { cached } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import { htmlSafe, type SafeString } from '@ember/template'
@@ -42,10 +43,60 @@ interface Chance {
   text: string
 }
 
+/** The chart: each bin and each mark with its place, and the labels of the axis. */
+interface Chart {
+  bins: Bin[]
+  marks: Mark[]
+  axis: string[]
+}
+
 const WEEK = 7
 const RUNS = DEFAULT_RUNS.toLocaleString('en-US')
 const day = (value: number) => String(Math.round(value * 10) / 10)
 const percent = (share: number) => Math.round(share * 100)
+
+/** Where the plan ends in the runs, as a histogram. */
+const RunsChart: TOC<{ Args: { chart: Chart; label: string } }> = <template>
+  <figure class='kiln-runs' aria-labelledby='kiln-forecast-runs'>
+    <div class='kiln-runs-plot' role='img' aria-label={{@label}}>
+      {{#each @chart.bins as |bin|}}
+        <span
+          class='kiln-runs-bin'
+          data-outside={{if bin.outside 'true'}}
+          style={{bin.style}}
+          data-test-kiln-plan-runs-bin
+        ></span>
+      {{/each}}
+      {{#each @chart.marks as |mark|}}
+        <span
+          class='kiln-runs-mark'
+          data-median={{if mark.median 'true'}}
+          style={{mark.style}}
+          aria-hidden='true'
+          data-test-kiln-plan-runs-mark
+        >{{mark.label}}</span>
+      {{/each}}
+    </div>
+    <div class='kiln-runs-axis' aria-hidden='true'>
+      {{#each @chart.axis as |tick|}}<span>{{tick}}</span>{{/each}}
+    </div>
+    <figcaption class='kiln-muted'>The runs draw each work item from its range. Light bars are
+      outside P10 to P90.</figcaption>
+  </figure>
+</template>
+
+/** The chance to land within 1, 2 and 3 weeks. */
+const Chances: TOC<{ Args: { chances: Chance[] } }> = <template>
+  <ul class='kiln-chances'>
+    {{#each @chances as |chance|}}
+      <li class='kiln-chance' data-test-kiln-plan-chance>
+        <span>{{chance.label}}</span>
+        <Progress @value={{chance.percent}} aria-label={{chance.label}} />
+        <b>{{chance.text}}</b>
+      </li>
+    {{/each}}
+  </ul>
+</template>
 
 /**
  * The forecast of a plan (board Plan of the design canvas, Kiln Tracker FR-24 and FR-25): when what
@@ -127,36 +178,24 @@ export default class PlanForecast extends Component<{ Args: { items: PlanWorkIte
 
   /** The chart: each bin from the first to the last, as a share of the highest bin. */
   @cached
-  get chart(): { bins: Bin[]; marks: Mark[]; axis: string[] } | null {
+  get chart(): Chart | null {
     const range = this.range
     if (range === null || range.bins.length === 0) return null
     const { bins } = range
     const from = bins[0]!.from
     const width = bins.at(-1)!.to - from
     const top = Math.max(...bins.map(bin => bin.count))
-    const at = (days: number) => `${((days - from) / width) * 100}%`
+    const mark = (name: string, days: number, median = false): Mark => ({
+      label: `${name} ${formatDays(days)}`,
+      style: htmlSafe(`inset-inline-start: ${((days - from) / width) * 100}%`),
+      median,
+    })
     return {
       bins: bins.map(bin => ({
         style: htmlSafe(`block-size: ${(bin.count / top) * 100}%`),
         outside: bin.to <= range.p10 || bin.from >= range.p90,
       })),
-      marks: [
-        {
-          label: `P10 ${formatDays(range.p10)}`,
-          style: htmlSafe(`inset-inline-start: ${at(range.p10)}`),
-          median: false,
-        },
-        {
-          label: `Median ${formatDays(range.p50)}`,
-          style: htmlSafe(`inset-inline-start: ${at(range.p50)}`),
-          median: true,
-        },
-        {
-          label: `P90 ${formatDays(range.p90)}`,
-          style: htmlSafe(`inset-inline-start: ${at(range.p90)}`),
-          median: false,
-        },
-      ],
+      marks: [mark('P10', range.p10), mark('Median', range.p50, true), mark('P90', range.p90)],
       axis: [from, from + width / 2, from + width].map(formatDays),
     }
   }
@@ -202,32 +241,7 @@ export default class PlanForecast extends Component<{ Args: { items: PlanWorkIte
               {{#if this.chart}}
                 {{! A histogram of the runs: no Joinery or Lattice part draws one, and a chart
                   library would break the script budget of the PWA (NFR-1). }}
-                <figure class='kiln-runs' aria-labelledby='kiln-forecast-runs'>
-                  <div class='kiln-runs-plot' role='img' aria-label={{this.chartLabel}}>
-                    {{#each this.chart.bins as |bin|}}
-                      <span
-                        class='kiln-runs-bin'
-                        data-outside={{if bin.outside 'true'}}
-                        style={{bin.style}}
-                        data-test-kiln-plan-runs-bin
-                      ></span>
-                    {{/each}}
-                    {{#each this.chart.marks as |mark|}}
-                      <span
-                        class='kiln-runs-mark'
-                        data-median={{if mark.median 'true'}}
-                        style={{mark.style}}
-                        aria-hidden='true'
-                        data-test-kiln-plan-runs-mark
-                      >{{mark.label}}</span>
-                    {{/each}}
-                  </div>
-                  <div class='kiln-runs-axis' aria-hidden='true'>
-                    {{#each this.chart.axis as |tick|}}<span>{{tick}}</span>{{/each}}
-                  </div>
-                  <figcaption class='kiln-muted'>The runs draw each work item from its range. Light
-                    bars are outside P10 to P90.</figcaption>
-                </figure>
+                <RunsChart @chart={{this.chart}} @label={{this.chartLabel}} />
               {{else}}
                 <p class='kiln-muted'>Kiln runs the plan.</p>
               {{/if}}
@@ -238,15 +252,7 @@ export default class PlanForecast extends Component<{ Args: { items: PlanWorkIte
               <h3 class='kiln-stack-tile-name'>Chance to land</h3>
             </c.Header>
             <c.Content>
-              <ul class='kiln-chances'>
-                {{#each this.chances as |chance|}}
-                  <li class='kiln-chance' data-test-kiln-plan-chance>
-                    <span>{{chance.label}}</span>
-                    <Progress @value={{chance.percent}} aria-label={{chance.label}} />
-                    <b>{{chance.text}}</b>
-                  </li>
-                {{/each}}
-              </ul>
+              <Chances @chances={{this.chances}} />
               {{#if this.driver}}
                 <p class='kiln-forecast-driver' data-test-kiln-plan-driver>{{this.driver}}</p>
               {{/if}}

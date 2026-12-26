@@ -18,8 +18,9 @@ import {
   TreeHarness,
 } from '@kiln/test-support'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
-import { MemoryTeamSource, listNode, operateAnswer, stack12Nodes } from '@kiln/host'
+import { MemoryTeamSource, listAnswer, listNode, operateAnswer, stack12Nodes } from '@kiln/host'
 import { HAR_NOW, harTeam } from '@kiln/tracker-docs/testing'
+import type RouterService from '@ember/routing/router-service'
 import { Flag } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
@@ -68,6 +69,37 @@ module(
       await list.busy.should.be.false()
       await list.refreshDisabled.should.be.false()
       await new TreeHarness(ember()).should.not.be.absent()
+    })
+
+    test('a read that fails after the user opens another list changes nothing', async function () {
+      const lists = listAnswer(stack12Nodes(), { inbox: 4 })
+      const created = (variables: Record<string, unknown>) =>
+        / author:@me/.test(String(variables['search']))
+      const host = fakeHost().respond('KilnList', variables => {
+        if (created(variables)) throw new Error('The first read failed.')
+        return lists
+      })
+      const release = host.hold('KilnList', created)
+      const releaseInbox = host.hold('KilnList', variables => !created(variables))
+      await startKiln(this.owner, host)
+      const visiting = visit('/').catch(() => undefined)
+      await value(listAsked(host)).should.be.true()
+      const router = this.owner.lookup('service:router') as RouterService
+      void router.transitionTo({ queryParams: { list: 'inbox' } })
+      const shell = new ShellHarness(ember())
+      await shell.title.should.equal('Inbox')
+      const list = new StackListHarness(ember())
+
+      release()
+      // Not `settled`: the read of the Inbox still waits.
+      await new Promise(resolve => setTimeout(resolve, 20))
+      await list.error.should.equal('')
+      await list.skeleton.should.not.be.absent()
+
+      releaseInbox()
+      await visiting
+      await list.skeleton.should.be.absent()
+      await list.error.should.equal('')
     })
 
     test('the sidebar shows skeleton bars in the place of the tree, and its foot says that Kiln reads GitHub', async function () {

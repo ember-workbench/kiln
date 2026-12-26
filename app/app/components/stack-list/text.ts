@@ -88,6 +88,17 @@ function checkParts(names: string[]): StepPart[] {
   })
 }
 
+/** "Merge #224, then restack #226 on main.", else the reviews to do, else no part. */
+function actionParts(group: Group): StepPart[] {
+  const restack = restackText(group)
+  const steps = [
+    ...(group.mergeLine === null ? [] : [`merge #${group.mergeLine}`]),
+    ...(restack ? [`restack ${restack}`] : []),
+  ]
+  const first = (steps.length ? steps : reviewSteps(group.members)).join(', then ')
+  return first ? prParts(`${first.charAt(0).toUpperCase()}${first.slice(1)}.`) : []
+}
+
 /**
  * The parts of the next step of a group (board Stacks): "Merge #224, then restack #226 on main.
  * #229 waits for a fix to test (chrome)." `failedChecks` has the names of the failed checks of
@@ -98,15 +109,7 @@ export function nextStepParts(
   group: Group,
   failedChecks: ReadonlyMap<string, string[]> = new Map(),
 ): StepPart[] {
-  const steps: string[] = []
-  if (group.mergeLine !== null) steps.push(`merge #${group.mergeLine}`)
-  const restack = restackText(group)
-  if (restack) steps.push(`restack ${restack}`)
-  if (steps.length === 0) steps.push(...reviewSteps(group.members))
-  const first = steps.join(', then ')
-  const parts: StepPart[] = first
-    ? prParts(`${first.charAt(0).toUpperCase()}${first.slice(1)}.`)
-    : []
+  const parts = actionParts(group)
   const space = () => {
     if (parts.length) parts.push({ kind: 'text', text: ' ' })
   }

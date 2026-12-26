@@ -11,38 +11,8 @@ import { positionOf, prModels } from './text.ts'
 /** A single pull request has no position. */
 const inStack = (group: Group) => group.kind !== GroupKind.Single
 
-/**
- * One pull request of a group, as a card of the design canvas: the position on the rail, the
- * title and number, the header of board Main (the four signals in a Graph lane), the link chips (FR-7) with the requirements that the work
- * items cover, and the polish ladder (FR-14, FR-15). The title opens the PR frame (FR-9).
- * The rail marker is a plain span: the Joinery Badge is a chip, and the board draws a box.
- */
-const PrItem: TOC<{
-  Args: { member: Member; group: Group; compact?: boolean; current?: boolean; node?: LaneNode }
-  Element: HTMLLIElement
-}> = <template>
-  <li
-    class='kiln-pr {{unless (inStack @group) "kiln-pr-single"}}'
-    data-green={{if @member.green 'true'}}
-    data-test-kiln-pr
-    ...attributes
-  >
-    {{! A row of a Graph lane draws its part of the lane: the line and the node (board Graph A). }}
-    {{#if @node}}
-      <span
-        class='kiln-lane-mark'
-        data-node={{@node.value}}
-        aria-hidden='true'
-        data-test-kiln-lane-node
-      ></span>
-    {{/if}}
-    {{#if (inStack @group)}}
-      {{! The stack page marks the pull request to review next in amber (board Main). }}
-      <span class='kiln-pos' data-current={{if @current 'true'}} data-test-kiln-pos>{{positionOf
-          @member
-          @group
-        }}</span>
-    {{/if}}
+const PrCard: TOC<{ Args: { member: Member; group: Group; compact?: boolean | undefined } }> =
+  <template>
     <article class='kiln-pr-card'>
       <div class='kiln-pr-head-row'>
         <h3 class='kiln-pr-heading-text'>
@@ -83,6 +53,42 @@ const PrItem: TOC<{
         <LadderStrip @member={{@member}} />
       {{/unless}}
     </article>
+  </template>
+
+/**
+ * One pull request of a group, as a card of the design canvas: the position on the rail, the
+ * title and number, the header of board Main (the four signals in a Graph lane), the link chips (FR-7) with the
+ * requirements that the work items cover, and the polish ladder (FR-14, FR-15). The title opens
+ * the PR frame (FR-9).
+ * The rail marker is a plain span: the Joinery Badge is a chip, and the board draws a box.
+ */
+const PrItem: TOC<{
+  Args: { member: Member; group: Group; compact?: boolean; current?: boolean; node?: LaneNode }
+  Element: HTMLLIElement
+}> = <template>
+  <li
+    class='kiln-pr {{unless (inStack @group) "kiln-pr-single"}}'
+    data-green={{if @member.green 'true'}}
+    data-test-kiln-pr
+    ...attributes
+  >
+    {{! A row of a Graph lane draws its part of the lane: the line and the node (board Graph A). }}
+    {{#if @node}}
+      <span
+        class='kiln-lane-mark'
+        data-node={{@node.value}}
+        aria-hidden='true'
+        data-test-kiln-lane-node
+      ></span>
+    {{/if}}
+    {{#if (inStack @group)}}
+      {{! The stack page marks the pull request to review next in amber (board Main). }}
+      <span class='kiln-pos' data-current={{if @current 'true'}} data-test-kiln-pos>{{positionOf
+          @member
+          @group
+        }}</span>
+    {{/if}}
+    <PrCard @member={{@member}} @group={{@group}} @compact={{@compact}} />
   </li>
 </template>
 

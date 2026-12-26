@@ -177,8 +177,13 @@ export class ShellHarness extends ComponentHarness {
   /**
    * Drags the separator of a side bar by `dx` CSS px with a pointer, then lets go. The harnessed
    * Query API has no drag, so this sends the pointer events in the page: in-page driver only.
+   * With `end` = `pointercancel`, the browser takes the pointer, for example for a gesture.
    */
-  async dragSeparator(bar: Bar, dx: number): Promise<void> {
+  async dragSeparator(
+    bar: Bar,
+    dx: number,
+    end: 'pointerup' | 'pointercancel' = 'pointerup',
+  ): Promise<void> {
     const separator = globalThis.document?.querySelector<HTMLElement>(
       `[role="separator"][aria-label="${SEPARATOR_NAMES[bar]}"]`,
     )
@@ -194,8 +199,14 @@ export class ShellHarness extends ComponentHarness {
     send('pointerdown', x)
     send('pointermove', x + (dx / 2) * scale)
     send('pointermove', x + dx * scale)
-    send('pointerup', x + dx * scale)
+    send(end, x + dx * scale)
     await new Promise(resolve => globalThis.requestAnimationFrame(() => resolve(undefined)))
+  }
+
+  /** True while a pointer drags the separator of a side bar. */
+  async resizing(bar: Bar): Promise<boolean> {
+    const separator = this.elementBy(role('separator', { name: SEPARATOR_NAMES[bar] }))
+    return (await separator.attribute('data-resizing')) === 'true'
   }
 
   /** Double clicks the separator of a side bar: its width of the start. In-page driver only. */

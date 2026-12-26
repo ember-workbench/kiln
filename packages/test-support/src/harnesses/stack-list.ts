@@ -431,7 +431,8 @@ export class StackListHarness extends ComponentHarness {
 
   /** The error of the last read, for example "The list did not refresh: Bad credentials". */
   async error(): Promise<string> {
-    return (await this.elementBy(testId('kiln-list-error')).text()).replace(/\s+/g, ' ').trim()
+    const error = this.elementBy(testId('kiln-list-error'))
+    return (await error.count()) === 0 ? '' : flat(await error.text())
   }
 
   /** The notice above the groups, for example the notice of a list with no stack data. */
