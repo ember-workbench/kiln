@@ -89,6 +89,15 @@ module('Acceptance | two panes, and a fold keeps the place (FR-25)', function (h
     await value(currentURL).should.equal('/stack/joegaudet/ember-lattice/12')
   })
 
+  test('on a phone, a pull request that Kiln cannot read has its words in the window, and no side scroll', async function () {
+    await startKiln(this.owner)
+    await atWidth(390)
+    await visit(`${PR}/999/conversation`)
+
+    await new PrFrameHarness(ember()).problem.should.match(/#999/)
+    await new ShellHarness(ember()).scrollsSideways.should.be.false()
+  })
+
   test('on a phone, the file list is a menu, and the tree of the drawer opens another pull request', async function () {
     await startKiln(this.owner)
     await atWidth(390)
