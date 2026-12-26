@@ -98,6 +98,30 @@ module('Acceptance | the screens of the demo match their boards (TP-10)', functi
     await a11yAuditChecked()
   })
 
+  // Finding 9 of the app polish: at 1440 px the Polish tab dropped to a second row, and the four
+  // cards of a stack broke three and one.
+  test('the tabs of a pull request are one row, and the selected tab is in view', async function () {
+    const frame = new PrFrameHarness(ember())
+    for (const width of [1440, 1100, 390])
+      for (const tab of ['conversation', 'polish']) {
+        await visit(`/pr/joegaudet/harnessed/144/${tab}`)
+        await atWidth(width)
+        await visit(`/pr/joegaudet/harnessed/144/${tab === 'polish' ? 'commits' : 'polish'}`)
+        await visit(`/pr/joegaudet/harnessed/144/${tab}`)
+        await value(() => frame.tabRow()).should.eql({ rows: 1, selectedShown: true })
+      }
+  })
+
+  test('at 1440 px the four cards of a stack go two by two, and on a phone one by one', async function () {
+    await visit('/stack/joegaudet/harnessed/5')
+    await atWidth(1440)
+    const page = new StackPageHarness(ember())
+
+    await value(() => page.tileRows()).should.eql([2, 2])
+    await atWidth(390)
+    await value(() => page.tileRows()).should.eql([1, 1, 1, 1])
+  })
+
   // Board Main: four pills, and the failed check in the timeline.
   test('the PR page of #229 has the four pills of the board and its failed check in the timeline', async function () {
     await visit(PR_229)

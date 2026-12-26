@@ -46,7 +46,7 @@
 .kiln-skeleton-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
 }
 
 /* The columns of the Tree, with no head: the list has none to the eye. */
@@ -189,7 +189,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 

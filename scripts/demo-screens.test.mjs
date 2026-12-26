@@ -12,6 +12,7 @@ import {
   prProblems,
   readArgs,
   routesOf,
+  sizeProblems,
   textProblems,
   WIDTHS,
 } from './demo-screens.mjs'
@@ -72,6 +73,19 @@ test('the routes are each screen of the click test, then the page of each pull r
     pr: true,
   })
   assert.equal(routes.filter(route => route.pr).length, DEMO_PRS.length)
+})
+
+test('a text with a size that is not in the scale is a problem', () => {
+  assert.deepEqual(
+    sizeProblems([
+      [12, 'WI-7'],
+      [28, 'Playwright driver'],
+    ]),
+    [],
+  )
+  assert.deepEqual(sizeProblems([[13.5, 'Add the runner']]), [
+    'the text "Add the runner" is 13.5 px, not one of 12, 13, 14, 16, 20, 28',
+  ])
 })
 
 test('only the form of White label keeps a narrow column', () => {

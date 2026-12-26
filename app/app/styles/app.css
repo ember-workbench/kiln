@@ -13,6 +13,20 @@ body {
   color: var(--foreground);
 }
 
+/*
+ * The type scale (the app polish): six sizes, 12, 13, 14, 16, 20 and 28 px. They are in rem, so
+ * they follow the text size of the browser. scripts/type-scale.test.mjs refuses another size, and
+ * the screen check of the gate measures each screen.
+ */
+:root {
+  --kiln-text-xs: 0.75rem;
+  --kiln-text-sm: 0.8125rem;
+  --kiln-text-base: 0.875rem;
+  --kiln-text-md: 1rem;
+  --kiln-text-lg: 1.25rem;
+  --kiln-text-xl: 1.75rem;
+}
+
 /* The page of the design canvas: 1376 px at most, 32 px at the sides; the footer agrees. */
 :root {
   --wb-max: 1376px;
@@ -105,7 +119,7 @@ body {
  * group, a line for each open stack, and the foot. It is quiet: only a failing count has a colour.
  */
 .kiln-sidebar-inner {
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   line-height: 20px;
 }
 
@@ -150,7 +164,7 @@ body {
   border-radius: 7px;
   background: var(--kiln-accent);
   color: var(--primary-foreground);
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
 }
 
@@ -164,7 +178,7 @@ body {
 
 .kiln-brand-name {
   overflow: hidden;
-  font-size: 16px;
+  font-size: var(--kiln-text-md);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -177,7 +191,7 @@ body {
   gap: 4px;
   min-width: 0;
   margin-inline-start: auto;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -199,7 +213,7 @@ body {
 .kiln-nav-meta,
 .kiln-nav-group-state,
 .kiln-sidebar-updated {
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   line-height: 16px;
   color: var(--muted-foreground);
 }
@@ -247,7 +261,7 @@ body {
   border-radius: 4px;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
 }
 
@@ -299,7 +313,7 @@ body {
 }
 
 .kiln-nav-count {
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   font-weight: 400;
   color: var(--muted-foreground);
 }
@@ -313,7 +327,7 @@ body {
 
 .kiln-nav-group-name {
   flex: 1;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   line-height: 20px;
   color: var(--muted-foreground);
 }
@@ -330,7 +344,7 @@ body {
 .kiln-side-label {
   margin: 0;
   padding: 24px 10px 6px;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
 }
 
@@ -372,7 +386,7 @@ body {
 
 .kiln-side-stack-meta {
   display: block;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   font-weight: 400;
   color: var(--muted-foreground);
 }
@@ -394,7 +408,7 @@ body {
   padding: 0 10px 0 20px;
   border-radius: 8px;
   color: var(--foreground);
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   text-decoration: none;
 }
 
@@ -455,7 +469,7 @@ body {
   border-radius: 14px;
   background: var(--kiln-soft);
   color: var(--kiln-ink);
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 500;
 }
 
@@ -486,7 +500,7 @@ body {
 }
 
 .kiln-sign-in-title {
-  font-size: 1.25rem;
+  font-size: var(--kiln-text-lg);
   margin: 0;
 }
 
@@ -603,13 +617,13 @@ body {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   color: var(--muted-foreground);
 }
 
 .kiln-toolbar-title h1 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--kiln-text-md);
   font-weight: 600;
   line-height: 1.4;
   color: var(--foreground);
@@ -650,7 +664,7 @@ body {
   border-color: var(--kiln-line2);
   border-radius: 8px;
   background: var(--kiln-surface);
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 400;
 }
 
@@ -781,7 +795,7 @@ body {
 }
 
 .kiln-title {
-  font-size: 1.25rem;
+  font-size: var(--kiln-text-lg);
   margin: 0 0 1rem;
 }
 
@@ -807,11 +821,11 @@ body {
 
 .kiln-repo {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-group-label {
-  font-size: 1rem;
+  font-size: var(--kiln-text-md);
   font-weight: 600;
   margin: 0;
 }
@@ -876,7 +890,7 @@ span.kiln-signal {
   align-items: center;
   gap: 6px;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   line-height: 20px;
 }
 
@@ -888,7 +902,7 @@ span.kiln-signal {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--card);
-  font: 600 11px/26px var(--font-mono, ui-monospace, monospace);
+  font: 600 var(--kiln-text-xs)/26px var(--font-mono, ui-monospace, monospace);
   text-align: center;
   color: var(--muted-foreground);
 }
@@ -963,12 +977,12 @@ span.kiln-signal {
   gap: 4px 10px;
   padding: 10px 12px;
   border-block-end: 1px solid var(--kiln-line);
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-repo-name {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
   font-weight: 700;
 }
 
@@ -989,12 +1003,12 @@ span.kiln-signal {
   padding: 10px 12px;
   border-block-end: 1px solid var(--kiln-line);
   background: var(--kiln-paper2);
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-group-head .kiln-group-label {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 700;
 }
 
@@ -1016,7 +1030,7 @@ span.kiln-signal {
 .kiln-stack-block > :is(.kiln-rail-foot, .kiln-base) {
   margin: 0;
   padding: 10px 12px;
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
 }
 
 /* A row of a pull request: the position, then the title with its signals, then its links. */
@@ -1036,7 +1050,7 @@ span.kiln-signal {
   padding: 1px 6px;
   border-color: var(--kiln-line);
   border-radius: 4px;
-  font: 11px/1.5 var(--font-mono, ui-monospace, monospace);
+  font: var(--kiln-text-xs)/1.5 var(--font-mono, ui-monospace, monospace);
   justify-self: start;
 }
 
@@ -1055,7 +1069,7 @@ span.kiln-signal {
 
 :is(.kiln-cards, .kiln-graph) .kiln-pr-heading-text {
   flex: 0 1 auto;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
 }
 
@@ -1099,13 +1113,13 @@ span.kiln-signal {
   display: flex;
   flex-wrap: wrap;
   gap: 0 4px;
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
 .kiln-lane-branch {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-lane-mark {
@@ -1182,7 +1196,7 @@ span.kiln-signal {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -1194,7 +1208,7 @@ span.kiln-signal {
 
 /* The link to the Coder insights of a repo: a small link in the header of the repo. */
 .kiln-repo-head .kiln-insights-link {
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-prs {
@@ -1249,7 +1263,7 @@ span.kiln-signal {
   flex: 1 1 260px;
   min-width: 0;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--kiln-text-md);
   font-weight: 700;
 }
 
@@ -1268,7 +1282,7 @@ span.kiln-signal {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -1319,7 +1333,7 @@ span.kiln-signal {
 .kiln-device-code {
   height: auto;
   padding: 0.5rem 1rem;
-  font-size: 1.5rem;
+  font-size: var(--kiln-text-lg);
   letter-spacing: 0.1em;
   /* The user types this code: the text colour, not the muted colour of a Kbd. */
   color: var(--foreground);
@@ -1455,7 +1469,7 @@ span.kiln-signal {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.25rem 0.375rem;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-plan-line a,
@@ -1474,7 +1488,7 @@ span.kiln-signal {
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 0.5rem 0.875rem;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-links-dl dt {
@@ -1492,12 +1506,12 @@ span.kiln-signal {
 
 .kiln-links-dl small {
   color: var(--muted-foreground);
-  font-size: 0.75rem;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-links-status {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-pr-head .kiln-links {
@@ -1521,7 +1535,7 @@ span.kiln-signal {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: color-mix(in oklch, var(--background) 45%, var(--card));
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-ladder-about {
@@ -1533,7 +1547,7 @@ span.kiln-signal {
 }
 
 .kiln-ladder-title {
-  font-size: 0.75rem;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1564,11 +1578,11 @@ span.kiln-signal {
   align-items: center;
   gap: 4px;
   inline-size: 60px;
-  font-size: 0.6875rem;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-rung-health {
-  font-size: 0.875rem;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-rung-label {
@@ -1657,7 +1671,7 @@ span.kiln-signal {
 }
 
 .kiln-ladder-none-text code {
-  font: 500 0.75rem var(--font-mono);
+  font: 500 var(--kiln-text-xs) var(--font-mono);
   color: var(--foreground);
 }
 
@@ -1688,7 +1702,7 @@ span.kiln-signal {
 /* The crumbs of the PR frame (board Main): muted links, a slash between them, the page in bold. */
 .kiln-crumbs {
   min-width: 0;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-crumbs ol {
@@ -1751,7 +1765,7 @@ span.kiln-signal {
 }
 
 .kiln-timeline-line code {
-  font: 12.5px var(--font-mono);
+  font: var(--kiln-text-sm) var(--font-mono);
 }
 
 /* The place in the stack, next to the crumbs: "3 of 4". */
@@ -1759,7 +1773,7 @@ span.kiln-signal {
   padding: 2px 8px;
   border: 1px solid var(--kiln-line2);
   border-radius: 999px;
-  font: 11.5px var(--font-mono);
+  font: var(--kiln-text-xs) var(--font-mono);
   color: var(--foreground);
 }
 
@@ -1769,7 +1783,7 @@ span.kiln-signal {
   align-items: center;
   min-height: 36px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   font-weight: 600;
   color: var(--foreground);
   text-decoration: none;
@@ -1792,7 +1806,7 @@ span.kiln-signal {
 
 .kiln-eyebrow {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1801,7 +1815,7 @@ span.kiln-signal {
 
 .kiln-pr-heading {
   margin: 0;
-  font-size: 30px;
+  font-size: var(--kiln-text-xl);
   line-height: 1.2;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -1817,7 +1831,7 @@ span.kiln-signal {
 
 .kiln-pr-sub {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--kiln-text-base);
   line-height: 1.5;
   color: var(--foreground);
 }
@@ -1826,7 +1840,7 @@ span.kiln-signal {
   padding: 1px 6px;
   border-radius: 4px;
   background: var(--kiln-paper);
-  font: 13px var(--font-mono);
+  font: var(--kiln-text-sm) var(--font-mono);
 }
 
 /* The signals as pills (board Main): green when the signal is good, red when it fails. */
@@ -1848,7 +1862,7 @@ span.kiln-signal {
   border: 1px solid var(--kiln-line2);
   border-radius: 999px;
   background: transparent;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   font-weight: 400;
   color: var(--foreground);
 }
@@ -1894,11 +1908,14 @@ span.kiln-signal {
 
 /*
  * The tabs of the pull request and of the inspector (board Main): a line under the row, and a
- * line of 2 px in the accent under the selected tab. The row wraps, so its height is auto.
+ * line of 2 px in the accent under the selected tab. The tabs are one row (finding 9 of the app
+ * polish): when they do not fit, the row scrolls to the side.
  */
 :is(.kiln-pr-tabs, .kiln-inspector-tabs).jn-tabs-list {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: auto hidden;
+  scrollbar-width: none;
   justify-content: flex-start;
   gap: 4px;
   width: 100%;
@@ -1918,14 +1935,13 @@ span.kiln-signal {
   gap: 8px;
   height: auto;
   min-block-size: 40px;
-  margin-block-end: -1px;
   padding: 0 12px;
   border: 0;
   border-block-end: 2px solid transparent;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 400;
   color: var(--muted-foreground);
   text-decoration: none;
@@ -1955,7 +1971,7 @@ span.kiln-signal {
   border: 0;
   border-radius: 999px;
   background: var(--kiln-paper);
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 400;
   color: var(--foreground);
 }
@@ -1992,7 +2008,7 @@ span.kiln-signal {
 
 .kiln-inspector-title {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2001,14 +2017,14 @@ span.kiln-signal {
 
 .kiln-inspector-text {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   line-height: 1.5;
 }
 
 /* The name of a failed check in the next step: mono, as on board Stacks. */
 .kiln-step-check {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-inspector-action {
@@ -2016,7 +2032,7 @@ span.kiln-signal {
   min-height: 36px;
   padding: 0 14px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
 }
 
@@ -2026,7 +2042,7 @@ span.kiln-signal {
   grid-template-columns: 92px minmax(0, 1fr);
   gap: 10px 12px;
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   line-height: 1.4;
 }
 
@@ -2040,7 +2056,7 @@ span.kiln-signal {
 }
 
 .kiln-inspector-dl code {
-  font: 12.5px var(--font-mono);
+  font: var(--kiln-text-sm) var(--font-mono);
 }
 
 /* The links of the Plan card are in the ink, as the PNG of board Main draws them. */
@@ -2060,7 +2076,7 @@ span.kiln-signal {
 
 .kiln-inspector-card .kiln-links-dl small {
   display: block;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
 }
 
@@ -2078,7 +2094,7 @@ span.kiln-signal {
 }
 
 .kiln-pr-loading h1 {
-  font-size: 1rem;
+  font-size: var(--kiln-text-md);
   margin: 0;
 }
 
@@ -2092,7 +2108,7 @@ span.kiln-signal {
 
 /* The tabs of the PR frame (FR-10, FR-11). */
 .kiln-section-title {
-  font-size: 1rem;
+  font-size: var(--kiln-text-md);
   font-weight: 600;
   margin: 0 0 0.75rem;
 }
@@ -2112,11 +2128,11 @@ span.kiln-signal {
   padding: 10px 14px;
   border-bottom: 1px solid var(--kiln-line);
   background: var(--kiln-paper2);
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-box-title {
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 700;
   margin: 0;
 }
@@ -2125,7 +2141,7 @@ span.kiln-signal {
 .kiln-box > p {
   padding: 14px;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--kiln-text-base);
   line-height: 1.55;
 }
 
@@ -2168,7 +2184,7 @@ span.kiln-signal {
 
 .kiln-conversation-main .kiln-section-title {
   margin: 8px 0 0;
-  font-size: 16px;
+  font-size: var(--kiln-text-md);
   font-weight: 700;
 }
 
@@ -2186,7 +2202,7 @@ span.kiln-signal {
   padding-inline-start: 16px;
   display: grid;
   gap: 14px;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   line-height: 1.5;
 }
 
@@ -2240,7 +2256,7 @@ span.kiln-signal {
   align-items: baseline;
   gap: 12px;
   padding: 12px 14px;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-commit + .kiln-commit {
@@ -2259,7 +2275,7 @@ span.kiln-signal {
 
 /* The line of the last review (FR-11): a rule across the list, with its text. */
 .kiln-since {
-  font-size: 0.875rem;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
   border-block: 2px solid var(--foreground);
   background: var(--muted);
@@ -2270,7 +2286,7 @@ span.kiln-signal {
 }
 
 .kiln-check-workflow {
-  font-size: 0.875rem;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
   margin: 1rem 0 0.5rem;
 }
@@ -2329,7 +2345,7 @@ span.kiln-signal {
 .kiln-annotations {
   display: grid;
   gap: 0.25rem;
-  font-size: 0.875rem;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-job-log > p {
@@ -2342,7 +2358,7 @@ span.kiln-signal {
   overflow: auto;
   margin: 0;
   padding: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--kiln-text-xs);
   background: var(--muted);
   border-radius: var(--radius, 0.5rem);
 }
@@ -2388,7 +2404,7 @@ span.kiln-signal {
 .kiln-files-keys {
   flex-basis: 100%;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-files-body {
@@ -2409,13 +2425,13 @@ span.kiln-signal {
 }
 
 .kiln-files-tree {
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
   max-height: 70dvh;
   overflow: auto;
 }
 
 .kiln-files-tree-toggle {
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
   font-weight: 600;
 }
 
@@ -2475,7 +2491,7 @@ span.kiln-signal {
 
 .kiln-tree-marks {
   grid-column: 1 / -1;
-  font-size: 0.75rem;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
 }
 
@@ -2509,7 +2525,7 @@ span.kiln-signal {
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius, 0.5rem);
-  font-size: 0.75rem;
+  font-size: var(--kiln-text-xs);
   contain: strict;
 }
 
@@ -2543,7 +2559,7 @@ span.kiln-signal {
   padding: 0.5rem 0.75rem;
   border-block: 1px solid var(--border);
   background: color-mix(in oklab, var(--muted) 50%, var(--background));
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-diff-path {
@@ -2632,7 +2648,7 @@ span.kiln-signal {
   border: 1px solid var(--border);
   border-radius: var(--radius, 0.5rem);
   background: var(--background);
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-diff-mark p {
@@ -2688,7 +2704,7 @@ span.kiln-signal {
 
 .kiln-fw7 h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--kiln-text-md);
   font-weight: 600;
 }
 
@@ -2713,7 +2729,7 @@ span.kiln-signal {
 
 .kiln-fw7-visits-title {
   margin-block: 1rem 0.25rem;
-  font-size: 0.875rem;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
 }
 
@@ -2753,7 +2769,7 @@ span.kiln-signal {
 }
 
 .kiln-stick-page .kiln-stick-lead {
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -2790,7 +2806,7 @@ span.kiln-signal {
 
 .kiln-stick-choice {
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-stick-stats {
@@ -2798,7 +2814,7 @@ span.kiln-signal {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2885,7 +2901,7 @@ span.kiln-signal {
 
 .kiln-stick .lt-timeline-mark-label {
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-stick .lt-timeline-band + .lt-timeline-mark + .lt-timeline-mark::before {
@@ -2923,7 +2939,7 @@ span.kiln-signal {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-stick-legend li {
@@ -2985,7 +3001,7 @@ span.kiln-signal {
 }
 
 .kiln-stick-repo {
-  font: 12px var(--font-mono, monospace);
+  font: var(--kiln-text-xs) var(--font-mono, monospace);
 }
 
 /* The import of the plan sits in the toolbar: its report shows under the toolbar. */
@@ -3005,7 +3021,7 @@ span.kiln-signal {
   min-height: 36px;
   padding: 0 12px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   font-weight: 600;
 }
 
@@ -3019,13 +3035,13 @@ span.kiln-signal {
 }
 
 .kiln-stick-why-key {
-  font: 600 12.5px var(--font-mono, monospace);
+  font: 600 var(--kiln-text-sm) var(--font-mono, monospace);
   color: var(--muted-foreground);
 }
 
 .kiln-stick-why-body h2 {
   margin: 0;
-  font-size: 19px;
+  font-size: var(--kiln-text-lg);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -3035,14 +3051,14 @@ span.kiln-signal {
   padding: 2px 10px;
   border-color: var(--kiln-line2);
   background: var(--kiln-surface);
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
   font-weight: 600;
   color: var(--foreground);
 }
 
 .kiln-stick-line {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   line-height: 1.5;
 }
 
@@ -3077,13 +3093,13 @@ span.kiln-signal {
 
 .kiln-polish-title {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--kiln-text-md);
   font-weight: 700;
 }
 
 .kiln-polish-head p {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-polish-actions {
@@ -3152,11 +3168,11 @@ span.kiln-signal {
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-round-name {
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   font-weight: 700;
 }
 
@@ -3164,16 +3180,16 @@ span.kiln-signal {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-round-after {
-  font-size: 20px;
+  font-size: var(--kiln-text-lg);
   font-weight: 800;
 }
 
 .kiln-round-delta {
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   font-weight: 700;
   color: var(--kiln-ok);
 }
@@ -3207,7 +3223,7 @@ span.kiln-signal {
 
 .kiln-polish-start {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   text-align: center;
 }
 
@@ -3225,12 +3241,12 @@ span.kiln-signal {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px 12px;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-round-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--kiln-text-md);
   font-weight: 800;
 }
 
@@ -3250,7 +3266,7 @@ span.kiln-signal {
 }
 
 .kiln-round-tiles .kiln-stack-tile-value {
-  font-size: 18px;
+  font-size: var(--kiln-text-md);
 }
 
 .kiln-findings {
@@ -3275,7 +3291,7 @@ span.kiln-signal {
   width: 104px;
   display: flex;
   flex-direction: column;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   line-height: 1.3;
 }
 
@@ -3292,7 +3308,7 @@ span.kiln-signal {
 }
 
 .kiln-finding-text .kiln-muted {
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-finding code {
@@ -3304,7 +3320,7 @@ span.kiln-signal {
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
 }
 
@@ -3318,7 +3334,7 @@ span.kiln-signal {
 
 .kiln-round-detail > p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 /* A phone has one column (NFR-9). */
@@ -3355,7 +3371,7 @@ span.kiln-signal {
 
 .kiln-polish-report-name p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   overflow-wrap: anywhere;
 }
 
@@ -3415,7 +3431,7 @@ span.kiln-signal {
 
 .kiln-stack-overline {
   margin: 0;
-  font: 500 12px/1.2 var(--font-mono);
+  font: 500 var(--kiln-text-xs)/1.2 var(--font-mono);
   letter-spacing: 0.04em;
   color: var(--muted-foreground);
 }
@@ -3430,7 +3446,7 @@ span.kiln-signal {
 
 .kiln-stack-title {
   margin: 0;
-  font-size: 30px;
+  font-size: var(--kiln-text-xl);
   line-height: 1.15;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -3442,7 +3458,7 @@ span.kiln-signal {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -3465,13 +3481,27 @@ span.kiln-signal {
   gap: 8px;
 }
 
+/* The four cards go two by two (finding 9 of the app polish), and in one row in a very wide window. */
 .kiln-stack-tiles {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@container kiln-frame (width >= 1800px) {
+  .kiln-stack-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* The Coder insights have three cards: one row. */
+@container kiln-frame (width >= 600px) {
+  .kiln-stack-tiles:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 /* The tiles stay in one row in the centre of the three panes (TP-10), and wrap on a phone. */
@@ -3490,7 +3520,7 @@ span.kiln-signal {
 }
 
 .kiln-stack-tile-name {
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3498,7 +3528,7 @@ span.kiln-signal {
 }
 
 .kiln-stack-tile-value {
-  font-size: 24px;
+  font-size: var(--kiln-text-lg);
   font-weight: 800;
 }
 
@@ -3507,7 +3537,7 @@ span.kiln-signal {
 }
 
 .kiln-stack-tile-accent {
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
   color: var(--kiln-ink);
 }
@@ -3526,7 +3556,7 @@ span.kiln-signal {
 }
 
 .kiln-stack-tile-note {
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -3544,7 +3574,7 @@ span.kiln-signal {
 
 .kiln-stack-h2 {
   margin: 0 0 12px;
-  font-size: 17px;
+  font-size: var(--kiln-text-md);
   font-weight: 700;
 }
 
@@ -3559,7 +3589,7 @@ span.kiln-signal {
 
 .kiln-stack-prd-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--kiln-text-lg);
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -3610,7 +3640,7 @@ span.kiln-signal {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
 }
 
@@ -3646,7 +3676,7 @@ span.kiln-signal {
 .kiln-stack-item-id {
   flex: none;
   width: 38px;
-  font: 600 12px var(--font-mono);
+  font: 600 var(--kiln-text-xs) var(--font-mono);
   color: var(--muted-foreground);
 }
 
@@ -3657,14 +3687,14 @@ span.kiln-signal {
 }
 
 .kiln-stack-item-pr {
-  font: 500 12px var(--font-mono);
+  font: 500 var(--kiln-text-xs) var(--font-mono);
   color: var(--muted-foreground);
 }
 
 /* The state chips of the work items and of the requirements. The word carries the meaning. */
 .kiln-stack-state,
 .kiln-stack-req {
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   border-radius: 999px;
   padding: 2px 8px;
@@ -3700,7 +3730,7 @@ span.kiln-signal {
 
 .kiln-stack-h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--kiln-text-base);
   font-weight: 700;
 }
 
@@ -3722,7 +3752,7 @@ span.kiln-signal {
 
 .kiln-stack-small {
   margin: 12px 0 0;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
 }
 
@@ -3743,7 +3773,7 @@ span.kiln-signal {
 
 .kiln-stack-decision-id {
   flex: none;
-  font: 600 12px var(--font-mono);
+  font: 600 var(--kiln-text-xs) var(--font-mono);
   color: var(--kiln-ink);
 }
 
@@ -3754,7 +3784,7 @@ span.kiln-signal {
 /* The title of a work item card of the Plan page. */
 .kiln-stack-plan-item-title {
   margin: 1rem 0 0.25rem;
-  font-size: 0.875rem;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
 }
 
@@ -3767,12 +3797,12 @@ span.kiln-signal {
   align-items: center;
   gap: 6px 12px;
   margin: 20px 0 10px;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-plan-page-overline .kiln-stack-overline-words {
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   letter-spacing: 0.06em;
 }
@@ -3780,7 +3810,7 @@ span.kiln-signal {
 .kiln-plan-page-intro {
   max-inline-size: 920px;
   margin: 10px 0 14px;
-  font-size: 16px;
+  font-size: var(--kiln-text-md);
 }
 
 .kiln-plan-page-actions {
@@ -3813,7 +3843,7 @@ span.kiln-signal {
 
 .kiln-plan-page-item > p {
   margin: 0.25rem 0 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-plan-page-pr {
@@ -3876,7 +3906,7 @@ span.kiln-signal {
 
 .kiln-plan-page-h2 {
   margin: 0 0 0.75rem;
-  font-size: 18px;
+  font-size: var(--kiln-text-md);
   font-weight: 700;
 }
 
@@ -3902,7 +3932,7 @@ span.kiln-signal {
 }
 
 .kiln-plan-page-pr-line .kiln-pr-title {
-  font: 600 0.875rem var(--font-mono, ui-monospace, monospace);
+  font: 600 var(--kiln-text-base) var(--font-mono, ui-monospace, monospace);
 }
 
 .kiln-plan-page-ladder-line {
@@ -3917,7 +3947,7 @@ span.kiln-signal {
   background: none;
   color: var(--muted-foreground);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
   text-align: start;
   cursor: pointer;
 }
@@ -3956,7 +3986,7 @@ span.kiln-signal {
 .kiln-plan-page-ladder-none {
   margin: 0;
   padding: 0.25rem;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-plan-page-req-pr,
@@ -3984,7 +4014,7 @@ span.kiln-signal {
 
 .kiln-plan-page-head p {
   margin: 0 0 0.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 /* "Polish ladders of the plan": a row for each pull request, with its rungs and its health. */
@@ -4019,7 +4049,7 @@ span.kiln-signal {
 }
 
 .kiln-plan-page-ladder-name .kiln-muted {
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-plan-page-ladder-end {
@@ -4027,7 +4057,7 @@ span.kiln-signal {
   justify-items: end;
   gap: 0.25rem;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 @media (width < 600px) {
@@ -4056,7 +4086,7 @@ span.kiln-signal {
 
 .kiln-forecast-title {
   margin: 0 0 0.5rem;
-  font-size: 22px;
+  font-size: var(--kiln-text-lg);
   font-weight: 800;
 }
 
@@ -4094,7 +4124,7 @@ span.kiln-signal {
   inset-block: 0;
   padding-inline-start: 0.25rem;
   border-inline-start: 1px dashed var(--muted-foreground);
-  font: 600 11px/1.2 var(--font-mono);
+  font: 600 var(--kiln-text-xs)/1.2 var(--font-mono);
   white-space: nowrap;
 }
 
@@ -4107,7 +4137,7 @@ span.kiln-signal {
   display: flex;
   justify-content: space-between;
   margin-block: 0.25rem 0.5rem;
-  font: 11px/1.2 var(--font-mono);
+  font: var(--kiln-text-xs)/1.2 var(--font-mono);
 }
 
 .kiln-chances {
@@ -4147,11 +4177,11 @@ span.kiln-signal {
 .kiln-stick-estimate {
   display: grid;
   gap: 0;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-stick-estimate b {
-  font-size: 22px;
+  font-size: var(--kiln-text-lg);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -4232,7 +4262,7 @@ span.kiln-signal {
   border-radius: 999px;
   background: var(--kiln-soft);
   color: var(--kiln-ink);
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
 }
 
@@ -4244,7 +4274,7 @@ span.kiln-signal {
 .kiln-insights-run-text {
   flex: 1 1 260px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-insights-body {
@@ -4266,12 +4296,12 @@ span.kiln-signal {
   align-items: baseline;
   gap: 4px 12px;
   margin-bottom: 12px;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-insights-h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--kiln-text-md);
   font-weight: 700;
 }
 
@@ -4298,7 +4328,7 @@ span.kiln-signal {
 .kiln-insight-branch,
 .kiln-insight-finding-body code {
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
   overflow-wrap: anywhere;
 }
@@ -4313,7 +4343,7 @@ span.kiln-signal {
 
 .kiln-insight-title {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--kiln-text-md);
   font-weight: 700;
 }
 
@@ -4327,7 +4357,7 @@ span.kiln-signal {
   background: none;
   color: var(--kiln-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -4362,7 +4392,7 @@ span.kiln-signal {
 
 .kiln-insight-label {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -4381,7 +4411,7 @@ span.kiln-signal {
 .kiln-insight-evidence-chip,
 .kiln-insight-finding-round {
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   color: var(--kiln-ink);
 }
 
@@ -4392,7 +4422,7 @@ span.kiln-signal {
 .kiln-insight-facts,
 .kiln-insight-pr-note,
 .kiln-insight-recurrence-note {
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -4454,7 +4484,7 @@ span.kiln-signal {
 }
 
 .kiln-insight-change-measured {
-  font-size: 22px;
+  font-size: var(--kiln-text-lg);
   font-weight: 800;
   color: var(--kiln-ok);
 }
@@ -4463,7 +4493,7 @@ span.kiln-signal {
   display: flex;
   align-items: flex-end;
   gap: 16px;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
 }
 
@@ -4603,7 +4633,7 @@ span.kiln-signal {
   margin: 16px 0 0;
   padding-top: 12px;
   border-top: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -4618,7 +4648,7 @@ span.kiln-signal {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  font-size: 0.875rem;
+  font-size: var(--kiln-text-base);
 }
 
 /* The Graph on a phone: the card of a lane row also takes three lines (FR-24). */
@@ -4664,7 +4694,7 @@ span.kiln-signal {
   align-items: center;
   gap: 4px 12px;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -4704,7 +4734,7 @@ span.kiln-signal {
   align-items: center;
   gap: 0.75rem;
   margin: 0.75rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -4760,7 +4790,7 @@ span.kiln-signal {
 }
 
 .kiln-forecast-headline {
-  font-size: 1.25rem;
+  font-size: var(--kiln-text-lg);
   font-weight: 700;
 }
 
@@ -4809,7 +4839,7 @@ span.kiln-signal {
   position: absolute;
   inset-block: 0;
   border-inline-start: 1px dashed var(--foreground);
-  font-size: 0.75rem;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-forecast-mark span {
@@ -4882,7 +4912,7 @@ span.kiln-signal {
 
 .kiln-operate-eyebrow {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--kiln-text-xs);
   letter-spacing: 0.06em;
   color: var(--muted-foreground);
 }
@@ -4895,17 +4925,17 @@ span.kiln-signal {
 
 .kiln-operate-lead {
   max-inline-size: 68ch;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   line-height: 1.5;
   color: var(--foreground);
 }
 
 .kiln-operate-small {
-  font-size: 0.75rem;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-label {
-  font-size: 0.75rem;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--muted-foreground);
@@ -4917,7 +4947,7 @@ span.kiln-signal {
   padding: 2px 8px;
   border-color: var(--kiln-line2);
   background: transparent;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 400;
   color: var(--foreground);
 }
@@ -4932,7 +4962,7 @@ span.kiln-signal {
 
 .kiln-operate-page .kiln-operate-grid [role='columnheader'] {
   background: var(--kiln-paper2);
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -4960,13 +4990,13 @@ span.kiln-signal {
 }
 
 .kiln-operate-key {
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   font-weight: 600;
 }
 
 .kiln-operate-link {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
   color: var(--kiln-ink);
 }
@@ -5002,7 +5032,7 @@ span.kiln-signal {
   padding: 2px 9px;
   border-color: var(--kiln-line2);
   background: var(--kiln-surface);
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -5033,13 +5063,13 @@ span.kiln-signal {
 
 /* The inspector: the key of the source in the head, the flag, its state, the card of the rollout. */
 .kiln-inspector-key {
-  font: 600 12.5px var(--font-mono, monospace);
+  font: 600 var(--kiln-text-sm) var(--font-mono, monospace);
   color: var(--muted-foreground);
 }
 
 .kiln-inspector-body .kiln-operate-flag-name {
   margin: 0;
-  font: 600 17px var(--font-mono, monospace);
+  font: 600 var(--kiln-text-md) var(--font-mono, monospace);
 }
 
 .kiln-operate-state {
@@ -5053,7 +5083,7 @@ span.kiln-signal {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -5103,7 +5133,7 @@ span.kiln-signal {
   min-height: 36px;
   padding: 0 14px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
 }
 
@@ -5118,7 +5148,7 @@ span.kiln-signal {
   display: grid;
   gap: 8px;
   margin-block-start: 8px;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-operate-more > p {
@@ -5186,14 +5216,14 @@ span.kiln-signal {
 .kiln-operate-source-detail {
   flex: 1 1 14rem;
   min-inline-size: 0;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-operate-ways {
   display: grid;
   gap: 0.5rem;
   padding: 0 0.75rem 0.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-operate-providers {
@@ -5249,7 +5279,7 @@ span.kiln-signal {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
   font-weight: 600;
   color: var(--kiln-ok);
 }
@@ -5273,7 +5303,7 @@ span.kiln-signal {
   min-height: 36px;
   padding: 0 14px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   font-weight: 600;
 }
 
@@ -5306,17 +5336,17 @@ span.kiln-signal {
 }
 
 .kiln-issues-big {
-  font-size: 26px;
+  font-size: var(--kiln-text-xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .kiln-issues-note {
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-issues-target {
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
   color: var(--kiln-warn);
 }
@@ -5333,12 +5363,12 @@ span.kiln-signal {
   align-items: baseline;
   gap: 8px;
   margin: 0 0 6px;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 700;
 }
 
 .kiln-issues-h2 .kiln-muted {
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
   font-weight: 400;
 }
 
@@ -5403,7 +5433,7 @@ span.kiln-signal {
 .kiln-issue-prio {
   flex: none;
   inline-size: 24px;
-  font: 700 12px var(--font-mono, monospace);
+  font: 700 var(--kiln-text-xs) var(--font-mono, monospace);
 }
 
 .kiln-issue-prio[data-priority='urgent'] {
@@ -5416,7 +5446,7 @@ span.kiln-signal {
 
 .kiln-issue-key {
   flex: none;
-  font: 12px var(--font-mono, monospace);
+  font: var(--kiln-text-xs) var(--font-mono, monospace);
   color: var(--muted-foreground);
 }
 
@@ -5444,7 +5474,7 @@ span.kiln-signal {
   padding: 1px 8px;
   border-color: var(--kiln-line2);
   background: var(--kiln-surface);
-  font: 400 11.5px var(--font-mono, monospace);
+  font: 400 var(--kiln-text-xs) var(--font-mono, monospace);
   color: var(--foreground);
 }
 
@@ -5463,7 +5493,7 @@ span.kiln-signal {
   inline-size: 24px;
   block-size: 24px;
   background: var(--kiln-soft);
-  font-size: 11px;
+  font-size: var(--kiln-text-xs);
   font-weight: 700;
   color: var(--kiln-ink);
 }
@@ -5501,12 +5531,12 @@ span.kiln-signal {
 
 .kiln-issue-head-key {
   flex: 1;
-  font: 600 12.5px var(--font-mono, monospace);
+  font: 600 var(--kiln-text-sm) var(--font-mono, monospace);
   color: var(--muted-foreground);
 }
 
 .kiln-issue-presence {
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
 }
 
@@ -5517,7 +5547,7 @@ span.kiln-signal {
 
 .kiln-issue-panel-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--kiln-text-lg);
   font-weight: 700;
   line-height: 1.25;
 }
@@ -5528,7 +5558,7 @@ span.kiln-signal {
   gap: 12px;
   align-items: start;
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   line-height: 1.4;
 }
 
@@ -5568,7 +5598,7 @@ span.kiln-signal {
   padding: 2px 10px;
   border-color: var(--kiln-line2);
   background: var(--kiln-surface);
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
   color: var(--foreground);
 }
@@ -5582,13 +5612,13 @@ span.kiln-signal {
 .kiln-issue-point-field {
   display: grid;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
 }
 
 /* Board Issues: small grey labels, and the three selects fill the column. */
 .kiln-issue-point-field .jn-label {
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
   font-weight: 400;
   color: var(--muted-foreground);
 }
@@ -5599,7 +5629,7 @@ span.kiln-signal {
 
 .kiln-issue-point-field :is(select, input) {
   min-block-size: 34px;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   color: var(--foreground);
 }
 
@@ -5608,7 +5638,7 @@ span.kiln-signal {
   padding: 10px 12px;
   border-radius: 8px;
   background: var(--kiln-soft);
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   line-height: 1.45;
   color: var(--kiln-ink);
 }
@@ -5616,7 +5646,7 @@ span.kiln-signal {
 .kiln-issue-problem {
   margin: 0;
   color: var(--destructive);
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-issue-stages {
@@ -5631,7 +5661,7 @@ span.kiln-signal {
   padding: 2px 9px;
   border: 1px solid var(--kiln-line2);
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -5659,7 +5689,7 @@ span.kiln-signal {
   display: block;
   block-size: auto;
   padding: 0;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 400;
   color: var(--foreground);
   white-space: normal;
@@ -5671,7 +5701,7 @@ span.kiln-signal {
   border: 1px solid var(--kiln-line);
   border-radius: 4px;
   background: var(--kiln-surface);
-  font: 12.5px var(--font-mono, monospace);
+  font: var(--kiln-text-sm) var(--font-mono, monospace);
 }
 
 .kiln-issue-effect {
@@ -5680,7 +5710,7 @@ span.kiln-signal {
 }
 
 .kiln-issue-effect p {
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   line-height: 1.45;
 }
 
@@ -5698,7 +5728,7 @@ span.kiln-signal {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-issue-activity li {
@@ -5706,7 +5736,7 @@ span.kiln-signal {
 }
 
 .kiln-issue-when {
-  font: 11.5px var(--font-mono, monospace);
+  font: var(--kiln-text-xs) var(--font-mono, monospace);
   color: var(--muted-foreground);
 }
 
@@ -5794,18 +5824,18 @@ span.kiln-signal {
 
 .kiln-cycles-h2 {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--kiln-text-md);
   font-weight: 700;
 }
 
 .kiln-cycles-flag,
 .kiln-cycles-mono {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-cycles-small {
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-cycles-metrics {
@@ -5822,7 +5852,7 @@ span.kiln-signal {
 }
 
 .kiln-cycles-value {
-  font-size: 1.625rem;
+  font-size: var(--kiln-text-xl);
   font-weight: 800;
 }
 
@@ -5860,7 +5890,7 @@ span.kiln-signal {
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--border);
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
   font-weight: 600;
   color: var(--muted-foreground);
 }
@@ -5886,7 +5916,7 @@ span.kiln-signal {
   flex-wrap: wrap;
   gap: 0.375rem 0.875rem;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-cycles-predict {
@@ -5920,7 +5950,7 @@ span.kiln-signal {
 
 .kiln-cycles-headline {
   margin: 0;
-  font-size: 1.375rem;
+  font-size: var(--kiln-text-lg);
   font-weight: 800;
 }
 
@@ -5955,7 +5985,7 @@ span.kiln-signal {
   flex: 1;
   text-align: center;
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.6875rem;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
 }
 
@@ -5986,7 +6016,7 @@ span.kiln-signal {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-cycles-key {
@@ -6057,7 +6087,7 @@ span.kiln-signal {
 .kiln-cycles-axis {
   block-size: 1rem;
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.6875rem;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
 }
 
@@ -6156,7 +6186,7 @@ span.kiln-signal {
   inset-block-start: 3px;
   margin-inline-start: 0.625rem;
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.6875rem;
+  font-size: var(--kiln-text-xs);
   white-space: nowrap;
 }
 
@@ -6269,7 +6299,7 @@ span.kiln-signal {
 .kiln-issue-attachments {
   display: grid;
   gap: 6px;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-issue-follow p,
@@ -6371,7 +6401,7 @@ span.kiln-signal {
 }
 
 .kiln-search-number {
-  font: 600 13px var(--font-mono);
+  font: 600 var(--kiln-text-sm) var(--font-mono);
 }
 
 /* The tabs of the Insights area (boards InsightsCycles and InsightsCoder): links on one line. */
@@ -6471,14 +6501,14 @@ span.kiln-signal {
 }
 
 .kiln-document code {
-  font: 500 12px var(--font-mono);
+  font: 500 var(--kiln-text-xs) var(--font-mono);
   overflow-wrap: anywhere;
 }
 
 /* The titles of Insights and Operate (boards InsightsCycles, Operate): 32 px and 800. */
 .kiln-cycles-head .kiln-title,
 .kiln-operate .kiln-title {
-  font-size: 32px;
+  font-size: var(--kiln-text-xl);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -6502,7 +6532,7 @@ span.kiln-signal {
 }
 
 .kiln-list-count {
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   color: var(--muted-foreground);
 }
 
@@ -6520,7 +6550,7 @@ span.kiln-signal {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 400;
   color: var(--muted-foreground);
 }
@@ -6568,14 +6598,14 @@ span.kiln-signal {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
   text-overflow: ellipsis;
 }
 
 .kiln-group-place {
   flex: none;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -6671,7 +6701,7 @@ span.kiln-signal {
 
 .kiln-inspector-head h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
 }
 
@@ -6685,7 +6715,7 @@ span.kiln-signal {
 .kiln-panel-part {
   padding: 20px;
   border-block-end: 1px solid var(--kiln-line);
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   line-height: 20px;
 }
 
@@ -6708,7 +6738,7 @@ span.kiln-signal {
   inline-size: 100%;
   block-size: 36px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 500;
 }
 
@@ -6792,7 +6822,7 @@ span.kiln-signal {
 }
 
 .kiln-drawing-word {
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-drawing-box[data-look='draft'] {
@@ -6823,7 +6853,7 @@ span.kiln-signal {
 }
 
 .kiln-drawing-base code {
-  font: 13px/20px var(--font-mono);
+  font: var(--kiln-text-sm)/20px var(--font-mono);
 }
 
 /*
@@ -6894,7 +6924,7 @@ span.kiln-signal {
 .kiln-page .kiln-tree .kiln-pr-title {
   min-width: 0;
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6908,7 +6938,7 @@ span.kiln-signal {
 
 .kiln-pr-state {
   flex: none;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   color: var(--muted-foreground);
 }
 
@@ -6918,7 +6948,7 @@ span.kiln-signal {
 }
 
 .kiln-pr-meta-line {
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   line-height: 16px;
   color: var(--muted-foreground);
 }
@@ -6946,7 +6976,7 @@ span.kiln-signal {
 
 .kiln-white-label-page .kiln-toolbar-title .jn-breadcrumb-list {
   gap: 8px;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   color: var(--muted-foreground);
 }
 
@@ -6961,7 +6991,7 @@ span.kiln-signal {
   flex-direction: column;
   gap: 28px;
   max-width: 720px;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-white-label-head {
@@ -6972,7 +7002,7 @@ span.kiln-signal {
 
 .kiln-white-label-head h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--kiln-text-lg);
   font-weight: 700;
 }
 
@@ -6991,7 +7021,7 @@ span.kiln-signal {
 
 .kiln-white-label-eyebrow {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -7002,7 +7032,7 @@ span.kiln-signal {
 .kiln-white-label-label,
 .kiln-white-label-field label {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
 }
 
@@ -7024,7 +7054,7 @@ span.kiln-signal {
   border: 1px solid var(--kiln-line2);
   border-radius: 8px;
   background: var(--kiln-surface);
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 400;
   color: var(--foreground);
 }
@@ -7061,11 +7091,11 @@ span.kiln-signal {
   border: 1px solid var(--kiln-line2);
   border-radius: 8px;
   background: var(--kiln-surface);
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-white-label-help {
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -7088,7 +7118,7 @@ span.kiln-signal {
   border-radius: 9px;
   background: var(--kiln-accent);
   object-fit: contain;
-  font-size: 18px;
+  font-size: var(--kiln-text-md);
   font-weight: 700;
   color: var(--primary-foreground);
 }
@@ -7106,7 +7136,7 @@ img.kiln-white-label-mark {
   border: 1px solid var(--kiln-line2);
   border-radius: 8px;
   background: var(--kiln-surface);
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
   cursor: pointer;
 }
@@ -7150,7 +7180,7 @@ img.kiln-white-label-mark {
 .kiln-white-label-hex.jn-input {
   inline-size: 146px;
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-white-label-table {
@@ -7190,7 +7220,7 @@ img.kiln-white-label-mark {
   padding: 10px 12px;
   border-radius: 8px;
   background: #f0f8f2;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
   color: #15803d;
 }
@@ -7225,7 +7255,7 @@ img.kiln-white-label-mark {
   border-radius: 10px;
   background: #1c1917;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   line-height: 1.6;
   color: #f5f4f1;
   white-space: pre;
@@ -7234,7 +7264,7 @@ img.kiln-white-label-mark {
 .kiln-white-label-note {
   max-width: 64ch;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   line-height: 1.5;
   color: var(--muted-foreground);
 }
@@ -7254,7 +7284,7 @@ img.kiln-white-label-mark {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   line-height: 1.45;
   cursor: pointer;
 }
@@ -7284,7 +7314,7 @@ img.kiln-white-label-mark {
   padding: 10px 8px;
   border-inline-end: 1px solid var(--kiln-line);
   background: var(--kiln-paper);
-  font-size: 11px;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-wl-preview-brand {
@@ -7303,7 +7333,7 @@ img.kiln-white-label-mark {
   block-size: 18px;
   border-radius: 5px;
   background: var(--kiln-accent);
-  font-size: 10px;
+  font-size: var(--kiln-text-xs);
   color: var(--primary-foreground);
 }
 
@@ -7333,11 +7363,11 @@ img.kiln-white-label-mark {
   gap: 8px;
   min-width: 0;
   padding: 12px;
-  font-size: 11.5px;
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-wl-preview-title {
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-wl-preview-tabs {
@@ -7402,7 +7432,7 @@ img.kiln-white-label-mark {
 .kiln-built-on {
   margin: 0;
   padding: 0 16px 10px;
-  font-size: 11.5px;
+  font-size: var(--kiln-text-xs);
   color: var(--muted-foreground);
 }
 
@@ -7417,7 +7447,7 @@ img.kiln-white-label-mark {
 
 .kiln-connections-page .kiln-toolbar-title .jn-breadcrumb-list {
   gap: 8px;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   color: var(--muted-foreground);
 }
 
@@ -7432,7 +7462,7 @@ img.kiln-white-label-mark {
   display: flex;
   flex-direction: column;
   gap: 28px;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
 }
 
 .dark .kiln-connections {
@@ -7447,7 +7477,7 @@ img.kiln-white-label-mark {
 
 .kiln-connections-head h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--kiln-text-lg);
   font-weight: 700;
 }
 
@@ -7466,7 +7496,7 @@ img.kiln-white-label-mark {
 
 .kiln-connections-eyebrow {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -7494,7 +7524,7 @@ img.kiln-white-label-mark {
 .kiln-connection-avatar {
   width: 40px;
   height: 40px;
-  font-size: 16px;
+  font-size: var(--kiln-text-md);
   font-weight: 700;
 }
 
@@ -7523,19 +7553,19 @@ img.kiln-white-label-mark {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 14.5px;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-connection-repos {
   background: var(--kiln-paper2);
   border-color: var(--kiln-line);
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   color: var(--kiln-ink2);
 }
 
 .kiln-connection-meta {
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -7574,7 +7604,7 @@ img.kiln-white-label-mark {
   padding: 10px 12px;
   border-radius: 8px;
   background: var(--kiln-soft2);
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   line-height: 1.5;
   color: var(--kiln-ink);
 }
@@ -7584,7 +7614,7 @@ img.kiln-white-label-mark {
   padding: 10px 12px;
   border-radius: 8px;
   background: #f0f8f2;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
   color: #15803d;
 }
@@ -7597,7 +7627,7 @@ img.kiln-white-label-mark {
 .kiln-connections-help,
 .kiln-connections-none {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   line-height: 1.5;
   color: var(--muted-foreground);
 }
@@ -7646,21 +7676,21 @@ img.kiln-white-label-mark {
 
 .kiln-connections-disconnect h2 {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
 }
 
 .kiln-connections-disconnect p {
   max-width: 64ch;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   line-height: 1.5;
   color: var(--kiln-ink2);
 }
 
 .kiln-connection-confirm-error {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
   color: #b91c1c;
 }
@@ -7691,12 +7721,12 @@ img.kiln-white-label-mark {
 .kiln-interviews {
   gap: 28px;
   max-width: 720px;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-interviews-head h1 {
   margin: 0 0 6px;
-  font-size: 22px;
+  font-size: var(--kiln-text-lg);
   font-weight: 700;
 }
 
@@ -7708,7 +7738,7 @@ img.kiln-white-label-mark {
 
 .kiln-interviews-eyebrow {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -7721,13 +7751,13 @@ img.kiln-white-label-mark {
 }
 
 .kiln-interviews-field label {
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
 }
 
 .kiln-interview-folder {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 12.5px;
+  font-size: var(--kiln-text-sm);
 }
 
 /* The chat fills the centre pane under the toolbar, and scrolls inside it. */
@@ -7800,7 +7830,7 @@ img.kiln-white-label-mark {
   gap: 12px;
   max-width: 720px;
   padding: 28px 24px 48px;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
 }
 
 .kiln-feature-summary h1,
@@ -7809,7 +7839,7 @@ img.kiln-white-label-mark {
 }
 
 .kiln-feature-summary h1 {
-  font-size: 22px;
+  font-size: var(--kiln-text-lg);
 }
 
 .kiln-feature-sessions {
@@ -7824,7 +7854,7 @@ img.kiln-white-label-mark {
 }
 
 .kiln-interviews-label {
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
   font-weight: 600;
 }
 
@@ -7864,7 +7894,7 @@ img.kiln-white-label-mark {
 .kiln-feature-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-feature-tabs > * {
@@ -7875,7 +7905,7 @@ img.kiln-white-label-mark {
 }
 
 .kiln-feature-tab-state {
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
 }
 
 /* The thread is a grid: its column must shrink, or a long path makes it wider than the pane. */
@@ -7906,7 +7936,7 @@ img.kiln-white-label-mark {
 }
 
 .kiln-interview-question-prompt {
-  font-size: 16px;
+  font-size: var(--kiln-text-md);
   font-weight: 600;
 }
 
@@ -7925,7 +7955,7 @@ img.kiln-white-label-mark {
   width: 22px;
   border: 1px solid var(--kiln-line);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--kiln-text-xs);
   text-align: center;
   color: var(--muted-foreground);
 }
