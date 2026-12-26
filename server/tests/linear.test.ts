@@ -119,6 +119,32 @@ describe('the sealed Linear key', () => {
     expect(() => openToken(sealed, Buffer.alloc(32, 8).toString('base64'))).toThrow()
   })
 
+  it('opens the values that a server sealed before', () => {
+    // `sealToken` of 97e5cfb sealed them with KEY.
+    for (const [token, sealed] of [
+      ['lin_api_test', '+bLiWHqzaj1KpINZ.R8FHC4HhrQDbR07X1UCE2A==.Jv9A1EOCaDgc5nmV'],
+      ['whsec_main', 'ay3qhYo9zHt1hbih.NZ9qWWk9UWhSyEPQRvrjKw==.t0+3im2+ErAqYg=='],
+      ['', 'VCQmBKi6UNA+bFlZ.ARI2Uur0LhIwys+PqSO60Q==.'],
+      ['Schlüssel ✓ 🔑', 'zXXWjjUnAAGRufdX.+Qo5WNZcwQ+EdHU8zTxT9Q==.HnxzgxMwy3csJS0OXzKLIipvMA=='],
+    ] as const)
+      expect(openToken(sealed, KEY)).toBe(token)
+  })
+
+  it('reads an IV of 12 bytes and a tag of 16 bytes only', () => {
+    const [iv, tag, data] = sealToken('lin_api_test', KEY)
+      .split('.')
+      .map(part => Buffer.from(part, 'base64'))
+    const open = (parts: Buffer[]) =>
+      openToken(parts.map(part => part.toString('base64')).join('.'), KEY)
+    expect(open([iv!, tag!, data!])).toBe('lin_api_test')
+    const long = Buffer.concat([tag!, tag!])
+    for (const size of [0, 4, 8, 12, 13, 14, 15, 17])
+      expect(() => open([iv!, long.subarray(0, size), data!])).toThrow(/tag of 16 bytes/)
+    for (const size of [0, 8, 11, 13, 16])
+      expect(() => open([long.subarray(0, size), tag!, data!])).toThrow(/IV of 12 bytes/)
+    expect(() => openToken('', KEY)).toThrow(/IV of 12 bytes/)
+  })
+
   it('refuses a key that is not 32 bytes', () => {
     expect(() => sealToken('lin_api_test', 'c2hvcnQ=')).toThrow(/32 bytes/)
   })
