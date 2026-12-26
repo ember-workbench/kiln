@@ -53,6 +53,9 @@ wider than 120 px (`LAYOUT`). Only the form of White label (`FORMS`) keeps a nar
 recorded data of each pull request of the demo is in `packages/host/src/demo-fixtures.ts`.
 
 `pages.yml` deploys the site of Kiln to GitHub Pages under `/kiln/` (`https://ember-workbench.dev/kiln/`).
+It runs after CI passes on main, or by hand. Its job `preflight` runs `pnpm ship site --check --ci`
+(see "The change ladder and ship"). The job `deploy` runs only when that checklist passes and a file
+of the site target changed. To answer an `ask` item, run the workflow by hand with `answers`.
 `pnpm site` (`scripts/site.mjs`) copies the parts into `dist-site` and checks the links:
 
 - `/kiln/`: the page of Kiln, from `docs/site/`. It has no framework and the look of the BRAND.md
@@ -140,6 +143,65 @@ Remove it when FW-7 closes.
 
 `pnpm install` runs no install script of Electron (`allowBuilds` in `pnpm-workspace.yaml`).
 The Electron binary downloads when it starts for the first time.
+
+## The change ladder and ship
+
+`.skillsaw/config.json` has the change ladder (`ladder`) and the deploy config (`deploy`). DEC-26
+of the PRD and `docs/adr/0010-change-ladder-and-rollout` record the decision. Each deploy follows
+one order: the release one-pager, the deploy checklist, the deploy of the code, the release
+checklist, then the feature flags.
+
+- The ladder has four rungs: patch, fix, win and feature.
+  - Patch: copy or style. The gate only.
+  - Fix: a test that shows the bug first, then one polish round at medium.
+  - Win: a small new behaviour, a changeset and the release checklist.
+  - Feature: the full chain of skills.
+- A change of the database or of the auth makes a change at least a win, with a high security
+  pass. A new dependency, a recorded decision, a change of a business process, or more than 200
+  lines or 10 files makes a feature. The tests, the lockfile and the generated pages do not
+  count in the size.
+- `pnpm ship <target>` (`scripts/ship.mjs`) is the rollout of one deploy target, in this order:
+  the deploy checklist, the deploy steps, then the release checklist. The flag step starts only
+  when the release checklist is done.
+- Each item has `run` (a shell command: exit 0 is done) or `ask` (a person answers). `when`
+  limits an item to a rung and up (`rung`), to changed files (`paths`), or to a command
+  (`run`). A `local` item does not run in CI. An item blocks unless it has `blocking: false`.
+- `since` gives the commit of the last deploy of the target. When no file of the target changed
+  since then, ship says "No change" and stops with 0.
+- Each pull request gets one rung label: `rung:patch`, `rung:fix`, `rung:win` or `rung:feature`
+  (`ladder.label`). `--rung auto` reads the labels of the pull requests since the last deploy and
+  takes the highest rung. A pull request or a commit with no rung label counts as a feature, so
+  each item applies. `pages.yml` runs with `--rung auto`. Kiln does not make the labels: add a
+  label to GitHub when a pull request needs it.
+- When the release checklist is done, ship runs the `record` commands. For the server and the
+  worker, the record is a GitHub deployment of the commit with the state success
+  (`deploy.recordDocs`), and `since` reads the last one. So `since` always names a deploy that
+  passed. Pages and the releases record their own deploys, so the site and the desktop app have
+  `"record": []`. A failed record does not stop ship: the next `since` is only older.
+- `--check` runs only the deploy checklist. `--release` runs only the release checklist, for
+  example 1 hour after the deploy. `--dry-run` prints the deploy steps. `--json` prints the report.
+- Only the owner (`deploy.owner`, a GitHub login) accepts a blocking item that is not done, and
+  only with a reason: `--accept <id> --reason <text>`. ship reads the login from
+  `$GITHUB_ACTOR` in CI, and from `gh api user` on a laptop.
+- An `ask` item with no answer is not done in CI. Answer it with `--answer <id>=done|no|na`.
+- The exit codes: 0 done, 1 a blocking item is not done, 2 a deploy step failed, 3 a usage error.
+- Each `gh api` command of the config names its GitHub page in `docs`. The test checks it.
+- The targets: `site` (GitHub Pages), `server` (kiln-server on Railway), `worker` (the auth
+  worker) and `desktop` (the tag that starts `release.yml`).
+- The server target reads `KILN_SERVER_URL` (the URL of kiln-server) and, for the step `migrate`,
+  `KILN_DATABASE_URL`. Set them in the shell. Do not write a value in a file.
+- The database items of the server apply when a migration of `packages/db` or of the server
+  changes, or when the lockfile changes a package that brings migrations (Benchdog and Dovetail):
+  the old code runs on the new schema, a snapshot of production exists, and the down migration
+  ran on a copy. Each one blocks. Then the step `migrate` runs before the step `railyard`.
+
+```bash
+pnpm ship
+```
+
+```bash
+pnpm ship site --check --rung fix
+```
 
 ## The packages
 
@@ -293,6 +355,9 @@ The Electron binary downloads when it starts for the first time.
   - `src/config.ts` has the Till manifest of the settings. The first start of an instance runs
     the migrations on the direct URL, never on a pooler in transaction mode. Only `startRooms`
     (the Dovetail function) opens the LISTEN of the bus, also on the direct URL.
+  - `pnpm --filter @kiln/server migrate` (`src/migrate-command.ts`) runs the same migrations as a
+    deploy step of its own, before the new code starts. It reads only the `KILN_DATABASE_*` keys
+    and logs only the names of the migrations. A start of the server after it runs no migration.
   - `POST /session` reads its body as a Millwork value (`defineValue` of `@kiln/github`).
   - `GET /teams` gives the teams of the user of the session (Tracker WI-13), with `OPS` last,
     because the app opens the first team.
