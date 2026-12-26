@@ -408,8 +408,6 @@ export function siteDemo(loading: DemoLoading | null = null, tracker = true) {
     clock: new FakeClock(START),
     appUrl: '../app/',
     siteUrl: '../',
-    // Board Stacks: #229 is the current pull request.
-    currentPr: 'joegaudet/ember-lattice#229',
     // Kiln has no flags server in the demo: the demo turns on each screen of the joined nav.
     // With `tracker` false, the flag `tracker` turns each of them off again.
     flags: {

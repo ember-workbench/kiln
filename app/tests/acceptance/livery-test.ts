@@ -19,7 +19,8 @@ const brandOf = (accent: string, paper: string) => ({
   mark: cssColor(accent),
   navCurrent: mix(accent, 13, '#fff'),
   navCurrentText: mix(accent, 72, '#000'),
-  navCount: cssColor(accent),
+  // A count is quiet (the app polish): it has the muted ink, not the accent.
+  navCount: cssColor('#57534e'),
   sidebar: cssColor(paper),
   sidebarLine: mix(paper, 92, '#1c1917'),
 })
@@ -49,7 +50,7 @@ module('Acceptance | the livery tokens', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('the Acme livery paints the mark, the current link, the counts and the paper of the sidebar', async function () {
+  test('the Acme livery paints the mark, the current link and the paper, and not the counts, of the sidebar', async function () {
     await startKiln(this.owner, boardHost())
     await visit('/')
     paintLivery('#2f5bd3', '#f2f4f8')

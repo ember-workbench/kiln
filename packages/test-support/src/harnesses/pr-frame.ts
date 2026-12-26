@@ -18,7 +18,7 @@ class FrameSignalsHarness extends ComponentHarness {
 
 /**
  * The PR frame (FR-9) in the three panes (board Main): the toolbar with the breadcrumb, the header
- * of one pull request and its tabs. The tabs are Conversation, Commits, Checks, Files changed,
+ * of one pull request and its tabs. The tabs are Conversation, Files changed, Checks, Commits,
  * Documents and Polish (FR-16 of the ladders and insights PRD). `PrInspectorHarness` reads the
  * inspector, because the shell shows it in its own pane.
  */
@@ -44,6 +44,27 @@ export class PrFrameHarness extends ComponentHarness {
     await this.elementBy(role('link', { name: text }))
       .first()
       .click()
+  }
+
+  /** The link back to the stack in the toolbar of a phone, for example "Playwright driver". */
+  async back(): Promise<string> {
+    const back = this.elementBy(testId('kiln-pr-back'))
+    return (await back.count()) === 0 ? '' : flat(await back.text())
+  }
+
+  /** Goes back to the stack with the link of the toolbar of a phone. */
+  async goBack(): Promise<void> {
+    await this.elementBy(testId('kiln-pr-back')).click()
+  }
+
+  /** The actions of the bar at the bottom of a phone, for example `['Open on GitHub', 'Refresh']`. */
+  async bottomBar(): Promise<string[]> {
+    const actions = await this.elementBy(testId('kiln-pr-bottom-action')).all()
+    return Promise.all(
+      actions.map(
+        async action => (await action.attribute('aria-label')) ?? flat(await action.text()),
+      ),
+    )
   }
 
   /** The place in the stack, the pill of the toolbar: for example "2 of 4", or an empty text. */
@@ -93,6 +114,22 @@ export class PrFrameHarness extends ComponentHarness {
       async tab => (await tab.attribute('aria-selected')) === 'true',
     )
     return selected.length === 1 ? flat(await selected[0]!.text()) : ''
+  }
+
+  /**
+   * The rows that the tabs take, and true when the selected tab is whole in the row: a link to the
+   * last tab scrolls the row to it. In-page driver only.
+   */
+  async tabRow(): Promise<{ rows: number; selectedShown: boolean }> {
+    const tabs = globalThis.document?.querySelectorAll<HTMLElement>('[data-test-kiln-pr-tab]') ?? []
+    const row = tabs[0]?.parentElement
+    const selected = [...tabs].find(tab => tab.getAttribute('aria-selected') === 'true')
+    if (!row || !selected) throw new Error('The frame has no selected tab')
+    const [edge, box] = [row.getBoundingClientRect(), selected.getBoundingClientRect()]
+    return {
+      rows: new Set([...tabs].map(tab => tab.offsetTop)).size,
+      selectedShown: box.left >= edge.left - 1 && box.right <= edge.right + 1,
+    }
   }
 
   /** Opens a tab by its name, for example "Commits". */

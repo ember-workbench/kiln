@@ -48,11 +48,6 @@ export interface KilnDemo {
   /** The values of the Benchdog flags in the demo, by flag key. A flag not in the list is off. */
   flags?: Readonly<Record<string, boolean>>
   /**
-   * The pull request that the demo opens first, as `owner/repo#number`: the current pull request
-   * of board Stacks until the user opens another one.
-   */
-  currentPr?: string
-  /**
    * The cache of the last lists in the demo, in memory: the screen of board Loading B has one.
    * The other screens have none.
    */

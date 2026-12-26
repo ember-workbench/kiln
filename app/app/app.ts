@@ -14,6 +14,8 @@ import '@ember-lattice/theme/lattice.css'
 import './styles/app.css'
 // The loading state of the three panes (boards Loading A and Loading B).
 import './styles/loading.css'
+// The phone layout, after the rules of the wide window.
+import './styles/phone.css'
 // Inter and JetBrains Mono, the fonts of the boards, as local files (no font CDN: the policy is 'self').
 import './fonts.css'
 

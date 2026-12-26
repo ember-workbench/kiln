@@ -34,7 +34,7 @@ module('Acceptance | Feature cycles (Kiln Tracker WI-32)', function (hooks) {
     await visit('/insights/cycles')
 
     await value(currentURL).should.equal('/')
-    await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
+    await new ShellHarness(ember()).nav.should.eql(['Stacks 1', 'Inbox', 'Review requests'])
     await value(() => host.serverCalls).should.eql([])
     await a11yAuditChecked()
   })

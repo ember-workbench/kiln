@@ -94,7 +94,7 @@
         }
       }
       .kb-side {
-        flex: 0 0 314px;
+        flex: 0 0 280px;
         display: flex;
         flex-direction: column;
         background: var(--kb-paper);
@@ -105,8 +105,8 @@
         align-items: center;
         gap: 10px;
         min-height: 40px;
-        margin: 12px 12px 8px;
-        padding: 4px 8px;
+        margin: 10px 12px;
+        padding: 0 8px;
       }
       .kb-gem {
         width: 28px;
@@ -120,10 +120,12 @@
       }
       .kb-name {
         display: flex;
-        flex-direction: column;
-        gap: 4px;
-        font-weight: 700;
-        font-size: 15px;
+        flex: 1;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 16px;
         line-height: 1.2;
       }
       .kb-search {
@@ -131,8 +133,8 @@
         align-items: center;
         gap: 8px;
         height: 36px;
-        margin: 0 12px 8px;
-        padding: 0 8px 0 10px;
+        margin: 0 12px 12px;
+        padding: 0 10px;
         border: 1px solid var(--kb-line2);
         border-radius: 8px;
         background: var(--kb-surface);
@@ -154,40 +156,35 @@
         flex-direction: column;
         gap: 2px;
         margin: 0;
-        padding: 4px 12px 12px;
+        padding: 0 12px;
         list-style: none;
-        border-bottom: 1px solid var(--kb-line);
       }
       .kb-nav li {
         display: flex;
         align-items: center;
         gap: 10px;
         min-height: 34px;
-        padding: 0 8px;
-        border-radius: 7px;
+        padding: 0 10px;
+        border-radius: 8px;
       }
       .kb-nav li[aria-current] {
         background: var(--kb-soft);
         color: var(--kb-accent-ink);
-        font-weight: 600;
-      }
-      .kb-glyph {
-        width: 18px;
-        text-align: center;
-        font-size: 15px;
+        font-weight: 500;
       }
       .kb-tree {
         flex: 1;
         display: flex;
         flex-direction: column;
         gap: 10px;
-        padding: 16px 16px 12px;
+        padding: 28px 22px 12px;
       }
       .kb-foot {
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 10px 12px;
+        min-height: 60px;
+        padding: 0 14px 0 18px;
         border-top: 1px solid var(--kb-line);
       }
       .kb-foot-text {
@@ -254,7 +251,7 @@
       }
       .kb-body {
         flex: 1;
-        padding: 24px;
+        padding: 0 24px 24px;
         overflow: hidden;
       }
       .kb-sr {
@@ -270,26 +267,15 @@
         border-collapse: collapse;
         font-size: 13.5px;
       }
-      .kb-table th {
-        padding: 8px 12px;
-        text-align: left;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--kb-muted);
-        border-bottom: 1px solid var(--kb-line);
-      }
       .kb-table td {
-        padding: 12px;
-        border-bottom: 1px solid var(--kb-row);
-      }
-      .kb-table :is(th, td) {
-        box-sizing: content-box;
+        height: 53px;
+        padding: 0 12px 0 0;
+        border-top: 1px solid var(--kb-row);
       }
       .kb-band td {
-        background: var(--kb-paper2);
-        border-bottom-color: var(--kb-line);
+        height: 46px;
+        padding: 18px 0 0 4px;
+        border: 0;
       }
       .kb-pr {
         display: flex;
@@ -316,32 +302,12 @@
         align-items: center;
         border-bottom: 1px solid var(--kb-line);
       }
-      .kb-cards {
-        padding: 16px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
       .kb-card {
-        background: var(--kb-surface);
-        border: 1px solid var(--kb-line);
-        border-radius: 10px;
-        padding: 16px;
+        padding: 20px;
+        border-bottom: 1px solid var(--kb-line);
         display: flex;
         flex-direction: column;
         gap: 10px;
-      }
-      .kb-tiles {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
-        justify-items: center;
-      }
-      .kb-tile {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        align-items: center;
       }
       @media (max-width: 1023px) {
         .kb-side {
@@ -351,26 +317,31 @@
           display: none;
         }
       }
+      .kb-menu {
+        display: none;
+      }
       @media (max-width: 599px) {
-        .kiln-boot {
-          flex-direction: column;
-        }
         .kb-side {
-          flex: none;
-          border-right: 0;
-          border-bottom: 1px solid var(--kb-line);
-        }
-        .kb-tree,
-        .kb-foot {
           display: none;
         }
         .kb-bar {
-          padding-inline: 16px;
+          min-height: 56px;
+          padding: 6px 6px 6px 16px;
+        }
+        .kb-menu {
+          display: grid;
+          place-items: center;
+          width: 44px;
+          height: 44px;
+        }
+        .kb-views,
+        .kb-refresh {
+          display: none;
         }
         .kb-body {
           padding: 16px;
         }
-        .kb-table thead,
+        .kb-table colgroup,
         .kb-table td + td {
           display: none;
         }
@@ -386,7 +357,6 @@
             Kiln
             <div class="kb-sk" style="width: 72px; height: 10px"></div>
           </div>
-          <span style="flex: 1"></span>
           <span style="color: var(--kb-muted)"
             ><svg
               aria-hidden="true"
@@ -416,26 +386,82 @@
           >
             <circle cx="11" cy="11" r="7"></circle>
             <path d="m20 20-3.5-3.5"></path></svg
-          ><span>Search pull requests</span><kbd class="kb-kbd">⌘K</kbd>
+          ><span>Search</span><kbd class="kb-kbd">⌘K</kbd>
         </div>
         <ul class="kb-nav" aria-label="Lists">
-          <li aria-current="page"><span class="kb-glyph" aria-hidden="true">≡</span>Stacks</li>
-          <li><span class="kb-glyph" aria-hidden="true">↧</span>Inbox</li>
-          <li><span class="kb-glyph" aria-hidden="true">◎</span>Review requests</li>
+          <li aria-current="page">
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"
+              ></path>
+              <path
+                d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"
+              ></path>
+              <path
+                d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
+              ></path></svg
+            >Stacks
+          </li>
+          <li>
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
+              <path
+                d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+              ></path></svg
+            >Inbox
+          </li>
+          <li>
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+              ></path>
+              <circle cx="12" cy="12" r="3"></circle></svg
+            >Review requests
+          </li>
         </ul>
         <div class="kb-tree" aria-hidden="true">
-          <div class="kb-sk" style="width: 62%; height: 12px; margin-left: 0px"></div>
-          <div class="kb-sk" style="width: 40%; height: 10px; margin-left: 14px"></div>
-          <div class="kb-sk" style="width: 86%; height: 14px; margin-left: 14px"></div>
-          <div class="kb-sk" style="width: 78%; height: 14px; margin-left: 14px"></div>
-          <div class="kb-sk" style="width: 82%; height: 14px; margin-left: 14px"></div>
-          <div class="kb-sk" style="width: 56%; height: 12px; margin-left: 0px"></div>
-          <div class="kb-sk" style="width: 74%; height: 14px; margin-left: 14px"></div>
+          <div class="kb-sk" style="width: 30%; height: 10px"></div>
+          <div class="kb-sk" style="width: 46%; height: 14px"></div>
+          <div class="kb-sk" style="width: 68%; height: 12px"></div>
+          <div class="kb-sk" style="width: 78%; height: 14px"></div>
+          <div class="kb-sk" style="width: 44%; height: 12px"></div>
+          <div class="kb-sk" style="width: 56%; height: 14px"></div>
+          <div class="kb-sk" style="width: 72%; height: 12px"></div>
         </div>
         <div class="kb-foot">
           <div
             class="kb-sk"
-            style="width: 30px; height: 30px; border-radius: 15px; flex: none"
+            style="width: 28px; height: 28px; border-radius: 14px; flex: none"
           ></div>
           <div class="kb-foot-text">
             <div class="kb-sk" style="width: 84px; height: 12px"></div>
@@ -450,27 +476,45 @@
             ><span>Tree</span><span>Cards</span><span>Graph</span></span
           >
           <button class="kb-refresh" type="button" disabled>Refresh</button>
+          <span class="kb-menu" aria-hidden="true"
+            ><svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+            >
+              <path d="M4 7h16M4 12h16M4 17h16"></path></svg
+          ></span>
         </div>
         <div class="kb-body">
           <p class="kb-sr" role="status">Kiln reads your pull requests from GitHub.</p>
           <table class="kb-table" aria-hidden="true">
-            <thead>
-              <tr>
-                <th>Pull request</th>
-                <th style="width: 150px">Review</th>
-                <th style="width: 130px">Checks</th>
-                <th style="width: 140px">Restack</th>
-                <th style="width: 90px">State</th>
-              </tr>
-            </thead>
+            <colgroup>
+              <col />
+              <col style="width: 158px" />
+              <col style="width: 120px" />
+              <col style="width: 128px" />
+            </colgroup>
             <tbody>
               <tr class="kb-band">
-                <td colspan="5"><div class="kb-sk" style="width: 46%; height: 13px"></div></td>
+                <td colspan="4"><div class="kb-sk" style="width: 46%; height: 13px"></div></td>
               </tr>
               <tr>
                 <td>
                   <div class="kb-pr">
-                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div
+                      class="kb-sk"
+                      style="
+                        width: 12px;
+                        height: 12px;
+                        margin: 4px 10px;
+                        border-radius: 6px;
+                        flex: none;
+                      "
+                    ></div>
                     <div class="kb-lines">
                       <div class="kb-sk" style="width: 58%; height: 13px"></div>
                       <div class="kb-sk" style="width: 34%; height: 10px"></div>
@@ -480,14 +524,20 @@
                 <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
-                <td>
-                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
-                </td>
               </tr>
               <tr>
                 <td>
                   <div class="kb-pr">
-                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div
+                      class="kb-sk"
+                      style="
+                        width: 12px;
+                        height: 12px;
+                        margin: 4px 10px;
+                        border-radius: 6px;
+                        flex: none;
+                      "
+                    ></div>
                     <div class="kb-lines">
                       <div class="kb-sk" style="width: 64%; height: 13px"></div>
                       <div class="kb-sk" style="width: 30%; height: 10px"></div>
@@ -497,14 +547,20 @@
                 <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
-                <td>
-                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
-                </td>
               </tr>
               <tr>
                 <td>
                   <div class="kb-pr">
-                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div
+                      class="kb-sk"
+                      style="
+                        width: 12px;
+                        height: 12px;
+                        margin: 4px 10px;
+                        border-radius: 6px;
+                        flex: none;
+                      "
+                    ></div>
                     <div class="kb-lines">
                       <div class="kb-sk" style="width: 48%; height: 13px"></div>
                       <div class="kb-sk" style="width: 36%; height: 10px"></div>
@@ -514,14 +570,20 @@
                 <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
-                <td>
-                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
-                </td>
               </tr>
               <tr>
                 <td>
                   <div class="kb-pr">
-                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div
+                      class="kb-sk"
+                      style="
+                        width: 12px;
+                        height: 12px;
+                        margin: 4px 10px;
+                        border-radius: 6px;
+                        flex: none;
+                      "
+                    ></div>
                     <div class="kb-lines">
                       <div class="kb-sk" style="width: 54%; height: 13px"></div>
                       <div class="kb-sk" style="width: 28%; height: 10px"></div>
@@ -531,19 +593,25 @@
                 <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
-                <td>
-                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
-                </td>
               </tr>
             </tbody>
             <tbody>
               <tr class="kb-band">
-                <td colspan="5"><div class="kb-sk" style="width: 38%; height: 13px"></div></td>
+                <td colspan="4"><div class="kb-sk" style="width: 38%; height: 13px"></div></td>
               </tr>
               <tr>
                 <td>
                   <div class="kb-pr">
-                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div
+                      class="kb-sk"
+                      style="
+                        width: 12px;
+                        height: 12px;
+                        margin: 4px 10px;
+                        border-radius: 6px;
+                        flex: none;
+                      "
+                    ></div>
                     <div class="kb-lines">
                       <div class="kb-sk" style="width: 62%; height: 13px"></div>
                       <div class="kb-sk" style="width: 32%; height: 10px"></div>
@@ -553,14 +621,20 @@
                 <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
-                <td>
-                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
-                </td>
               </tr>
               <tr>
                 <td>
                   <div class="kb-pr">
-                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div
+                      class="kb-sk"
+                      style="
+                        width: 12px;
+                        height: 12px;
+                        margin: 4px 10px;
+                        border-radius: 6px;
+                        flex: none;
+                      "
+                    ></div>
                     <div class="kb-lines">
                       <div class="kb-sk" style="width: 44%; height: 13px"></div>
                       <div class="kb-sk" style="width: 26%; height: 10px"></div>
@@ -570,9 +644,6 @@
                 <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
-                <td>
-                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
-                </td>
               </tr>
             </tbody>
           </table>
@@ -581,19 +652,11 @@
       <aside class="kb-side-panel" aria-label="Inspector" aria-busy="true">
         <div class="kb-side-head"><div class="kb-sk" style="width: 96px; height: 14px"></div></div>
         <div class="kb-cards" aria-hidden="true">
-          <section class="kb-card kb-tiles">
-            <div class="kb-tile">
-              <div class="kb-sk" style="width: 22px; height: 24px"></div>
-              <div class="kb-sk" style="width: 44px; height: 10px"></div>
-            </div>
-            <div class="kb-tile">
-              <div class="kb-sk" style="width: 22px; height: 24px"></div>
-              <div class="kb-sk" style="width: 44px; height: 10px"></div>
-            </div>
-            <div class="kb-tile">
-              <div class="kb-sk" style="width: 22px; height: 24px"></div>
-              <div class="kb-sk" style="width: 58px; height: 10px"></div>
-            </div>
+          <section class="kb-card">
+            <div class="kb-sk" style="width: 100%; height: 40px"></div>
+            <div class="kb-sk" style="width: 100%; height: 40px"></div>
+            <div class="kb-sk" style="width: 100%; height: 40px"></div>
+            <div class="kb-sk" style="width: 100%; height: 40px"></div>
           </section>
           <section class="kb-card">
             <div class="kb-sk" style="width: 74px; height: 10px"></div>
