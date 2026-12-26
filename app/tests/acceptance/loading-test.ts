@@ -53,7 +53,9 @@ module(
       await list.skeleton.rows.should.eql([4, 2])
       await list.skeleton.status.should.equal('Kiln reads your pull requests from GitHub.')
       await list.busy.should.be.true()
-      await new ShellHarness(ember()).toolbar.should.equal('Stacks Tree Cards Graph Refresh')
+      await new ShellHarness(ember()).toolbar.should.equal(
+      'Stacks 4 pull requests Tree Cards Graph Refresh',
+    )
       await list.refreshDisabled.should.be.true()
       await a11yAuditChecked()
 
@@ -341,7 +343,9 @@ module('Acceptance | a repeat visit: the last list first (board Loading B)', fun
     await visit('/')
 
     await new StackListHarness(ember()).state.should.be.absent()
-    await new ShellHarness(ember()).toolbar.should.equal('Stacks Tree Cards Graph Refresh')
+    await new ShellHarness(ember()).toolbar.should.equal(
+      'Stacks 4 pull requests Tree Cards Graph Refresh',
+    )
   })
 
   test('a cached list of another account does not show', async function () {
