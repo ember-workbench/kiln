@@ -238,7 +238,11 @@ export default class PrFrameView extends Component<{
           {{#unless this.phone}}
             <Button @variant='outline' {{on 'click' this.refresh}}>Refresh</Button>
             {{#if this.frame}}
-              <LinkOut @url={{this.frame.pr.url}} @text='Open on GitHub' class='kiln-toolbar-link' />
+              <LinkOut
+                @url={{this.frame.pr.url}}
+                @text='Open on GitHub'
+                class='kiln-toolbar-link'
+              />
             {{/if}}
           {{/unless}}
         </:actions>

@@ -61,7 +61,9 @@ export class PrFrameHarness extends ComponentHarness {
   async bottomBar(): Promise<string[]> {
     const actions = await this.elementBy(testId('kiln-pr-bottom-action')).all()
     return Promise.all(
-      actions.map(async action => (await action.attribute('aria-label')) ?? flat(await action.text())),
+      actions.map(
+        async action => (await action.attribute('aria-label')) ?? flat(await action.text()),
+      ),
     )
   }
 

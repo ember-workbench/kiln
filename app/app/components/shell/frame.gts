@@ -25,12 +25,7 @@ interface Signature {
  * and Escape and the scrim close it. A link in it closes it too.
  */
 const Drawer: TOC<{ Args: { shell: ShellService } }> = <template>
-  <Sheet
-    @name='menu'
-    @open={{@shell.menuOpen}}
-    @onOpenChange={{@shell.setMenuOpen}}
-    as |sheet|
-  >
+  <Sheet @name='menu' @open={{@shell.menuOpen}} @onOpenChange={{@shell.setMenuOpen}} as |sheet|>
     <sheet.Content
       @side='left'
       @showCloseButton={{false}}
@@ -95,8 +90,7 @@ export default class ShellFrame extends Component<Signature> {
   readClosed = modifier(
     (_element: HTMLElement, [phone, account]: [boolean, string | null | undefined]) => {
       // After a tick: the reads must not make the modifier run again.
-      if (phone && account)
-        void waitForPromise(Promise.resolve().then(() => this.sidebar.read()))
+      if (phone && account) void waitForPromise(Promise.resolve().then(() => this.sidebar.read()))
     },
   )
 
@@ -118,25 +112,25 @@ export default class ShellFrame extends Component<Signature> {
       >
         {{#if this.shell.phone}}
           <Drawer @shell={{this.shell}} />
-        {{else unless this.shell.sidebarHidden}}
-          <shell.Sidebar @label='Kiln' class='kiln-sidebar' data-test-kiln-sidebar>
-            <div class='kiln-sidebar-inner'><Sidebar /></div>
-            <ShellSeparator
-              @label='Resize the sidebar'
-              @bar='sidebar'
-              @value={{this.shell.sidebarWidth}}
-              @min={{SIDEBAR.min}}
-              @max={{SIDEBAR.max}}
-              @resizing={{this.sidebarResizing}}
-              @onGrab={{this.shell.grabSidebar}}
-              @onDrag={{this.shell.dragSidebar}}
-              @onDrop={{this.shell.dropSidebar}}
-              @onStep={{this.shell.stepSidebar}}
-              @onRestore={{this.shell.restoreSidebar}}
-              @onStow={{this.shell.toggleSidebar}}
-            />
-          </shell.Sidebar>
-        {{/if}}
+        {{else}}{{#unless this.shell.sidebarHidden}}
+            <shell.Sidebar @label='Kiln' class='kiln-sidebar' data-test-kiln-sidebar>
+              <div class='kiln-sidebar-inner'><Sidebar /></div>
+              <ShellSeparator
+                @label='Resize the sidebar'
+                @bar='sidebar'
+                @value={{this.shell.sidebarWidth}}
+                @min={{SIDEBAR.min}}
+                @max={{SIDEBAR.max}}
+                @resizing={{this.sidebarResizing}}
+                @onGrab={{this.shell.grabSidebar}}
+                @onDrag={{this.shell.dragSidebar}}
+                @onDrop={{this.shell.dropSidebar}}
+                @onStep={{this.shell.stepSidebar}}
+                @onRestore={{this.shell.restoreSidebar}}
+                @onStow={{this.shell.toggleSidebar}}
+              />
+            </shell.Sidebar>
+          {{/unless}}{{/if}}
         <shell.Main class='kiln-main' data-test-kiln-main>{{yield}}</shell.Main>
       </AppShell>
       {{! The search dialog (⌘K) is here, not in the sidebar, so it opens with the sidebar hidden. }}

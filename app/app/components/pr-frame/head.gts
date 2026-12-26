@@ -5,13 +5,7 @@ import { LinkTo } from '@ember/routing'
 import { Alert, Badge, Breadcrumb, Button, Empty } from '@ember-joinery/ember'
 import { PullRequestState } from '@kiln/github'
 import { unreadableText, type PrFrame } from '@kiln/pr'
-import {
-  PolishSignal,
-  RestackSignal,
-  StateSignal,
-  type Group,
-  type Member,
-} from '@kiln/stacks'
+import { PolishSignal, RestackSignal, StateSignal, type Group, type Member } from '@kiln/stacks'
 import type { Offer, Problem as PrProblem } from 'kiln/services/pr-frame'
 import LinksChips from 'kiln/components/stack-list/links-chips'
 import Signal, { type SignalKind } from 'kiln/components/stack-list/signal'
@@ -124,16 +118,17 @@ const phoneSignalsOf = (member: Member): SignalKind[] => [
 const signalsFor = (member: Member, phone: boolean) =>
   phone ? phoneSignalsOf(member) : pillsOf(member)
 
-const HeadSignals: TOC<{ Args: { member: Member; group: Group | null; phone: boolean } }> = <template>
-  <ul class='kiln-pr-pills' aria-label='Signals' data-test-kiln-pr-frame-signals>
-    {{#each (signalsFor @member @phone) as |kind|}}
-      <li><Signal @member={{@member}} @kind={{kind}} /></li>
-    {{/each}}
-  </ul>
-  {{#if @group}}
-    <LinksChips @member={{@member}} @group={{@group}} />
-  {{/if}}
-</template>
+const HeadSignals: TOC<{ Args: { member: Member; group: Group | null; phone: boolean } }> =
+  <template>
+    <ul class='kiln-pr-pills' aria-label='Signals' data-test-kiln-pr-frame-signals>
+      {{#each (signalsFor @member @phone) as |kind|}}
+        <li><Signal @member={{@member}} @kind={{kind}} /></li>
+      {{/each}}
+    </ul>
+    {{#if @group}}
+      <LinksChips @member={{@member}} @group={{@group}} />
+    {{/if}}
+  </template>
 
 /** The head of the frame: the title, the branches, the signals and the link chips. */
 export const FrameHead: TOC<{
