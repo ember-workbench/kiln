@@ -53,7 +53,9 @@ module(
       await list.skeleton.rows.should.eql([4, 2])
       await list.skeleton.status.should.equal('Kiln reads your pull requests from GitHub.')
       await list.busy.should.be.true()
-      await new ShellHarness(ember()).toolbar.should.equal('Stacks Tree Cards Graph Refresh')
+      await new ShellHarness(ember()).toolbar.should.equal(
+      'Stacks 4 pull requests Tree Cards Graph Refresh',
+    )
       await list.refreshDisabled.should.be.true()
       await a11yAuditChecked()
 
@@ -257,17 +259,32 @@ module('Acceptance | a repeat visit: the last list first (board Loading B)', fun
     )
   })
 
-  test('"Updated just now" ends at the next refresh, and the foot shows the time again', async function () {
+  test('"Updated just now" ends at the next read of the timer, and the foot shows the time again', async function () {
     await cacheWithLastList(this.owner)
-    await startKiln(this.owner)
+    const { clock } = await startKiln(this.owner)
     await visit('/')
     const list = new StackListHarness(ember())
     await list.state.status.should.equal('Updated just now')
 
-    await list.refresh()
+    clock.tick(60_000)
+    await settled()
 
     await list.state.should.be.absent()
     await new SidebarHarness(ember()).foot.should.match(/^J joegaudet Updated \d{1,2}:\d{2}/)
+  })
+
+  // The foot has no points now, so Refresh needs its own answer: the words of a new list.
+  test('Refresh says "Updated just now" in the toolbar and in the foot', async function () {
+    await startKiln(this.owner)
+    await visit('/')
+    const list = new StackListHarness(ember())
+    await new SidebarHarness(ember()).foot.should.match(/^J joegaudet Updated \d{1,2}:\d{2}/)
+
+    await list.refresh()
+
+    await list.state.status.should.equal('Updated just now')
+    await new SidebarHarness(ember()).foot.should.equal('J joegaudet Updated just now')
+    await a11yAuditChecked()
   })
 
   test('GitHub refuses the token: the last lists of the account leave the device', async function () {
@@ -326,7 +343,9 @@ module('Acceptance | a repeat visit: the last list first (board Loading B)', fun
     await visit('/')
 
     await new StackListHarness(ember()).state.should.be.absent()
-    await new ShellHarness(ember()).toolbar.should.equal('Stacks Tree Cards Graph Refresh')
+    await new ShellHarness(ember()).toolbar.should.equal(
+      'Stacks 4 pull requests Tree Cards Graph Refresh',
+    )
   })
 
   test('a cached list of another account does not show', async function () {
