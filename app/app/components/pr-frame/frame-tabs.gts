@@ -60,8 +60,8 @@ const TabPanel: TOC<{ Args: PanelArgs & { tab: Tab } }> = <template>
  * The tabs are one row that scrolls on a phone (FR-24): a link to the last tab scrolls the row to
  * it. It moves the row only, never the page.
  */
-const showSelected = modifier((row: HTMLElement, [_selected]: [string]) => {
-  const tab = row.querySelector<HTMLElement>('[aria-selected="true"]')
+const showSelected = modifier((row: HTMLElement, [selected]: [string]) => {
+  const tab = row.querySelector<HTMLElement>(`[data-tab='${selected}']`)
   if (tab === null || row.scrollWidth <= row.clientWidth) return
   row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2
 })
@@ -76,7 +76,13 @@ const FrameTabs: TOC<{ Args: PanelArgs & { tabs: TabItem[]; selected: string } }
       {{showSelected @selected}}
     >
       {{#each @tabs key='id' as |tab|}}
-        <LinkTo @route='pr' @models={{tab.models}} data-test-kiln-pr-tab {{t.trigger value=tab.id}}>
+        <LinkTo
+          @route='pr'
+          @models={{tab.models}}
+          data-tab={{tab.id}}
+          data-test-kiln-pr-tab
+          {{t.trigger value=tab.id}}
+        >
           {{tab.label}}
           <Badge @variant='secondary' class='kiln-count'>{{tab.count}}</Badge>
         </LinkTo>
