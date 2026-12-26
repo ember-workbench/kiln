@@ -311,6 +311,11 @@
   }
 
   /* A switch with long words is as wide as its row, and its words wrap. */
+  .kiln-stick {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+
   .kiln-stick-choice {
     inline-size: 100%;
   }
