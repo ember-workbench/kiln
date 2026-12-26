@@ -84,9 +84,10 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
     await value(async () => (await tree.rowSizes()).map(row => row.lines)).should.eql(
       Array<number>(11).fill(1),
     )
+    // 338 px, and 323 px when the window is low and the list has a scroll bar. It was 193 px.
     await value(async () =>
       Math.min(...(await tree.rowSizes()).map(row => row.title)),
-    ).should.be.above(330)
+    ).should.be.above(320)
     await value(() => tree.cutLines()).should.eql([])
     // The headless window is 900 px high.
     if (window.innerHeight >= 880) await value(() => tree.wholeRows()).should.equal(11)

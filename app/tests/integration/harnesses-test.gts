@@ -1981,7 +1981,8 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await skeleton.rows.should.eql([4, 2])
     await skeleton.status.should.equal('Kiln reads your pull requests from GitHub.')
     await skeleton.shimmers.should.equal(true)
-    await a11yAuditChecked()
+    // The head of the table is for a screen reader now, so the skeleton shows no text.
+    await a11yAuditChecked(undefined, { text: false })
   })
 
   test('InspectorSkeletonHarness counts the cards, and RowsSkeletonHarness reads the status', async function () {
