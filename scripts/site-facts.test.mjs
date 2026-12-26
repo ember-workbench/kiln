@@ -45,3 +45,21 @@ test('the drawing gives a good state no colour', () => {
       word,
     )
 })
+
+test('the share image has the title of the page in its text, and it is in the site', () => {
+  const [, title] = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)
+  const [, alt] = /property="og:image:alt"\s+content="([^"]*)"/.exec(html)
+  const [, file] = /property="og:image" content="[^"]*\/([^"/]+)"/.exec(html)
+  assert.ok(
+    alt.includes(
+      title
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    ),
+    alt,
+  )
+  // The width and the height are in bytes 16 to 23 of a PNG.
+  const png = readFileSync(join(root, 'docs/site', file))
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630])
+})
