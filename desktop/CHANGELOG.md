@@ -1,5 +1,11 @@
 # @kiln/desktop
 
+## 0.5.1
+
+### Patch Changes
+
+- dfd1d89: Two accounts of the Kiln GitHub App that refresh at the same time both stay signed in. A sign-in that you cancel while Kiln reads the login keeps no account.
+
 ## 0.5.0
 
 ### Minor Changes
