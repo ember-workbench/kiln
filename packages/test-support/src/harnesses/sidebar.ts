@@ -81,40 +81,34 @@ export class SidebarHarness extends ComponentHarness {
   }
 
   /**
-   * Where the sidebar and its foot are in the window, in CSS px from the top of the page area, and
-   * the height of the window: `[top of the sidebar, bottom of the foot, height]`. `scroll` scrolls
-   * the page first. In-page driver only.
+   * Where the sidebar and its foot are in the window, in CSS px: `[top of the sidebar, bottom of the
+   * foot, height of the window]`. `scroll` scrolls the page first, as far as a window can. The test
+   * page shows the app at half size, where a sticky box moves too little, so this measures at full
+   * size. In-page driver only.
    */
   async footInWindow(scroll = 0): Promise<[number, number, number]> {
     const doc = globalThis.document
     const sidebar = doc?.querySelector<HTMLElement>('[data-test-kiln-sidebar]')
     const foot = sidebar?.querySelector<HTMLElement>('[data-test-kiln-sidebar-foot]')
-    if (!sidebar || !foot) throw new Error('The page has no sidebar')
-    // The scroller of the page: the test container in a test, else the document.
-    let scroller: Element = sidebar
-    while (
-      scroller.parentElement &&
-      !(
-        scroller.scrollHeight > scroller.clientHeight &&
-        /auto|scroll/.test(globalThis.getComputedStyle(scroller).overflowY)
-      )
-    )
-      scroller = scroller.parentElement
-    // The test container can scroll past the end of the page, and a window cannot: `most` is the end.
-    const shell = sidebar.parentElement!
-    const zoom = sidebar.getBoundingClientRect().width / sidebar.offsetWidth || 1
-    const most = (shell.offsetHeight - globalThis.innerHeight) * zoom
-    if (scroll > 0 && most <= 0) throw new Error('The page is not longer than the window')
-    scroller.scrollTop = Math.min(scroll, most)
-    await new Promise(resolve => globalThis.requestAnimationFrame(() => resolve(undefined)))
-    // The page starts inside the border of its scroller.
-    const start = scroller.parentElement
-      ? scroller.getBoundingClientRect().top + scroller.clientTop
-      : 0
-    const px = (at: number) => Math.round((at - start) / zoom)
-    const box = [px(sidebar.getBoundingClientRect().top), px(foot.getBoundingClientRect().bottom)]
-    scroller.scrollTop = 0
-    return [box[0]!, box[1]!, globalThis.innerHeight]
+    const page = doc?.getElementById('ember-testing-container')
+    if (!sidebar?.parentElement || !foot || !page) throw new Error('The page has no sidebar')
+    page.classList.add('ember-testing-container-full-screen')
+    try {
+      const most = sidebar.parentElement.offsetHeight - page.clientHeight
+      if (scroll > 0 && most <= 0) throw new Error('The page is not longer than the window')
+      page.scrollTop = Math.min(scroll, most)
+      await new Promise(resolve => globalThis.requestAnimationFrame(() => resolve(undefined)))
+      const start = page.getBoundingClientRect().top + page.clientTop
+      const px = (at: number) => Math.round(at - start)
+      return [
+        px(sidebar.getBoundingClientRect().top),
+        px(foot.getBoundingClientRect().bottom),
+        globalThis.innerHeight,
+      ]
+    } finally {
+      page.scrollTop = 0
+      page.classList.remove('ember-testing-container-full-screen')
+    }
   }
 
   /** The number of skeleton bars in the place of the tree: the first read of the list runs. */
