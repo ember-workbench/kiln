@@ -37,6 +37,9 @@ services:
       KILN_GITHUB_ORG: ${KILN_GITHUB_ORG:-Ember-Workbench}
       KILN_APP_ID: ${KILN_APP_ID:-}
       KILN_PRIVATE_KEY: ${KILN_PRIVATE_KEY:-}
+      # The client ID and the client secret of the same app, for the check of each sign-in.
+      KILN_CLIENT_ID: ${KILN_CLIENT_ID:-}
+      KILN_CLIENT_SECRET: ${KILN_CLIENT_SECRET:-}
       # With a secret, the server polls the flag sources each 5 minutes.
       CRON_SECRET: ${CRON_SECRET:-}
       KILN_GITHUB_WEBHOOK_SECRET: ${KILN_GITHUB_WEBHOOK_SECRET:-}

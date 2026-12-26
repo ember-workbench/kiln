@@ -15,6 +15,8 @@ import { ENV, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
 
 const SECRET = 'It is a secret of the Kiln GitHub App'
 const ROOM = 'team:KLN'
+/** The owner of the repo of the recorded payloads. */
+const ORG = 'joegaudet'
 const ana: Author = { actor: { kind: ActorKind.Person, id: 'ana' }, at: T0, origin: 'ana' }
 const ESTIMATE = { min: 3, median: 5, max: 8 }
 const ID = [1, 2, 3, 4].map(n => `00000000-0000-4000-8000-00000000000${n}`)
@@ -39,11 +41,13 @@ function payload(
     body?: string
     merged?: boolean
     action?: string
+    repo?: string
   } = {},
 ): Payload {
   const body = answer(name)
   const p = body.pull_request
   if (pr.action !== undefined) body.action = pr.action
+  if (pr.repo !== undefined) body.repository.full_name = pr.repo
   if (pr.body !== undefined) p.body = pr.body
   if (pr.number !== undefined) p.number = pr.number
   if (pr.branch !== undefined) p.head.ref = pr.branch
@@ -111,8 +115,9 @@ describe('POST /hooks/github', () => {
     published = []
   }, 30_000)
 
-  function app(secret: string | null = SECRET) {
-    const source = secret ? { ...ENV, KILN_GITHUB_WEBHOOK_SECRET: secret } : ENV
+  function app(secret: string | null = SECRET, org = ORG) {
+    const env = { ...ENV, KILN_GITHUB_ORG: org }
+    const source = secret ? { ...env, KILN_GITHUB_WEBHOOK_SECRET: secret } : env
     const { deps, logs: lines } = serverDeps(db, [], source)
     return { app: createApp({ ...deps, tracker }), lines }
   }
@@ -230,6 +235,27 @@ describe('POST /hooks/github', () => {
     expect((await stored()).issue(ID[3]!)!.state).toBe('triage')
   })
 
+  it('moves issues only for the repos of the GitHub org of Kiln', async () => {
+    const { app: server, lines } = app()
+    for (const repo of ['octocat/kiln', 'joegaudet-two/kiln', 'octocat/joegaudet'])
+      for (const name of ['pull-request-opened', 'pull-request-closed'] as const) {
+        const res = await server.fetch(hook(payload(name, { repo })))
+        expect(res.status).toBe(200)
+        expect(await res.json()).toEqual({ moved: [] })
+      }
+    expect((await stored()).issue(ID[0]!)!.state).toBe('started')
+    expect(published).toEqual([])
+    expect(lines).toContainEqual(
+      expect.stringMatching(/^github hook \S+ pull_request closed octocat\/kiln#40: moved none$/),
+    )
+  })
+
+  it('reads the name of the org in upper case and in lower case', async () => {
+    const body = payload('pull-request-opened', { repo: 'ember-workbench/kiln' })
+    const res = await app(SECRET, 'Ember-Workbench').app.fetch(hook(body))
+    expect(await res.json()).toEqual({ moved: ['KLN-1'], state: 'review' })
+  })
+
   it('refuses a request with a wrong signature or no signature, and moves nothing', async () => {
     const body = payload('pull-request-opened')
     for (const signature of [sign(JSON.stringify(body), 'another secret'), null]) {
@@ -276,7 +302,7 @@ describe('POST /hooks/github', () => {
 
 describe('pullRequestMove: the step of each action', () => {
   const step = (action: string, name: 'pull-request-opened' | 'pull-request-closed') =>
-    pullRequestMove(payload(name, { action }), T0).step
+    pullRequestMove(payload(name, { action }), T0, ORG).step
 
   it('gives In review for opened, reopened and ready_for_review', () => {
     for (const action of ['opened', 'reopened', 'ready_for_review'])
@@ -290,11 +316,12 @@ describe('pullRequestMove: the step of each action', () => {
 
   it('gives Done only for a merged close into the default branch', () => {
     expect(step('closed', 'pull-request-closed')).toBe(PullRequestStep.Merge)
-    expect(pullRequestMove(payload('pull-request-closed', { merged: false }), T0).step).toBeNull()
+    const body = payload('pull-request-closed', { merged: false })
+    expect(pullRequestMove(body, T0, ORG).step).toBeNull()
   })
 
   it('takes the time of the delivery for an open, and the merge time of GitHub for a merge', () => {
-    expect(pullRequestMove(payload('pull-request-opened'), T0).at).toBe(T0)
-    expect(pullRequestMove(payload('pull-request-closed'), T0).at).not.toBe(T0)
+    expect(pullRequestMove(payload('pull-request-opened'), T0, ORG).at).toBe(T0)
+    expect(pullRequestMove(payload('pull-request-closed'), T0, ORG).at).not.toBe(T0)
   })
 })
