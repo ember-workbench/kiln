@@ -10,20 +10,25 @@ export class View extends Enum {
 }
 
 /**
- * The tabs of the PR frame in WI-3 of the plan (FR-9). Conversation is the first. Polish is the
- * last (FR-16 of the ladders and insights PRD).
+ * The tabs of the PR frame (FR-9), in one order on each screen: what a reviewer reads first.
+ * Conversation is the first. Polish is the last (FR-16 of the ladders and insights PRD).
  */
 export class Tab extends Enum {
   static Conversation = Tab.of('conversation')
-  static Commits = Tab.of('commits')
-  static Checks = Tab.of('checks')
   static Files = Tab.of('files')
+  static Checks = Tab.of('checks')
+  static Commits = Tab.of('commits')
   /** The pages of the pull request: its changed pages, the pages of its links and its reports. */
   static Documents = Tab.of('documents')
   static Polish = Tab.of('polish')
 
   override get label(): string {
     return this === Tab.Files ? 'Files changed' : super.label
+  }
+
+  /** The name on a phone (FR-24): the tabs of a phone are one row, so Files has its short name. */
+  get shortLabel(): string {
+    return super.label
   }
 }
 

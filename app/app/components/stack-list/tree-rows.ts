@@ -1,10 +1,9 @@
-// The rows of the Tree view (board Stacks): a row for each group, then its pull requests, top
-// first. The sidebar names the repos, so a group has no repo row over it. A single pull request
-// has no group row: it is a row under a row of its repo.
+// The rows of the Tree view: a row for each group, then its pull requests, top first. The row of a
+// group names its repo. The pull requests in no stack are under one row for each repo.
 import { GroupKind, type Group, type Member } from '@kiln/stacks'
 
 export type TreeRow =
-  | { kind: 'repo'; id: string; repo: string; count: number; group: Group; children: TreeRow[] }
+  | { kind: 'repo'; id: string; repo: string; group: Group; children: TreeRow[] }
   | { kind: 'group'; id: string; group: Group; children: TreeRow[] }
   | { kind: 'pr'; id: string; group: Group; member: Member }
 
@@ -24,7 +23,6 @@ export function treeRows(groups: Group[]): TreeRow[] {
         kind: 'repo',
         id,
         repo: group.repo,
-        count: 0,
         group: { ...group, key: id },
         children: [],
       }
@@ -36,7 +34,6 @@ export function treeRows(groups: Group[]): TreeRow[] {
       repo.group = { ...repo.group, members, size: members.length, mergeLine: null }
     }
     repo.children.push(...prs)
-    repo.count += group.members.length
   }
   return rows
 }

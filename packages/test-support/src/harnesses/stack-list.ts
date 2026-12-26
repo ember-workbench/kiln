@@ -108,9 +108,14 @@ export class PrItemHarness extends ComponentHarness {
 abstract class GroupHarness extends ComponentHarness {
   @ChildHarness(PrItemHarness) accessor prs!: PrItemHarness
 
-  /** The label of the group, for example "Stack #12". */
+  /** The name of the group: its plan, for example "Lattice plan", or "Stack #12" with no plan. */
   async label(): Promise<string> {
     return (await this.elementBy(testId('kiln-group-label')).text()).trim()
+  }
+
+  /** The words after the name, for example "ember-lattice, stack #12 into main". */
+  async place(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-group-place')).text())
   }
 
   /** Opens the stack page of a GitHub stack: its label is a link (FR-17). */
@@ -248,7 +253,8 @@ export class TreeHarness extends ComponentHarness {
    */
   async overflowingRows(): Promise<string[]> {
     const tree = globalThis.document?.querySelector('[data-test-kiln-tree]')
-    const rows = [...(tree?.querySelectorAll<HTMLElement>('.lt-row') ?? [])]
+    // The head of the table is for a screen reader: it has no height.
+    const rows = [...(tree?.querySelectorAll<HTMLElement>('.lt-row:not(.lt-header-row)') ?? [])]
     return rows
       .filter(row => {
         const box = row.getBoundingClientRect()
@@ -260,9 +266,68 @@ export class TreeHarness extends ComponentHarness {
       .map(row => (row.textContent ?? '').replace(/\s+/g, ' ').trim())
   }
 
+  /**
+   * The width of the smallest title of a pull request in the Tree, in CSS px. This reads the page:
+   * it works only with an in-page driver.
+   */
+  async smallestTitle(): Promise<number> {
+    const tree = globalThis.document?.querySelector('[data-test-kiln-tree]')
+    const titles = [...(tree?.querySelectorAll<HTMLElement>('[data-test-kiln-pr-title]') ?? [])]
+    if (titles.length === 0) throw new Error('The Tree has no title of a pull request')
+    return Math.min(...titles.map(title => title.offsetWidth))
+  }
+
   /** The text of the first cell of each row, for example "Stack #12 · 4 pull requests into main …". */
   async rows(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-tree-cell')).texts()).map(flat)
+  }
+
+  /**
+   * The size of each row of a pull request, as [height of the row, share of the first cell that the
+   * title can take, lines of the title]. This reads the page: in-page driver only.
+   */
+  async rowSizes(): Promise<{ height: number; title: number; lines: number }[]> {
+    const tree = globalThis.document?.querySelector<HTMLElement>('[data-test-kiln-tree]')
+    if (!tree) throw new Error('The page has no Tree')
+    return [...tree.querySelectorAll<HTMLElement>('.lt-row')].flatMap(row => {
+      const title = row.querySelector<HTMLElement>('[data-test-kiln-pr-title]')
+      const room = title?.parentElement
+      if (!title || !room) return []
+      const lines = Math.round(title.offsetHeight / 20)
+      return [{ height: row.offsetHeight, title: room.offsetWidth, lines }]
+    })
+  }
+
+  /** The number of rows of pull requests that are whole in the window of the Tree. In-page only. */
+  async wholeRows(): Promise<number> {
+    const tree = globalThis.document?.querySelector<HTMLElement>('[data-test-kiln-tree]')
+    if (!tree) throw new Error('The page has no Tree')
+    const box = tree.getBoundingClientRect()
+    return [...tree.querySelectorAll('.lt-row')].filter(row => {
+      const { top, bottom } = row.getBoundingClientRect()
+      const isPr = row.querySelector('[data-test-kiln-pr-title]') !== null
+      return isPr && top >= box.top - 1 && bottom <= box.bottom + 1
+    }).length
+  }
+
+  /**
+   * The words of each signal of the Tree with their colour and weight, for example `{ 'Checks fail':
+   * 'rgb(185, 28, 28) 500' }`. This reads the page: in-page driver only.
+   */
+  async signalLooks(): Promise<Record<string, string>> {
+    const signals = globalThis.document?.querySelectorAll('[data-test-kiln-tree] .kiln-signal')
+    return Object.fromEntries(
+      [...(signals ?? [])].map(signal => {
+        const { color, fontWeight } = globalThis.getComputedStyle(signal)
+        return [flat(signal.textContent ?? ''), `${color} ${fontWeight}`]
+      }),
+    )
+  }
+
+  /** The node of the rail of each row, top first: `ready`, `fail`, `restack` or `wait`. */
+  async rail(): Promise<(string | null)[]> {
+    const nodes = await this.elementBy(testId('kiln-rail')).all()
+    return Promise.all(nodes.map(node => node.attribute('data-node')))
   }
 
   /** The text of the first cell of the selected row, or an empty text. */
@@ -507,19 +572,42 @@ export class LinksDialogHarness extends ComponentHarness {
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 /**
- * The inspector of the stack list (board Stacks): the summary of the selected stack, its next
- * step and its plan.
+ * The panel of the stack list: the drawing of the selected stack, its next step with the Merge
+ * button, and its plan.
  */
 @Harness({ host: testId('kiln-stack-inspector') })
 export class StackInspectorHarness extends ComponentHarness {
-  /** The name of the stack, for example "Stack #12". */
+  /** The name of the stack, for example "Lattice plan", or "Stack #12" with no plan. */
   async title(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-stack-inspector-title')).text())
   }
 
-  /** The three numbers, for example `['1 ready', '1 failing', '1 to restack']`. */
-  async numbers(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-stack-inspector-number')).texts()).map(flat)
+  /** The number of the stack or the repo beside the name, for example "#12", or an empty text. */
+  async place(): Promise<string> {
+    const place = this.elementBy(testId('kiln-stack-inspector-place'))
+    return (await place.count()) === 0 ? '' : flat(await place.text())
+  }
+
+  /** The boxes of the drawing, top first, for example `['#229 Checks fail', '#224 Ready to merge']`. */
+  async drawing(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-drawing-box')).texts()).map(flat)
+  }
+
+  /** The base branch under the drawing, for example "main", or an empty text with no stack. */
+  async drawingBase(): Promise<string> {
+    const base = this.elementBy(testId('kiln-drawing-base'))
+    return (await base.count()) === 0 ? '' : flat(await base.text())
+  }
+
+  /** The Merge button of the panel, for example "Merge #224", or an empty text with no button. */
+  async mergeLabel(): Promise<string> {
+    const merge = this.elementBy(testId('kiln-stack-merge'))
+    return (await merge.count()) === 0 ? '' : flat(await merge.text())
+  }
+
+  /** Merges the pull request at the base with the button of the panel. */
+  async merge(): Promise<void> {
+    await this.elementBy(testId('kiln-stack-merge')).click()
   }
 
   /** The next step, for example "Merge #224, then restack #226 on main." */
@@ -527,7 +615,7 @@ export class StackInspectorHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-stack-inspector-next')).text())
   }
 
-  /** The plan, for example "Lattice plan · WI-7, WI-8 · LAT-41, LAT-42", or an empty text. */
+  /** The plan, for example "Plan Lattice plan Work items WI-7, WI-8 Issues LAT-41", or an empty text. */
   async plan(): Promise<string> {
     const plan = this.elementBy(testId('kiln-stack-inspector-plan'))
     return (await plan.count()) === 0 ? '' : flat(await plan.text())

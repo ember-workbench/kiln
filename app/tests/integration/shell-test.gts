@@ -1,7 +1,8 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'ember-qunit'
-import { render } from '@ember/test-helpers'
+import { render, settled } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
+import { AppShellHarness, POSTURE_INPUTS, setupDevicePosture } from '@ember-joinery/test-support'
 import { ShellHarness } from '@kiln/test-support'
 import ShellFrame from 'kiln/components/shell/frame'
 import ShellInspector from 'kiln/components/shell/inspector'
@@ -72,5 +73,28 @@ module('Integration | the panes of the shell', function (hooks) {
     await shell.toggleInspector()
     await shell.inspectorShown.should.equal(true)
     await a11yAuditChecked()
+  })
+})
+
+// Kiln has its own toolbar, so the Joinery shell renders no toolbar rail and keeps its layout, on
+// a phone and in the system strip of the iPhone Duo too.
+module('Integration | the shell on a device with a Joinery rail', function (hooks) {
+  setupRenderingTest(hooks)
+  const posture = setupDevicePosture(hooks, POSTURE_INPUTS.phone)
+
+  test('the shell has no Joinery toolbar', async function () {
+    await render(
+      <template>
+        <ShellFrame>
+          <ShellToolbar><h1 data-test-kiln-title>Plans</h1></ShellToolbar>
+        </ShellFrame>
+      </template>,
+    )
+    const shell = new AppShellHarness()
+    await value(() => shell.hasShellToolbar).should.be.false()
+
+    posture.set(POSTURE_INPUTS.closedPortrait)
+    await settled()
+    await value(() => shell.hasShellToolbar).should.be.false()
   })
 })

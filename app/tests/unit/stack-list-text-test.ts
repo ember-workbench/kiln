@@ -1,7 +1,8 @@
 import { module, test } from 'qunit'
 import { listNode, stack12Nodes } from '@kiln/host'
 import { fromListNodes, groupPullRequests } from '@kiln/stacks'
-import { nextStepParts, nextStepText } from 'kiln/components/stack-list/text'
+import { boxOf } from 'kiln/components/stack-list/stack-drawing'
+import { groupPlace, nextStepParts, nextStepText } from 'kiln/components/stack-list/text'
 import { groupOfRow, treeRows } from 'kiln/components/stack-list/tree-rows'
 
 /** The groups of the nodes, with the head branches in `behind` behind their base by 2 commits. */
@@ -17,6 +18,36 @@ module('Unit | the words of the Stacks list (board Stacks)', function () {
     assert.strictEqual(
       nextStepText(group!),
       'Merge #224, then restack #226 on main. #229 waits for a fix to its checks.',
+    )
+  })
+
+  test('the next step names each pull request that can merge, the base first', function (assert) {
+    const [group] = groupsOf(stack12Nodes(), [])
+
+    assert.strictEqual(
+      nextStepText({ ...group!, mergeLine: 226 }).split('.')[0],
+      'Merge #224 and #226',
+    )
+  })
+
+  test('the words after the name of a group have its repo, and its number after a plan name', function (assert) {
+    const [group] = groupsOf(stack12Nodes(), [])
+
+    assert.strictEqual(groupPlace(group!, 'Lattice plan'), 'ember-lattice, stack #12 into main')
+    assert.strictEqual(groupPlace(group!, 'Stack #12'), 'ember-lattice, 4 pull requests into main')
+  })
+
+  test('each box of the drawing says what its pull request waits for', function (assert) {
+    const [group] = groupsOf(stack12Nodes(), ['virtual/port-tests'])
+
+    assert.deepEqual(
+      group!.members.map(member => boxOf(member, group!)),
+      [
+        { look: 'draft', word: 'Draft' },
+        { look: 'fail', word: 'Checks fail' },
+        { look: 'restack', word: 'Restack next' },
+        { look: 'ready', word: 'Ready to merge' },
+      ],
     )
   })
 

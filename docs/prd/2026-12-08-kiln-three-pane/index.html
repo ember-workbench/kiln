@@ -904,13 +904,13 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
     <li><b>Given</b> the app is open on a screen wider than 600 px<br><b>When</b> the app loads<br><b>Then</b> the screen shows the sidebar, the centre with a slim toolbar, and the inspector, and it shows no top bar<br></li>
     <li><b>Given</b> the sidebar is visible<br><b>When</b> the user presses ⌘B<br><b>Then</b> the sidebar hides, and ⌘B shows it again<br></li>
     <li><b>Given</b> the inspector is visible<br><b>When</b> the user selects the inspector button in the toolbar<br><b>Then</b> the inspector hides, and the same button shows it again<br></li>
-    <li><b>Given</b> the window is narrower than 600 px<br><b>When</b> the app loads<br><b>Then</b> the three panes stack, one above the other<br></li>
+    <li><b>Given</b> the window is narrower than 600 px<br><b>When</b> the app loads<br><b>Then</b> the page shows first with its inspector under it, and the sidebar is a drawer that the button Menu opens (FR-24 of the Kiln plan)<br></li>
     <li><b>Given</b> the app runs in the desktop build<br><b>When</b> the user drags the toolbar<br><b>Then</b> the window moves, and the sidebar head leaves room for the window controls<br></li></ul></div></details></article>
   <article class="req" id="FR-2"><h3><span class="req-id">FR-2</span>The sidebar</h3><details class="more"><summary>Show more</summary><div class="more-body"><ul class="ac">
     <li><b>Given</b> the user is signed in<br><b>When</b> the sidebar renders<br><b>Then</b> the head shows the logo mark, the name and the account switch. Below it are the search (⌘K), Stacks, Inbox and Review requests with their counts<br></li>
     <li><b>Given</b> a tracker flag is on<br><b>When</b> the sidebar renders<br><b>Then</b> the Tracker group shows Issues, Story stick and Operate, each behind its flag, with the team key and the sync state<br></li>
-    <li><b>Given</b> the user has stacks in more than one repo<br><b>When</b> the user scrolls the tree<br><b>Then</b> the repo → stack → PR tree keeps the repo and stack headers at the top, and each PR shows one signal<br></li>
-    <li><b>Given</b> the sidebar renders<br><b>When</b> the user looks at the foot<br><b>Then</b> the foot shows the user, the update time and the points, a settings link and the theme switch<br></li></ul></div></details></article>
+    <li><b>Given</b> the user has stacks in more than one repo<br><b>When</b> the user opens the Stacks page<br><b>Then</b> the sidebar has one line for each stack: the name of its plan, its repo and number, and how many of its PRs fail and are ready. On the page of a PR, its stack also shows its PRs, top first, each with one signal<br></li>
+    <li><b>Given</b> the sidebar renders<br><b>When</b> the user looks at the foot<br><b>Then</b> the foot shows the user, the update time, a settings link and the theme switch, and it stays in the window when the page scrolls. The account menu shows the points<br></li></ul></div></details></article>
   <article class="req" id="FR-3"><h3><span class="req-id">FR-3</span>The PR frame in the panes</h3><details class="more"><summary>Show more</summary><div class="more-body"><ul class="ac">
     <li><b>Given</b> the user opens a PR<br><b>When</b> the PR frame renders<br><b>Then</b> the stack rail and the Back link are gone, and the sidebar tree shows the stack<br></li>
     <li><b>Given</b> the PR frame is open<br><b>When</b> the user looks at the inspector<br><b>Then</b> the inspector has the tabs Plan, Review and Details<br></li>
@@ -918,7 +918,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
     <li><b>Given</b> the PR frame is open<br><b>When</b> the user looks at the centre<br><b>Then</b> the four PR tabs stay in the centre<br></li></ul></div></details></article>
   <article class="req" id="FR-4"><h3><span class="req-id">FR-4</span>The Stacks list in the centre</h3><details class="more"><summary>Show more</summary><div class="more-body"><ul class="ac">
     <li><b>Given</b> the user opens Stacks<br><b>When</b> the page renders<br><b>Then</b> the centre shows the list in the views Tree, Cards and Graph<br></li>
-    <li><b>Given</b> the user selects a stack<br><b>When</b> the inspector updates<br><b>Then</b> the inspector shows the summary of the stack (ready, failing, to restack), the next step and the plan<br></li>
+    <li><b>Given</b> the user selects a stack<br><b>When</b> the inspector updates<br><b>Then</b> the inspector shows a drawing of the stack with the state of each PR, the next step with the button Merge for the PR at the base, and the plan with its work items and issues<br></li>
     <li><b>Given</b> the user opens Stacks<br><b>When</b> the toolbar renders<br><b>Then</b> it has the Tree, Cards and Graph switch, as board Stacks draws it (TP-11: the switch stays)<br></li>
     <li><b>Given</b> the user selects Cards or Graph<br><b>When</b> the view renders<br><b>Then</b> each repo has one header, each stack has the group band of the Stacks table, and the signals of a pull request follow its title. No board draws these two views, so they use the rows, the bands and the type of board Stacks (TP-11)<br></li>
     <li><b>Given</b> a pull request page in a centre pane from 1280 to 2560 px wide<br><b>When</b> the page renders<br><b>Then</b> the article fills the pane 44 px from each side (760 px at 1440, as board Main), the boxes, the tables and the diff grow with the pane, and the lines of prose stop at 80ch (TP-11)<br></li></ul></div></details></article>
@@ -1173,10 +1173,11 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
 
 <section id="changelog">
   <h2>Changelog</h2>
-  <p>The last change was on 2026-12-08.</p>
+  <p>The last change was on 2026-12-26.</p>
   <details class="more"><summary>Show the changes</summary><div class="more-body"><div class="table-wrap"><table>
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
-    <tbody><tr><td class="num">2026-12-08</td><td>Joe Gaudet</td><td>First draft (TP-0).</td></tr></tbody>
+    <tbody><tr><td class="num">2026-12-26</td><td>Joe Gaudet (agent)</td><td>Changed FR-1 and FR-2, from the design audit that the owner approved. Under 600 px the sidebar is a drawer, and the panes do not stack. The sidebar is 280 px (314 px before) and as high as the window. It has one line for each stack, and its icons are one set of line icons. Changed FR-4: the rows of the list are 52 px, a group leads with the name of its plan, and a normal state is grey. The panel draws the stack in place of its three numbers. The app has six text sizes, the tabs of a PR are one row, and the four cards of a stack go two by two.</td></tr>
+    <tr><td class="num">2026-12-08</td><td>Joe Gaudet</td><td>First draft (TP-0).</td></tr></tbody>
   </table></div></div></details>
 </section>
 

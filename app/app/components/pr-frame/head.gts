@@ -5,7 +5,7 @@ import { LinkTo } from '@ember/routing'
 import { Alert, Badge, Breadcrumb, Button, Empty } from '@ember-joinery/ember'
 import { PullRequestState } from '@kiln/github'
 import { unreadableText, type PrFrame } from '@kiln/pr'
-import { PolishSignal, type Group, type Member } from '@kiln/stacks'
+import { PolishSignal, RestackSignal, StateSignal, type Group, type Member } from '@kiln/stacks'
 import type { Offer, Problem as PrProblem } from 'kiln/services/pr-frame'
 import LinksChips from 'kiln/components/stack-list/links-chips'
 import Signal, { type SignalKind } from 'kiln/components/stack-list/signal'
@@ -102,24 +102,43 @@ export const Problem: TOC<{
   </Empty>
 </template>
 
-const HeadSignals: TOC<{ Args: { member: Member; group: Group | null } }> = <template>
-  <ul class='kiln-pr-pills' aria-label='Signals' data-test-kiln-pr-frame-signals>
-    {{#each (pillsOf @member) as |kind|}}
-      <li><Signal @member={{@member}} @kind={{kind}} /></li>
-    {{/each}}
-  </ul>
-  {{#if @group}}
-    <LinksChips @member={{@member}} @group={{@group}} />
-  {{/if}}
-</template>
+/** The signals of a phone (FR-24): review and checks, then each other signal that waits for work. */
+const PHONE_SIGNALS: SignalKind[] = ['review', 'checks']
+const WAITS = new Set<unknown>([
+  RestackSignal.Needed,
+  RestackSignal.Unknown,
+  StateSignal.Draft,
+  StateSignal.Conflict,
+])
+const phoneSignalsOf = (member: Member): SignalKind[] => [
+  ...PHONE_SIGNALS,
+  ...(['restack', 'state'] as const).filter(kind => WAITS.has(member.signals[kind])),
+  ...(member.signals.polish.due ? (['polish'] as const) : []),
+]
+const signalsFor = (member: Member, phone: boolean) =>
+  phone ? phoneSignalsOf(member) : pillsOf(member)
+
+const HeadSignals: TOC<{ Args: { member: Member; group: Group | null; phone: boolean } }> =
+  <template>
+    <ul class='kiln-pr-pills' aria-label='Signals' data-test-kiln-pr-frame-signals>
+      {{#each (signalsFor @member @phone) as |kind|}}
+        <li><Signal @member={{@member}} @kind={{kind}} /></li>
+      {{/each}}
+    </ul>
+    {{#if @group}}
+      <LinksChips @member={{@member}} @group={{@group}} />
+    {{/if}}
+  </template>
 
 /** The head of the frame: the title, the branches, the signals and the link chips. */
 export const FrameHead: TOC<{
-  Args: { frame: PrFrame; member: Member | null; group: Group | null }
+  Args: { frame: PrFrame; member: Member | null; group: Group | null; phone: boolean }
 }> = <template>
   <header class='kiln-pr-head'>
-    <p class='kiln-eyebrow' data-test-kiln-pr-frame-overline>Pull request ·
-      {{@frame.pr.repo}}</p>
+    {{#unless @phone}}
+      <p class='kiln-eyebrow' data-test-kiln-pr-frame-overline>Pull request ·
+        {{@frame.pr.repo}}</p>
+    {{/unless}}
     <h1 id='kiln-pr-frame-heading' class='kiln-pr-heading'>
       <span data-test-kiln-pr-frame-title>{{@frame.pr.title}}</span>
       <span class='kiln-pr-number' data-test-kiln-pr-frame-number>#{{@frame.pr.number}}</span>
@@ -128,13 +147,20 @@ export const FrameHead: TOC<{
       {{#if (stateWord @frame)}}
         <Badge @variant='secondary' data-test-kiln-pr-frame-state>{{stateWord @frame}}</Badge>
       {{/if}}
-      {{@frame.pr.author}}
-      wants to merge
-      {{commitsText @frame.counts.commits}}
-      into
-      <code>{{@frame.pr.base}}</code>
-      from
-      <code>{{@frame.pr.head}}</code>
+      {{#if @phone}}
+        {{@frame.pr.author}},
+        {{commitsText @frame.counts.commits}}
+        into
+        <code>{{@frame.pr.base}}</code>
+      {{else}}
+        {{@frame.pr.author}}
+        wants to merge
+        {{commitsText @frame.counts.commits}}
+        into
+        <code>{{@frame.pr.base}}</code>
+        from
+        <code>{{@frame.pr.head}}</code>
+      {{/if}}
     </p>
     {{#let (unreadableText @frame.unreadable) as |notice|}}
       {{#if notice}}
@@ -144,7 +170,7 @@ export const FrameHead: TOC<{
       {{/if}}
     {{/let}}
     {{#if @member}}
-      <HeadSignals @member={{@member}} @group={{@group}} />
+      <HeadSignals @member={{@member}} @group={{@group}} @phone={{@phone}} />
     {{/if}}
   </header>
 </template>

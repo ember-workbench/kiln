@@ -45,18 +45,20 @@ the demo go to `DemoStore` of `@kiln/host` (`siteDemo()` in `app/app/stories/see
 the controls of Operate and the team livery change the answers until a reload.
 
 The gate step `screens` (`scripts/demo-screens.mjs`, three-pane plan TP-11) opens each screen of
-`SCREENS` and the page of each pull request of the demo (`DEMO_PRS`) at 1440 and 2560 px. It fails
+`SCREENS` and the page of each pull request of the demo (`DEMO_PRS`) at 1440 and 2560 px, and on a
+phone of 390 by 844 px. On the phone it fails on a side scroll, and on a main heading (`h1`) that is
+not in the first window (`phoneProblems`). At each width it fails
 on an empty main section, an empty state, a PR page with an empty description, a tab bar with
 each count at 0, no commit, check or changed file, or a plan that names no issue. It also fails
 when the content uses less than 85% of the width of the centre pane, or leaves an empty block
-wider than 120 px (`LAYOUT`). Only the form of White label (`FORMS`) keeps a narrow column. The
+wider than 120 px (`LAYOUT`), or when a text has a size that is not in the type scale (`SIZES`). Only the form of White label (`FORMS`) keeps a narrow column. The
 recorded data of each pull request of the demo is in `packages/host/src/demo-fixtures.ts`.
 
 `pages.yml` deploys the site of Kiln to GitHub Pages under `/kiln/` (`https://ember-workbench.dev/kiln/`).
 `pnpm site` (`scripts/site.mjs`) copies the parts into `dist-site` and checks the links:
 
 - `/kiln/`: the page of Kiln, from `docs/site/`. It has no framework and the look of the BRAND.md
-  of the Workbench. Each card of a planned feature says what is built now.
+  of the Workbench. Each planned feature says what is built now.
 - `/kiln/app/`: the PWA. `KILN_BASE` sets the path of the PWA for the build and for the check
   (`/kiln/app/` in `pages.yml`). With no `KILN_BASE`, the path is `/`, as the desktop build needs.
 - `/kiln/demo/`: the PWA on the recorded answers of the stories (`pnpm --filter kiln build:demo`).
@@ -65,8 +67,8 @@ recorded data of each pull request of the demo is in `packages/host/src/demo-fix
   knowledge base.
 
 `docs/site/sw.js` removes the service worker of the old address `/kiln/`. The share image
-`docs/site/og-image.png` comes from `docs/social-card.html`: run `node scripts/render-card.mjs`
-after a change. The Kiln GitHub App needs the Callback URL `https://ember-workbench.dev/kiln/app/`.
+`docs/site/og-image.png` comes from the landing page: run `node scripts/render-card.mjs`
+after a change of the headline. The Kiln GitHub App needs the Callback URL `https://ember-workbench.dev/kiln/app/`.
 
 The gate does not start Electron. The CI job `smoke-desktop` runs the smoke test of the desktop
 build in real Electron (NFR-1). To run it on your computer, run it after `pnpm build`. It uses a
@@ -224,7 +226,7 @@ The Electron binary downloads when it starts for the first time.
   The optional `tracker` port opens the team room as a `TeamSource` (Tracker WI-13).
   `FakeHost.withTeam` gives a `MemoryTeamSource`, which a test can take offline.
   - `ShellBars` (three-pane plan TP-13) is the statechart of the side bars, with a region for
-    the sidebar and one for the inspector: Shown, Resizing and Stowed. The sidebar is 314 px
+    the sidebar and one for the inspector: Shown, Resizing and Stowed. The sidebar is 280 px
     (240 to 480) from 1024 px, and 272 px with no separator from 600 to 1023 px (open owner
     decision 3). The inspector keeps the width of its page (280 to 560). The app compiles
     the package with the legacy decorators, so `region` is a call after the class, not `accessor`.
@@ -461,9 +463,11 @@ The Electron binary downloads when it starts for the first time.
   `GuidePageHarness`. See it: `pnpm --filter docs-app start`.
   - A page of a feature that Kiln does not have yet starts with `<GuideStatus>`: Planned or In
     progress, and what is built now. The test of the contents checks each status.
-  - The footer is the Ember Workbench footer kit (`workbench-footer.json`,
-    `scripts/workbench-footer/`). Do not edit the kit or the footer that it writes. Update them
-    with `node scripts/workbench-footer/footer.mjs --from <kit>`.
+  - The header, the footer, `workbench-landing.css` and `workbench-guide.css` come from the Ember
+    Workbench kit (`workbench-footer.json`, `scripts/workbench-footer/`). Do not edit the kit or
+    the files that it writes. Update them with
+    `node scripts/workbench-footer/footer.mjs --from <kit>`.
+  - A code sample is `{{codeSample '<language>' CODE}}` in a `<pre>` (`docs-app/app/code-sample.ts`).
   - Write the guide from the code, the PRD and the README. Do not describe a feature that Kiln
     does not have.
 - `app`: the Ember app (Vite and Embroider). Its render and acceptance tests use the harnesses,
@@ -715,7 +719,30 @@ of `FakeHost`.
 - `app/tests/stories-test.ts` runs each story as an Ember test: the story renders, its play
   function passes, and it passes the axe audit in the light and in the dark theme.
 
+## The look of the app
+
+The approved boards of the app polish (2026-12-26) set these rules:
+
+- Six text sizes: 12, 13, 14, 16, 20 and 28 px, the tokens `--kiln-text-xs` to `--kiln-text-xl` of
+  `app.css`. `scripts/type-scale.test.mjs` refuses another size in `app/app/styles`, and the gate
+  step `screens` measures the text of each screen (`SIZES`).
+- Grey for a normal state (Approved, Checks pass, Up to date). A colour and weight say that someone
+  must act. A page has one filled button.
+- Icons are lucide line icons with a stroke of 1.75, not typed characters. An icon goes beside its
+  text, never above it.
+- A stack leads with the name of its plan (`StackListService.nameOf`), then its repo and number.
+- The rail (`components/stack-list/rail.gts`) and the drawing of the panel (`stack-drawing.gts`)
+  show the stack down to its base branch. Only the pull request at the base can merge.
+
 ## The phone layout
+
+Under 600 CSS px of the shell, the page shows first (FR-24). `ShellService.phone` holds it, from the
+width of the frame. `ShellFrame` then puts the sidebar into a Joinery Sheet, the drawer. The title
+row of `ShellToolbar` stays at the top and has the button **Menu**. Escape, the scrim, the button of
+its head and each link of the drawer close it, and the focus goes back to the button. The drawer is
+closed at first, so the frame asks `SidebarService.read` for the list and the team. Each control is
+44 px high or more. The PR frame has the way back to its stack in the title row and its actions in
+a bar at the bottom (`components/pr-frame/phone.gts`).
 
 Under 600 CSS px of the shell, the list has the phone layout (FR-24): `data-layout='phone'` on
 the list. `app/app/components/stack-list/layout.ts` has the limit and the width observer. The

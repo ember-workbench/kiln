@@ -1,10 +1,10 @@
 import type { TOC } from '@ember/component/template-only'
-import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { asBadge, asButton, Button } from '@ember-joinery/ember'
 import type { Member } from '@kiln/stacks'
 import LinkOut from 'kiln/components/stack-list/link-out'
+import MergeAction from 'kiln/components/stack-list/merge-action'
 import type StackListService from 'kiln/services/stack-list'
 import type { Tile } from './rows.ts'
 
@@ -19,25 +19,6 @@ interface MergeArgs {
   merge: StackListService['merge']
 }
 
-const MergeAction: TOC<{ Args: MergeArgs & { mergeable: Member } }> = <template>
-  {{#if @merges}}
-    <Button
-      disabled={{@busy}}
-      data-test-kiln-stack-action
-      data-test-kiln-stack-merge
-      {{on 'click' (fn @merge @mergeable.pr)}}
-    >Merge #{{@mergeable.pr.number}}</Button>
-  {{else}}
-    <LinkOut
-      @url={{@mergeable.pr.url}}
-      @text='Merge #{{@mergeable.pr.number}}'
-      data-test-kiln-stack-action
-      data-test-kiln-stack-merge
-      {{asButton}}
-    />
-  {{/if}}
-</template>
-
 /** The actions of the toolbar: Refresh, Open on GitHub, and Merge for the bottom pull request. */
 export const StackActions: TOC<{
   Args: MergeArgs & { refresh: () => void; topUrl: string | null }
@@ -51,10 +32,14 @@ export const StackActions: TOC<{
       {{asButton variant='outline'}}
     />
   {{/if}}
-  {{! Kiln plan WI-6 (the merge box) is not built: Merge opens the merge box of GitHub.
-    Only the demo merges in its store (TP-9). The two look the same (board Main). }}
   {{#if @mergeable}}
-    <MergeAction @mergeable={{@mergeable}} @merges={{@merges}} @busy={{@busy}} @merge={{@merge}} />
+    <MergeAction
+      @mergeable={{@mergeable}}
+      @merges={{@merges}}
+      @busy={{@busy}}
+      @merge={{@merge}}
+      data-test-kiln-stack-action
+    />
   {{/if}}
 </template>
 

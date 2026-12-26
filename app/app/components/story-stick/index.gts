@@ -127,7 +127,9 @@ export default class StoryStick extends Component<StoryStickSignature> {
               <b.List>
                 <b.Item><LinkTo @route='stick' {{b.link}}>Story stick</LinkTo></b.Item>
                 <b.Separator>/</b.Separator>
-                <b.Item><b.Page data-test-kiln-stick-plan-title>{{this.title}}</b.Page></b.Item>
+                <b.Item><h1><b.Page
+                      data-test-kiln-stick-plan-title
+                    >{{this.title}}</b.Page></h1></b.Item>
                 <b.Item class='kiln-stick-repo'>{{@repo}}</b.Item>
               </b.List>
             </Breadcrumb></:default>

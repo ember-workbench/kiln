@@ -21,8 +21,8 @@ export default class SidebarSearch extends Component {
       data-test-kiln-search
       {{on 'click' this.shell.openSearch}}
     >
-      <Icon @icon={{Search}} @size={{15}} />
-      <span class='kiln-search-placeholder'>Search pull requests</span>
+      <Icon @icon={{Search}} @size={{16}} @strokeWidth={{1.75}} />
+      <span class='kiln-search-placeholder'>Search</span>
       <Kbd>⌘K</Kbd>
     </button>
   </template>
