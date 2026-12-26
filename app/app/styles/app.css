@@ -105,6 +105,11 @@ body {
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* The small text of Joinery is 0.8rem (12.8 px): the small text of Kiln is 13 px. */
+:is(.jn-button-size-sm, .jn-toggle-size-sm) {
+  font-size: var(--kiln-text-sm);
+}
+
 /* Joinery's rules are in a cascade layer, so this rule must skip links that are buttons. */
 :where(a:not(.jn-button)) {
   color: var(--kiln-accent);
@@ -2162,6 +2167,15 @@ span.kiln-signal {
   margin-bottom: 0;
 }
 
+/* The headings of a comment: a level of the browser is 1.17 or 1.5 of the text. */
+.kiln-prose :is(h1, h2) {
+  font-size: var(--kiln-text-lg);
+}
+
+.kiln-prose :is(h3, h4, h5, h6) {
+  font-size: var(--kiln-text-md);
+}
+
 .kiln-prose pre {
   overflow-x: auto;
   padding: 0.5rem;
@@ -2377,6 +2391,7 @@ span.kiln-signal {
 
 /* Files changed (FR-12) */
 .kiln-sr-only {
+  font-size: var(--kiln-text-sm);
   position: absolute;
   width: 1px;
   height: 1px;
@@ -2882,6 +2897,11 @@ span.kiln-signal {
 /* Board Stick: the critical path has a border in the ink, and the label of a bar is mono. */
 .kiln-stick .lt-timeline-cell[data-critical] .lt-timeline-bar {
   border-color: var(--foreground);
+}
+
+/* The head, the groups and the bars of the Lattice timeline are 0.85 and 0.8 of its text. */
+.kiln-stick :is(.lt-timeline-corner > span, .lt-timeline-group, .lt-timeline-bar) {
+  font-size: var(--kiln-text-xs);
 }
 
 .kiln-stick .lt-timeline-bar {
