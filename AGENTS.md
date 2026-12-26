@@ -67,8 +67,8 @@ recorded data of each pull request of the demo is in `packages/host/src/demo-fix
   knowledge base.
 
 `docs/site/sw.js` removes the service worker of the old address `/kiln/`. The share image
-`docs/site/og-image.png` comes from the title and the drawing of `docs/site/index.html`: run
-`node scripts/social-card.mjs` after a change. The Kiln GitHub App needs the Callback URL `https://ember-workbench.dev/kiln/app/`.
+`docs/site/og-image.png` comes from the landing page: run `node scripts/render-card.mjs`
+after a change of the headline. The Kiln GitHub App needs the Callback URL `https://ember-workbench.dev/kiln/app/`.
 
 The gate does not start Electron. The CI job `smoke-desktop` runs the smoke test of the desktop
 build in real Electron (NFR-1). To run it on your computer, run it after `pnpm build`. It uses a

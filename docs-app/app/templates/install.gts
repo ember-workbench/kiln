@@ -12,9 +12,9 @@ import { Alert } from '@ember-joinery/ember'
     </p>
 
     <Alert role='status' as |notice|>
-      <notice.Title>No release yet</notice.Title>
+      <notice.Title>For a Mac with Apple silicon</notice.Title>
       <notice.Description>
-        Kiln has no desktop release yet. Until then, use the
+        The desktop app is for a Mac with an Apple chip. On each other computer, use the
         <a href={{APP}}>PWA</a>.
       </notice.Description>
     </Alert>
@@ -28,7 +28,7 @@ import { Alert } from '@ember-joinery/ember'
           href='https://github.com/ember-workbench/kiln/releases'
         >github.com/ember-workbench/kiln/releases</a>.
       </li>
-      <li>Download the file for your computer from the newest release.</li>
+      <li>Download the <code>.dmg</code> file from the newest release.</li>
       <li>Open the file, and install Kiln.</li>
     </ol>
 
