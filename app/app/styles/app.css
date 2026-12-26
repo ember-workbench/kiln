@@ -6499,6 +6499,11 @@ span.kiln-signal {
   margin-block: 0 24px;
 }
 
+/* The Tree is as high as the window, so the page has no more space under it. */
+.kiln-page:has(> .kiln-list[data-view='tree']) {
+  margin-block-end: 0;
+}
+
 .kiln-page > .kiln-list .kiln-tree {
   /* The toolbar, and 24 px under the table: the page is the window high. */
   height: calc(100dvh - 52px - 24px);
