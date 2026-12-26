@@ -1,4 +1,6 @@
 import type { TOC } from '@ember/component/template-only'
+import Component from '@glimmer/component'
+import { service } from '@ember/service'
 import { ToggleGroup } from '@ember-joinery/ember'
 import type { Group, Member } from '@kiln/stacks'
 import Graph from 'kiln/components/stack-list/graph'
@@ -6,6 +8,7 @@ import PrItem from 'kiln/components/stack-list/pr-item'
 import RailFoot from 'kiln/components/stack-list/rail-foot'
 import Tree from 'kiln/components/stack-list/tree'
 import { Layout, StackView } from 'kiln/enums'
+import type ShellService from 'kiln/services/shell'
 
 const is = (a: unknown, b: unknown) => a === b
 
@@ -18,6 +21,21 @@ const StackLadders: TOC<{ Args: { group: Group; next: Member | null } }> = <temp
   </ol>
   <RailFoot @group={{@group}} />
 </template>
+
+/** The Tree of the stack. On a phone it has the one column of the list (FR-24). */
+class StackTree extends Component<{ Args: { groups: Group[]; label: string } }> {
+  @service declare shell: ShellService
+
+  get layout(): Layout {
+    return this.shell.phone ? Layout.Phone : Layout.Wide
+  }
+
+  <template>
+    <div class='kiln-list' data-layout={{this.layout.value}}>
+      <Tree @groups={{@groups}} @label={{@label}} @layout={{this.layout}} />
+    </div>
+  </template>
+}
 
 /** The pull requests of the stack in one of the three views (FR-17). */
 export const StackMain: TOC<{
@@ -56,7 +74,7 @@ export const StackMain: TOC<{
       {{#if (is @view StackView.Graph)}}
         <Graph @groups={{@groups}} />
       {{else if (is @view StackView.Tree)}}
-        <Tree @groups={{@groups}} @label={{@title}} @layout={{Layout.Wide}} />
+        <StackTree @groups={{@groups}} @label={{@title}} />
       {{else}}
         <StackLadders @group={{@group}} @next={{@next}} />
       {{/if}}
