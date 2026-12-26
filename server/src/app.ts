@@ -17,9 +17,9 @@ import { API_PATH, benchdogRoutes, benchdogStore, isBenchdogPath } from './bench
 import { cyclesAnswer } from './cycles.ts'
 import { exportWorkspace } from './export.ts'
 import { syncFlagIssues } from './flag-issues.ts'
-import { githubUser } from './github.ts'
+import { checkTokenApp, githubUser } from './github.ts'
 import { benchdogHook } from './benchdog-hook.ts'
-import { pullRequestMove, signatureOk } from './hooks.ts'
+import { allowedMove, pullRequestMove, signatureOk } from './hooks.ts'
 import { KILN_METRICS, readMetricSamples } from '@kiln/flags/metrics'
 import { BenchdogError } from './benchdog.ts'
 import { benchdogOf, ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
@@ -68,6 +68,8 @@ export interface ServerDeps {
    * ADR "Kiln takes roles from GitHub org teams"). The server writes no grant.
    */
   grants: GrantSource
+  /** True for a member of the GitHub org (`orgRoles`): the rule of the author of FR-15. */
+  isMember: (login: string) => Promise<boolean>
   fetch: typeof globalThis.fetch
   /**
    * The tracker of the rooms: the GitHub hook (FR-15) and the Benchdog hook (FR-19, FR-20) write
@@ -226,6 +228,7 @@ export function createApp(given: ServerDeps): Hono {
 
   app.post('/session', async c => {
     const token = tokenOf(await c.req.json().catch(() => null))
+    await checkTokenApp(deps, token)
     const user = await githubUser(deps.fetch, deps.env.KILN_GITHUB_API_URL, token)
     return c.json(await createSession(deps.db, user, deps.now()))
   })
@@ -318,7 +321,9 @@ export function createApp(given: ServerDeps): Hono {
     )
   })
 
-  // FR-15: the `pull_request` webhook of the Kiln GitHub App moves the issues of the team.
+  // FR-15: the `pull_request` webhook of the Kiln GitHub App moves the issues of the team, for
+  // the repos of KILN_GITHUB_ORG. Each other event gets the same answer, with no move. When
+  // GitHub does not answer the look-up of the author, the answer is 503 (`answerError`).
   app.post('/hooks/github', async c => {
     const body = await c.req.text()
     const secret = deps.env.KILN_GITHUB_WEBHOOK_SECRET
@@ -334,12 +339,16 @@ export function createApp(given: ServerDeps): Hono {
     if (event !== 'pull_request' || !deps.tracker) return done(event, { moved: [] })
     let move
     try {
-      move = pullRequestMove(JSON.parse(body), deps.now())
+      move = pullRequestMove(JSON.parse(body), deps.now(), deps.env.KILN_GITHUB_ORG)
     } catch {
       return c.json({ error: 'Kiln cannot read the pull request event' }, 400)
     }
     const what = `${event} ${move.action} ${move.pr.repo}#${move.pr.number}`
-    return done(what, move.step ? await deps.tracker.movePullRequest(move) : { moved: [] })
+    const allowed = await allowedMove(move, deps.isMember).catch((error: unknown) => {
+      if (error instanceof GitHubOrgError) deps.log(`roles: ${error.message}`)
+      throw error
+    })
+    return done(what, await deps.tracker.movePullRequest(allowed))
   })
 
   // FR-19 and FR-20: the audit sink of Benchdog posts each entry of its audit log.

@@ -26,14 +26,30 @@ interface BranchWire {
 }
 const BranchValue = defineValue<BranchWire>('github-hook-branch', { ref: text() })
 
+/** The branch of the pull request. The repo is null when its fork is gone. */
+interface HeadWire extends BranchWire {
+  repo: { full_name: string } | null
+}
+const HeadValue = defineValue<HeadWire>('github-hook-head', {
+  ref: text(),
+  repo: orNull(
+    one(defineValue<{ full_name: string }>('github-hook-head-repo', { full_name: text() })),
+  ),
+})
+
+const UserValue = defineValue<{ login: string }>('github-hook-user', { login: text() })
+
 interface PullRequestWire {
   number: number
   title: string
   body: string | null
   merged: boolean | null
   merged_at: string | null
-  head: BranchWire
+  head: HeadWire
   base: BranchWire
+  /** The author. Null when the account is gone. */
+  user: { login: string } | null
+  author_association: string
 }
 const PullRequestValue = defineValue<PullRequestWire>('github-hook-pull-request', {
   number: num(),
@@ -41,8 +57,10 @@ const PullRequestValue = defineValue<PullRequestWire>('github-hook-pull-request'
   body: orNull(text()),
   merged: orNull(bool()),
   merged_at: orNull(text()),
-  head: one(BranchValue),
+  head: one(HeadValue),
   base: one(BranchValue),
+  user: orNull(one(UserValue)),
+  author_association: text(),
 })
 
 interface RepositoryWire {
@@ -71,12 +89,35 @@ export interface PullRequestMove {
   step: PullRequestStep | null
   /** The pull request as `findIssue` of @kiln/stacks reads it. */
   pr: { repo: string; number: number; head: string; title: string; body: string }
+  /** The author, and true when the payload shows a role of the author in the repo or the org. */
+  author: { login: string | null; hasRole: boolean }
   /** The time of the move: the merge time of GitHub, else the time of the delivery. */
   at: number
 }
 
 /** The actions that open a pull request for review. A draft counts too (FR-15). */
 const OPEN_ACTIONS = new Set(['opened', 'reopened', 'ready_for_review'])
+
+/** True when the repo `owner/name` is of the GitHub org. GitHub ignores the case of a login. */
+const isRepoOf = (org: string, repo: string) =>
+  repo.toLowerCase().startsWith(`${org.toLowerCase()}/`)
+
+/** The values of `author_association` for a person with a role in the repo or in its org. */
+const ROLE_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
+
+/**
+ * True when the payload shows a role of the author in the repo or in its org:
+ *
+ * - The branch is in the repo. GitHub opens such a pull request only for an author with write
+ *   access to the branch or a member of the org. So Dependabot and the apps of the org count.
+ *   https://docs.github.com/pull-requests/how-tos/create-pull-requests/creating-a-pull-request
+ * - The branch is in a fork, and `author_association` names a role.
+ *
+ * A webhook can name a private member of the org CONTRIBUTOR or NONE, so `allowedMove` looks up
+ * each other author in the org.
+ */
+const showsRole = ({ pull_request: p, repository }: PullRequestHookWire) =>
+  p.head.repo?.full_name === repository.full_name || ROLE_ASSOCIATIONS.has(p.author_association)
 
 /** The step of an event, or null when it moves no issue. */
 function stepOf({ action, pull_request: p, repository }: PullRequestHookWire) {
@@ -88,13 +129,13 @@ function stepOf({ action, pull_request: p, repository }: PullRequestHookWire) {
 }
 
 /**
- * The move of a `pull_request` payload. Throws `UnreadableAnswer` when the payload is not a
- * pull request event.
+ * The move of a `pull_request` payload. Only a repo of `org` (KILN_GITHUB_ORG) moves an issue.
+ * Throws `UnreadableAnswer` when the payload is not a pull request event.
  */
-export function pullRequestMove(raw: unknown, now: number): PullRequestMove {
+export function pullRequestMove(raw: unknown, now: number, org: string): PullRequestMove {
   const hook = readValue(PullRequestHookValue, raw).value
   const p = hook.pull_request
-  const step = stepOf(hook)
+  const step = isRepoOf(org, hook.repository.full_name) ? stepOf(hook) : null
   const mergedAt = p.merged_at === null ? NaN : Date.parse(p.merged_at)
   return {
     action: hook.action,
@@ -106,6 +147,22 @@ export function pullRequestMove(raw: unknown, now: number): PullRequestMove {
       title: p.title,
       body: p.body ?? '',
     },
+    author: { login: p.user?.login ?? null, hasRole: showsRole(hook) },
     at: step === PullRequestStep.Merge && Number.isFinite(mergedAt) ? mergedAt : now,
   }
+}
+
+/**
+ * The move with the rule of the author (FR-15): an open pull request moves an issue when its
+ * author has a role in the repo or in the org. When the payload shows none, `isMember` looks up
+ * the author in the org. A merge has no rule of the author, because a person with write access to
+ * the repo did it. Throws the error of `isMember`.
+ */
+export async function allowedMove(
+  move: PullRequestMove,
+  isMember: (login: string) => Promise<boolean>,
+): Promise<PullRequestMove> {
+  const { login, hasRole } = move.author
+  if (move.step !== PullRequestStep.Open || hasRole) return move
+  return login !== null && (await isMember(login)) ? move : { ...move, step: null }
 }

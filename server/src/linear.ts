@@ -344,18 +344,27 @@ const keyOf = (base64: string) => {
   return key
 }
 
+/** The sizes of the IV and of the tag of a sealed value, in bytes. */
+const IV_BYTES = 12
+const TAG_BYTES = 16
+
 /** The Linear API key, sealed with AES-256-GCM: the PRD keeps no Linear token in clear text. */
 export function sealToken(token: string, base64Key: string): string {
-  const iv = randomBytes(12)
+  const iv = randomBytes(IV_BYTES)
   const cipher = createCipheriv('aes-256-gcm', keyOf(base64Key), iv)
   const sealed = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()])
   return [iv, cipher.getAuthTag(), sealed].map(b => b.toString('base64')).join('.')
 }
 
+/** Opens a value of `sealToken`. It throws when the key or a part of the value is not right. */
 export function openToken(sealed: string, base64Key: string): string {
+  const key = keyOf(base64Key)
   const [iv = '', tag = '', data = ''] = sealed.split('.')
-  const decipher = createDecipheriv('aes-256-gcm', keyOf(base64Key), Buffer.from(iv, 'base64'))
-  decipher.setAuthTag(Buffer.from(tag, 'base64'))
+  const [ivBytes, tagBytes] = [Buffer.from(iv, 'base64'), Buffer.from(tag, 'base64')]
+  if (ivBytes.length !== IV_BYTES || tagBytes.length !== TAG_BYTES)
+    throw new Error('A sealed value has an IV of 12 bytes and a tag of 16 bytes')
+  const decipher = createDecipheriv('aes-256-gcm', key, ivBytes, { authTagLength: TAG_BYTES })
+  decipher.setAuthTag(tagBytes)
   return Buffer.concat([decipher.update(Buffer.from(data, 'base64')), decipher.final()]).toString(
     'utf8',
   )
