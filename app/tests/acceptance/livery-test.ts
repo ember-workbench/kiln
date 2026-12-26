@@ -84,7 +84,7 @@ module('Acceptance | the livery tokens', function (hooks) {
       return { primary, selectedRow, sidebar }
     }).should.eql({
       primary: cssColor('#0f766e'),
-      selectedRow: mix('#0f766e', 13, '#fff'),
+      selectedRow: mix('#0f766e', 7, '#fff'),
       sidebar: cssColor('#eff5f3'),
     })
     await a11yAuditChecked()
