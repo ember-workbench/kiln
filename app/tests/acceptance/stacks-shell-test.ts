@@ -89,6 +89,8 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
       Math.min(...(await tree.rowSizes()).map(row => row.title)),
     ).should.be.above(320)
     await value(() => tree.cutLines()).should.eql([])
+    // The Tree scrolls in itself, so the page is as high as the window and does not scroll too.
+    await new ShellHarness(ember()).mainHeight.should.equal(window.innerHeight)
     // The headless window is 900 px high.
     if (window.innerHeight >= 880) await value(() => tree.wholeRows()).should.equal(11)
   })
