@@ -427,11 +427,11 @@ body {
   color: var(--muted-foreground);
 }
 
-.kiln-side-signal[data-signal='fail'] {
+.kiln-side-signal[data-kind='fail'] {
   color: var(--destructive);
 }
 
-.kiln-side-signal[data-signal='restack'] {
+.kiln-side-signal[data-kind='restack'] {
   color: var(--kiln-warn);
 }
 

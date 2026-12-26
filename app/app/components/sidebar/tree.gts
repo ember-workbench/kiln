@@ -74,6 +74,7 @@ const PrLink: TOC<{ Args: { row: Row } }> = <template>
     class='kiln-side-pr'
     aria-current={{@row.current}}
     title={{@row.member.pr.title}}
+    data-signal={{@row.signal.label}}
     data-test-kiln-tree-line
     data-test-kiln-tree-pr
   >
@@ -88,8 +89,7 @@ const PrLink: TOC<{ Args: { row: Row } }> = <template>
         @strokeWidth={{1.75}}
         @label={{@row.signal.label}}
         class='kiln-side-signal'
-        data-signal={{@row.signal.kind}}
-        data-test-kiln-tree-signal
+        data-kind={{@row.signal.kind}}
       />
     {{/if}}
   </LinkTo>

@@ -210,12 +210,12 @@ module('Integration | the Kiln harnesses', function (hooks) {
           <a
             href='#/pr/a/b/18/conversation'
             aria-current='page'
+            data-signal='Checks run'
             data-test-kiln-tree-line
             data-test-kiln-tree-pr
             style='color: #111'
             {{on 'click' (press 'pr')}}
-          >#18 Show the plan
-            <svg data-test-kiln-tree-signal role='img' aria-label='Checks run'></svg></a>
+          >#18 Show the plan</a>
           <span hidden data-test-kiln-tree-line>hidden line</span>
           <div data-test-kiln-sidebar-foot>J joegaudet Updated 9:02 AM
             <a

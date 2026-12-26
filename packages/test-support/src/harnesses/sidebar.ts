@@ -1,4 +1,4 @@
-import { ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
+import { ComponentHarness, Harness, role, testId, type Query } from '@harnessed-ts/core'
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
@@ -61,10 +61,9 @@ export class SidebarHarness extends ComponentHarness {
   }
 
   /** The text of a line, and the name of its signal icon after a comma. */
-  async #lineOf(line: Awaited<ReturnType<ReturnType<typeof this.elementBy>['all']>>[number]) {
-    const signal = line.elementBy(testId('kiln-tree-signal'))
-    const name = (await signal.count()) === 0 ? null : await signal.attribute('aria-label')
-    return flat(await line.text()) + (name ? `, ${name}` : '')
+  async #lineOf(line: Query): Promise<string> {
+    const signal = await line.attribute('data-signal')
+    return flat(await line.text()) + (signal ? `, ${signal}` : '')
   }
 
   /**
