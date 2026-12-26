@@ -64,7 +64,11 @@ module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
     const menu = new DropdownMenuHarness('account')
     await menu.open()
     await value(() => menu.items).should.eql(['Connections', 'Sign out'])
-    await value(() => menu.labels).should.eql(['Signed in as joegaudet'])
+    // The points are in this menu now, and not at the foot of the sidebar.
+    await value(() => menu.labels).should.eql([
+      'Signed in as joegaudet',
+      '4,988 GitHub points left',
+    ])
     await menu.close()
   })
 

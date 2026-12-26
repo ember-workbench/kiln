@@ -129,7 +129,8 @@ module('Acceptance | the stack list', function (hooks) {
 
     const list = new StackListHarness(ember())
     await list.notice.should.equal('GitHub sent no stack data. The groups come from the branches.')
-    await list.cards.label.should.equal('Branch chain')
+    // The name of the plan leads, also when the group is a chain of branches (finding 10).
+    await list.cards.label.should.equal('Lattice plan')
     await a11yAuditChecked()
   })
 

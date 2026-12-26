@@ -2,6 +2,7 @@ import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { settled, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
+import { DropdownMenuHarness } from '@ember-joinery/test-support'
 import { GitHubError, type ListNode, GitHubErrorKind } from '@kiln/github'
 import {
   laddersAnswer,
@@ -144,7 +145,8 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     // The ladders query comes after the list and the links: its answer is the last one.
     await new SidebarHarness(ember()).openAccount()
     await new AccountMenuContentHarness(ember()).points.should.equal('4,987 GitHub points left')
-    await a11yAuditChecked()
+    // The menu is modal: the page behind it is inert.
+    await a11yAuditChecked(new DropdownMenuHarness('account').content!)
   })
 
   test('with 100 points or less, the timer does not refresh, and Refresh does (NFR-6)', async function () {
