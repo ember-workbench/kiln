@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { MemoryServerBus, type BusMessage } from '@dovetail-ts/server'
 import { PostgresDocPersistence } from '@dovetail-ts/server/postgres'
+import { GitHubOrgError } from '@benchdog-ts/authz'
 import { PostgresKeyLedger, type KilnDatabase } from '@kiln/db'
 import { ActorKind, PullRequestStep, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracker-docs'
 import { createApp } from '../src/app.ts'
@@ -24,7 +25,11 @@ const ID = [1, 2, 3, 4].map(n => `00000000-0000-4000-8000-00000000000${n}`)
 const answer = (name: string) =>
   JSON.parse(readFileSync(new URL(`./answers/${name}.json`, import.meta.url), 'utf8')) as {
     action: string
-    pull_request: Record<string, unknown> & { head: { ref: string }; base: { ref: string } }
+    pull_request: Record<string, unknown> & {
+      head: { ref: string; repo: { full_name: string } | null }
+      base: { ref: string }
+      user: { login: string } | null
+    }
     repository: Record<string, unknown>
   }
 
@@ -42,12 +47,20 @@ function payload(
     merged?: boolean
     action?: string
     repo?: string
+    /** The repo of the branch. With no value, the repo of the pull request. */
+    from?: string | null
+    author?: string | null
+    association?: string
   } = {},
 ): Payload {
   const body = answer(name)
   const p = body.pull_request
   if (pr.action !== undefined) body.action = pr.action
   if (pr.repo !== undefined) body.repository.full_name = pr.repo
+  const from = pr.from === undefined ? String(body.repository.full_name) : pr.from
+  p.head.repo = from === null ? null : { ...p.head.repo, full_name: from }
+  if (pr.author !== undefined) p.user = pr.author === null ? null : { login: pr.author }
+  if (pr.association !== undefined) p.author_association = pr.association
   if (pr.body !== undefined) p.body = pr.body
   if (pr.number !== undefined) p.number = pr.number
   if (pr.branch !== undefined) p.head.ref = pr.branch
@@ -115,11 +128,18 @@ describe('POST /hooks/github', () => {
     published = []
   }, 30_000)
 
-  function app(secret: string | null = SECRET, org = ORG) {
+  function app(secret: string | null = SECRET, org = ORG, members: string[] | Error = []) {
     const env = { ...ENV, KILN_GITHUB_ORG: org }
     const source = secret ? { ...env, KILN_GITHUB_WEBHOOK_SECRET: secret } : env
     const { deps, logs: lines } = serverDeps(db, [], source)
-    return { app: createApp({ ...deps, tracker }), lines }
+    /** The logins of each look-up in the org. */
+    const asked: string[] = []
+    const isMember = async (login: string) => {
+      asked.push(login)
+      if (members instanceof Error) throw members
+      return members.includes(login)
+    }
+    return { app: createApp({ ...deps, isMember, tracker }), lines, asked }
   }
 
   async function stored(): Promise<TeamDoc> {
@@ -254,6 +274,84 @@ describe('POST /hooks/github', () => {
     const body = payload('pull-request-opened', { repo: 'ember-workbench/kiln' })
     const res = await app(SECRET, 'Ember-Workbench').app.fetch(hook(body))
     expect(await res.json()).toEqual({ moved: ['KLN-1'], state: 'review' })
+  })
+
+  it.each([
+    ['a member with a branch of the repo', { association: 'MEMBER' }],
+    ['a member that the payload does not name as one', { association: 'CONTRIBUTOR' }],
+    ['Dependabot', { author: 'dependabot[bot]', association: 'CONTRIBUTOR' }],
+    ['an app of the org, for its first pull request', { author: 'kiln[bot]', association: 'NONE' }],
+    ['the owner, from a fork', { from: 'joe/kiln', association: 'OWNER' }],
+    ['a member, from a fork', { from: 'ana/kiln', association: 'MEMBER' }],
+    ['a collaborator, from a fork', { from: 'bo/kiln', association: 'COLLABORATOR' }],
+  ])('moves an issue to In review for %s, with no look-up', async (_name, pr) => {
+    const { app: server, asked } = app()
+    const res = await server.fetch(hook(payload('pull-request-opened', pr)))
+    expect(await res.json()).toEqual({ moved: ['KLN-1'], state: 'review' })
+    expect(asked).toEqual([])
+  })
+
+  it('looks up the other authors of a fork in the org, and moves the issue for a member', async () => {
+    const { app: server, asked } = app(SECRET, ORG, ['ana'])
+    for (const [author, association, moved] of [
+      ['bo', 'NONE', []],
+      ['cy', 'FIRST_TIME_CONTRIBUTOR', []],
+      ['dee', 'CONTRIBUTOR', []],
+      ['ana', 'CONTRIBUTOR', ['KLN-1']],
+    ] as const) {
+      const body = payload('pull-request-opened', { from: `${author}/kiln`, author, association })
+      const res = await server.fetch(hook(body))
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({ moved })
+    }
+    expect(asked).toEqual(['bo', 'cy', 'dee', 'ana'])
+  })
+
+  it('uses one rule for opened, reopened and ready_for_review', async () => {
+    const { app: server, asked } = app()
+    const pr = { from: 'bo/kiln', author: 'bo', association: 'NONE' }
+    for (const action of ['opened', 'reopened', 'ready_for_review'])
+      expect(
+        await (await server.fetch(hook(payload('pull-request-opened', { ...pr, action })))).json(),
+      ).toEqual({ moved: [] })
+    expect(asked).toEqual(['bo', 'bo', 'bo'])
+    expect((await stored()).issue(ID[0]!)!.state).toBe('started')
+  })
+
+  it('moves the issue to Done at the merge for each author, with no look-up', async () => {
+    const { app: server, asked } = app(SECRET, ORG, new GitHubOrgError('GitHub failed'))
+    for (const [n, from] of [
+      [1, 'bo/kiln'],
+      [2, null],
+    ] as const) {
+      const pr = { branch: `kln-${n}-x`, from, author: 'bo', association: 'NONE' }
+      const res = await server.fetch(hook(payload('pull-request-closed', pr)))
+      expect(await res.json()).toEqual({ moved: [`KLN-${n}`], state: 'done' })
+    }
+    expect(asked).toEqual([])
+  })
+
+  it('reads a pull request with no head repo and no user, and moves nothing at open', async () => {
+    const { app: server, asked } = app()
+    const body = payload('pull-request-opened', { from: null, author: null, association: 'NONE' })
+    const res = await server.fetch(hook(body))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ moved: [] })
+    expect(asked).toEqual([])
+  })
+
+  it('answers 503 when GitHub does not answer the look-up, so the owner can deliver it again', async () => {
+    const error = new GitHubOrgError('GitHub GET /orgs/joegaudet/memberships/ana failed: 502')
+    const pr = { from: 'ana/kiln', author: 'ana', association: 'NONE' }
+    const { app: server, lines } = app(SECRET, ORG, error)
+    const res = await server.fetch(hook(payload('pull-request-opened', pr)))
+    expect(res.status).toBe(503)
+    expect(lines).toContain(`roles: ${error.message}`)
+    expect((await stored()).issue(ID[0]!)!.state).toBe('started')
+    const again = await app(SECRET, ORG, ['ana']).app.fetch(
+      hook(payload('pull-request-opened', pr)),
+    )
+    expect(await again.json()).toEqual({ moved: ['KLN-1'], state: 'review' })
   })
 
   it('refuses a request with a wrong signature or no signature, and moves nothing', async () => {

@@ -168,3 +168,41 @@ describe('the roles from the teams of the GitHub org', () => {
     expect(await rolesIn(roles, 'KLN', 'bo')).toEqual(await rolesIn(store, 'KLN', 'bo'))
   })
 })
+
+describe('the members of the GitHub org', () => {
+  it('gives true for an owner, for a member of a team and for a member with no team', async () => {
+    const { roles, github } = rolesOf({ owners: ['joe'], teams: TEAMS, members: ['Lee'] })
+    for (const login of ['joe', 'bo', 'lee']) expect(await roles.isMember(login)).toBe(true)
+    expect(github.calls).toEqual(
+      ['joe', 'bo', 'lee'].map(login => ({
+        method: 'GET',
+        path: `/orgs/${ORG}/memberships/${login}`,
+        authorization: `Bearer ${INSTALLATION_TOKEN}`,
+      })),
+    )
+  })
+
+  it('gives false for a pending invitation, for another login and for a bot', async () => {
+    const { roles } = rolesOf({ teams: TEAMS, pending: ['pat'] })
+    for (const login of ['pat', 'octocat', 'dependabot[bot]'])
+      expect(await roles.isMember(login)).toBe(false)
+  })
+
+  it('throws a GitHubOrgError with the status when GitHub fails, and with no token', async () => {
+    const { roles } = rolesOf({ owners: ['joe'], failing: 502 })
+    await expect(roles.isMember('joe')).rejects.toThrow(GitHubOrgError)
+    await expect(roles.isMember('joe')).rejects.toThrow(/memberships\/joe failed: 502/)
+    const closed = orgRoles({
+      org: ORG,
+      kilnPrefix: 'kiln-',
+      benchdogPrefix: 'benchdog-',
+      token: async () => {
+        throw new Error('no App ID')
+      },
+      fetch: async () => {
+        throw new Error('no call')
+      },
+    })
+    await expect(closed.isMember('joe')).rejects.toThrow(GitHubOrgError)
+  })
+})

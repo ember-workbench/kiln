@@ -101,6 +101,7 @@ export function serverDeps(
     env: readServerEnv(source),
     flagEnv: readFlagEnv(source),
     grants: testGrants(),
+    isMember: async () => false,
     now: () => now,
     log: line => void logs.push(line),
     fetch: (async (input: string | URL | Request, init: RequestInit = {}) => {
