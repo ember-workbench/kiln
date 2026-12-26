@@ -2,6 +2,7 @@ import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
+import { SheetHarness } from '@ember-joinery/test-support'
 import { ShellHarness, SidebarHarness } from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { atWidth, resetWidth, startKiln } from 'kiln/tests/helpers/kiln'
@@ -185,8 +186,8 @@ module('Acceptance | the shell', function (hooks) {
     await shell.brand.should.equal('Kiln')
     await shell.nav.should.contain('Stacks')
     await value(() => shell.smallControls('sidebar')).should.eql([])
-    // The drawer is a modal dialog: axe needs the element, because the page behind it is inert.
-    await a11yAuditChecked(document.querySelector('[data-test-kiln-sidebar]')!)
+    // The drawer is a modal dialog, so the page behind it is inert.
+    await a11yAuditChecked(new SheetHarness('menu').content!)
     await shell.escapeMenu()
     await closed()
 
