@@ -301,6 +301,10 @@
     inset-block-start: 19px;
   }
 
+  .kiln-stack-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   /* The place of a pull request in the Cards and the Graph: "4/4" is whole in its box. */
   .kiln-list .kiln-pr .kiln-pos {
     inline-size: 32px;
@@ -360,7 +364,7 @@
   }
 
   .kiln-pr-article .kiln-pr-heading {
-    font-size: 20px;
+    font-size: var(--kiln-text-lg);
     line-height: 28px;
     font-weight: 600;
   }
@@ -370,7 +374,7 @@
   }
 
   .kiln-pr-article .kiln-pr-sub {
-    font-size: 14px;
+    font-size: var(--kiln-text-base);
     line-height: 22px;
     color: var(--muted-foreground);
   }
@@ -390,7 +394,7 @@
     padding: 0;
     border: 0;
     background: none;
-    font-size: 14px;
+    font-size: var(--kiln-text-base);
     line-height: 22px;
   }
 
@@ -415,7 +419,7 @@
     padding: 0;
     border: 0;
     background: none;
-    font-size: 13px;
+    font-size: var(--kiln-text-sm);
     color: var(--kiln-ink);
   }
 
@@ -423,22 +427,18 @@
     display: none;
   }
 
-  /* The tabs are one row that scrolls to the side, from edge to edge. */
+  /* The row of the tabs goes from edge to edge. */
   .kiln-pr-tabs.jn-tabs-list {
-    flex-wrap: nowrap;
     gap: 22px;
     inline-size: auto;
     margin: 8px -16px 0;
     padding-inline: 16px;
-    overflow: auto hidden;
-    scrollbar-width: none;
   }
 
   .kiln-pr-tabs .jn-tabs-trigger {
     gap: 4px;
     min-block-size: 44px;
     min-inline-size: 44px;
-    margin-block-end: 0;
     padding: 0;
   }
 
@@ -449,7 +449,7 @@
   .kiln-pr-tabs .jn-tabs-trigger .kiln-count {
     padding: 0;
     background: none;
-    font-size: 14px;
+    font-size: var(--kiln-text-base);
     color: var(--muted-foreground);
   }
 
@@ -482,12 +482,12 @@
     padding: 0;
     border: 0;
     background: none;
-    font-size: 14px;
+    font-size: var(--kiln-text-base);
   }
 
   .kiln-conversation .kiln-box > :is(.kiln-prose, p) {
     padding: 0;
-    font-size: 14px;
+    font-size: var(--kiln-text-base);
     line-height: 22px;
   }
 
@@ -548,7 +548,7 @@
 
   .kiln-timeline-body :is(h1, h2, h3, h4) {
     margin-block: 0;
-    font-size: 14px;
+    font-size: var(--kiln-text-base);
     font-weight: 500;
   }
 }
@@ -562,7 +562,7 @@
   min-height: 44px;
   margin-inline-start: -8px;
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   color: var(--foreground);
   text-decoration: none;
 }
@@ -580,7 +580,7 @@
 .kiln-pr-place {
   flex: none;
   margin-inline-start: auto;
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   color: var(--muted-foreground);
 }
 
@@ -602,7 +602,7 @@
   border-color: var(--kiln-line2);
   border-radius: 10px;
   background: var(--kiln-surface);
-  font-size: 14px;
+  font-size: var(--kiln-text-base);
   font-weight: 500;
 }
 

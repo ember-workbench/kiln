@@ -84,9 +84,9 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await frame.signals.should.eql(['Approved', 'Checks pass', 'Needs restack', 'Ready'])
     await frame.tabs.should.eql([
       'Conversation 2',
-      'Commits 4',
-      'Checks 4',
       'Files changed 7',
+      'Checks 4',
+      'Commits 4',
       'Documents 2',
       'Polish 0',
     ])

@@ -18,7 +18,7 @@ class FrameSignalsHarness extends ComponentHarness {
 
 /**
  * The PR frame (FR-9) in the three panes (board Main): the toolbar with the breadcrumb, the header
- * of one pull request and its tabs. The tabs are Conversation, Commits, Checks, Files changed,
+ * of one pull request and its tabs. The tabs are Conversation, Files changed, Checks, Commits,
  * Documents and Polish (FR-16 of the ladders and insights PRD). `PrInspectorHarness` reads the
  * inspector, because the shell shows it in its own pane.
  */
@@ -114,6 +114,22 @@ export class PrFrameHarness extends ComponentHarness {
       async tab => (await tab.attribute('aria-selected')) === 'true',
     )
     return selected.length === 1 ? flat(await selected[0]!.text()) : ''
+  }
+
+  /**
+   * The rows that the tabs take, and true when the selected tab is whole in the row: a link to the
+   * last tab scrolls the row to it. In-page driver only.
+   */
+  async tabRow(): Promise<{ rows: number; selectedShown: boolean }> {
+    const tabs = globalThis.document?.querySelectorAll<HTMLElement>('[data-test-kiln-pr-tab]') ?? []
+    const row = tabs[0]?.parentElement
+    const selected = [...tabs].find(tab => tab.getAttribute('aria-selected') === 'true')
+    if (!row || !selected) throw new Error('The frame has no selected tab')
+    const [edge, box] = [row.getBoundingClientRect(), selected.getBoundingClientRect()]
+    return {
+      rows: new Set([...tabs].map(tab => tab.offsetTop)).size,
+      selectedShown: box.left >= edge.left - 1 && box.right <= edge.right + 1,
+    }
   }
 
   /** Opens a tab by its name, for example "Commits". */

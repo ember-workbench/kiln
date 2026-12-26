@@ -13,6 +13,7 @@
 // - the content of the centre pane uses less than LAYOUT.share of its width, or leaves an empty
 //   block wider than LAYOUT.gap px. So a narrow column in the middle of a wide pane fails;
 // - text of the centre pane is on top of other text, or a box with hidden overflow cuts it;
+// - a text of the page has a size that is not in SIZES, the type scale of the app;
 // - on a phone, the page scrolls to the side, or its main heading is not in the first window.
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -146,6 +147,16 @@ export function layoutProblems({ pane, boxes }) {
 
 /** The tolerance of the text check, in px: two line boxes can touch. */
 const TOUCH = 2
+
+/** The type scale of the app in px (finding 8 of the app polish). The tokens are in app.css. */
+export const SIZES = Object.freeze([12, 13, 14, 16, 20, 28])
+
+/** The texts with a size that is not in the scale: `sizes` is [px, text] for each size of the page. */
+export function sizeProblems(sizes) {
+  return sizes
+    .filter(([px]) => !SIZES.includes(px))
+    .map(([px, text]) => `the text ${label(text)} is ${px} px, not one of ${SIZES.join(', ')}`)
+}
 
 const label = text => JSON.stringify(text.trim().slice(0, 40))
 
@@ -292,6 +303,16 @@ function readMain() {
   const body = main.querySelector('[data-test-kiln-pr-description]')?.textContent.trim() ?? ''
   const description = body === 'No description.' ? '' : body
   const plan = document.querySelector('[data-test-kiln-pr-inspector]')?.textContent ?? ''
+  // The first text of each size in the whole page: the sidebar, the centre and the inspector.
+  const sizes = new Map()
+  const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = all.nextNode(); node; node = all.nextNode()) {
+    const el = node.parentElement
+    if (node.textContent.trim() === '' || !el?.checkVisibility() || el.closest('script, style'))
+      continue
+    const px = Math.round(parseFloat(getComputedStyle(el).fontSize) * 100) / 100
+    if (px > 0 && !sizes.has(px)) sizes.set(px, node.textContent)
+  }
   const headings = [...main.querySelectorAll('h1')]
     .filter(el => el.checkVisibility())
     .map(el => el.getBoundingClientRect())
@@ -299,6 +320,7 @@ function readMain() {
   return {
     scrollWidth: document.documentElement.scrollWidth,
     headings,
+    sizes: [...sizes],
     pane: { left: rect.left, right: rect.right },
     boxes,
     texts,
@@ -335,6 +357,7 @@ async function check(page, demo, { name, route, pr }, width) {
     ...(pr ? prProblems(read) : []),
     ...(FORMS.includes(name) ? [] : layoutProblems(read)),
     ...textProblems(read.texts),
+    ...sizeProblems(read.sizes),
     ...(phone ? phoneProblems(read) : []),
   ]
 }
