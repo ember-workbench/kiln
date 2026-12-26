@@ -10,7 +10,7 @@ import {
   TreeHarness,
 } from '@kiln/test-support'
 import { listNode, stack12Nodes } from '@kiln/host'
-import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
+import { atWidth, fakeHost, resetWidth, startKiln } from 'kiln/tests/helpers/kiln'
 import type HostService from 'kiln/services/host'
 import { siteDemo } from 'kiln/stories/seed'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
@@ -23,6 +23,7 @@ const startDemo = (owner: Owner) =>
 // in the inspector. Inbox and Review requests have the same layout with no view switch (DEC-4).
 module('Acceptance | the Stacks list in the three panes (board Stacks)', function (hooks) {
   setupApplicationTest(hooks)
+  hooks.afterEach(() => resetWidth())
 
   test('the toolbar has the title, the view switch and Refresh, and no time or points', async function () {
     await startDemo(this.owner)
@@ -51,6 +52,17 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
     ])
     await a11yAuditChecked()
   })
+
+  // The four signals have a fixed width of 565 px. In a centre that is not wider, the title had 0 px.
+  for (const width of [1024, 1200, 1440])
+    test(`at ${width} px, the title of each pull request in the Tree keeps its room`, async function () {
+      await startDemo(this.owner)
+      await visit('/')
+      await atWidth(width)
+
+      await new TreeHarness(ember()).smallestTitle.should.be.above(100)
+      await a11yAuditChecked()
+    })
 
   test('after the stack page read the failed checks, the next step names them (board Stacks)', async function () {
     await startDemo(this.owner)
