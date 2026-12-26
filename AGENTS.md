@@ -58,7 +58,7 @@ recorded data of each pull request of the demo is in `packages/host/src/demo-fix
 `pnpm site` (`scripts/site.mjs`) copies the parts into `dist-site` and checks the links:
 
 - `/kiln/`: the page of Kiln, from `docs/site/`. It has no framework and the look of the BRAND.md
-  of the Workbench. Each card of a planned feature says what is built now.
+  of the Workbench. Each planned feature says what is built now.
 - `/kiln/app/`: the PWA. `KILN_BASE` sets the path of the PWA for the build and for the check
   (`/kiln/app/` in `pages.yml`). With no `KILN_BASE`, the path is `/`, as the desktop build needs.
 - `/kiln/demo/`: the PWA on the recorded answers of the stories (`pnpm --filter kiln build:demo`).
@@ -460,9 +460,11 @@ The Electron binary downloads when it starts for the first time.
   `GuidePageHarness`. See it: `pnpm --filter docs-app start`.
   - A page of a feature that Kiln does not have yet starts with `<GuideStatus>`: Planned or In
     progress, and what is built now. The test of the contents checks each status.
-  - The footer is the Ember Workbench footer kit (`workbench-footer.json`,
-    `scripts/workbench-footer/`). Do not edit the kit or the footer that it writes. Update them
-    with `node scripts/workbench-footer/footer.mjs --from <kit>`.
+  - The header, the footer, `workbench-landing.css` and `workbench-guide.css` come from the Ember
+    Workbench kit (`workbench-footer.json`, `scripts/workbench-footer/`). Do not edit the kit or
+    the files that it writes. Update them with
+    `node scripts/workbench-footer/footer.mjs --from <kit>`.
+  - A code sample is `{{codeSample '<language>' CODE}}` in a `<pre>` (`docs-app/app/code-sample.ts`).
   - Write the guide from the code, the PRD and the README. Do not describe a feature that Kiln
     does not have.
 - `app`: the Ember app (Vite and Embroider). Its render and acceptance tests use the harnesses,

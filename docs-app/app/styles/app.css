@@ -1,11 +1,35 @@
-/* The Kiln guide: the layout of the sibling guides, on the Joinery tokens of the app. */
+/* The Kiln guide: the look of the Workbench guides (workbench-guide.css sets the --g-* colours).
+   Joinery and Lattice read these tokens. */
+.dark {
+  /* The light amber of the Kiln gem, for the links of the guide. */
+  --wb-tool: #e1ad7e;
+  --background: var(--g-bg);
+  --foreground: var(--g-fg);
+  --card: var(--g-surface);
+  --card-foreground: var(--g-fg);
+  --popover: var(--g-surface);
+  --popover-foreground: var(--g-fg);
+  --primary: var(--g-fg);
+  --primary-foreground: var(--g-bg);
+  --secondary: #2b2c30;
+  --secondary-foreground: var(--g-fg);
+  --muted: var(--g-surface);
+  --muted-foreground: var(--g-muted);
+  --accent: #2b2c30;
+  --accent-foreground: var(--g-fg);
+  --border: var(--g-border);
+  --input: var(--g-border);
+  --ring: var(--g-fg);
+  --radius: 9px;
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font: 16px/1.65 var(--font-sans, system-ui, sans-serif);
+  font: 16px/1.65 var(--g-font);
   background: var(--background);
   color: var(--foreground);
 }
@@ -13,212 +37,67 @@ body {
 /* Text links only: a Joinery Button that is a link keeps its own colors. */
 .guide-prose :is(p, li, dd) > a,
 .guide-grid a {
-  color: var(--primary);
+  color: var(--g-accent);
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .guide code,
-.guide pre {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.9em;
+/* The harness finds the shared header here. The box is not in the layout, so the header sticks. */
+.guide-bar {
+  display: contents;
 }
 
-.guide pre {
-  overflow-x: auto;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--muted);
-}
-
-/* The bar of the Kiln site (ember-workbench.dev/BRAND.md, section 2): dark in both themes, 56px,
-   the gem and the name, then the links. Pixels, as on the other Workbench sites. */
-body .site-nav {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: #0b0b14;
-  border-bottom: 1px solid rgb(255 255 255 / 0.12);
-  box-shadow: none;
-  color-scheme: dark;
-}
-
-body .site-nav > .container {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  max-width: 72rem;
-  min-height: 56px;
+.guide-layout {
+  display: grid;
   margin: 0 auto;
-  padding: 0 clamp(16px, 3vw, 2rem);
 }
 
-body .site-nav ul {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
+.guide-main {
+  min-width: 0;
+}
+
+/* The contents: the layout and the text are in workbench-guide.css. */
+.guide-sidebar {
+  position: sticky;
+  align-self: start;
+  overflow-y: auto;
+  /* The sidebar scrolls, so it cuts what is outside. This is the room for the box of a link. */
+  margin-left: -12px;
+}
+
+.guide-sidebar nav,
+.guide-sidebar summary {
+  margin-left: 12px;
+}
+
+.guide-sidebar summary {
+  display: none;
+}
+
+.guide-sidebar ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-body .site-nav a,
-body .site-nav a:visited {
-  color: #cbd5e1;
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: none;
+.guide-sidebar .guide-group {
+  margin: 0;
+  font: inherit;
 }
 
-body .site-nav a:hover,
-body .site-nav a[aria-current='page'],
-body .site-nav a.brand {
-  color: #f8fafc;
-}
-
-body .site-nav a.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-/* Open Kiln: the one action of the bar, in the colour of Kiln. */
-body .site-nav a.bar-action {
-  padding: 0.3rem 0.75rem;
-  border-radius: 999px;
-  background: #f59e0b;
-  color: #0b0b14;
-  font-weight: 600;
-}
-
-body .site-nav :focus-visible {
-  outline: 2px solid #f8fafc;
-  outline-offset: 2px;
-}
-
-@media (max-width: 575px) {
-  body .site-nav a,
-  body .site-nav a:visited {
-    font-size: 14px;
-  }
-
-  body .site-nav ul {
-    gap: 0.9rem;
-  }
-
-  body .site-nav .wide-only {
-    display: none;
-  }
-}
-
-/* The Scribe palette (guide-palette.gts): its search button sits on the dark bar. */
-body .site-nav .guide-search {
-  gap: 0.75rem;
-  border-color: rgb(255 255 255 / 0.2);
-  background: transparent;
-  color: #cbd5e1;
-}
-
-body .site-nav .guide-search:hover {
-  background: rgb(255 255 255 / 0.08);
-  color: #f8fafc;
-}
-
-.guide-search-keys {
-  display: inline-flex;
-  gap: 0.15rem;
-}
-
-/* The Joinery Kbd grey (#71717b on #f4f4f5) is 4.39:1, under the AA 4.5:1 that the guide audit needs. */
-.guide-search-keys kbd {
-  color: #52525b;
-}
-
-/* A phone has no keyboard shortcut to show. */
-@media (max-width: 760px) {
-  .guide-search-keys,
-  .guide-search-more {
-    display: none;
-  }
-}
-
-.guide-layout {
-  display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
-  gap: 2rem;
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 2rem clamp(16px, 3vw, 2rem);
-}
-
-.guide-nav {
-  position: sticky;
-  top: calc(56px + 1rem);
-  align-self: start;
-  max-height: calc(100vh - 56px - 2rem);
-  overflow-y: auto;
-}
-
-.guide-nav ul {
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
-}
-
-/* The name of a group of pages: Start, Review, Plan, Connect. */
-.guide-nav .guide-group {
-  margin: 0 0 0.3rem;
-  padding: 0 0.6rem;
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.guide-nav a {
+.guide-sidebar a {
   display: block;
-  padding: 0.3rem 0.6rem;
-  border-radius: var(--radius);
+  border-radius: 8px;
   text-decoration: none;
 }
 
-.guide .guide-nav a {
-  color: var(--foreground);
-}
-
-.guide .guide-nav a.active {
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-  font-weight: 600;
-}
-
-.guide-prose {
-  max-width: 46rem;
-}
-
-.guide-prose h1 {
-  margin-top: 0;
-  font-size: 2rem;
-  line-height: 1.2;
-}
-
-.guide-prose h2 {
-  margin-top: 2.2rem;
-}
-
-.guide-eyebrow,
 .guide-lead {
   color: var(--muted-foreground);
 }
 
 .guide-lead {
-  font-size: 1.15rem;
+  font-size: 18px;
 }
 
 .guide-actions {
@@ -248,14 +127,16 @@ body .site-nav .guide-search:hover {
   margin: 0.3rem 0 1rem;
 }
 
-/* The status of a feature that Kiln does not have yet. The border has the colour of Kiln. */
+/* The status of a feature that Kiln does not have yet. */
 .guide-status {
-  margin: 0 0 1.5rem;
-  padding: 0.7rem 1rem;
-  border: 1px solid var(--border);
-  border-left: 4px solid #b45309;
-  border-radius: var(--radius);
-  background: var(--muted);
+  margin: 0 0 24px;
+  padding: 14px 0;
+  border-block: 1px solid var(--g-border);
+  color: var(--g-muted);
+}
+
+.guide-status strong {
+  color: var(--g-accent);
 }
 
 /* A Lattice grid of the guide: the env vars of the database, the stages of a cycle. */
@@ -268,14 +149,49 @@ body .site-nav .guide-search:hover {
   contain: inline-size;
 }
 
-/* A code example of the guide: the SQL and the Django view on the page Flag sources. */
+.guide-grid .lt-cell {
+  padding-block: 7px;
+  line-height: 1.45;
+}
+
+/* A code sample of the guide (code-sample.ts), in the colours of the landing pages. */
 .guide-prose pre {
   overflow-x: auto;
-  padding: 0.8rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--muted);
-  font-size: 0.85rem;
+  padding: 18px 20px;
+  border: 1px solid var(--g-border);
+  border-radius: 14px;
+  background: var(--g-code-bg);
+  font-size: 14px;
+  line-height: 1.72;
+}
+
+/* A long name or path breaks, so it does not widen the page on a phone. */
+.guide-prose :not(pre) > code {
+  overflow-wrap: anywhere;
+}
+
+.guide-prose pre i {
+  font-style: normal;
+}
+
+.guide-prose pre .k {
+  color: #cf9bee;
+}
+
+.guide-prose pre .t {
+  color: #7bcf9d;
+}
+
+.guide-prose pre .f {
+  color: #8fb7f0;
+}
+
+.guide-prose pre .n {
+  color: #e6b962;
+}
+
+.guide-prose pre .c {
+  color: #9da0a6;
 }
 
 /* The steps from a plan to a release, on the Lumberyard page. */
@@ -287,18 +203,31 @@ body .site-nav .guide-search:hover {
   margin-bottom: 0.5rem;
 }
 
-@media (max-width: 760px) {
-  .guide-layout {
-    grid-template-columns: 1fr;
+@media (max-width: 860px) {
+  .guide-sidebar {
+    position: static;
   }
 
-  .guide-nav {
-    position: static;
-    max-height: none;
+  .guide-sidebar summary {
+    display: list-item;
+    padding: 8px 0;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .guide-sidebar nav {
+    padding-top: 12px;
   }
 }
 
-/* The links of the Workbench footer are amber, as the rest of Kiln. */
-:root {
-  --wb-accent: light-dark(#b45309, #f59e0b);
+/* The six links of this site need more room than the shared header has just above its menu. */
+@media (860px <= width < 960px) {
+  body .wb-header .wb-nav ul {
+    gap: 16px;
+    margin-right: 0;
+  }
+
+  body .wb-header a.wb-search {
+    width: 156px;
+  }
 }

@@ -1,4 +1,21 @@
+import { codeSample } from 'docs-app/code-sample'
 import GuideStatus from 'docs-app/components/guide-status'
+
+/** One delivery of a webhook: two headers, then the body. */
+const DELIVERY = `x-kiln-event: issue.state
+x-kiln-signature: sha256=<HMAC-SHA256 of the body with the secret, as hex>
+
+{
+  "type": "issue.state",
+  "team": "KLN",
+  "issue": "<ID>",
+  "key": "KLN-12",
+  "event": "<ID>",
+  "from": "started",
+  "to": "review",
+  "at": 1765130400000,
+  "actor": { "kind": "person", "id": "octocat" }
+}`
 
 /** Private teams, roles and the webhooks out (FR-29, WI-26). */
 <template>
@@ -109,10 +126,7 @@ import GuideStatus from 'docs-app/components/guide-status'
       </li>
     </ol>
     <p>Each delivery is a POST with JSON:</p>
-    <pre><code>x-kiln-event: issue.state x-kiln-signature: sha256=&lt;HMAC-SHA256 of the body with
-        the secret, as hex&gt; { "type": "issue.state", "team": "KLN", "issue": "&lt;ID&gt;", "key":
-        "KLN-12", "event": "&lt;ID&gt;", "from": "started", "to": "review", "at": 1765130400000,
-        "actor": { "kind": "person", "id": "octocat" } }</code></pre>
+    <pre tabindex='0'>{{codeSample 'http' DELIVERY}}</pre>
     <ul>
       <li>Check the signature before you read the body.</li>
       <li>
