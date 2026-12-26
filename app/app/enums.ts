@@ -25,6 +25,16 @@ export class Tab extends Enum {
   override get label(): string {
     return this === Tab.Files ? 'Files changed' : super.label
   }
+
+  /** The name on a phone (FR-24): the tabs of a phone are one row, so Files has its short name. */
+  get shortLabel(): string {
+    return super.label
+  }
+
+  /** The order on a phone, from the approved board of the phone: what a reviewer reads first. */
+  static get phoneOrder(): Tab[] {
+    return [Tab.Conversation, Tab.Files, Tab.Checks, Tab.Commits, Tab.Documents, Tab.Polish]
+  }
 }
 
 /** The kinds of an interview with Foreman (K-5). Each kind starts the Skillsaw skill of its name. */

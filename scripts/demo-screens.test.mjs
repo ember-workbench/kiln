@@ -1,17 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  CHECKED,
   DEMO_PRS,
   FORMS,
   LAYOUT,
   layoutProblems,
   mainProblems,
+  PHONE,
+  phoneProblems,
   prProblems,
   readArgs,
   routesOf,
   textProblems,
   WIDTHS,
-  widthsOf,
 } from './demo-screens.mjs'
 import { SCREENS } from './demo-controls.mjs'
 
@@ -35,16 +37,30 @@ test('the check covers each pull request of the demo, at 1440 and 2560', () => {
   assert.deepEqual(WIDTHS, [1440, 2560])
 })
 
-// The loading state (work item 6): the loading screens of boards Loading A and B at 1440 px,
-// 2560 px and a phone.
-test('the loading screens are checked at 1440, 2560 and on a phone', () => {
+// Each screen has the check of the phone (FR-24, finding 1 of the app polish), also the loading
+// screens of boards Loading A and B (work item 6).
+test('each screen is checked at 1440, 2560 and on a phone of 390 by 844', () => {
   const loading = routesOf().filter(route => route.name.startsWith('Loading'))
   assert.deepEqual(
     loading.map(route => route.name),
     ['Loading A, first visit', 'Loading B, repeat visit'],
   )
-  for (const route of loading) assert.deepEqual(widthsOf(route), [1440, 2560, 390])
-  assert.deepEqual(widthsOf(routesOf()[0]), [1440, 2560])
+  assert.deepEqual(CHECKED, [1440, 2560, 390])
+  assert.deepEqual(PHONE, { width: 390, height: 844 })
+})
+
+test('on a phone, a side scroll or a main heading under the first window is a problem', () => {
+  assert.deepEqual(phoneProblems({ scrollWidth: 390, headings: [[74, 102]] }), [])
+  assert.deepEqual(phoneProblems({ scrollWidth: 412, headings: [[74, 102]] }), [
+    'the page is 412 px wide and scrolls to the side',
+  ])
+  // The sidebar over the page: the title of #144 was 1,052 px down.
+  assert.deepEqual(phoneProblems({ scrollWidth: 390, headings: [[1052, 1124]] }), [
+    'the main heading starts at 1052 px, under the first window',
+  ])
+  assert.deepEqual(phoneProblems({ scrollWidth: 390, headings: [] }), [
+    'the page has no main heading',
+  ])
 })
 
 test('the routes are each screen of the click test, then the page of each pull request', () => {

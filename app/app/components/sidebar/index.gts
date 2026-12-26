@@ -4,7 +4,7 @@ import { service } from '@ember/service'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { modifier } from 'ember-modifier'
-import { PanelLeft, Settings } from 'lucide'
+import { PanelLeft, Settings, X } from 'lucide'
 import { Button, Icon } from '@ember-joinery/ember'
 import type RouterService from '@ember/routing/router-service'
 import {
@@ -25,9 +25,10 @@ import type FlagsService from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
 import type InterviewsService from 'kiln/services/interviews'
 import type LiveryService from 'kiln/services/livery'
-import { OperateState, type default as OperateService } from 'kiln/services/operate'
+import type OperateService from 'kiln/services/operate'
 import type PreferencesService from 'kiln/services/preferences'
 import type ShellService from 'kiln/services/shell'
+import type SidebarService from 'kiln/services/sidebar'
 import type StickRangeService from 'kiln/services/stick-range'
 import type StackListService from 'kiln/services/stack-list'
 import type TrackerService from 'kiln/services/tracker'
@@ -86,7 +87,8 @@ const trackerLink = ({
  * the settings and the theme. Plans and Insights open from the stack page (DEC-5).
  *
  * The nav is plain links: the Joinery Sidebar parts need SidebarProvider, which turns the sidebar
- * into a sheet under 768 px, and the panes must stack under 600 px instead (FR-24).
+ * into a sheet under 768 px of the window. Kiln does so under 600 px of the shell (FR-24): the
+ * frame puts this component into a Joinery Sheet.
  */
 export default class KilnSidebar extends Component {
   @service declare flags: FlagsService
@@ -97,6 +99,7 @@ export default class KilnSidebar extends Component {
   @service declare preferences: PreferencesService
   @service declare router: RouterService
   @service declare shell: ShellService
+  @service('sidebar') declare reads: SidebarService
   @service('stick-range') declare stickRange: StickRangeService
   @service('stack-list') declare stackList: StackListService
   @service declare tracker: TrackerService
@@ -106,29 +109,9 @@ export default class KilnSidebar extends Component {
    * switch to another account. The modifier runs again when its argument changes.
    */
   readCounts = modifier((_element: HTMLElement, [account]: [string | null]) => {
-    // After a tick: the reads of #readCounts must not make the modifier run again.
-    if (account !== null) void waitForPromise(Promise.resolve().then(() => this.#readCounts()))
+    // After a tick: the reads must not make the modifier run again.
+    if (account !== null) void waitForPromise(Promise.resolve().then(() => this.reads.read()))
   })
-
-  /**
-   * The tree needs the list, and the Tracker group shows the team, its sync state and the counts
-   * (board Sidebar). So the sidebar reads the list, opens the team and reads Operate when their
-   * flags are on, as their pages do.
-   */
-  async #readCounts(): Promise<void> {
-    // A link to a page other than the list: the tree needs the list too.
-    if (this.host.ready && this.stackList.list === null && this.stackList.error === null)
-      await this.stackList.load()
-    await this.flags.loading
-    await this.#openTeam()
-    if (this.host.ready && this.flags.on(Flag.Operate) && this.operate.state === OperateState.Idle)
-      await this.operate.load()
-  }
-
-  async #openTeam(): Promise<void> {
-    const port = this.host.ready ? this.host.host?.tracker : undefined
-    if (port && this.flags.on(Flag.Issues) && !this.tracker.source) await this.tracker.open(port)
-  }
 
   get route(): string {
     return this.router.currentRouteName ?? ''
@@ -333,13 +316,23 @@ export default class KilnSidebar extends Component {
     <div class='kiln-sidebar-top' {{this.readCounts this.host.account}}>
       <div class='kiln-sidebar-head'>
         <SidebarAccount />
-        <Button
-          @variant='ghost'
-          @size='icon'
-          class='kiln-sidebar-collapse'
-          aria-label='Hide the sidebar (⌘B)'
-          {{on 'click' this.shell.toggleSidebar}}
-        ><Icon @icon={{PanelLeft}} @size={{18}} /></Button>
+        {{#if this.shell.phone}}
+          <Button
+            @variant='ghost'
+            @size='icon'
+            class='kiln-sidebar-collapse'
+            aria-label='Close the menu'
+            {{on 'click' this.shell.closeMenu}}
+          ><Icon @icon={{X}} @size={{20}} /></Button>
+        {{else}}
+          <Button
+            @variant='ghost'
+            @size='icon'
+            class='kiln-sidebar-collapse'
+            aria-label='Hide the sidebar (⌘B)'
+            {{on 'click' this.shell.toggleSidebar}}
+          ><Icon @icon={{PanelLeft}} @size={{18}} /></Button>
+        {{/if}}
       </div>
       {{#if this.host.ready}}
         <div class='kiln-sidebar-search'><SidebarSearch /></div>

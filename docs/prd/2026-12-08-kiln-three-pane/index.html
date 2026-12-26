@@ -904,7 +904,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
     <li><b>Given</b> the app is open on a screen wider than 600 px<br><b>When</b> the app loads<br><b>Then</b> the screen shows the sidebar, the centre with a slim toolbar, and the inspector, and it shows no top bar<br></li>
     <li><b>Given</b> the sidebar is visible<br><b>When</b> the user presses ⌘B<br><b>Then</b> the sidebar hides, and ⌘B shows it again<br></li>
     <li><b>Given</b> the inspector is visible<br><b>When</b> the user selects the inspector button in the toolbar<br><b>Then</b> the inspector hides, and the same button shows it again<br></li>
-    <li><b>Given</b> the window is narrower than 600 px<br><b>When</b> the app loads<br><b>Then</b> the three panes stack, one above the other<br></li>
+    <li><b>Given</b> the window is narrower than 600 px<br><b>When</b> the app loads<br><b>Then</b> the page shows first with its inspector under it, and the sidebar is a drawer that the button Menu opens (FR-24 of the Kiln plan)<br></li>
     <li><b>Given</b> the app runs in the desktop build<br><b>When</b> the user drags the toolbar<br><b>Then</b> the window moves, and the sidebar head leaves room for the window controls<br></li></ul></div></details></article>
   <article class="req" id="FR-2"><h3><span class="req-id">FR-2</span>The sidebar</h3><details class="more"><summary>Show more</summary><div class="more-body"><ul class="ac">
     <li><b>Given</b> the user is signed in<br><b>When</b> the sidebar renders<br><b>Then</b> the head shows the logo mark, the name and the account switch. Below it are the search (⌘K), Stacks, Inbox and Review requests with their counts<br></li>
@@ -1173,10 +1173,11 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
 
 <section id="changelog">
   <h2>Changelog</h2>
-  <p>The last change was on 2026-12-08.</p>
+  <p>The last change was on 2026-12-26.</p>
   <details class="more"><summary>Show the changes</summary><div class="more-body"><div class="table-wrap"><table>
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
-    <tbody><tr><td class="num">2026-12-08</td><td>Joe Gaudet</td><td>First draft (TP-0).</td></tr></tbody>
+    <tbody><tr><td class="num">2026-12-26</td><td>Joe Gaudet (agent)</td><td>Changed FR-1, from the design audit that the owner approved: under 600 px the sidebar is a drawer, and the panes do not stack.</td></tr>
+    <tr><td class="num">2026-12-08</td><td>Joe Gaudet</td><td>First draft (TP-0).</td></tr></tbody>
   </table></div></div></details>
 </section>
 

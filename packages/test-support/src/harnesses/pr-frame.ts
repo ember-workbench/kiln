@@ -46,6 +46,27 @@ export class PrFrameHarness extends ComponentHarness {
       .click()
   }
 
+  /** The link back to the stack in the toolbar of a phone, for example "Playwright driver". */
+  async back(): Promise<string> {
+    const back = this.elementBy(testId('kiln-pr-back'))
+    return (await back.count()) === 0 ? '' : flat(await back.text())
+  }
+
+  /** Goes back to the stack with the link of the toolbar of a phone. */
+  async goBack(): Promise<void> {
+    await this.elementBy(testId('kiln-pr-back')).click()
+  }
+
+  /** The actions of the bar at the bottom of a phone, for example `['Open on GitHub', 'Refresh']`. */
+  async bottomBar(): Promise<string[]> {
+    const actions = await this.elementBy(testId('kiln-pr-bottom-action')).all()
+    return Promise.all(
+      actions.map(
+        async action => (await action.attribute('aria-label')) ?? flat(await action.text()),
+      ),
+    )
+  }
+
   /** The place in the stack, the pill of the toolbar: for example "2 of 4", or an empty text. */
   async position(): Promise<string> {
     const position = this.elementBy(testId('kiln-pr-frame-position'))

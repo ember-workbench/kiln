@@ -151,6 +151,83 @@ export class ShellHarness extends ComponentHarness {
     await this.elementBy(role('button', { name: 'Show the sidebar (⌘B)' })).click()
   }
 
+  /** The name of the button that opens the drawer on a phone (FR-24), or an empty text. */
+  async menuLabel(): Promise<string> {
+    const menu = this.elementBy(testId('kiln-menu'))
+    return (await menu.count()) === 1 ? ((await menu.attribute('aria-label')) ?? '') : ''
+  }
+
+  /** True when the drawer is open, as its button says it (`aria-expanded`). */
+  async menuOpen(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-menu')).attribute('aria-expanded')) === 'true'
+  }
+
+  /** Opens the drawer of the sidebar with the button of the toolbar. */
+  async openMenu(): Promise<void> {
+    await this.elementBy(testId('kiln-menu')).click()
+  }
+
+  /** Closes the drawer with the button of its head. */
+  async closeMenu(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Close the menu' })).click()
+  }
+
+  /** Presses Escape in the drawer. */
+  async escapeMenu(): Promise<void> {
+    await this.elementBy(testId('kiln-sidebar')).press('Escape')
+  }
+
+  /**
+   * Presses the scrim: the part of the page beside the drawer. The harnessed Query API clicks the
+   * middle of an element, so this sends the pointer events in the page: in-page driver only.
+   */
+  async pressScrim(): Promise<void> {
+    const scrim = globalThis.document?.querySelector<HTMLElement>('.jn-sheet-overlay')
+    if (!scrim) throw new Error('The page has no scrim')
+    const at = { bubbles: true, cancelable: true, clientX: 385, clientY: 400, button: 0 }
+    scrim.dispatchEvent(new PointerEvent('pointerdown', { ...at, pointerId: 1 }))
+    scrim.dispatchEvent(new PointerEvent('pointerup', { ...at, pointerId: 1 }))
+    scrim.dispatchEvent(new MouseEvent('click', at))
+    await new Promise(resolve => globalThis.requestAnimationFrame(() => resolve(undefined)))
+  }
+
+  /** True when the button of the drawer has the focus. In-page driver only. */
+  async menuFocused(): Promise<boolean> {
+    return globalThis.document?.activeElement?.matches('[data-test-kiln-menu]') ?? false
+  }
+
+  /**
+   * The top of the first heading of the centre, in CSS px from the top of the shell: 844 or more
+   * is under the first window of a phone. In-page driver only.
+   */
+  async headingTop(): Promise<number> {
+    const shell = globalThis.document?.querySelector<HTMLElement>('[data-test-kiln-shell]')
+    const heading = shell?.querySelector<HTMLElement>('[data-test-kiln-main] h1')
+    if (!shell || !heading) throw new Error('The centre has no heading')
+    const scale = shell.getBoundingClientRect().width / shell.offsetWidth || 1
+    return Math.round(
+      (heading.getBoundingClientRect().top - shell.getBoundingClientRect().top) / scale,
+    )
+  }
+
+  /**
+   * The buttons, tabs and fields of a part of the shell that are under `min` CSS px high or wide,
+   * as "name (width x height)". A link in a line of text is not in the list. In-page driver only.
+   */
+  async smallControls(part: 'toolbar' | 'main' | 'sidebar', min = 44): Promise<string[]> {
+    const root = globalThis.document?.querySelector(`[data-test-kiln-${part}]`)
+    if (!root) throw new Error(`The page has no ${part}`)
+    const query =
+      'button, select, input:not([type="hidden"]), summary, [role="tab"], [role="radio"], [role="button"], a.jn-button, .kiln-nav-link, .kiln-side-tree-pr'
+    return [...root.querySelectorAll<HTMLElement>(query)]
+      .filter(control => control.checkVisibility() && control.offsetHeight > 2)
+      .filter(control => control.offsetHeight < min || control.offsetWidth < min)
+      .map(control => {
+        const name = control.getAttribute('aria-label') ?? flat(control.textContent ?? '')
+        return `${name} (${control.offsetWidth}x${control.offsetHeight})`
+      })
+  }
+
   /** Presses a key chord in the centre pane, for example `ControlOrMeta+b`. */
   async press(chord: string): Promise<void> {
     await this.elementBy(testId('kiln-main')).press(chord)

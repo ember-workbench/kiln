@@ -1,6 +1,6 @@
 import { LinkTo } from '@ember/routing'
 
-/** One pull request in Kiln: the tabs, the stack rail and the plan panel. */
+/** One pull request in Kiln: the tabs, the stack in the sidebar and the plan panel. */
 <template>
   <article class='guide-prose'>
     <h1>The pull request page</h1>
@@ -50,11 +50,22 @@ import { LinkTo } from '@ember/routing'
       that is a claude.ai link opens in the browser.
     </p>
 
-    <h2>The stack rail</h2>
+    <h2>The stack in the sidebar</h2>
     <p>
-      When the pull request is in a stack or in a chain of branches, the stack rail shows each pull
-      request of it, top first. Click a pull request to open it. Kiln keeps the tab. On a phone, the
-      rail is in a menu.
+      The sidebar shows your stacks, and each pull request of them, top first. Click a pull request
+      to open it.
+    </p>
+
+    <h2>On a phone</h2>
+    <p>
+      On a screen less than 600 px wide, the pull request shows first. The row at the top has the
+      way back to the stack, the place in the stack, and
+      <strong>Menu</strong>. Click
+      <strong>Menu</strong>
+      to open the sidebar. The bar at the bottom has
+      <strong>Open on GitHub</strong>
+      and
+      <strong>Refresh</strong>.
     </p>
 
     <h2>The plan panel</h2>

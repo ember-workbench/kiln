@@ -649,6 +649,12 @@ body {
   color: var(--foreground);
 }
 
+/* The last crumb of a page can be its heading: it keeps the look of the crumb. */
+.kiln-toolbar-title .jn-breadcrumb-list h1 {
+  font: inherit;
+  color: inherit;
+}
+
 .kiln-toolbar-actions {
   display: flex;
   flex-wrap: wrap;
@@ -751,45 +757,9 @@ body {
   }
 }
 
-/* Under 600 CSS px (FR-24) the three panes stack, one above the other, and the sides are 16 px. */
-@container kiln-frame (width < 600px) {
-  .kiln-bar-separator {
-    display: none;
-  }
-
-  .kiln-shell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'sidebar' 'main' 'aside';
-  }
-
-  .kiln-sidebar,
-  .kiln-inspector {
-    inline-size: auto;
-    border-inline: 0;
-    border-block-end: 1px solid var(--kiln-line);
-  }
-
-  .kiln-sidebar-inner {
-    min-height: 0;
-  }
-
-  .kiln-sidebar-top {
-    position: static;
-    max-height: none;
-  }
-
-  :is(.kiln-main, .kiln-page) > :not(.kiln-toolbar) {
-    margin-inline: 16px;
-  }
-
-  .kiln-main > .kiln-page {
-    margin: 0;
-  }
-
-  .kiln-toolbar {
-    position: static;
-    padding-inline: 16px;
-  }
+/* The title and the button of the drawer are one row on a phone. A wide toolbar is one row. */
+.kiln-toolbar-row {
+  display: contents;
 }
 
 /*
@@ -1881,25 +1851,6 @@ span.kiln-signal {
   font: 12.5px var(--font-mono);
 }
 
-/* A phone (FR-24): the sides of 16 px, and the crumbs wrap, because the toolbar does not stick. */
-@container kiln-frame (width < 600px) {
-  .kiln-page > .kiln-pr-article {
-    padding: 24px 16px 48px;
-  }
-
-  .kiln-pr-frame .kiln-toolbar-title,
-  .kiln-crumbs ol {
-    flex-wrap: wrap;
-    overflow: visible;
-  }
-
-  .kiln-crumbs,
-  .kiln-crumbs li:last-child {
-    overflow: visible;
-    white-space: normal;
-  }
-}
-
 /* The place in the stack, next to the crumbs: "3 of 4". */
 .kiln-pill {
   padding: 2px 8px;
@@ -2231,6 +2182,8 @@ span.kiln-signal {
 
 .kiln-pr-problem {
   margin-block-start: 2rem;
+  /* The width of the page less its margins: 100% and the margins are wider than the window. */
+  inline-size: auto;
 }
 
 /* The tabs of the PR frame (FR-10, FR-11). */
@@ -5324,6 +5277,7 @@ span.kiln-signal {
 }
 
 .kiln-operate-source-head {
+  box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
