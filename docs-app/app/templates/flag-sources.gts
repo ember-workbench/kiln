@@ -207,8 +207,8 @@ def kiln_waffle(request):
     <h2>Settings</h2>
     <p>
       Kiln reads these settings with
-      <a href='https://joegaudet.com/till/'>Till</a>. A secret stays on the Kiln server, and the app
-      never gets it. Kiln reads a source only when all of its keys are set.
+      <a href='https://ember-workbench.dev/till/'>Till</a>. A secret stays on the Kiln server, and
+      the app never gets it. Kiln reads a source only when all of its keys are set.
     </p>
     <div class='guide-grid'>
       <LatticeGrid @data={{SETTINGS}} @label='The flag source settings' @rowHeight='auto' as |g|>
@@ -221,7 +221,7 @@ def kiln_waffle(request):
     </div>
     <p>
       Kiln reads each answer of a provider as a
-      <a href='https://joegaudet.com/millwork/'>Millwork</a>
+      <a href='https://ember-workbench.dev/millwork/'>Millwork</a>
       value. When an answer does not have the expected shape, Kiln refuses it, and the error names
       the provider.
     </p>
