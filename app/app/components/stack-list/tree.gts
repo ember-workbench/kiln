@@ -159,11 +159,14 @@ export default class Tree extends Component<{
           as |g|
         >
           {{! The column sizes of board Stacks at 1440 px with the sidebar of 314 px (TP-13): the
-            pull request takes the room that is left. }}
+            pull request takes the room that is left. With no `@minSize`, that room is 0 px in a
+            narrow centre, for example at 1200 px, and the title goes away. From 180 px the grid
+            scrolls sideways. }}
           <g.Column
             @id='pr'
             @label='Pull request'
             @size={{195}}
+            @minSize={{180}}
             @flex={{1}}
             @value={{prValue}}
             @columnDef={{hash spanColumns=spanColumns}}

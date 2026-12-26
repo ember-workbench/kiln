@@ -17,6 +17,8 @@ dist-tests/
 scripts/workbench-footer/
 docs-app/app/components/workbench-footer.gts
 docs-app/app/styles/workbench-footer.css
+docs-app/app/styles/workbench-guide.css
+docs-app/app/components/workbench-header.gts
 app/app/components/workbench-footer.gts
 app/app/styles/workbench-footer.css
 app/dist-demo/
