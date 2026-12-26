@@ -2515,7 +2515,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
 
   <article class="req" id="FR-9">
     <h3><span class="req-id">FR-9</span>A pull request opens in place in the PR frame</h3>
-    <p>A click on a pull request shows it in the PR frame in the same window. The frame has a header with the title, the number, the head and base, the state, the position in the stack and the four signals. It has six tabs with counts: Conversation, Commits, Checks, Files changed, Documents and Polish. It also has the stack rail and the plan panel. A click on another pull request of the rail swaps it in place. Back shows the last view again.</p>
+    <p>A click on a pull request shows it in the PR frame in the same window. The frame has a header with the title, the number, the head and base, the state, the position in the stack and the four signals. It has six tabs with counts: Conversation, Files changed, Checks, Commits, Documents and Polish. It also has the stack rail and the plan panel. A click on another pull request of the rail swaps it in place. Back shows the last view again.</p>
     <ul class="ac">
       <li><b>Given</b> the list with #226<br><b>When</b> the user selects #226<br><b>Then</b> the PR frame shows #226 with "2 of 4 in stack #12", and the URL is <code>#/pr/joegaudet/ember-lattice/226/conversation</code><br></li>
       <li><b>Given</b> #226 in the PR frame<br><b>When</b> the user selects #229 in the stack rail<br><b>Then</b> #229 replaces #226 with no blank frame<br><b>And</b> Back shows #226 again<br></li>

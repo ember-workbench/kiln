@@ -20,9 +20,9 @@ import { LinkTo } from '@ember/routing'
     <p>Each tab shows a count, as on GitHub.</p>
     <ul>
       <li><strong>Conversation</strong>: the description and the timeline of the pull request.</li>
-      <li><strong>Commits</strong>: the commits of the pull request.</li>
-      <li><strong>Checks</strong>: the checks of the head commit, in groups.</li>
       <li><strong>Files changed</strong>: the changed files and their diff.</li>
+      <li><strong>Checks</strong>: the checks of the head commit, in groups.</li>
+      <li><strong>Commits</strong>: the commits of the pull request.</li>
       <li><strong>Polish</strong>: the polish rounds of the pull request, newest first, with the
         findings of each round. A pull request in a Coder insights group shows a hint.</li>
     </ul>

@@ -41,7 +41,7 @@ const countOf = (counts: PrFrame['counts'], pages: number, rounds: number, tab: 
  * The PR frame (FR-9) in the three panes (board Main). The toolbar has the breadcrumb (repo,
  * stack, pull request), the place in the stack, Refresh, Open on GitHub and the inspector button.
  * The sidebar tree takes the place of the stack rail and of Back. The centre has the title, the
- * branches, the signals and the tabs Conversation, Commits, Checks, Files changed, Documents and
+ * branches, the signals and the tabs Conversation, Files changed, Checks, Commits, Documents and
  * Polish (FR-16 of the ladders and insights PRD): each tab is a link of the route. The inspector
  * has the tabs Plan, Review and Details. Only the desktop layout has room for the inspector: in two
  * panes (FR-25) and on a phone (FR-24), link chips take its place.
@@ -165,7 +165,7 @@ export default class PrFrameView extends Component<{
     if (frame === null) return []
     const rounds = this.stackList.ladderOf(frame.pr)?.rungs.length ?? 0
     const pages = documentsOf(frame, this.stackList).length
-    return (this.phone ? Tab.phoneOrder : Tab.values).map(tab => ({
+    return Tab.values.map(tab => ({
       tab,
       label: this.phone ? tab.shortLabel : tab.label,
       id: tab.value,
