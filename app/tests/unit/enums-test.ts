@@ -23,9 +23,9 @@ module('Unit | the enums of the app (rebuild FR-7)', function () {
       Tab.values.map(tab => [tab.value, tab.label]),
       [
         ['conversation', 'Conversation'],
-        ['commits', 'Commits'],
-        ['checks', 'Checks'],
         ['files', 'Files changed'],
+        ['checks', 'Checks'],
+        ['commits', 'Commits'],
         ['documents', 'Documents'],
         ['polish', 'Polish'],
       ],

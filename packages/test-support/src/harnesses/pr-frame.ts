@@ -18,7 +18,7 @@ class FrameSignalsHarness extends ComponentHarness {
 
 /**
  * The PR frame (FR-9) in the three panes (board Main): the toolbar with the breadcrumb, the header
- * of one pull request and its tabs. The tabs are Conversation, Commits, Checks, Files changed,
+ * of one pull request and its tabs. The tabs are Conversation, Files changed, Checks, Commits,
  * Documents and Polish (FR-16 of the ladders and insights PRD). `PrInspectorHarness` reads the
  * inspector, because the shell shows it in its own pane.
  */
