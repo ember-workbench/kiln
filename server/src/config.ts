@@ -32,7 +32,7 @@ export const serverManifest = defineManifest({
   /**
    * The GitHub org whose teams give the roles of Kiln and of the Benchdog dashboard (ADR "Kiln
    * takes roles from GitHub org teams"). The Kiln GitHub App must be installed on it with the
-   * organization permission Members: read.
+   * organization permission Members: read. The pull requests in its repos move issues (FR-15).
    */
   KILN_GITHUB_ORG: server(string, 'Ember-Workbench'),
   /** The start of the Kiln teams of the org: `<prefix>admins` and `<prefix>members`. */
@@ -81,7 +81,10 @@ export const serverManifest = defineManifest({
    * and the callback of the sign-in use it. With no URL, the server refuses each write by cookie.
    */
   KILN_PUBLIC_URL: server(url, undefined, optional),
-  /** The client ID of the Kiln GitHub App, for the sign-in of the dashboard (web flow). */
+  /**
+   * The client ID of the Kiln GitHub App, for the sign-in of the dashboard (web flow) and for the
+   * check of the token of POST /session. It is the app of the auth worker (KILN_CLIENT_ID).
+   */
   KILN_CLIENT_ID: server(string, undefined, optional),
   /** The client secret of the Kiln GitHub App. With no secret, the dashboard has no sign-in. */
   KILN_CLIENT_SECRET: secret(string, undefined, optional),

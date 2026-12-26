@@ -44,7 +44,8 @@ import GuideStatus from 'docs-app/components/guide-status'
         <code>KILN_TEAM_PREFIX</code>
         (<code>kiln-</code>) and
         <code>KILN_BENCHDOG_TEAM_PREFIX</code>
-        (<code>benchdog-</code>) are the starts of the team names.
+        (<code>benchdog-</code>) are the starts of the team names. The pull requests in the repos of
+        this org move issues.
       </li>
       <li>
         <code>KILN_APP_ID</code>
@@ -54,10 +55,15 @@ import GuideStatus from 'docs-app/components/guide-status'
         organization permission Members: read. With no ID or no key, nobody has a role.
       </li>
       <li>
-        <code>KILN_PUBLIC_URL</code>,
         <code>KILN_CLIENT_ID</code>
         and
-        <code>KILN_CLIENT_SECRET</code>: the Benchdog dashboard at
+        <code>KILN_CLIENT_SECRET</code>: the client ID and the client secret of your Kiln GitHub
+        App. Use the same app as your auth worker. The server checks each sign-in with them. Set
+        both.
+      </li>
+      <li>
+        <code>KILN_PUBLIC_URL</code>: with the client ID and the client secret, the Benchdog
+        dashboard at
         <code>/benchdog/</code>
         and its sign-in.
       </li>

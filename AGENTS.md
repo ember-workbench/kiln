@@ -268,6 +268,8 @@ The Electron binary downloads when it starts for the first time.
   the Postgres of `packages/db`.
   - `POST /session` checks the GitHub token of the app with `GET /user` and gives a session for
     one day. The database keeps the SHA-256 of the session token, and never the GitHub token.
+    With `KILN_CLIENT_ID` and `KILN_CLIENT_SECRET`, `checkTokenApp` (`src/github.ts`) first asks
+    GitHub if the token is of the Kiln GitHub App. When one has no value, the log names the two.
   - `GET /dovetail/ws` (`api/dovetail.ts`) is the Dovetail server of `nodeServer`, with the
     Postgres stores and the Postgres bus of `@dovetail-ts/server/postgres` (Dovetail ADR 0028).
     A session joins the room `team:<KEY>` only when the GitHub org gives its login a team role
@@ -298,7 +300,8 @@ The Electron binary downloads when it starts for the first time.
     because the app opens the first team.
   - `POST /hooks/github` (`src/hooks.ts`, Tracker WI-15, FR-15) is the `pull_request` webhook of
     the Kiln GitHub App. It checks `x-hub-signature-256` with `KILN_GITHUB_WEBHOOK_SECRET`, and
-    with no secret it refuses each event. `Tracker.movePullRequest` finds the key with
+    with no secret it refuses each event. Only a repo of `KILN_GITHUB_ORG` moves an issue: each
+    other event answers 200 with no move. `Tracker.movePullRequest` finds the key with
     `findIssue` of `@kiln/stacks` and the prefixes of the ledger. It moves the issue with
     `moveByPullRequest` of `@kiln/tracker-docs`, as GitHub, in the lock of the team, then runs
     the pass. Open, open again and ready for review give In review. A merge into the default
