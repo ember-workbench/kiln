@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kiln: the plan Playwright driver with its stack</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#b45309}a:hover{color:#92400e}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #f6f4f1; color: #1c1917; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column">
+<dc-import name="Bar" active="plans" hint-size="100%,56px"></dc-import>
+<main style="flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 20px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+
+<nav aria-label="Breadcrumb" style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: #57534e">
+<a href="Plan.dc.html" style="color: #57534e">Plans</a><span aria-hidden="true">›</span><span>joegaudet/harnessed</span><span aria-hidden="true">›</span><span aria-current="page" style="color: #1c1917; font-weight: 600">Playwright driver</span>
+</nav>
+
+<header style="display: flex; flex-direction: column; gap: 10px; max-width: 920px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #57534e">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6b645e">Product requirements</span>
+<span style="padding: 2px 8px; border-radius: 999px; background: #ecfdf3; color: #166534; font-size: 12px; font-weight: 600">Approved</span>
+<span>Joe Gaudet · updated 2026-12-03</span>
+</div>
+<h1 style="margin: 0; font-size: 34px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em">Playwright driver</h1>
+<p style="margin: 0; font-size: 16px; color: #44403c">The plan of Stack #5, read from <code style="font: 500 13px 'JetBrains Mono', monospace">docs/prd/2026-12-01-playwright-driver</code> and <code style="font: 500 13px 'JetBrains Mono', monospace">docs/links.json</code> at the head of the stack. Each work item shows its pull request, its review and the ladder of its polish rounds.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px">
+<a href="Main.dc.html" style="min-height: 38px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 8px; background: #b45309; color: #ffffff; font-weight: 600; text-decoration: none">Open Stack #5</a>
+<a href="#" style="min-height: 38px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 8px; border: 1px solid #d6d0c8; background: #ffffff; color: #1c1917; font-weight: 600; text-decoration: none; box-sizing: border-box">Read the full PRD</a>
+<span style="min-height: 38px; display: inline-flex; align-items: center; padding: 0 4px; font-size: 13px; color: #57534e">9 FRs · 3 NFRs · 5 work items · epic <span style="font: 500 12px 'JetBrains Mono', monospace; margin-left: 6px">HAR-58</span></span>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+<nav aria-label="On this page" style="flex: 1 1 180px; max-width: 200px; display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6b645e; padding: 0 10px 6px">On this page</span>
+<a href="#work" aria-current="true" style="padding: 8px 10px; border-radius: 8px; background: #fdf2e3; color: #92400e; font-weight: 600; text-decoration: none">Work items</a>
+<a href="#reqs" style="padding: 8px 10px; border-radius: 8px; color: #44403c; text-decoration: none">Requirements</a>
+<a href="#polish" style="padding: 8px 10px; border-radius: 8px; color: #44403c; text-decoration: none">Polish ladders</a>
+<a href="#decisions" style="padding: 8px 10px; border-radius: 8px; color: #44403c; text-decoration: none">Decisions</a>
+</nav>
+
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+
+<section id="work" aria-labelledby="work-h" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 id="work-h" style="margin: 0; font-size: 20px; font-weight: 800">Work items, in the order of the stack</h2>
+<span style="font-size: 13px; color: #57534e">Each one is one pull request. 4 of 5 have one.</span>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px">
+<sc-for list="{{ work }}" as="w" hint-placeholder-count="5">
+<li style="{{ w.card }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+<span style="font: 600 12px 'JetBrains Mono', monospace; color: #92400e">{{ w.id }}</span>
+<span style="font-size: 12px; color: #57534e">{{ w.after }}</span>
+</div>
+<span style="font-size: 15px; font-weight: 700; line-height: 1.3">{{ w.title }}</span>
+<span style="font-size: 12px; color: #57534e">{{ w.covers }}</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid #eee9e2">
+<span style="font: 600 12px 'JetBrains Mono', monospace">{{ w.pr }}</span>
+<span style="{{ w.chip }}">{{ w.state }}</span>
+</div>
+<div style="display: flex; align-items: flex-end; gap: 8px; min-height: 30px">
+<span aria-hidden="true" style="display: inline-flex; align-items: flex-end; gap: 3px; height: 28px">
+<sc-for list="{{ w.bars }}" as="b" hint-placeholder-count="2"><span style="{{ b }}"></span></sc-for>
+</span>
+<span style="font-size: 12px; color: #57534e">{{ w.ladder }}</span>
+</div>
+</li>
+</sc-for>
+</ol>
+</section>
+
+<section id="reqs" aria-labelledby="reqs-h" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 id="reqs-h" style="margin: 0; font-size: 20px; font-weight: 800">Requirements and where they stand</h2>
+<span style="font-size: 13px; color: #57534e">7 of 9 FRs and 3 of 3 NFRs have a pull request.</span>
+</div>
+<div style="overflow-x: auto; background: #ffffff; border: 1px solid #e6e1da; border-radius: 12px">
+<table style="width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px">
+<thead>
+<tr style="text-align: left; color: #57534e; background: #faf8f5">
+<th scope="col" style="padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #e6e1da">ID</th>
+<th scope="col" style="padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #e6e1da">Requirement</th>
+<th scope="col" style="padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #e6e1da">Work item</th>
+<th scope="col" style="padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #e6e1da">Pull request</th>
+<th scope="col" style="padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #e6e1da">Health</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{ reqs }}" as="q" hint-placeholder-count="12">
+<tr>
+<th scope="row" style="padding: 10px 14px; text-align: left; font: 600 12px 'JetBrains Mono', monospace; border-bottom: 1px solid #eee9e2; white-space: nowrap">{{ q.id }}</th>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eee9e2">{{ q.text }}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eee9e2; font: 500 12px 'JetBrains Mono', monospace; color: #44403c; white-space: nowrap">{{ q.wi }}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eee9e2; white-space: nowrap"><span style="font: 600 12px 'JetBrains Mono', monospace; margin-right: 6px">{{ q.pr }}</span><span style="{{ q.chip }}">{{ q.state }}</span></td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #eee9e2; font-weight: 700; white-space: nowrap">{{ q.health }}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="polish" aria-labelledby="polish-h" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+<h2 id="polish-h" style="margin: 0; font-size: 20px; font-weight: 800">Polish ladders of the plan</h2>
+<span style="font-size: 13px; color: #57534e">One rung for each round. Each report is a page of the knowledge base.</span>
+</div>
+<div style="background: #ffffff; border: 1px solid #e6e1da; border-radius: 12px; display: flex; flex-direction: column">
+<sc-for list="{{ ladders }}" as="l" hint-placeholder-count="4">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; padding: 16px 18px; border-bottom: 1px solid #eee9e2">
+<div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; align-self: center">
+<span style="font-weight: 700"><span style="font: 600 12px 'JetBrains Mono', monospace; color: #92400e">{{ l.id }}</span> {{ l.title }}</span>
+<span style="font-size: 13px; color: #57534e">{{ l.sub }}</span>
+</div>
+<ol aria-label="{{ l.label }}" style="list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; gap: 6px; min-height: 40px">
+<sc-for list="{{ l.rungs }}" as="r" hint-placeholder-count="3">
+<li style="width: 52px; display: flex; flex-direction: column; align-items: center; gap: 3px"><span style="font-size: 13px; font-weight: 700">{{ r.health }}</span><span aria-hidden="true" style="{{ r.bar }}"></span><span style="font-size: 11px; color: #57534e">{{ r.label }}</span></li>
+</sc-for>
+</ol>
+<div style="flex: 0 1 220px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; align-self: center; text-align: right">
+<span style="font-size: 13px">{{ l.health }}</span>
+<span style="{{ l.chip }}">{{ l.state }}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section id="decisions" aria-labelledby="dec-h" style="display: flex; flex-direction: column; gap: 12px">
+<h2 id="dec-h" style="margin: 0; font-size: 20px; font-weight: 800">Decisions</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px">
+<article style="background: #ffffff; border: 1px solid #e6e1da; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font: 600 12px 'JetBrains Mono', monospace; color: #92400e">ADR-0011 · Accepted</span>
+<h3 style="margin: 0; font-size: 15px; font-weight: 700">Drivers implement one interface</h3>
+<p style="margin: 0; font-size: 13px; color: #57534e">Built in #142, used in #144.</p>
+</article>
+<article style="background: #ffffff; border: 1px solid #e6e1da; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font: 600 12px 'JetBrains Mono', monospace; color: #92400e">DEC-1 · Product</span>
+<h3 style="margin: 0; font-size: 15px; font-weight: 700">Three browsers from the first release</h3>
+<p style="margin: 0; font-size: 13px; color: #57534e">Covers FR-3. In #144.</p>
+</article>
+<article style="background: #ffffff; border: 1px solid #e6e1da; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font: 600 12px 'JetBrains Mono', monospace; color: #92400e">DEC-2 · Technical</span>
+<h3 style="margin: 0; font-size: 15px; font-weight: 700">The runner owns the browser</h3>
+<p style="margin: 0; font-size: 13px; color: #57534e">Covers FR-1, FR-2. In #141 and #142.</p>
+</article>
+</div>
+</section>
+</div>
+</div>
+</main>
+<dc-import name="Footer" hint-size="100%,190px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var chip = function (bg, ink, extra) { return 'padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: ' + bg + '; color: ' + ink + (extra || ''); };
+    var S = {
+      ready: ['Ready to merge', chip('#ecfdf3', '#166534')],
+      rereview: ['Re-review', chip('#fef3c7', '#92400e')],
+      review: ['To review', chip('#eef4ff', '#1e40af')],
+      draft: ['Draft', chip('#f1efec', '#57534e')],
+      none: ['No pull request', chip('#ffffff', '#57534e', '; border: 1px dashed #a8a29e')]
+    };
+    var bars = function (hs, w, max) {
+      return hs.map(function (h, j) {
+        return 'display: block; width: ' + w + 'px; border-radius: 3px 3px 0 0; height: ' + Math.round((h - 5) / 5 * max) + 'px; background: ' + (j === hs.length - 1 ? '#b45309' : '#d6b48c');
+      });
+    };
+    var card = function (dashed) { return 'display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; background: ' + (dashed ? '#faf8f5; border: 1px dashed #c9c1b7' : '#ffffff; border: 1px solid #e6e1da'); };
+    var wi = function (id, title, after, covers, pr, s, hs, ladder) {
+      return { id: id, title: title, after: after, covers: covers, pr: pr, state: S[s][0], chip: S[s][1], bars: bars(hs, 7, 28), ladder: ladder, card: card(s === 'none') };
+    };
+    var rq = function (id, text, wiId, pr, s, health) { return { id: id, text: text, wi: wiId, pr: pr, state: S[s][0], chip: S[s][1], health: health }; };
+    var rung = function (hs) {
+      return hs.map(function (h, j) {
+        return { health: h.toFixed(1), label: 'Round ' + (j + 1), bar: 'display: block; width: 32px; border-radius: 4px 4px 0 0; height: ' + Math.round(6 + (h - 5) / 5 * 40) + 'px; background: ' + (j === hs.length - 1 ? '#b45309' : '#e8c9a4') };
+      });
+    };
+    var lad = function (id, title, sub, hs, health, s, stateText) {
+      var looks = { ok: chip('#ecfdf3', '#166534'), warn: chip('#fef3c7', '#92400e'), none: chip('#f1efec', '#57534e') };
+      return { id: id, title: title, sub: sub, rungs: rung(hs), label: 'Rounds of ' + id, health: health, chip: looks[s], state: stateText };
+    };
+    return {
+      work: [
+        wi('WI-1', 'The runner, on its own', '3 points', 'FR-1 · NFR-1', '#141', 'ready', [8.0, 8.6], '8.6 after 2 rounds'),
+        wi('WI-2', 'The driver interface', 'after WI-1', 'FR-2 · FR-5', '#142', 'rereview', [8.4], '8.4, stale since round 1'),
+        wi('WI-3', 'The Playwright driver', 'after WI-2', 'FR-3 · FR-4 · FR-6 · NFR-2', '#144', 'review', [7.6, 8.4, 8.7], '8.7 after 3 rounds'),
+        wi('WI-4', 'The fixtures', 'after WI-3', 'FR-7 · NFR-3', '#145', 'draft', [], 'No rounds yet'),
+        wi('WI-5', 'The guide of the driver', 'after WI-3', 'FR-8 · FR-9', 'No branch', 'none', [], 'Start a branch to start its ladder')
+      ],
+      reqs: [
+        rq('FR-1', 'The runner starts and stops the browser for a suite.', 'WI-1', '#141', 'ready', '8.6'),
+        rq('FR-2', 'A driver implements the interface of the runner.', 'WI-2', '#142', 'rereview', '8.4'),
+        rq('FR-3', 'A suite runs in Chromium, Firefox and WebKit.', 'WI-3', '#144', 'review', '8.7'),
+        rq('FR-4', 'A failed test keeps its trace.', 'WI-3', '#144', 'review', '8.7'),
+        rq('FR-5', 'The interface has no Playwright type in it.', 'WI-2', '#142', 'rereview', '8.4'),
+        rq('FR-6', 'The driver reads its options from the suite.', 'WI-3', '#144', 'review', '8.7'),
+        rq('FR-7', 'Fixtures give each test a fresh page.', 'WI-4', '#145', 'draft', '—'),
+        rq('FR-8', 'The guide shows a first suite in five steps.', 'WI-5', '—', 'none', '—'),
+        rq('FR-9', 'The guide lists each option of the driver.', 'WI-5', '—', 'none', '—'),
+        rq('NFR-1', 'A suite of 200 tests starts in 3 s or less.', 'WI-1', '#141', 'ready', '8.6'),
+        rq('NFR-2', 'No test shares a browser context.', 'WI-3', '#144', 'review', '8.7'),
+        rq('NFR-3', 'The fixtures add no dependency.', 'WI-4', '#145', 'draft', '—')
+      ],
+      ladders: [
+        lad('WI-1', 'The runner, on its own', '#141 · level low · last round 1 d ago', [8.0, 8.6], '7.1 → 8.6 · +1.5', 'ok', 'None open'),
+        lad('WI-2', 'The driver interface', '#142 · level medium · 2 commits after round 1', [8.4], '7.9 → 8.4 · +0.5', 'warn', 'Stale · 1 open'),
+        lad('WI-3', 'The Playwright driver', '#144 · level medium · last round 2 h ago', [7.6, 8.4, 8.7], '6.8 → 8.7 · +1.9', 'ok', 'None open'),
+        lad('WI-4', 'The fixtures', '#145 · draft', [], 'Not polished yet', 'none', 'No rounds')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
