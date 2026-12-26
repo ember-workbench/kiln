@@ -14,11 +14,11 @@ import {
 import { PointsLedger, type Clock } from '@kiln/stacks'
 import type { LiveRecord, TeamHistory } from '@kiln/tracker'
 import {
-  HOSTED_SERVER,
   IdbKeyStore,
   ListCache,
   SignIn,
   SignInState,
+  signInServer,
   TokenStore,
   WebHost,
 } from '@kiln/web'
@@ -391,10 +391,10 @@ export default class HostService extends Service {
     await this.#using
   }
 
-  /** The sign-in of the PWA in a browser: the hosted server, IndexedDB and sessionStorage. */
+  /** The sign-in of the PWA in a browser: the server of the build, IndexedDB and sessionStorage. */
   #browserSignIn(): SignIn {
     return new SignIn({
-      server: HOSTED_SERVER,
+      server: signInServer(config.APP['server']),
       redirectUri: new URL(config.rootURL, window.location.origin).href,
       fetch: globalThis.fetch.bind(globalThis),
       tokens: new TokenStore(new IdbKeyStore()),

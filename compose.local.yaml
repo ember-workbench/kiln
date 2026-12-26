@@ -1,0 +1,164 @@
+# The local Q/A stack: Kiln (PWA, auth worker, server with the Benchdog dashboard) and
+# Lumberyard, signed in with the real GitHub Apps on the ember-workbench org. Traefik serves
+# each app on https at a .test name, with a mkcert certificate:
+#
+#   https://kiln.test            the PWA
+#   https://kiln-api.test        kiln-server, and the Benchdog dashboard at /benchdog/
+#   https://kiln-auth.test       the auth worker
+#   https://lumberyard.test      Lumberyard
+#
+#   node scripts/qa-local-env.mjs
+#   docker compose --env-file .env.local -f compose.local.yaml up --build --wait
+#   node --use-system-ca scripts/qa-local-smoke.mjs
+#
+# Read "Local Q/A" in AGENTS.md first: the GitHub Apps need the .test callback URLs, and the
+# names need a line in /etc/hosts. Each URL here is a URL of the browser, never a service name:
+# the PWA, the origin checks and the callbacks compare the exact origin. The secrets are only in
+# .env.local, and each service gets only the secrets that it uses.
+# scripts/qa-local-compose.test.mjs checks these rules.
+name: kiln-local-qa
+
+services:
+  traefik:
+    image: traefik:v3.7
+    command:
+      - --entryPoints.websecure.address=:443
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --ping=true
+    volumes:
+      - ./qa-local/traefik:/etc/traefik/dynamic:ro
+      - ./qa-local/certs:/certs:ro
+    ports:
+      - '127.0.0.1:443:443'
+    healthcheck:
+      test: ['CMD', 'traefik', 'healthcheck', '--ping']
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: kiln
+      POSTGRES_PASSWORD: kiln
+      POSTGRES_DB: kiln
+    volumes:
+      - qa-postgres:/var/lib/postgresql/data
+      - ./qa-local/postgres-init.sql:/docker-entrypoint-initdb.d/10-lumberyard.sql:ro
+    ports:
+      - '127.0.0.1:5433:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kiln -d lumberyard']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  kiln-server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      KILN_APP_ID: ${KILN_APP_ID:?run node scripts/qa-local-env.mjs}
+      KILN_CLIENT_ID: ${KILN_CLIENT_ID:?run node scripts/qa-local-env.mjs}
+      KILN_CLIENT_SECRET: ${KILN_CLIENT_SECRET:?run node scripts/qa-local-env.mjs}
+      KILN_PRIVATE_KEY: ${KILN_PRIVATE_KEY:?run node scripts/qa-local-env.mjs}
+      KILN_WEBHOOK_KEY: ${KILN_WEBHOOK_KEY:?run node scripts/qa-local-env.mjs}
+      KILN_LINEAR_TOKEN_KEY: ${KILN_LINEAR_TOKEN_KEY:?run node scripts/qa-local-env.mjs}
+      KILN_BENCHDOG_TOKEN: ${KILN_BENCHDOG_TOKEN:?run node scripts/qa-local-env.mjs}
+      KILN_DATABASE_URL: postgres://kiln:kiln@postgres:5432/kiln
+      KILN_DATABASE_TLS: 'off'
+      KILN_ALLOWED_ORIGINS: https://kiln.test
+      KILN_PUBLIC_URL: https://kiln-api.test
+      # The Benchdog of this server: its calls stay in the process.
+      KILN_BENCHDOG_URL: https://kiln-api.test/benchdog/api
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  kiln-worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    environment:
+      KILN_APP_ID: ${KILN_APP_ID:?run node scripts/qa-local-env.mjs}
+      KILN_CLIENT_ID: ${KILN_CLIENT_ID:?run node scripts/qa-local-env.mjs}
+      KILN_CLIENT_SECRET: ${KILN_CLIENT_SECRET:?run node scripts/qa-local-env.mjs}
+      KILN_PRIVATE_KEY: ${KILN_PRIVATE_KEY:?run node scripts/qa-local-env.mjs}
+      KILN_ALLOWED_ORIGINS: https://kiln.test
+    healthcheck:
+      # GET /health of the worker asks GitHub for the App, so it also checks the App key.
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 3s
+      timeout: 10s
+      retries: 20
+
+  kiln-pwa:
+    build:
+      context: .
+      dockerfile: qa-local/pwa.Dockerfile
+      args:
+        KILN_SERVER: https://kiln-auth.test
+        KILN_TRACKER_SERVER: https://kiln-api.test
+        KILN_BASE: /
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/']
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  lumberyard:
+    build:
+      context: ${LUMBERYARD_DIR:?run node scripts/qa-local-env.mjs}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      KB_SECRET: ${KB_SECRET:?run node scripts/qa-local-env.mjs}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?run node scripts/qa-local-env.mjs}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?run node scripts/qa-local-env.mjs}
+      GITHUB_APP_ID: ${GITHUB_APP_ID:?run node scripts/qa-local-env.mjs}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:?run node scripts/qa-local-env.mjs}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:?run node scripts/qa-local-env.mjs}
+      KB_INDEX: ${KB_INDEX:?run node scripts/qa-local-env.mjs}
+      # The settings of the production service that are not secrets, when it has them.
+      KB_TENANT: ${KB_TENANT:-}
+      KB_WORKBENCH_REPO: ${KB_WORKBENCH_REPO:-}
+      KB_WORKBENCH_DIR: ${KB_WORKBENCH_DIR:-}
+      KB_PUBLIC_COMMENTS: ${KB_PUBLIC_COMMENTS:-}
+      DATABASE_URL: postgres://kiln:kiln@postgres:5432/lumberyard
+      KB_PUBLIC_URL: https://lumberyard.test
+      # A GITHUB_TOKEN wins over the token of the App, and GitHub refuses this one. So a
+      # publish fails and opens no real pull request.
+      GITHUB_TOKEN: local-qa-publish-is-off
+    healthcheck:
+      # GET /api/me answers 401 with no session: the server is up.
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8787/api/me').then(r => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+volumes:
+  qa-postgres:
