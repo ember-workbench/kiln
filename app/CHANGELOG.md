@@ -1,5 +1,33 @@
 # kiln
 
+## 0.5.1
+
+### Patch Changes
+
+- 1bba8f1: Interviews: when the person denies a change of an approved page, the feature keeps the approved page.
+- 0582ab2: A search result of the guide for a section keeps its page in the address, so a reload opens the same page. The search of the guide loads again after a load that failed.
+- b5f2b20: The issues: a card goes between two cards with the same rank on the board. A time in hours shows at
+  most two decimals of a day. The tile In flight says "1 issue".
+- 21577a6: Two pull requests on the branches of each other stay in the list. A long run of spaces in a description no longer stops the page.
+- 8621334: Operate: a read-only flag with the same key as the flag of the rollout shows no Step and no Halt.
+- 5ae88ad: The Plan page: a link of the list "On this page" goes to its section. Before, it left the plan and
+  opened the stacks.
+- ad4527a: The PR frame: Files changed of a commit with no file, and the log of a job with no line, say so. The
+  Polish tab opens each pull request at its newest round. Documents gives no link to a page that the
+  pull request deletes.
+- b9248f3: Files changed shows each annotation when two jobs report the same one, and a pull request that you open during a slow read keeps its own error.
+- c374c99: The Kiln server: the projection of a team works with more than 7,281 changes of state or 3,276
+  issues. The livery with no `?team` comes from the first team where you have a role. An import with
+  an issue that Kiln cannot read gives 400, not 500. An import with an old key that is no key of Kiln
+  writes the issue, and the answer names the key in `refused`.
+- 463b77d: The sidebar says "1 flag", and its likely days have at most two decimals. A drag of a side bar ends
+  when the browser cancels it. A logo that Kiln reads after the person leaves White label changes
+  nothing.
+- 69817a8: The stacks: a click on the row of a repo shows its pull requests in the inspector. The plan panel of
+  a stack shows only the decisions of its plan.
+- 66c371b: The report of an import shows only on its plan. The page of a feature opens at the tab of its own
+  last document. An estimate in hours shows at most two decimals in the panel of the story stick.
+
 ## 0.5.0
 
 ### Minor Changes
