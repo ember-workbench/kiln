@@ -34,8 +34,14 @@ const FULL_SCREEN = 'ember-testing-container-full-screen'
  * - The scroll lock of a modal sets `overflow: hidden` on `body`, and here `body` has no height,
  *   because its content is fixed. Axe then sees each text of the dialog as clipped. A real page
  *   gives that overflow to the window. For the audit, `body` has the height of the window.
+ *
+ * `text: false` is for a component that shows no text, such as a skeleton: each other rule runs, and
+ * the audit fails when axe finds text after all.
  */
-export async function a11yAuditChecked(context: string | Element = '#ember-testing') {
+export async function a11yAuditChecked(
+  context: string | Element = '#ember-testing',
+  { text = true }: { text?: boolean } = {},
+) {
   const container = document.getElementById('ember-testing-container')
   const grow = typeof context !== 'string' && container !== null
   const { minHeight } = document.body.style
@@ -44,7 +50,7 @@ export async function a11yAuditChecked(context: string | Element = '#ember-testi
     document.body.style.minHeight = '100vh'
   }
   try {
-    await audit(context)
+    await audit(context, text)
   } finally {
     if (grow) {
       container.classList.remove(FULL_SCREEN)
@@ -53,7 +59,7 @@ export async function a11yAuditChecked(context: string | Element = '#ember-testi
   }
 }
 
-async function audit(context: string | Element) {
+async function audit(context: string | Element, text: boolean) {
   await motionDone()
   const result = await axe.run(context)
   const violations = result.violations.flatMap(rule =>
@@ -61,6 +67,11 @@ async function audit(context: string | Element) {
   )
   if (violations.length > 0) throw new Error(`axe violations:\n${violations.join('\n')}`)
   const checked = contrastNodes(result.passes) + contrastNodes(result.violations)
+  if (!text) {
+    const found = checked + contrastNodes(result.incomplete)
+    if (found > 0) throw new Error(`axe found ${found} texts, and the test says that there is none`)
+    return
+  }
   if (checked === 0) {
     throw new Error(
       `axe checked no node for color-contrast (${contrastNodes(result.incomplete)} incomplete)`,
