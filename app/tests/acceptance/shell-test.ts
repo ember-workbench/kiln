@@ -185,7 +185,8 @@ module('Acceptance | the shell', function (hooks) {
     await shell.brand.should.equal('Kiln')
     await shell.nav.should.contain('Stacks 1')
     await value(() => shell.smallControls('sidebar')).should.eql([])
-    await a11yAuditChecked('[data-test-kiln-sidebar]')
+    // The drawer is a modal dialog: axe needs the element, because the page behind it is inert.
+    await a11yAuditChecked(document.querySelector('[data-test-kiln-sidebar]')!)
     await shell.escapeMenu()
     await closed()
 
