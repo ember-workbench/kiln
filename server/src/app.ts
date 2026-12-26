@@ -318,7 +318,8 @@ export function createApp(given: ServerDeps): Hono {
     )
   })
 
-  // FR-15: the `pull_request` webhook of the Kiln GitHub App moves the issues of the team.
+  // FR-15: the `pull_request` webhook of the Kiln GitHub App moves the issues of the team, for
+  // the repos of KILN_GITHUB_ORG. Each other event gets the same answer, with no move.
   app.post('/hooks/github', async c => {
     const body = await c.req.text()
     const secret = deps.env.KILN_GITHUB_WEBHOOK_SECRET
@@ -334,7 +335,7 @@ export function createApp(given: ServerDeps): Hono {
     if (event !== 'pull_request' || !deps.tracker) return done(event, { moved: [] })
     let move
     try {
-      move = pullRequestMove(JSON.parse(body), deps.now())
+      move = pullRequestMove(JSON.parse(body), deps.now(), deps.env.KILN_GITHUB_ORG)
     } catch {
       return c.json({ error: 'Kiln cannot read the pull request event' }, 400)
     }
