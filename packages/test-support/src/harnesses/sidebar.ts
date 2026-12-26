@@ -103,7 +103,10 @@ export class SidebarHarness extends ComponentHarness {
     scroller.scrollTop = scroll
     await new Promise(resolve => globalThis.requestAnimationFrame(() => resolve(undefined)))
     const scale = sidebar.getBoundingClientRect().width / sidebar.offsetWidth || 1
-    const start = scroller.parentElement ? scroller.getBoundingClientRect().top : 0
+    // The page starts inside the border of its scroller.
+    const start = scroller.parentElement
+      ? scroller.getBoundingClientRect().top + scroller.clientTop
+      : 0
     const px = (at: number) => Math.round((at - start) / scale)
     const box = [px(sidebar.getBoundingClientRect().top), px(foot.getBoundingClientRect().bottom)]
     scroller.scrollTop = 0
