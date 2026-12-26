@@ -15,8 +15,6 @@ body {
 
 /* The page of the design canvas: 1376 px at most, 32 px at the sides; the footer agrees. */
 :root {
-  /* The height of the foot of the sidebar (board Sidebar). */
-  --kiln-sidebar-foot: 70px;
   --wb-max: 1376px;
   --wb-gutter: 32px;
 }
@@ -103,18 +101,19 @@ body {
 }
 
 /*
- * The sidebar (board Sidebar): the head, the search, the nav, the Tracker group, the tree with its
- * sticky heads, and the foot. The sizes and the colours are those of the board.
+ * The sidebar (the approved board of the app polish): the head, the search, the nav, the Tracker
+ * group, a line for each open stack, and the foot. It is quiet: only a failing count has a colour.
  */
 .kiln-sidebar-inner {
   font-size: 14px;
+  line-height: 20px;
 }
 
 .kiln-sidebar-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 12px 8px;
+  gap: 4px;
+  padding: 10px 12px;
 }
 
 .kiln-brand {
@@ -123,8 +122,8 @@ body {
   align-items: center;
   gap: 10px;
   min-width: 0;
-  min-height: 40px;
-  padding: 4px 8px;
+  min-height: 36px;
+  padding: 2px 8px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -137,8 +136,8 @@ body {
 .kiln-brand:hover,
 .kiln-sidebar-icon:hover,
 .kiln-nav-link:hover,
-.kiln-side-tree-pr:hover,
-.kiln-side-tree-repo-head:hover {
+.kiln-side-stack:hover,
+.kiln-side-pr:hover {
   background: var(--kiln-hover);
 }
 
@@ -152,7 +151,7 @@ body {
   background: var(--kiln-accent);
   color: var(--primary-foreground);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .kiln-logo {
@@ -163,23 +162,45 @@ body {
   object-fit: contain;
 }
 
-.kiln-brand-words {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.2;
-}
-
 .kiln-brand-name {
-  font-size: 15px;
-  font-weight: 700;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.kiln-brand-account,
+.kiln-brand-account {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-inline-start: auto;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.kiln-brand-account > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kiln-brand-account > :is(svg, .jn-icon) {
+  flex: none;
+}
+
+.kiln-account-points {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
 .kiln-nav-meta,
-.kiln-side-tree-meta,
+.kiln-nav-group-state,
 .kiln-sidebar-updated {
   font-size: 12px;
+  line-height: 16px;
   color: var(--muted-foreground);
 }
 
@@ -188,14 +209,14 @@ body {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 36px;
-  block-size: 36px;
+  inline-size: 32px;
+  block-size: 32px;
   border-radius: 8px;
   color: var(--muted-foreground);
 }
 
 .kiln-sidebar-search {
-  padding: 0 12px 8px;
+  padding: 0 12px 12px;
 }
 
 .kiln-search-field {
@@ -205,13 +226,12 @@ body {
   box-sizing: border-box;
   inline-size: 100%;
   block-size: 36px;
-  padding: 0 8px 0 10px;
+  padding: 0 10px;
   border: 1px solid var(--kiln-line2);
   border-radius: 8px;
   background: var(--kiln-surface);
   color: var(--muted-foreground);
   font: inherit;
-  font-size: 14px;
   cursor: text;
 }
 
@@ -221,8 +241,14 @@ body {
 }
 
 .kiln-search-field kbd {
+  block-size: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--kiln-line2);
+  border-radius: 4px;
+  background: transparent;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
+  color: var(--muted-foreground);
 }
 
 .kiln-nav {
@@ -230,9 +256,12 @@ body {
   flex-direction: column;
   gap: 2px;
   margin: 0;
-  padding: 4px 12px 12px;
-  border-block-end: 1px solid var(--kiln-line);
+  padding: 0 12px;
   list-style: none;
+}
+
+.kiln-nav-features {
+  padding-block-start: 8px;
 }
 
 .kiln-nav-link {
@@ -240,10 +269,14 @@ body {
   align-items: center;
   gap: 10px;
   min-height: 34px;
-  padding: 0 8px;
-  border-radius: 7px;
+  padding: 0 10px;
+  border-radius: 8px;
   color: var(--foreground);
   text-decoration: none;
+}
+
+.kiln-nav-link > :is(svg, .jn-icon) {
+  flex: none;
 }
 
 .kiln-nav-link:hover {
@@ -253,7 +286,7 @@ body {
 .kiln-nav-link:is([aria-current='page'], [aria-current='true']) {
   background: var(--kiln-soft);
   color: var(--kiln-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .dark .kiln-nav-link:is([aria-current='page'], [aria-current='true']) {
@@ -261,67 +294,31 @@ body {
   color: var(--foreground);
 }
 
-/* The glyph is not in the text of the link: CSS draws it, with no text for a screen reader. */
-.kiln-nav-glyph::before {
-  content: attr(data-glyph) / '';
-}
-
-.kiln-nav-glyph {
-  display: grid;
-  place-items: center;
-  inline-size: 18px;
-  font-size: 15px;
-}
-
 .kiln-nav-name {
   flex: 1;
 }
 
 .kiln-nav-count {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  min-inline-size: 20px;
-  block-size: 20px;
-  padding: 0 6px;
-  border-radius: 10px;
-  background: var(--kiln-accent);
-  color: var(--primary-foreground);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.kiln-nav-group {
-  padding-block-start: 10px;
-}
-
-.kiln-nav-group .kiln-nav {
-  padding-block-start: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted-foreground);
 }
 
 .kiln-nav-group-head {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 0 20px 4px;
+  padding: 24px 22px 6px;
 }
 
 .kiln-nav-group-name {
   flex: 1;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  line-height: 20px;
   color: var(--muted-foreground);
 }
 
-.kiln-nav-group-state {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--muted-foreground);
-}
-
-/* The tree scrolls, and the heads of the repos and the stacks stay at its top. */
+/* The stacks scroll between the head and the foot of the sidebar. */
 .kiln-side-tree,
 .kiln-sidebar-fill {
   flex: 1;
@@ -330,144 +327,122 @@ body {
   padding: 0 12px 12px;
 }
 
-.kiln-side-tree-repo-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  box-sizing: border-box;
-  inline-size: 100%;
-  min-height: 36px;
-  padding: 14px 4px 6px;
-  border: 0;
-  background: var(--kiln-paper);
-  color: var(--foreground);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.kiln-side-tree-chevron {
-  color: var(--muted-foreground);
-  transition: transform 0.15s;
-}
-
-.kiln-side-tree-repo-head[aria-expanded='false'] .kiln-side-tree-chevron {
-  transform: rotate(-90deg);
-}
-
-.kiln-side-tree-repo-name {
-  flex: 1;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.kiln-side-tree-stack-head {
-  position: sticky;
-  top: 36px;
-  z-index: 1;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 4px 4px 18px;
-  background: var(--kiln-paper);
-  color: var(--foreground);
-  text-decoration: none;
-}
-
-.kiln-side-tree-stack-name {
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.kiln-side-label {
+  margin: 0;
+  padding: 24px 10px 6px;
+  font-size: 12px;
   color: var(--muted-foreground);
 }
 
-.kiln-side-tree-prs {
+.kiln-side-stacks,
+.kiln-side-prs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.kiln-side-tree-pr {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px 8px 6px 18px;
-  border-radius: 7px;
+.kiln-side-stack {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 8px;
   color: var(--foreground);
-  font-size: 13.5px;
   text-decoration: none;
 }
 
-.kiln-side-tree-pr:hover {
+.kiln-side-stack:hover,
+.kiln-side-pr:hover {
   color: var(--foreground);
 }
 
-.kiln-side-tree-pr[aria-current='page'] {
+.kiln-side-stack[aria-current='page'] {
   background: var(--kiln-surface);
   box-shadow: inset 0 0 0 1px var(--kiln-line);
-  font-weight: 600;
+  font-weight: 500;
 }
 
-.kiln-side-tree-pos {
-  min-width: 26px;
-  padding-top: 2px;
-  font-family: var(--font-mono);
-  font-size: 11px;
+.kiln-side-stack-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kiln-side-stack-meta {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
   color: var(--muted-foreground);
 }
 
-.kiln-side-tree-title {
+.kiln-side-stack-failing {
+  color: var(--destructive);
+}
+
+/* The pull requests of the stack of the page, under the line of their stack. */
+.kiln-side-prs {
+  margin-block: 2px 8px;
+}
+
+.kiln-side-pr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 10px 0 20px;
+  border-radius: 8px;
+  color: var(--foreground);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.kiln-side-single .kiln-side-pr {
+  padding-inline-start: 10px;
+}
+
+.kiln-side-pr[aria-current='page'] {
+  background: var(--kiln-surface);
+  box-shadow: inset 0 0 0 1px var(--kiln-line);
+  font-weight: 500;
+}
+
+.kiln-side-pr-title {
   flex: 1;
   min-width: 0;
-  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* The state colours of the board: they do not change with the livery. */
-.kiln-side-tree-signal {
-  inline-size: 16px;
-  padding-top: 1px;
-  font-size: 13px;
-  font-weight: 700;
-  text-align: center;
+.kiln-side-pr-number {
+  font-weight: 400;
+  color: var(--muted-foreground);
 }
 
-.kiln-side-tree-signal[data-signal='pass'] {
-  color: #15803d;
+/* Grey for a normal state. A colour says that someone must act. */
+.kiln-side-signal {
+  flex: none;
+  color: var(--muted-foreground);
 }
 
-.kiln-side-tree-signal[data-signal='fail'] {
-  color: #b91c1c;
+.kiln-side-signal[data-kind='fail'] {
+  color: var(--destructive);
 }
 
-.kiln-side-tree-signal:is([data-signal='run'], [data-signal='restack']) {
-  color: #a16207;
-}
-
-.dark .kiln-side-tree-signal[data-signal='pass'] {
-  color: #4ade80;
-}
-
-.dark .kiln-side-tree-signal[data-signal='fail'] {
-  color: #f87171;
-}
-
-.dark .kiln-side-tree-signal:is([data-signal='run'], [data-signal='restack']) {
-  color: #facc15;
+.kiln-side-signal[data-kind='restack'] {
+  color: var(--kiln-warn);
 }
 
 .kiln-sidebar-foot {
   box-sizing: border-box;
-  min-height: var(--kiln-sidebar-foot);
-  margin-block-start: auto;
+  flex: none;
+  min-height: 60px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 0 14px 0 18px;
   border-block-start: 1px solid var(--kiln-line);
 }
 
@@ -475,13 +450,13 @@ body {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 30px;
-  block-size: 30px;
-  border-radius: 15px;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 14px;
   background: var(--kiln-soft);
   color: var(--kiln-ink);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .kiln-sidebar-user {
@@ -489,11 +464,6 @@ body {
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  line-height: 1.3;
-}
-
-.kiln-sidebar-login {
-  font-weight: 600;
 }
 
 /*
@@ -536,7 +506,7 @@ body {
 }
 
 /*
- * The three panes (board Main): the sidebar on the paper, 314 px with a line at its end; the centre
+ * The three panes (board Main): the sidebar on the paper, 280 px with a line at its end; the centre
  * on white with its slim toolbar; the inspector of the page on a lighter paper. The page scrolls,
  * and the sidebar and the toolbar stay at the top. No top bar and no footer (D2 of the plan).
  */
@@ -548,46 +518,42 @@ body {
   container: kiln-shell / inline-size;
 }
 
+/*
+ * The sidebar is as high as the window and stays there while the page scrolls (finding 2 of the app
+ * polish). So the account, the settings and the theme at its foot are always in the window. The
+ * z-index is over the centre and over the overlay layer of the Joinery AppShell (30): a dialog or
+ * a menu of the sidebar is in this stacking context.
+ */
 .kiln-sidebar {
-  position: relative;
-  align-self: stretch;
+  position: sticky;
+  top: 0;
+  z-index: 31;
+  align-self: start;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  /* 314 px (owner decision 19). The separator of the sidebar changes it (TP-13). */
-  inline-size: var(--kiln-sidebar-width, 314px);
+  /* 280 px. The separator of the sidebar changes it (TP-13). */
+  inline-size: var(--kiln-sidebar-width, 280px);
+  block-size: 100vh;
+  block-size: 100dvh;
   max-height: none;
   overflow: visible;
   background: var(--kiln-paper);
   border-inline-end: 1px solid var(--kiln-line);
 }
 
-/*
- * The sidebar is as high as the page, and its foot is at the end of the page (the boards). The
- * head, the nav and the tree stay at the top while the page scrolls, over the room of the foot,
- * and the tree scrolls in them. On a long page the foot shows at the end of the scroll.
- */
 .kiln-sidebar-inner {
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 0;
 }
 
 .kiln-sidebar-top {
-  position: sticky;
-  top: 0;
-  /*
-   * Over the centre: a dialog or a menu of the sidebar is in this stacking context. It is also
-   * over the overlay layer that the Joinery AppShell has (30).
-   */
-  z-index: 31;
+  flex: 1;
   display: flex;
-  flex: 0 1 auto;
   flex-direction: column;
   min-height: 0;
-  max-height: calc(100dvh - var(--kiln-sidebar-foot));
-  background: var(--kiln-paper);
 }
 
 .kiln-main {
@@ -744,8 +710,8 @@ body {
 
 /*
  * From 600 to 1023 CSS px the sidebar stays 272 px, so the page keeps its room (open owner
- * decision 3), and its separator does not show. From 1024 px it is 314 px, and the user resizes
- * it (owner decision 19, TP-13).
+ * decision 3), and its separator does not show. From 1024 px it is 280 px, and the user resizes
+ * it (TP-13).
  */
 @container kiln-frame (600px <= width < 1024px) {
   .kiln-sidebar {

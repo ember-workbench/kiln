@@ -60,6 +60,12 @@ export class AccountMenuContentHarness extends ComponentHarness {
     return (await note.count()) === 0 ? '' : joined(await note.text())
   }
 
+  /** The GitHub points that remain (NFR-6), for example "4,988 GitHub points left". */
+  async points(): Promise<string> {
+    const points = this.elementBy(testId('kiln-points'))
+    return (await points.count()) === 0 ? '' : joined(await points.text())
+  }
+
   /** Selects an item of the open menu, for example "Connections". */
   async choose(name: string): Promise<void> {
     await this.elementBy(role('menuitem', { name })).click()

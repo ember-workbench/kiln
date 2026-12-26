@@ -203,6 +203,7 @@ export default class StackListService extends Service {
       if (stale()) return
       const at = this.#now()
       // The last polish signals stay on the rows until the next read of the ladders.
+      this.refreshed = forceLinks
       this.loading.done({ ...list, groups: withPolish(list.groups, this.#polish) }, at)
       await waitForPromise(this.#keep(account, kind, { at, answers }))
     } catch (error) {
@@ -258,9 +259,15 @@ export default class StackListService extends Service {
     return (state === LoadState.Cached || state === LoadState.Loading) && this.list !== null
   }
 
-  /** True when an update replaced a list that showed: "Updated just now" (board Loading B). */
+  /** True when Refresh asked for the last read: the user gets an answer to the click. */
+  @tracked refreshed = false
+
+  /**
+   * True when an update replaced the list of the cache (board Loading B), or when Refresh read the
+   * list: "Updated just now", until the next read of the timer.
+   */
   get justUpdated(): boolean {
-    return this.loadState === LoadState.Loaded && this.replacedAt !== null
+    return this.loadState === LoadState.Loaded && (this.replacedAt !== null || this.refreshed)
   }
 
   #now(): number {

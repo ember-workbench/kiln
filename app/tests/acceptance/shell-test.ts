@@ -25,10 +25,10 @@ module('Acceptance | the shell', function (hooks) {
     await shell.hasFooter.should.equal(false)
     await shell.sidebarShown.should.equal(true)
     await shell.title.should.equal('Stacks')
-    // The sidebar is 314 px with its line, at the start (owner decision 19); the centre is beside it.
+    // The sidebar is 280 px with its line, at the start (the approved board of the app polish); the centre is beside it.
     const panes = await shell.panes()
-    await value(() => panes.sidebar.width).should.equal(314)
-    await value(() => panes.main.x - panes.sidebar.x).should.equal(314)
+    await value(() => panes.sidebar.width).should.equal(280)
+    await value(() => panes.main.x - panes.sidebar.x).should.equal(280)
     await value(() => panes.main.y).should.equal(panes.sidebar.y)
     await a11yAuditChecked()
   })
@@ -60,28 +60,28 @@ module('Acceptance | the shell', function (hooks) {
 
     await shell.separator('sidebar').should.eql({
       label: 'Resize the sidebar',
-      value: 314,
+      value: 280,
       min: 240,
       max: 480,
     })
     await shell.pressSeparator('sidebar', 'ArrowRight')
-    await value(async () => (await shell.panes()).sidebar.width).should.equal(330)
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(296)
     await shell.pressSeparator('sidebar', 'ArrowLeft')
     await shell.pressSeparator('sidebar', 'ArrowLeft')
-    await value(async () => (await shell.panes()).sidebar.width).should.equal(298)
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(264)
     await shell.pressSeparator('sidebar', 'Home')
     await value(async () => (await shell.panes()).sidebar.width).should.equal(240)
     await shell.pressSeparator('sidebar', 'End')
     await value(async () => (await shell.panes()).sidebar.width).should.equal(480)
     await shell.restoreSeparator('sidebar')
-    await value(async () => (await shell.panes()).sidebar.width).should.equal(314)
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(280)
     await a11yAuditChecked()
 
     await shell.pressSeparator('sidebar', 'Enter')
     await shell.sidebarShown.should.equal(false)
     await shell.press('ControlOrMeta+b')
     await shell.sidebarShown.should.equal(true)
-    await value(async () => (await shell.panes()).sidebar.width).should.equal(314)
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(280)
   })
 
   test('a drag of the separator resizes the sidebar, and a drag far under its minimum stows it (TP-13)', async function () {
@@ -91,12 +91,12 @@ module('Acceptance | the shell', function (hooks) {
     const shell = new ShellHarness(ember())
 
     await shell.dragSeparator('sidebar', 60)
-    await value(async () => (await shell.panes()).sidebar.width).should.equal(374)
-    await value(async () => (await shell.panes()).main.x).should.equal(374)
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(340)
+    await value(async () => (await shell.panes()).main.x).should.equal(340)
     await shell.dragSeparator('sidebar', -300)
     await shell.sidebarShown.should.equal(false)
     await shell.showSidebar()
-    await value(async () => (await shell.panes()).sidebar.width).should.equal(374)
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(340)
   })
 
   test('a drag that the browser cancels ends the resize (TP-13)', async function () {
@@ -107,7 +107,7 @@ module('Acceptance | the shell', function (hooks) {
 
     await shell.dragSeparator('sidebar', 60, 'pointercancel')
     await shell.resizing('sidebar').should.be.false()
-    await value(async () => (await shell.panes()).sidebar.width).should.equal(374)
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(340)
   })
 
   test('the separator of the inspector resizes it, and a drag to the start makes it wider (TP-13)', async function () {
@@ -136,7 +136,7 @@ module('Acceptance | the shell', function (hooks) {
   })
 
   // Open owner decision 3: from 600 to 1023 px the sidebar stays 272 px, so the page keeps its
-  // room. The separator of the sidebar shows from 1024 px, where the sidebar is 314 px.
+  // room. The separator of the sidebar shows from 1024 px, where the sidebar is 280 px.
   test('from 600 to 1023 px the sidebar is 272 px and has no separator (TP-13, decision 3)', async function () {
     await startKiln(this.owner)
     await visit('/')
@@ -146,7 +146,7 @@ module('Acceptance | the shell', function (hooks) {
     await value(async () => (await shell.panes()).sidebar.width).should.equal(272)
     await shell.separator('sidebar').should.equal(null)
     await atWidth(1024)
-    await value(async () => (await shell.panes()).sidebar.width).should.equal(314)
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(280)
     await shell.separator('sidebar').should.not.equal(null)
     await a11yAuditChecked()
   })
@@ -184,7 +184,7 @@ module('Acceptance | the shell', function (hooks) {
     await shell.openMenu()
     await shell.sidebarShown.should.be.true()
     await shell.brand.should.equal('Kiln')
-    await shell.nav.should.contain('Stacks')
+    await shell.nav.should.contain('Stacks 1')
     await value(() => shell.smallControls('sidebar')).should.eql([])
     // The drawer is a modal dialog, so the page behind it is inert.
     await a11yAuditChecked(new SheetHarness('menu').content!)

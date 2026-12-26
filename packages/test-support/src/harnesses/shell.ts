@@ -14,7 +14,7 @@ export interface LiveryColors {
   /** The background and the text of the current link of the sidebar nav. */
   navCurrent: string
   navCurrentText: string
-  /** The background of the first count of the sidebar nav. */
+  /** The text of the first count of the sidebar nav: a count is quiet, so it has no brand colour. */
   navCount: string
   /** The paper of the sidebar and its line at the end. */
   sidebar: string
@@ -218,7 +218,7 @@ export class ShellHarness extends ComponentHarness {
     const root = globalThis.document?.querySelector(`[data-test-kiln-${part}]`)
     if (!root) throw new Error(`The page has no ${part}`)
     const query =
-      'button, select, input:not([type="hidden"]), summary, [role="tab"], [role="radio"], [role="button"], a.jn-button, .kiln-nav-link, .kiln-side-tree-pr'
+      'button, select, input:not([type="hidden"]), summary, [role="tab"], [role="radio"], [role="button"], a.jn-button, .kiln-nav-link, .kiln-side-stack, .kiln-side-pr'
     return [...root.querySelectorAll<HTMLElement>(query)]
       .filter(control => control.checkVisibility() && control.offsetHeight > 2)
       .filter(control => control.offsetHeight < min || control.offsetWidth < min)
@@ -385,7 +385,7 @@ export class ShellHarness extends ComponentHarness {
       mark: read('.kiln-mark', 'background-color'),
       navCurrent: read(current, 'background-color'),
       navCurrentText: read(current, 'color'),
-      navCount: read('.kiln-nav-count', 'background-color'),
+      navCount: read('.kiln-nav-count', 'color'),
       sidebar: read('[data-test-kiln-sidebar]', 'background-color'),
       sidebarLine: read('[data-test-kiln-sidebar]', 'border-inline-end-color'),
       primary: read('.jn-button-variant-default', 'background-color'),
@@ -423,7 +423,7 @@ export class ShellHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-title')).text()).trim()
   }
 
-  /** The text of the search field of the sidebar, for example "Search pull requests ⌘K". */
+  /** The text of the search field of the sidebar, for example "Search ⌘K". */
   async searchLabel(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-search')).text())
   }

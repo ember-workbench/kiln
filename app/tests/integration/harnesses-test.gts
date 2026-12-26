@@ -143,12 +143,12 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await render(
       <template>
         <div data-test-kiln-shell style='color: #111; background: #fff'>
-          <button type='button' data-test-kiln-search>Search pull requests <kbd>⌘K</kbd></button>
+          <button type='button' data-test-kiln-search>Search <kbd>⌘K</kbd></button>
         </div>
       </template>,
     )
 
-    await new ShellHarness(ember()).searchLabel.should.equal('Search pull requests ⌘K')
+    await new ShellHarness(ember()).searchLabel.should.equal('Search ⌘K')
     await a11yAuditChecked()
   })
 
@@ -199,29 +199,25 @@ module('Integration | the Kiln harnesses', function (hooks) {
             {{on 'click' (press 'search')}}
           >Search</button>
           <span data-test-kiln-tracker-state>HAR · Synced</span>
-          <button
-            type='button'
-            data-test-kiln-tree-line
-            data-test-kiln-tree-repo='a/b'
-            {{on 'click' (press 'repo')}}
-          >a/b 1 stack</button>
           <a
             href='#/stack/a/b/3'
             data-test-kiln-tree-line
+            aria-current='true'
             data-test-kiln-tree-stack='a/b Stack #3'
             style='color: #111'
             {{on 'click' (press 'stack')}}
-          >Stack #3 2 into main</a>
+          >Plan b #3, 1 ready</a>
           <a
             href='#/pr/a/b/18/conversation'
             aria-current='page'
+            data-signal='Checks run'
             data-test-kiln-tree-line
             data-test-kiln-tree-pr
             style='color: #111'
             {{on 'click' (press 'pr')}}
-          >2/2 #18 Show the plan ◌</a>
+          >#18 Show the plan</a>
           <span hidden data-test-kiln-tree-line>hidden line</span>
-          <div data-test-kiln-sidebar-foot>J joegaudet Updated 9:02 AM · 4,988 points
+          <div data-test-kiln-sidebar-foot>J joegaudet Updated 9:02 AM
             <a
               href='#/settings/white-label'
               style='color: #111'
@@ -242,31 +238,19 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await sidebar.mark.should.equal('K')
     await sidebar.account.should.equal('joegaudet')
     await sidebar.trackerState.should.equal('HAR · Synced')
-    await sidebar.tree.should.eql([
-      'a/b 1 stack',
-      'Stack #3 2 into main',
-      '2/2 #18 Show the plan ◌',
-    ])
-    await sidebar.currentPr.should.equal('2/2 #18 Show the plan ◌')
-    await sidebar.foot.should.equal('J joegaudet Updated 9:02 AM · 4,988 points Settings T')
+    await sidebar.tree.should.eql(['Plan b #3, 1 ready', '#18 Show the plan, Checks run'])
+    await sidebar.currentStack.should.equal('Plan b #3, 1 ready')
+    await sidebar.currentPr.should.equal('#18 Show the plan, Checks run')
+    await sidebar.foot.should.equal('J joegaudet Updated 9:02 AM Settings T')
     await sidebar.themeLabel.should.equal('Use the dark theme')
     await a11yAuditChecked()
     await sidebar.openAccount()
     await sidebar.openSearch()
-    await sidebar.toggleRepo('a/b')
     await sidebar.openStack('a/b', 'Stack #3')
     await sidebar.openPr(18)
     await sidebar.openSettings()
     await sidebar.toggleTheme()
-    await value(() => pressed).should.eql([
-      'account',
-      'search',
-      'repo',
-      'stack',
-      'pr',
-      'settings',
-      'theme',
-    ])
+    await value(() => pressed).should.eql(['account', 'search', 'stack', 'pr', 'settings', 'theme'])
   })
   test('SearchHarness types the words, reads the results and the empty text', async function () {
     let words = ''
@@ -1688,7 +1672,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
             >Stacks
               <span
                 class='kiln-nav-count'
-                style='background: rgb(4, 5, 6); color: #fff'
+                style='color: rgb(4, 5, 6); background: #fff'
               >3</span></a>
           </nav>
           <main data-test-kiln-main>

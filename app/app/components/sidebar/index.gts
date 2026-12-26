@@ -4,12 +4,25 @@ import { service } from '@ember/service'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { modifier } from 'ember-modifier'
-import { PanelLeft, Settings, X } from 'lucide'
+import {
+  ChartGantt,
+  Eye,
+  Flag as FlagIcon,
+  Inbox,
+  Layers,
+  ListTodo,
+  PanelLeft,
+  Pencil,
+  Settings2,
+  X,
+  type IconNode,
+} from 'lucide'
 import { Button, Icon } from '@ember-joinery/ember'
 import type RouterService from '@ember/routing/router-service'
 import {
   Features,
   NavList,
+  STROKE,
   SidebarUser,
   ThemeButton,
   TrackerGroup,
@@ -19,7 +32,7 @@ import {
 import SidebarAccount from 'kiln/components/sidebar/account'
 import SidebarSearch from 'kiln/components/sidebar/search'
 import SidebarTree from 'kiln/components/sidebar/tree'
-import { plansOf, workItemsOf, type LinkedPlan, type RepoLinks } from '@kiln/stacks'
+import { GroupKind, plansOf, workItemsOf, type LinkedPlan, type RepoLinks } from '@kiln/stacks'
 import { Flag } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
@@ -37,7 +50,6 @@ import type TrackerService from 'kiln/services/tracker'
 const NO_MODELS: string[] = []
 
 const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
-const COUNT = new Intl.NumberFormat('en')
 const ISSUE_ROUTES = new Set(['issues', 'planning', 'team-settings'])
 const STICK_ROUTES = new Set(['issue-stick', 'stick', 'stick-plan'])
 /** The pages of a stack and of its pull requests: board Main marks Stacks on them. */
@@ -69,7 +81,7 @@ const trackerLink = ({
   ...link
 }: {
   name: string
-  glyph: string
+  icon: IconNode
   route: string
   on: boolean
   meta: string
@@ -83,7 +95,7 @@ const trackerLink = ({
 
 /**
  * The sidebar of the three panes (board Sidebar): the head, the search (⌘K), the nav of the
- * lists, the Tracker group behind its flags, the tree of the stacks, and the foot with the user,
+ * lists, the Tracker group behind its flags, a line for each open stack, and the foot with the user,
  * the settings and the theme. Plans and Insights open from the stack page (DEC-5).
  *
  * The nav is plain links: the Joinery Sidebar parts need SidebarProvider, which turns the sidebar
@@ -127,17 +139,23 @@ export default class KilnSidebar extends Component {
     const list = this.stackList.list
     return [
       ...this.#interviewsLink(),
-      this.#listLink('Stacks', '≡', 'created', 0),
-      this.#listLink('Inbox', '↧', 'inbox', list?.inbox ?? 0),
-      this.#listLink('Review requests', '◎', 'review-requests', list?.reviewRequests ?? 0),
+      this.#listLink('Stacks', Layers, 'created', this.stackCount),
+      this.#listLink('Inbox', Inbox, 'inbox', list?.inbox ?? 0),
+      this.#listLink('Review requests', Eye, 'review-requests', list?.reviewRequests ?? 0),
     ]
   }
 
-  #listLink(name: string, glyph: string, kind: string, count: number): NavLink {
+  /** The count of the open stacks of the user, as the sidebar lists them. */
+  get stackCount(): number {
+    const groups = this.stackList.created?.groups ?? []
+    return groups.filter(group => group.kind !== GroupKind.Single).length
+  }
+
+  #listLink(name: string, icon: IconNode, kind: string, count: number): NavLink {
     const under = kind === 'created' && STACK_ROUTES.has(this.route)
     return {
       name,
-      glyph,
+      icon,
       route: 'index',
       query: { list: kind },
       current: this.list === kind ? 'page' : under ? 'true' : 'false',
@@ -153,7 +171,7 @@ export default class KilnSidebar extends Component {
     return [
       {
         name: 'Interviews',
-        glyph: '✎',
+        icon: Pencil,
         route: 'interviews',
         query: {},
         current: route === 'interviews' ? 'page' : INTERVIEW_ROUTES.has(route) ? 'true' : 'false',
@@ -220,7 +238,7 @@ export default class KilnSidebar extends Component {
     const count = this.tracker.listedCount
     return trackerLink({
       name: 'Issues',
-      glyph: '▤',
+      icon: ListTodo,
       route: 'issues',
       on: ISSUE_ROUTES.has(this.route),
       meta: count === null ? '' : `${count}`,
@@ -239,7 +257,7 @@ export default class KilnSidebar extends Component {
     const days = plan ? plan.days : this.openDays
     return trackerLink({
       name: 'Story stick',
-      glyph: '▬',
+      icon: ChartGantt,
       route: plan ? 'stick-plan' : issues ? 'issue-stick' : 'stick',
       on: STICK_ROUTES.has(this.route),
       // The days of an estimate in hours are fractions.
@@ -254,7 +272,7 @@ export default class KilnSidebar extends Component {
     const flags = this.operate.answer?.flags.filter(flag => flag.source === 'benchdog').length
     return trackerLink({
       name: 'Operate',
-      glyph: '⚑',
+      icon: FlagIcon,
       route: 'operate',
       on: this.route === 'operate',
       meta: flags ? `${flags} ${flags === 1 ? 'flag' : 'flags'}` : '',
@@ -279,22 +297,17 @@ export default class KilnSidebar extends Component {
   }
 
   /**
-   * "Updated 9:02 AM · 4,988 points": the time of the list and the GitHub points left. While Kiln
-   * reads the list for the first time: "Kiln reads GitHub…" (board Loading A). While it updates
-   * the last list: "Showing 9:02 AM · updating…", then "Updated just now" (board Loading B).
+   * "Updated 9:02 AM": the time of the list. While Kiln reads the list for the first time: "Kiln
+   * reads GitHub…" (board Loading A). While it updates the last list: "Showing 9:02 AM ·
+   * updating…", then "Updated just now" (board Loading B). The account menu has the GitHub points.
    */
   get updated(): string {
     const list = this.stackList
     if (list.firstRead) return 'Kiln reads GitHub…'
     const at = list.updatedAt
     if (list.updating && at !== null) return `Showing ${TIME.format(at)} · updating…`
-    const points = this.host.pointsLeft
-    return [
-      list.justUpdated ? 'Updated just now' : at === null ? null : `Updated ${TIME.format(at)}`,
-      points === null || points === undefined ? null : `${COUNT.format(points)} points`,
-    ]
-      .filter(Boolean)
-      .join(' · ')
+    if (list.justUpdated) return 'Updated just now'
+    return at === null ? '' : `Updated ${TIME.format(at)}`
   }
 
   /** The note "Built on Kiln" under a livery of another name, when the team keeps it (TP-8). */
@@ -311,8 +324,8 @@ export default class KilnSidebar extends Component {
   }
 
   <template>
-    {{! The head, the nav and the tree stay at the top while the page scrolls. The foot is at the
-      end of the page, as the boards draw it (TP-10). }}
+    {{! The sidebar is as high as the window and stays there while the page scrolls, so its foot is
+      always in the window (finding 2 of the app polish). The stacks scroll between the two. }}
     <div class='kiln-sidebar-top' {{this.readCounts this.host.account}}>
       <div class='kiln-sidebar-head'>
         <SidebarAccount />
@@ -331,7 +344,7 @@ export default class KilnSidebar extends Component {
             class='kiln-sidebar-collapse'
             aria-label='Hide the sidebar (⌘B)'
             {{on 'click' this.shell.toggleSidebar}}
-          ><Icon @icon={{PanelLeft}} @size={{18}} /></Button>
+          ><Icon @icon={{PanelLeft}} @size={{16}} @strokeWidth={{STROKE}} /></Button>
         {{/if}}
       </div>
       {{#if this.host.ready}}
@@ -355,8 +368,9 @@ export default class KilnSidebar extends Component {
     <div class='kiln-sidebar-foot' data-test-kiln-sidebar-foot>
       <SidebarUser @login={{this.login}} @initial={{this.initial}} @updated={{this.updated}} />
       <LinkTo @route='white-label' class='kiln-sidebar-icon' aria-label='Settings'><Icon
-          @icon={{Settings}}
-          @size={{17}}
+          @icon={{Settings2}}
+          @size={{16}}
+          @strokeWidth={{STROKE}}
         /></LinkTo>
       <ThemeButton
         @dark={{this.preferences.dark}}
