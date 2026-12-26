@@ -71,7 +71,9 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     await visit('/')
 
     await new SidebarHarness(ember()).foot.should.match(/Updated \d{1,2}:\d{2}/)
-    await new ShellHarness(ember()).toolbar.should.equal('Stacks Tree Cards Graph Refresh')
+    await new ShellHarness(ember()).toolbar.should.equal(
+      'Stacks 4 pull requests Tree Cards Graph Refresh',
+    )
   })
 
   test('the focus of the window reads the list again', async function () {
