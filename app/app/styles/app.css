@@ -577,8 +577,11 @@ body {
 .kiln-sidebar-top {
   position: sticky;
   top: 0;
-  /* Over the centre: a dialog or a menu of the sidebar is in this stacking context. */
-  z-index: 30;
+  /*
+   * Over the centre: a dialog or a menu of the sidebar is in this stacking context. It is also
+   * over the overlay layer that the Joinery AppShell has (30).
+   */
+  z-index: 31;
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
@@ -700,7 +703,7 @@ body {
 .kiln-bar-separator {
   position: absolute;
   inset-block: 0;
-  z-index: 31;
+  z-index: 32;
   inline-size: 9px;
   cursor: col-resize;
   touch-action: none;
@@ -1375,17 +1378,6 @@ span.kiln-signal {
   font-weight: 600;
   border-inline-start: 3px solid var(--destructive);
   padding-inline-start: 0.5rem;
-}
-
-/*
- * The description of a Joinery destructive alert is 90% of --destructive: 4.49:1 on white, under
- * the 4.5:1 of WCAG AA. Kiln uses the full token. Joinery commit f1c866b makes the same change
- * (a patch changeset of @ember-joinery/ember). Remove this rule when Kiln uses that release.
- */
-/* The error of the Scribe palette too (WI-21): the default of the alert is under 4.5:1. */
-.kiln-error [data-slot='alert-description'],
-.scribe-palette-error [data-slot='alert-description'] {
-  color: var(--destructive);
 }
 
 /* The gh sign-in of the desktop (FR-2): the command, Copy and Check again. */

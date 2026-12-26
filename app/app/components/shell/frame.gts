@@ -19,7 +19,8 @@ interface Signature {
  * The three panes of Kiln (board Main): the sidebar, the centre and the inspector of the page, in
  * the Joinery AppShell with no header and no footer. Each page renders its toolbar in the centre
  * and its inspector with `ShellInspector`. The sidebar is 314 px, and its separator resizes and
- * stows it (TP-13).
+ * stows it (TP-13). Kiln has its own toolbar, so the toolbar rail of Joinery 2 is off on each
+ * device.
  */
 export default class ShellFrame extends Component<Signature> {
   @service declare host: HostService
@@ -62,6 +63,7 @@ export default class ShellFrame extends Component<Signature> {
     <div class='kiln-frame'>
       <AppShell
         @layout='alt'
+        @toolbar='off'
         class='kiln-shell'
         data-controls={{this.host.titleBarControls}}
         style={{this.style}}
