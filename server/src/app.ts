@@ -17,7 +17,7 @@ import { API_PATH, benchdogRoutes, benchdogStore, isBenchdogPath } from './bench
 import { cyclesAnswer } from './cycles.ts'
 import { exportWorkspace } from './export.ts'
 import { syncFlagIssues } from './flag-issues.ts'
-import { githubUser } from './github.ts'
+import { checkTokenApp, githubUser } from './github.ts'
 import { benchdogHook } from './benchdog-hook.ts'
 import { pullRequestMove, signatureOk } from './hooks.ts'
 import { KILN_METRICS, readMetricSamples } from '@kiln/flags/metrics'
@@ -226,6 +226,7 @@ export function createApp(given: ServerDeps): Hono {
 
   app.post('/session', async c => {
     const token = tokenOf(await c.req.json().catch(() => null))
+    await checkTokenApp(deps, token)
     const user = await githubUser(deps.fetch, deps.env.KILN_GITHUB_API_URL, token)
     return c.json(await createSession(deps.db, user, deps.now()))
   })
