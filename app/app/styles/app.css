@@ -2148,6 +2148,8 @@ span.kiln-signal {
 
 .kiln-pr-problem {
   margin-block-start: 2rem;
+  /* The width of the page less its margins: 100% and the margins are wider than the window. */
+  inline-size: auto;
 }
 
 /* The tabs of the PR frame (FR-10, FR-11). */
