@@ -23,9 +23,9 @@ import {
  */
 const APP_TOKEN = JSON.parse(
   readFileSync(new URL('./answers/app-token.json', import.meta.url), 'utf8'),
-) as unknown
+) as { app: { client_id: string } }
 
-const CLIENT_ID = 'Iv23liKiln'
+const CLIENT_ID = APP_TOKEN.app.client_id
 const CLIENT_SECRET = 'kiln-client-secret'
 /** The settings of a server with the client ID and the client secret of the Kiln GitHub App. */
 const APP_ENV = { ...ENV, KILN_CLIENT_ID: CLIENT_ID, KILN_CLIENT_SECRET: CLIENT_SECRET }
@@ -184,8 +184,25 @@ describe('POST /session with the client secret of the Kiln GitHub App', () => {
     expect(await sessionCount(db)).toBe(0)
   })
 
+  it('answers 401 and makes no session when the answer names another app', async () => {
+    const other = { ...APP_TOKEN, app: { ...APP_TOKEN.app, client_id: 'Iv23liOther' } }
+    const { deps, sent } = serverDeps(db, [json(other), json(USER)], APP_ENV)
+    const res = await createApp(deps).fetch(postSession({ token: TOKEN }))
+    expect(res.status).toBe(401)
+    expect(await res.json()).toEqual({ error: 'GitHub refused the token' })
+    expect(sent).toHaveLength(1)
+    expect(await sessionCount(db)).toBe(0)
+  })
+
   it('answers 502 and makes no session when GitHub cannot check the token', async () => {
-    const failures = [json({}, 401), json({}, 422), json({}, 503), new TypeError('fetch failed')]
+    const failures = [
+      json({}, 401),
+      json({}, 422),
+      json({}, 503),
+      json({}),
+      new Response('not JSON'),
+      new TypeError('fetch failed'),
+    ]
     for (const answer of failures) {
       const { deps } = serverDeps(db, [answer, json(USER)], APP_ENV)
       const res = await createApp(deps).fetch(postSession({ token: TOKEN }))
