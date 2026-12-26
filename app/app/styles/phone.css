@@ -307,6 +307,34 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* The place of a pull request in the Cards and the Graph: "4/4" is whole in its box. */
+  .kiln-list .kiln-pr .kiln-pos {
+    inline-size: 32px;
+    padding-inline: 0;
+    justify-self: center;
+  }
+
+  /* A switch with long words is as wide as its row, and its words wrap. */
+  .kiln-stick {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+
+  .kiln-stick-choice {
+    inline-size: 100%;
+  }
+
+  .kiln-stick-choice .kiln-segmented {
+    max-inline-size: 100%;
+  }
+
+  .kiln-stick-choice .kiln-segmented [role='radio'] {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    padding: 4px 10px;
+    white-space: normal;
+  }
+
   .kiln-drawing-box {
     min-block-size: 44px;
   }

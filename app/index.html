@@ -302,32 +302,12 @@
         align-items: center;
         border-bottom: 1px solid var(--kb-line);
       }
-      .kb-cards {
-        padding: 16px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
       .kb-card {
-        background: var(--kb-surface);
-        border: 1px solid var(--kb-line);
-        border-radius: 10px;
-        padding: 16px;
+        padding: 20px;
+        border-bottom: 1px solid var(--kb-line);
         display: flex;
         flex-direction: column;
         gap: 10px;
-      }
-      .kb-tiles {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
-        justify-items: center;
-      }
-      .kb-tile {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        align-items: center;
       }
       @media (max-width: 1023px) {
         .kb-side {
@@ -672,19 +652,11 @@
       <aside class="kb-side-panel" aria-label="Inspector" aria-busy="true">
         <div class="kb-side-head"><div class="kb-sk" style="width: 96px; height: 14px"></div></div>
         <div class="kb-cards" aria-hidden="true">
-          <section class="kb-card kb-tiles">
-            <div class="kb-tile">
-              <div class="kb-sk" style="width: 22px; height: 24px"></div>
-              <div class="kb-sk" style="width: 44px; height: 10px"></div>
-            </div>
-            <div class="kb-tile">
-              <div class="kb-sk" style="width: 22px; height: 24px"></div>
-              <div class="kb-sk" style="width: 44px; height: 10px"></div>
-            </div>
-            <div class="kb-tile">
-              <div class="kb-sk" style="width: 22px; height: 24px"></div>
-              <div class="kb-sk" style="width: 58px; height: 10px"></div>
-            </div>
+          <section class="kb-card">
+            <div class="kb-sk" style="width: 100%; height: 40px"></div>
+            <div class="kb-sk" style="width: 100%; height: 40px"></div>
+            <div class="kb-sk" style="width: 100%; height: 40px"></div>
+            <div class="kb-sk" style="width: 100%; height: 40px"></div>
           </section>
           <section class="kb-card">
             <div class="kb-sk" style="width: 74px; height: 10px"></div>

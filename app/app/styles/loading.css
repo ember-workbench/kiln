@@ -40,7 +40,7 @@
 
 /* The list (board Loading A): the table of the board, with its column widths. */
 .kiln-list-skeleton {
-  padding-block: 24px;
+  padding-block-end: 24px;
 }
 
 .kiln-skeleton-table {
@@ -115,35 +115,20 @@
   border-block-end: 1px solid var(--kiln-line);
 }
 
-.kiln-inspector-skeleton-cards {
-  padding: 16px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .kiln-inspector-skeleton-card {
-  background: var(--kiln-surface);
-  border: 1px solid var(--kiln-line);
-  border-radius: 10px;
-  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 25px 20px 20px;
+  border-block-end: 1px solid var(--kiln-line);
 }
 
-.kiln-inspector-skeleton-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  justify-items: center;
+.kiln-inspector-skeleton-card + .kiln-inspector-skeleton-card {
+  padding-block-start: 20px;
 }
 
-.kiln-inspector-skeleton-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: center;
+.kiln-inspector-skeleton-card:last-child {
+  border-block-end: 0;
 }
 
 /* The sidebar (board Loading A): seven bars in the place of the open stacks. */
@@ -247,10 +232,6 @@
 
 /* Under 600 CSS px (FR-24) the skeleton has one column: the pull requests, as the phone list. */
 @container kiln-frame (width < 600px) {
-  .kiln-list-skeleton {
-    padding: 16px 0;
-  }
-
   .kiln-skeleton-table thead,
   .kiln-skeleton-table td + td {
     display: none;
