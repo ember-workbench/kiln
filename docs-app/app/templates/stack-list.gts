@@ -31,7 +31,8 @@ import { Badge } from '@ember-joinery/ember'
       <strong>View</strong>. Each view shows the same groups.
     </p>
     <ul>
-      <li><strong>Tree</strong>: a tree grid. Expand or collapse each stack.</li>
+      <li><strong>Tree</strong>: a line for each pull request, under the name of its plan. A rail
+        joins the pull requests of a stack, down to its base branch.</li>
       <li><strong>Cards</strong>: one card for each group, with its pull requests top first.</li>
       <li><strong>Graph</strong>: each group as a lane, on the trunk of its base branch.</li>
     </ul>
@@ -41,7 +42,16 @@ import { Badge } from '@ember-joinery/ember'
     </p>
 
     <h2>The signals</h2>
-    <p>Each pull request has four signals. Each signal has an icon and a word.</p>
+    <p>
+      Each pull request has four signals. Each signal has a word. Grey is the normal state. A colour
+      says that someone must act. In the Tree,
+      <strong>Draft</strong>
+      or
+      <strong>Conflicts</strong>
+      shows after the title, and
+      <strong>Ready</strong>
+      does not show.
+    </p>
     <dl class='guide-signals'>
       <dt>Review</dt>
       <dd>
@@ -70,6 +80,18 @@ import { Badge } from '@ember-joinery/ember'
         <Badge @variant='secondary'>Conflicts</Badge>
       </dd>
     </dl>
+
+    <h2>The rail and the panel</h2>
+    <p>
+      Read the rail from the bottom up. A filled node is ready to merge. A grey ring waits for a
+      review or for checks. A red ring is blocked. A dashed ring needs a restack.
+    </p>
+    <p>
+      Click a pull request or a stack to see its stack in the panel: a box for each pull request,
+      the next step, and the plan. When the pull request at the base is ready, the panel has
+      <strong>Merge</strong>
+      with its number. The button opens the merge box of GitHub.
+    </p>
 
     <h2>The links to the plan</h2>
     <p>

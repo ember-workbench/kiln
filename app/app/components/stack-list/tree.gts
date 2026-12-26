@@ -33,9 +33,9 @@ const OPTIONS = {
 }
 
 const rowId = (row: TreeRow) => row.id
-/** The row of a group or a repo spans the five columns of the wide grid. */
+/** The row of a group or a repo spans the four columns of the wide grid. */
 const spanColumns = ({ row }: { row: { original: TreeRow } }) =>
-  row.original.kind === 'pr' ? 1 : 5
+  row.original.kind === 'pr' ? 1 : 4
 const prValue = (row: TreeRow) => row.id
 const word = (kind: SignalKind) => (row: TreeRow) =>
   row.kind === 'pr' ? row.member.signals[kind].word : ''
@@ -158,32 +158,29 @@ export default class Tree extends Component<{
           @onCellActivate={{this.activate}}
           as |g|
         >
-          {{! The column sizes of board Stacks at 1440 px with the sidebar of 314 px (TP-13): the
-            pull request takes the room that is left. With no `@minSize`, that room is 0 px in a
-            narrow centre, for example at 1200 px, and the title goes away. From 180 px the grid
-            scrolls sideways. }}
+          {{! A status takes only the width of its longest word, and the title takes the rest
+            (finding 3 of the app polish). Each size has 12 px at its end. With no `@minSize`, the
+            rest is 0 px in a narrow centre, for example at 1200 px, and the title goes away. From
+            228 px (the rail, 180 px for the title, 12 px) the grid scrolls sideways. }}
           <g.Column
             @id='pr'
             @label='Pull request'
-            @size={{195}}
-            @minSize={{180}}
+            @size={{240}}
+            @minSize={{228}}
             @flex={{1}}
             @value={{prValue}}
             @columnDef={{hash spanColumns=spanColumns}}
           >
             <:cell as |c|><PrCell @row={{c.data}} @selected={{@selected}} /></:cell>
           </g.Column>
-          <g.Column @id='review' @label='Review' @size={{166}} @value={{word 'review'}}>
+          <g.Column @id='review' @label='Review' @size={{158}} @value={{word 'review'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='review' /></:cell>
           </g.Column>
-          <g.Column @id='checks' @label='Checks' @size={{146}} @value={{word 'checks'}}>
+          <g.Column @id='checks' @label='Checks' @size={{120}} @value={{word 'checks'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='checks' /></:cell>
           </g.Column>
-          <g.Column @id='restack' @label='Restack' @size={{157}} @value={{word 'restack'}}>
+          <g.Column @id='restack' @label='Restack' @size={{128}} @value={{word 'restack'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='restack' /></:cell>
-          </g.Column>
-          <g.Column @id='state' @label='State' @size={{96}} @value={{word 'state'}}>
-            <:cell as |c|><SignalCell @row={{c.data}} @kind='state' /></:cell>
           </g.Column>
         </LatticeGrid>
       {{/if}}

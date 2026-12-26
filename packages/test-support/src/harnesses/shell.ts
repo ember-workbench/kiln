@@ -100,6 +100,13 @@ export class ShellHarness extends ComponentHarness {
     return shell.scrollWidth > shell.clientWidth
   }
 
+  /** The height of the centre in CSS px. This reads the page: in-page driver only. */
+  async mainHeight(): Promise<number> {
+    const main = globalThis.document?.querySelector<HTMLElement>('[data-test-kiln-main]')
+    if (!main) throw new Error('The page has no centre')
+    return main.offsetHeight
+  }
+
   /** The links of the nav of Kiln in the sidebar, for example `['Stacks', 'Story stick']`. */
   async nav(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-nav-link')).texts()).map(flat)
@@ -416,6 +423,19 @@ export class ShellHarness extends ComponentHarness {
       headDrags: drags('.kiln-sidebar-head'),
       headStart: parseFloat(style('.kiln-sidebar-head')?.paddingInlineStart ?? '0'),
     }
+  }
+
+  /**
+   * The text of each filled button of the shell that shows: a page has one main action. In-page
+   * driver only.
+   */
+  async filledButtons(): Promise<string[]> {
+    const found = globalThis.document?.querySelectorAll<HTMLElement>(
+      '[data-test-kiln-shell] .jn-button-variant-default',
+    )
+    return [...(found ?? [])]
+      .filter(button => button.checkVisibility())
+      .map(button => flat(button.textContent ?? ''))
   }
 
   /** The title of the page. */

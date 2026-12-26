@@ -72,7 +72,9 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     await visit('/')
 
     await new SidebarHarness(ember()).foot.should.match(/Updated \d{1,2}:\d{2}/)
-    await new ShellHarness(ember()).toolbar.should.equal('Stacks Tree Cards Graph Refresh')
+    await new ShellHarness(ember()).toolbar.should.equal(
+      'Stacks 4 pull requests Tree Cards Graph Refresh',
+    )
   })
 
   test('the focus of the window reads the list again', async function () {
@@ -111,7 +113,7 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     await list.refresh()
 
     await list.error.should.equal('The list did not refresh: GitHub did not answer')
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
     await a11yAuditChecked()
   })
 
@@ -131,7 +133,7 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
 
     await list.refresh()
 
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
   })
 
   // The approved board of the app polish has only the time at the foot: the points are in the menu.

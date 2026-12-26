@@ -55,7 +55,7 @@ module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
 
     const list = new StackListHarness(ember())
     await list.shownView.should.equal('cards')
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
     await value(currentURL).should.equal('/?view=cards')
     // The code is not in the URL.
     await value(() => page.url).should.equal(ROOT)

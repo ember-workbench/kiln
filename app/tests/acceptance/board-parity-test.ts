@@ -64,40 +64,35 @@ module('Acceptance | the screens of the demo match their boards (TP-10)', functi
     await a11yAuditChecked()
   })
 
-  // Board Stacks: the row of #229, the current pull request, has the soft accent.
-  test('Stacks selects the row of the current pull request: #229 at the start, then the last one opened', async function () {
+  // The app polish: the row that the Merge button of the panel names has the soft accent.
+  test('Stacks selects the pull request to merge at the start, then the last one that the user opened', async function () {
     await visit('/')
     const tree = new TreeHarness(ember())
 
-    await tree.selectedRow.should.match(/^3\/4 Measure rows with ResizeObserver #229/)
-    await tree.rows.should.contain(
-      'Stack #12 · 4 pull requests into main · Ready to merge: #224 · Plan: Lattice plan, WI-7, WI-8',
-    )
+    await tree.selectedRow.should.match(/^Add the virtual package #224/)
+    await tree.rows.should.contain('Lattice plan ember-lattice, stack #12 into main')
 
-    await visit('/pr/joegaudet/ember-lattice/224/conversation')
+    await visit('/pr/joegaudet/ember-lattice/229/conversation')
     await visit('/')
-    await tree.selectedRow.should.match(/^1\/4 Add the virtual package #224/)
+    await tree.selectedRow.should.match(/^Measure rows with ResizeObserver #229/)
     await a11yAuditChecked()
   })
 
-  // Board Stacks with the sidebar of 314 px (TP-13): the columns of the Tree at 1440 px, and no
-  // title that its row cuts.
-  test('at 1440 px the columns of the Tree have the widths of board Stacks, and each title fits (TP-13)', async function () {
+  // Finding 3 of the app polish: a status has the width of its longest word, and the title the rest.
+  test('at 1440 px the status columns of the Tree take only what they need, and each title fits', async function () {
     await visit('/')
     await atWidth(1440)
     const grid = GridHarness.named(ember(), 'Created pull requests', [], 'treegrid')
     const widths = async () =>
       Promise.all(
-        ['Pull request', 'Review', 'Checks', 'Restack', 'State'].map(name =>
-          grid.header(name).width(),
-        ),
+        ['Pull request', 'Review', 'Checks', 'Restack'].map(name => grid.header(name).width()),
       )
 
     const tree = new TreeHarness(ember())
-    await value(async () => (await widths()).slice(1)).should.eql([166, 146, 157, 96])
-    // The pull request takes the room that is left: the width of the Tree less the four columns
+    await value(async () => (await widths()).slice(1)).should.eql([158, 120, 128])
+    // The pull request takes the room that is left: the width of the Tree less the three columns
     // of the signals, and less the scrollbar of the grid (15 px in headless Chrome, 0 on a Mac).
-    const rest = async () => Math.abs((await tree.width()) - 565 - (await widths())[0]!)
+    const rest = async () => Math.abs((await tree.width()) - 406 - (await widths())[0]!)
     await value(rest).should.be.below(16)
     await tree.overflowingRows.should.eql([])
     await a11yAuditChecked()

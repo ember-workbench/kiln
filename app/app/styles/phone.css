@@ -250,6 +250,97 @@
 
 /* A phone (FR-24), from the approved board of the phone: the sides of 16 px, and flat parts. */
 @container kiln-frame (width < 600px) {
+  /*
+   * The Tree: a row has three lines, the title, the number with the issue, and the signals. A tap
+   * on the row opens its pull request.
+   */
+  .kiln-page > .kiln-list .kiln-tree {
+    height: calc(100dvh - 56px - 61px - 16px);
+  }
+
+  .kiln-page > .kiln-list[data-view='tree']:not(.kiln-toolbar) {
+    margin-block: 0 16px;
+  }
+
+  .kiln-page .kiln-tree .kiln-cell-pr {
+    position: relative;
+    align-items: stretch;
+    block-size: auto;
+    padding-block: 1px 0;
+  }
+
+  .kiln-page .kiln-tree .kiln-pr-text {
+    padding-block: 8px;
+  }
+
+  /* No indent under the group, so three signals keep to one line. */
+  .kiln-page .kiln-list .kiln-tree .lt-cell {
+    padding-inline: 0;
+  }
+
+  .kiln-page .kiln-tree .kiln-signals {
+    gap: 4px 8px;
+    margin-block-start: 2px;
+  }
+
+  .kiln-page .kiln-tree .kiln-pr-title {
+    position: static;
+  }
+
+  .kiln-page .kiln-tree .kiln-pr-title::before {
+    inset: 0;
+    block-size: auto;
+    transform: none;
+  }
+
+  .kiln-rail::after {
+    inset-block-start: 13px;
+  }
+
+  .kiln-rail:is([data-place='top'], [data-place='only'])::before {
+    inset-block-start: 19px;
+  }
+
+  /* The place of a pull request in the Cards and the Graph: "4/4" is whole in its box. */
+  .kiln-list .kiln-pr .kiln-pos {
+    inline-size: 32px;
+    padding-inline: 0;
+    justify-self: center;
+  }
+
+  /* A switch with long words is as wide as its row, and its words wrap. */
+  .kiln-stick {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+
+  .kiln-stick-choice {
+    inline-size: 100%;
+  }
+
+  .kiln-stick-choice .kiln-segmented {
+    max-inline-size: 100%;
+  }
+
+  .kiln-stick-choice .kiln-segmented [role='radio'] {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    padding: 4px 10px;
+    white-space: normal;
+  }
+
+  .kiln-drawing-box {
+    min-block-size: 44px;
+  }
+
+  .kiln-panel-merge {
+    block-size: 48px;
+  }
+
+  .kiln-panel-part {
+    padding-inline: 16px;
+  }
+
   /* The pull request fills the window, so the bar with its actions is at the bottom. */
   .kiln-page.kiln-pr-frame {
     display: flex;

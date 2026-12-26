@@ -807,8 +807,14 @@ module('Integration | the Kiln harnesses', function (hooks) {
           data-test-kiln-stack-inspector
           style='color: #111; background: #fff'
         >
-          <h2 data-test-kiln-stack-inspector-title>Stack #12</h2>
-          <p data-test-kiln-stack-inspector-number><b>1</b> ready</p>
+          <h2><span data-test-kiln-stack-inspector-title>Lattice plan</span>
+            <span data-test-kiln-stack-inspector-place>#12</span></h2>
+          <ol>
+            <li><a href='#/229' data-test-kiln-drawing-box style='color: #111'>#229
+                <span>Checks fail</span></a></li>
+          </ol>
+          <p data-test-kiln-drawing-base><code>main</code></p>
+          <button type='button' data-test-kiln-stack-merge {{on 'click' click}}>Merge #224</button>
           <p data-test-kiln-stack-inspector-next>Merge #224.</p>
           <p data-test-kiln-stack-inspector-plan><a
               href='#/plan'
@@ -826,10 +832,50 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await value(() => clicked).should.equal('4/4 Add pinning')
     await new StackListHarness(ember()).hasViewSwitch.should.equal(false)
     const inspector = new StackInspectorHarness(ember())
-    await inspector.title.should.equal('Stack #12')
-    await inspector.numbers.should.eql(['1 ready'])
+    await inspector.title.should.equal('Lattice plan')
+    await inspector.place.should.equal('#12')
+    await inspector.drawing.should.eql(['#229 Checks fail'])
+    await inspector.drawingBase.should.equal('main')
+    await inspector.mergeLabel.should.equal('Merge #224')
+    await inspector.merge()
+    await value(() => clicked).should.equal('Merge #224')
     await inspector.nextStep.should.equal('Merge #224.')
     await inspector.plan.should.equal('Lattice plan · WI-7')
+    await a11yAuditChecked()
+  })
+
+  // The new reads of the app polish: the rows, the rail and the looks of the signals.
+  test('TreeHarness reads the size of each row, the rail and the look of each signal', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-tree style='height: 60px; color: #111; background: #fff'>
+          <div class='lt-row' style='height: 53px'>
+            <span data-test-kiln-rail data-node='ready'></span>
+            <span style='display: block; width: 200px'><a
+                href='#/pr'
+                data-test-kiln-pr-title
+                style='display: block; height: 20px; color: #111'
+              >Add pinning</a></span>
+            <span class='kiln-signal' style='color: rgb(1, 2, 3); font-weight: 500'>Checks fail</span>
+          </div>
+          <div class='lt-row' style='height: 53px'><a
+              href='#/pr'
+              data-test-kiln-pr-title
+              style='color: #111'
+            >Under the edge</a></div>
+        </div>
+      </template>,
+    )
+    const tree = new TreeHarness(ember())
+
+    await value(async () => (await tree.rowSizes())[0]).should.eql({
+      height: 53,
+      title: 200,
+      lines: 1,
+    })
+    await value(() => tree.wholeRows()).should.equal(1)
+    await value(() => tree.rail()).should.eql(['ready'])
+    await value(() => tree.signalLooks()).should.eql({ 'Checks fail': 'rgb(1, 2, 3) 500' })
     await a11yAuditChecked()
   })
 
@@ -1889,7 +1935,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
           </section>
           <ul>
             <li data-test-kiln-graph-key-item>Ready to merge</li>
-            <li data-test-kiln-graph-key-item>Checks fail</li>
+            <li data-test-kiln-graph-key-item>Blocked</li>
           </ul>
         </div>
       </template>,
@@ -1899,7 +1945,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await list.lanes.nodes.should.eql(['fail', 'ready'])
     await list.lanes.trunk.should.equal('main')
     await list.lanes.meta(229).should.equal('virtual/measure · LAT-42')
-    await list.graphKey.should.eql(['Ready to merge', 'Checks fail'])
+    await list.graphKey.should.eql(['Ready to merge', 'Blocked'])
     await a11yAuditChecked()
   })
 
@@ -1931,11 +1977,12 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
     const skeleton = new ListSkeletonHarness(ember())
 
-    await skeleton.columns.should.eql(['Pull request', 'Review', 'Checks', 'Restack', 'State'])
+    await skeleton.columns.should.eql(['Pull request', 'Review', 'Checks', 'Restack'])
     await skeleton.rows.should.eql([4, 2])
     await skeleton.status.should.equal('Kiln reads your pull requests from GitHub.')
     await skeleton.shimmers.should.equal(true)
-    await a11yAuditChecked()
+    // The head of the table is for a screen reader now, so the skeleton shows no text.
+    await a11yAuditChecked(undefined, { text: false })
   })
 
   test('InspectorSkeletonHarness counts the cards, and RowsSkeletonHarness reads the status', async function () {
