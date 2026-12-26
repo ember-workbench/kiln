@@ -32,7 +32,7 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
     await visit('/operate')
 
     await value(currentURL).should.equal('/')
-    await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
+    await new ShellHarness(ember()).nav.should.eql(['Stacks 1', 'Inbox', 'Review requests'])
     await value(() => host.serverCalls).should.eql([])
     await a11yAuditChecked()
   })
@@ -41,7 +41,7 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
     const { host } = await startKiln(this.owner, operateHost(), new FakeClock(OPERATE_NOW))
     await visit('/')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Inbox', 'Review requests', 'Operate 5 flags'])
+    await shell.nav.should.eql(['Stacks 1', 'Inbox', 'Review requests', 'Operate 5 flags'])
 
     await shell.openNav('Operate')
 
@@ -232,7 +232,7 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
     const page = new OperateHarness(ember())
     await page.empty.should.contain('Owners only')
     await page.eyebrow.should.equal('')
-    await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
+    await new ShellHarness(ember()).nav.should.eql(['Stacks 1', 'Inbox', 'Review requests'])
     await value(() => host.serverCalls).should.eql([
       'GET /flags',
       'GET /team/livery',
