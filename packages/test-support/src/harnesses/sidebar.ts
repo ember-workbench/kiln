@@ -94,7 +94,7 @@ export class SidebarHarness extends ComponentHarness {
     if (!sidebar?.parentElement || !foot || !page) throw new Error('The page has no sidebar')
     page.classList.add('ember-testing-container-full-screen')
     try {
-      const most = sidebar.parentElement.offsetHeight - page.clientHeight
+      const most = sidebar.parentElement.offsetHeight - globalThis.innerHeight
       if (scroll > 0 && most <= 0) throw new Error('The page is not longer than the window')
       page.scrollTop = Math.min(scroll, most)
       await new Promise(resolve => globalThis.requestAnimationFrame(() => resolve(undefined)))
