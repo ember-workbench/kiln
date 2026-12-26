@@ -220,13 +220,13 @@
     text-overflow: ellipsis;
   }
 
-  /* The table of the flags scrolls to the side in its frame, not with the page. */
-  .kiln-operate-grid {
+  /* A wide table scrolls to the side in its frame, not with the page: its words stay whole. */
+  :is(.kiln-operate-grid, .kiln-white-label-table, .kiln-plan-page-table) {
     min-inline-size: 0;
     overflow-x: auto;
   }
 
-  .kiln-operate-grid > * {
+  :is(.kiln-operate-grid, .kiln-white-label-table, .kiln-plan-page-table) > * {
     min-inline-size: 640px;
   }
 
@@ -235,8 +235,14 @@
   }
 
   /* The boards of the tracker have 24 px around their parts: the page has its 16 px. */
-  .kiln-stick-page :is(.kiln-stick-tools, .kiln-stick-body) {
+  .kiln-stick-page :is(.kiln-stick-tools, .kiln-stick-body),
+  .kiln-page > :is(.kiln-operate, .kiln-issues, .kiln-connections-frame, .kiln-white-label-frame),
+  :is(.kiln-main, .kiln-page) > .kiln-stick-plans {
     padding-inline: 0;
+  }
+
+  .kiln-page > :is(.kiln-operate, .kiln-issues, .kiln-connections-frame, .kiln-white-label-frame) {
+    margin-inline: 16px;
   }
 }
 
