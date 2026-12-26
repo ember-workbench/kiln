@@ -1,3 +1,4 @@
+import { codeSample } from 'docs-app/code-sample'
 import { LinkTo } from '@ember/routing'
 import GuideStatus from 'docs-app/components/guide-status'
 import { LatticeGrid } from '@ember-lattice/ember'
@@ -169,7 +170,7 @@ def kiln_waffle(request):
       <code>wafflePostgres</code>
       reads them with your query function.
     </p>
-    <pre><code>{{SQL}}</code></pre>
+    <pre tabindex='0'>{{codeSample 'sql' SQL}}</pre>
     <p>
       A custom Waffle model (<code>WAFFLE_FLAG_MODEL</code>
       and the others) has a different table. Give its name in the
@@ -187,7 +188,7 @@ def kiln_waffle(request):
       <code>Authorization: Bearer</code>
       and the token.
     </p>
-    <pre><code>{{VIEW}}</code></pre>
+    <pre tabindex='0'>{{codeSample 'python' VIEW}}</pre>
     <p>
       Add a URL for it, for example
       <code>path("kiln/waffle/", kiln_waffle)</code>. Use HTTPS, and keep the token secret.

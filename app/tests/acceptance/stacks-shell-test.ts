@@ -58,6 +58,17 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
     await a11yAuditChecked()
   })
 
+  // The four signals have a fixed width of 565 px. In a centre that is not wider, the title had 0 px.
+  for (const width of [1024, 1200, 1440])
+    test(`at ${width} px, the title of each pull request in the Tree keeps its room`, async function () {
+      await startDemo(this.owner)
+      await visit('/')
+      await atWidth(width)
+
+      await new TreeHarness(ember()).smallestTitle.should.be.above(100)
+      await a11yAuditChecked()
+    })
+
   test('after the stack page read the failed checks, the next step names them (board Stacks)', async function () {
     await startDemo(this.owner)
     // The stack page reads the failed checks of #229 with its PR query.

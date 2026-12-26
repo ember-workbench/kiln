@@ -22,12 +22,12 @@ function folder(files) {
   return dir
 }
 
-const PAGE = `<!doctype html><html><head><link rel="stylesheet" href="site.css"></head><body>
-<nav class="site-nav"><a href="./">Kiln</a><a href="demo/">Demo</a></nav>
-<header class="hero-band"><div class="wood"></div>
-<h1>See it <span class="gradient-text">here</span>.</h1><figure class="hero-art"></figure>
+const PAGE = `<!doctype html><html><head><link rel="stylesheet" href="workbench-landing.css"><link rel="stylesheet" href="site.css"></head><body>
+<!-- workbench-header: written by scripts/workbench-footer/footer.mjs; do not edit -->
+<!-- /workbench-header --><div class="wb-page"><header class="top">
+<h1>See it here</h1><div class="stage"></div><a href="./">Kiln</a>
 <a href="app/">Open Kiln</a><a href="guide/">Guide</a><a href="stories/">Stories</a><a href="docs/index.html">Docs</a>
-<a href="https://github.com/joegaudet/kiln">GitHub</a><a href="#demo">Demo</a></header>
+<a href="https://github.com/joegaudet/kiln">GitHub</a><a href="#demo">Demo</a></header></div>
 <!-- workbench-footer: written by scripts/workbench-footer/footer.mjs; do not edit -->
 <!-- /workbench-footer --></body></html>`
 
@@ -36,6 +36,7 @@ function repo(page = PAGE) {
   return folder({
     'docs/site/index.html': page,
     'docs/site/site.css': 'body {}',
+    'docs/site/workbench-landing.css': 'body {}',
     'docs/site/sw.js': '// retire',
     'app/dist/index.html': 'app',
     'app/dist-demo/index.html': 'demo',
@@ -99,11 +100,11 @@ test('the check names each link of the page that goes to no file of the site', (
 })
 
 test('the check names each part of the brand that the page does not have', () => {
-  const root = repo(PAGE.replace('class="wood"', 'class="grain"'))
+  const root = repo(PAGE.replace('class="stage"', 'class="picture"'))
   const out = join(root, 'dist-site')
   buildSite(root, out)
 
-  assert.deepEqual(checkSite(out), ['index.html: no wood grain (.wood) in the hero'])
+  assert.deepEqual(checkSite(out), ['index.html: no drawn example app (.stage)'])
 })
 
 test('the check needs the worker that retires the PWA of /kiln/', () => {

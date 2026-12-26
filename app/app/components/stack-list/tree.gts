@@ -159,11 +159,14 @@ export default class Tree extends Component<{
           as |g|
         >
           {{! A status takes only the width of its longest word, and the title takes the rest
-            (finding 3 of the app polish). Each size has 12 px at its end. }}
+            (finding 3 of the app polish). Each size has 12 px at its end. With no `@minSize`, the
+            rest is 0 px in a narrow centre, for example at 1200 px, and the title goes away. From
+            228 px (the rail, 180 px for the title, 12 px) the grid scrolls sideways. }}
           <g.Column
             @id='pr'
             @label='Pull request'
             @size={{240}}
+            @minSize={{228}}
             @flex={{1}}
             @value={{prValue}}
             @columnDef={{hash spanColumns=spanColumns}}

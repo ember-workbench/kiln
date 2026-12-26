@@ -5,7 +5,6 @@ import { APP, DEMO, DOCS, REPO } from 'docs-app/pages'
 /** The overview: what Kiln does now, what the tracker adds, and how Kiln links to Lumberyard. */
 <template>
   <article class='guide-prose'>
-    <p class='guide-eyebrow'>Kiln</p>
     <h1>The Kiln guide</h1>
     <p class='guide-lead'>
       Kiln shows your open pull requests on GitHub as stacks. Each pull request shows its review,
