@@ -70,6 +70,16 @@ export function entriesOf(route: string, source: string): GuideEntry[] {
   return entries
 }
 
+/** Keeps the first good result of `load`. A load that failed runs again at the next call. */
+export function loadOnce<T>(load: () => Promise<T>): () => Promise<T> {
+  let result: Promise<T> | undefined
+  return () =>
+    (result ??= load().catch((error: unknown) => {
+      result = undefined
+      throw error
+    }))
+}
+
 async function loadGuide(): Promise<SearchProvider> {
   const pages = await Promise.all(
     Object.entries(PAGES).map(async ([file, load]) =>
@@ -80,17 +90,17 @@ async function loadGuide(): Promise<SearchProvider> {
   return local({ engine: 'minisearch', indexes: { guide: { schema, docs: pages.flat() } } })
 }
 
-let guide: Promise<SearchProvider> | undefined
+const guide = loadOnce(loadGuide)
 
 /** The guide index as a search provider. It reads the pages on its first search. */
 const guideSearch: SearchProvider = {
   name: 'guide',
   supports: [],
   async search<T extends Doc = Doc>(index: string, query: SearchQuery) {
-    return (await (guide ??= loadGuide())).search<T>(index, query)
+    return (await guide()).search<T>(index, query)
   },
   async multiSearch(requests) {
-    return (await (guide ??= loadGuide())).multiSearch(requests)
+    return (await guide()).multiSearch(requests)
   },
 }
 
@@ -132,7 +142,8 @@ export default class GuidePalette extends Component {
     const [path, anchor] = id.split('#')
     await this.router.transitionTo(path!)
     if (!anchor) return
-    history.replaceState(history.state, '', `${location.pathname}#${anchor}`)
+    // The guide has hash URLs: an anchor alone is no page, and a reload would open the overview.
+    history.replaceState(history.state, '', `#${path}#${anchor}`)
     scrollWhenThere(anchor)
   }
 
