@@ -266,6 +266,17 @@ export class TreeHarness extends ComponentHarness {
       .map(row => (row.textContent ?? '').replace(/\s+/g, ' ').trim())
   }
 
+  /**
+   * The width of the smallest title of a pull request in the Tree, in CSS px. This reads the page:
+   * it works only with an in-page driver.
+   */
+  async smallestTitle(): Promise<number> {
+    const tree = globalThis.document?.querySelector('[data-test-kiln-tree]')
+    const titles = [...(tree?.querySelectorAll<HTMLElement>('[data-test-kiln-pr-title]') ?? [])]
+    if (titles.length === 0) throw new Error('The Tree has no title of a pull request')
+    return Math.min(...titles.map(title => title.offsetWidth))
+  }
+
   /** The text of the first cell of each row, for example "Stack #12 · 4 pull requests into main …". */
   async rows(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-tree-cell')).texts()).map(flat)

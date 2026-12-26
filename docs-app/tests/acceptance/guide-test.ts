@@ -141,12 +141,15 @@ module('Acceptance | the guide', function (hooks) {
     await new GuideBarHarness(ember())
       .links()
       .should.eql([
+        'Ember Workbench → https://ember-workbench.dev/',
         `Kiln → ${SITE}`,
+        'Tools → https://ember-workbench.dev/#tools',
         `Guide → ${SITE}guide/`,
+        `Docs → ${SITE}docs/index.html`,
+        `Stories → ${SITE}stories/`,
         `Demo → ${SITE}demo/`,
-        `Docs → ${SITE}docs/`,
         'GitHub → https://github.com/ember-workbench/kiln',
-        `Open Kiln → ${SITE}app/`,
+        'Search → https://ember-workbench.dev/?q=',
       ])
   })
 

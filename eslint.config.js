@@ -30,6 +30,7 @@ export default tseslint.config(
       // The copy of the Ember Workbench footer kit and the footer that it writes.
       'scripts/workbench-footer/**',
       'docs-app/app/components/workbench-footer.gts',
+      'docs-app/app/components/workbench-header.gts',
       'app/app/components/workbench-footer.gts',
     ],
   },
