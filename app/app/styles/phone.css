@@ -256,8 +256,8 @@
     height: calc(100dvh - 56px - 61px - 16px);
   }
 
-  .kiln-page > .kiln-list[data-view='tree'] {
-    margin-block-start: 0;
+  .kiln-page > .kiln-list[data-view='tree']:not(.kiln-toolbar) {
+    margin-block: 0 16px;
   }
 
   .kiln-list .kiln-tree .lt-grid {
@@ -275,8 +275,13 @@
     padding-block: 8px;
   }
 
+  /* No indent under the group, so three signals keep to one line. */
+  .kiln-page .kiln-list .kiln-tree .lt-cell {
+    padding-inline: 0;
+  }
+
   .kiln-page .kiln-tree .kiln-signals {
-    gap: 4px 12px;
+    gap: 4px 8px;
     margin-block-start: 2px;
   }
 

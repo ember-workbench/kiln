@@ -1098,7 +1098,7 @@ span.kiln-signal {
 .kiln-graph .kiln-lane .kiln-pr-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 4px;
+  gap: 0;
   font-size: 12.5px;
   color: var(--muted-foreground);
 }
@@ -1769,8 +1769,8 @@ span.kiln-signal {
   align-items: center;
   min-height: 36px;
   padding: 0 10px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--foreground);
   text-decoration: none;
 }
@@ -6493,8 +6493,8 @@ span.kiln-signal {
   margin: 24px;
 }
 
-.kiln-page > .kiln-list[data-view='tree'] {
-  margin-block-start: 0;
+.kiln-page > .kiln-list[data-view='tree']:not(.kiln-toolbar) {
+  margin-block: 0 24px;
 }
 
 .kiln-page > .kiln-list .kiln-tree {
@@ -6513,6 +6513,10 @@ span.kiln-signal {
   padding: 2px;
   border-radius: 8px;
   background: var(--kiln-hover);
+}
+
+.dark .kiln-segmented {
+  background: var(--kiln-paper);
 }
 
 .kiln-segmented [role='radio'] {
