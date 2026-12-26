@@ -80,32 +80,18 @@ module('Acceptance | the demo of the site', function (hooks) {
   })
 
   // The demo opens on board Main: the stack page of Stack #5. The app keeps its list.
-  // DEC-3 of the three-pane plan: the demo opens on Stacks, and the tree of the sidebar has the
-  // stacks of the boards first.
-  test('the demo opens on Stacks, with the stacks of the boards in the tree', async function () {
+  // DEC-3 of the three-pane plan: the demo opens on Stacks, and the sidebar has a line for each
+  // stack of the boards.
+  test('the demo opens on Stacks, with the stacks of the boards in the sidebar', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
     await visit('/')
 
     await value(currentURL).should.equal('/')
     await new StackListHarness(ember()).should.not.be.absent()
     await new SidebarHarness(ember()).tree.should.eql([
-      'joegaudet/ember-lattice 1 stack',
-      'Stack #12 4 into main',
-      '4/4 #231 Add row pinning to the virtualizer ◌',
-      '3/4 #229 Measure rows with ResizeObserver ✕',
-      '2/4 #226 Port the virtualizer test file ↻',
-      '1/4 #224 Add the virtual package ✓',
-      'joegaudet/kiln 1 stack',
-      'Stack #3 2 into main',
-      '2/2 #18 Show the plan in the inspector ◌',
-      '1/2 #17 Move the stack rail to the sidebar ✓',
-      'joegaudet/harnessed 1 stack',
-      'Stack #5 4 into main',
-      '4/4 #145 Add the Playwright fixtures ◌',
-      '3/4 #144 Add the Playwright driver ✓',
-      '2/4 #142 Add the driver interface ✕',
-      '1/4 #141 Extract the runner ✓',
-      '#147 Coder insights: no console.log in src ✓',
+      'Lattice plan ember-lattice #12, 1 failing, 1 ready',
+      'Kiln three-pane workspace and white label kiln #3, 1 ready',
+      'Playwright driver harnessed #5, 1 failing, 1 ready',
     ])
     await a11yAuditChecked()
   })
@@ -174,7 +160,7 @@ module('Acceptance | the demo of the site', function (hooks) {
     ])
     await new SidebarHarness(ember()).trackerState.should.equal('HAR · Synced')
     await shell.navCurrent.should.equal('Stacks')
-    await shell.searchLabel.should.equal('Search pull requests ⌘K')
+    await shell.searchLabel.should.equal('Search ⌘K')
     await new SidebarHarness(ember()).account.should.equal('joegaudet')
     await a11yAuditChecked()
   })
@@ -244,14 +230,14 @@ module('Acceptance | the demo of the site', function (hooks) {
     await a11yAuditChecked()
   })
 
-  // Board Sidebar: Review requests has two pull requests, and the tree keeps the three repos.
-  test('in the demo, Review requests keeps the three repos in the sidebar tree', async function () {
+  // Review requests has two pull requests, and the sidebar keeps the stacks of the three repos.
+  test('in the demo, Review requests keeps the three stacks in the sidebar', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
     await visit('/?list=review-requests')
 
     const tree = await new SidebarHarness(ember()).tree()
-    for (const repo of ['joegaudet/ember-lattice', 'joegaudet/kiln', 'joegaudet/harnessed'])
-      await value(() => tree.some(row => row.startsWith(repo))).should.be.true()
+    for (const place of ['ember-lattice #12', 'kiln #3', 'harnessed #5'])
+      await value(() => tree.some(row => row.includes(place))).should.be.true()
     // The Tracker group counts the plan of ember-lattice, which is in the tree, not in the list.
     await new ShellHarness(ember()).nav.should.contain('Story stick 38 d')
     await a11yAuditChecked()
@@ -264,9 +250,9 @@ module('Acceptance | the demo of the site', function (hooks) {
 
     await new StackPageHarness(ember()).merge()
 
-    await new SidebarHarness(ember()).tree.should.include('Stack #12 3 into main')
+    // #224 was the one that is ready: the line of the stack has no ready pull request now.
     await new SidebarHarness(ember()).tree.should.include(
-      '1/3 #226 Port the virtualizer test file ↻',
+      'Lattice plan ember-lattice #12, 1 failing',
     )
     await visit('/pr/joegaudet/ember-lattice/224/conversation')
     await new PrFrameHarness(ember()).branches.should.contain('Merged')

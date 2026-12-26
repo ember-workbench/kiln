@@ -30,31 +30,9 @@
     border-block: 1px solid var(--kiln-line);
   }
 
-  .kiln-drawer .kiln-sidebar-inner {
-    min-height: 0;
-  }
-
-  .kiln-drawer .kiln-sidebar-top {
-    flex: 1;
-    max-height: none;
-  }
-
   /* Each control of the drawer is 44 px high or more. */
-  .kiln-drawer :is(.kiln-nav-link, .kiln-search-field, .kiln-side-tree-repo-head, .kiln-brand) {
+  .kiln-drawer :is(.kiln-nav-link, .kiln-search-field, .kiln-brand, .kiln-side-pr) {
     min-height: 44px;
-  }
-
-  .kiln-drawer .kiln-side-tree-pr {
-    box-sizing: border-box;
-    min-height: 44px;
-    align-items: center;
-  }
-
-  .kiln-drawer .kiln-side-tree-stack-head {
-    top: 44px;
-    min-height: 44px;
-    box-sizing: border-box;
-    align-items: center;
   }
 
   .kiln-drawer :is(.kiln-sidebar-collapse, .kiln-sidebar-icon) {

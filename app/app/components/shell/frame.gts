@@ -44,7 +44,7 @@ const Drawer: TOC<{ Args: { shell: ShellService } }> = <template>
 /**
  * The three panes of Kiln (board Main): the sidebar, the centre and the inspector of the page, in
  * the Joinery AppShell with no header and no footer. Each page renders its toolbar in the centre
- * and its inspector with `ShellInspector`. The sidebar is 314 px, and its separator resizes and
+ * and its inspector with `ShellInspector`. The sidebar is 280 px, and its separator resizes and
  * stows it (TP-13). Under 600 px the page shows first, and the sidebar is a drawer (FR-24). Kiln
  * has its own toolbar, so the toolbar rail of Joinery 2 is off on each device.
  */

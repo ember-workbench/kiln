@@ -909,8 +909,8 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <article class="req" id="FR-2"><h3><span class="req-id">FR-2</span>The sidebar</h3><details class="more"><summary>Show more</summary><div class="more-body"><ul class="ac">
     <li><b>Given</b> the user is signed in<br><b>When</b> the sidebar renders<br><b>Then</b> the head shows the logo mark, the name and the account switch. Below it are the search (⌘K), Stacks, Inbox and Review requests with their counts<br></li>
     <li><b>Given</b> a tracker flag is on<br><b>When</b> the sidebar renders<br><b>Then</b> the Tracker group shows Issues, Story stick and Operate, each behind its flag, with the team key and the sync state<br></li>
-    <li><b>Given</b> the user has stacks in more than one repo<br><b>When</b> the user scrolls the tree<br><b>Then</b> the repo → stack → PR tree keeps the repo and stack headers at the top, and each PR shows one signal<br></li>
-    <li><b>Given</b> the sidebar renders<br><b>When</b> the user looks at the foot<br><b>Then</b> the foot shows the user, the update time and the points, a settings link and the theme switch<br></li></ul></div></details></article>
+    <li><b>Given</b> the user has stacks in more than one repo<br><b>When</b> the user opens the Stacks page<br><b>Then</b> the sidebar has one line for each stack: the name of its plan, its repo and number, and how many of its PRs fail and are ready. On the page of a PR, its stack also shows its PRs, top first, each with one signal<br></li>
+    <li><b>Given</b> the sidebar renders<br><b>When</b> the user looks at the foot<br><b>Then</b> the foot shows the user, the update time, a settings link and the theme switch, and it stays in the window when the page scrolls. The account menu shows the points<br></li></ul></div></details></article>
   <article class="req" id="FR-3"><h3><span class="req-id">FR-3</span>The PR frame in the panes</h3><details class="more"><summary>Show more</summary><div class="more-body"><ul class="ac">
     <li><b>Given</b> the user opens a PR<br><b>When</b> the PR frame renders<br><b>Then</b> the stack rail and the Back link are gone, and the sidebar tree shows the stack<br></li>
     <li><b>Given</b> the PR frame is open<br><b>When</b> the user looks at the inspector<br><b>Then</b> the inspector has the tabs Plan, Review and Details<br></li>
@@ -1176,7 +1176,7 @@ ul.questions .who{display:block;font:400 13px/1.5 var(--font-sans);color:var(--m
   <p>The last change was on 2026-12-26.</p>
   <details class="more"><summary>Show the changes</summary><div class="more-body"><div class="table-wrap"><table>
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
-    <tbody><tr><td class="num">2026-12-26</td><td>Joe Gaudet (agent)</td><td>Changed FR-1, from the design audit that the owner approved: under 600 px the sidebar is a drawer, and the panes do not stack.</td></tr>
+    <tbody><tr><td class="num">2026-12-26</td><td>Joe Gaudet (agent)</td><td>Changed FR-1 and FR-2, from the design audit that the owner approved. Under 600 px the sidebar is a drawer, and the panes do not stack. The sidebar is 280 px (314 px before) and as high as the window. It has one line for each stack, and its icons are one set of line icons.</td></tr>
     <tr><td class="num">2026-12-08</td><td>Joe Gaudet</td><td>First draft (TP-0).</td></tr></tbody>
   </table></div></div></details>
 </section>

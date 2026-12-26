@@ -1,14 +1,14 @@
-// The side bars of the three panes (TP-13, owner decision 19): the sidebar of 314 px and the
+// The side bars of the three panes (TP-13, the app polish): the sidebar of 280 px and the
 // inspector, each one shown, resized or stowed, in one statechart with a region for each bar.
 import { describe, expect, it } from 'vitest'
 import { BarState, INSPECTOR, SIDEBAR, ShellBars, STEP } from '@kiln/host'
 
 describe('ShellBars: the side bars of the three panes (TP-13)', () => {
-  it('starts with each bar shown: the sidebar at 314 px, the inspector at the width of its page', () => {
+  it('starts with each bar shown: the sidebar at 280 px, the inspector at the width of its page', () => {
     const bars = new ShellBars()
     expect(bars.state).toEqual({ sidebar: BarState.Shown, inspector: BarState.Shown })
-    expect(SIDEBAR).toEqual({ min: 240, start: 314, max: 480 })
-    expect(bars.sidebarWidth).toBe(314)
+    expect(SIDEBAR).toEqual({ min: 240, start: 280, max: 480 })
+    expect(bars.sidebarWidth).toBe(280)
     expect(bars.inspectorWidth).toBe(null)
   })
 
@@ -21,7 +21,7 @@ describe('ShellBars: the side bars of the three panes (TP-13)', () => {
     expect(bars.state).toEqual({ sidebar: BarState.Stowed, inspector: BarState.Stowed })
     bars.toggleSidebar()
     expect(bars.state).toEqual({ sidebar: BarState.Shown, inspector: BarState.Stowed })
-    expect(bars.sidebarWidth).toBe(314 + STEP)
+    expect(bars.sidebarWidth).toBe(280 + STEP)
   })
 
   it('resizes the sidebar with a drag, in its limits', () => {
@@ -47,19 +47,19 @@ describe('ShellBars: the side bars of the three panes (TP-13)', () => {
     expect(bars.state.sidebar).toBe(BarState.Stowed)
     bars.toggleSidebar()
     expect(bars.state.sidebar).toBe(BarState.Shown)
-    expect(bars.sidebarWidth).toBe(314)
+    expect(bars.sidebarWidth).toBe(280)
   })
 
   it('moves the sidebar with the keys of a window splitter: the arrows, Home, End and Enter', () => {
     const bars = new ShellBars()
     bars.stepSidebar(-STEP)
-    expect(bars.sidebarWidth).toBe(314 - STEP)
+    expect(bars.sidebarWidth).toBe(280 - STEP)
     bars.stepSidebar(-1000)
     expect(bars.sidebarWidth).toBe(SIDEBAR.min)
     bars.stepSidebar(1000)
     expect(bars.sidebarWidth).toBe(SIDEBAR.max)
     bars.restoreSidebar()
-    expect(bars.sidebarWidth).toBe(314)
+    expect(bars.sidebarWidth).toBe(280)
     bars.toggleSidebar()
     expect(bars.state.sidebar).toBe(BarState.Stowed)
   })

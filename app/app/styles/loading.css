@@ -152,12 +152,12 @@
   align-items: center;
 }
 
-/* The sidebar (board Sidebar, the loading mode): seven bars in the place of the tree. */
+/* The sidebar (board Loading A): seven bars in the place of the open stacks. */
 .kiln-side-tree-skeleton {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px 16px 12px;
+  padding: 28px 22px 12px;
 }
 
 /* The plans of the Story stick: three items of bars while Kiln reads the list. */

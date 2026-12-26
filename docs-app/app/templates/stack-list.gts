@@ -85,7 +85,8 @@ import { Badge } from '@ember-joinery/ember'
 
     <h2>Refresh the list</h2>
     <p>
-      The list shows the time of the last update, and the GitHub points that are left. Click
+      The foot of the sidebar shows the time of the last update. The account menu shows the GitHub
+      points that are left. Click
       <strong>Refresh</strong>
       to read the list again. When the points are low, Kiln shows "GitHub points are low: refresh by
       hand".

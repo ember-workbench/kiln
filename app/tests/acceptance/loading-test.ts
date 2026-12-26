@@ -256,7 +256,7 @@ module('Acceptance | a repeat visit: the last list first (board Loading B)', fun
     await list.state.running.should.be.false()
     await list.progress.should.be.false()
     await list.cards.count.should.equal(2)
-    await sidebar.foot.should.match(/^J joegaudet Updated just now · [\d,]+ points$/)
+    await sidebar.foot.should.equal('J joegaudet Updated just now')
     // The cache has the new list now, with the time of the clock.
     await value(async () => (await cache.get('joegaudet', 'created', START))?.at).should.equal(
       START,

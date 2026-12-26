@@ -397,8 +397,10 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
     )
     await value(() => new ToasterHarness().titles).should.eql(['Merged #141'])
     await page.actions.should.eql(['Refresh', 'Open on GitHub'])
-    await new SidebarHarness(ember()).tree.should.include('Stack #5 3 into main')
-    await new SidebarHarness(ember()).tree.should.include('1/3 #142 Add the driver interface ✕')
+    // #141 was the one that is ready: the line of the stack has no ready pull request now.
+    await new SidebarHarness(ember()).tree.should.include(
+      'Playwright driver harnessed #5, 1 failing',
+    )
     await a11yAuditChecked()
   })
 

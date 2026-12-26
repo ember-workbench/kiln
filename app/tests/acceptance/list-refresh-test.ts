@@ -11,7 +11,12 @@ import {
   stack12Nodes,
   type FakeHost,
 } from '@kiln/host'
-import { ShellHarness, SidebarHarness, StackListHarness } from '@kiln/test-support'
+import {
+  AccountMenuContentHarness,
+  ShellHarness,
+  SidebarHarness,
+  StackListHarness,
+} from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
@@ -128,13 +133,15 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     await list.cards.label.should.equal('Stack #12')
   })
 
-  test('the foot of the sidebar shows the GitHub points that remain (NFR-6)', async function () {
+  // The approved board of the app polish has only the time at the foot: the points are in the menu.
+  test('the account menu shows the GitHub points that remain (NFR-6)', async function () {
     await startKiln(this.owner)
 
     await visit('/')
 
     // The ladders query comes after the list and the links: its answer is the last one.
-    await new SidebarHarness(ember()).foot.should.match(/· 4,987 points/)
+    await new SidebarHarness(ember()).openAccount()
+    await new AccountMenuContentHarness(ember()).points.should.equal('4,987 GitHub points left')
     await a11yAuditChecked()
   })
 
@@ -142,7 +149,6 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     const { host, clock } = await startKiln(this.owner, lowHost())
     await visit('/?view=cards')
     const list = new StackListHarness(ember())
-    await new SidebarHarness(ember()).foot.should.match(/· 89 points/)
     await list.pointsLow.should.equal('GitHub points are low: refresh by hand')
     await a11yAuditChecked()
 

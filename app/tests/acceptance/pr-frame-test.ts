@@ -172,7 +172,7 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('#229 in the sidebar tree replaces #226, and the Stack #12 crumb opens the stack page', async function () {
+  test('#229 in the sidebar replaces #226, and the Stack #12 crumb opens the stack page', async function () {
     await startKiln(this.owner)
     await visit(URL_226)
     const frame = new PrFrameHarness(ember())
@@ -183,7 +183,7 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/229/conversation')
     await frame.title.should.equal('Measure rows with ResizeObserver')
     await frame.position.should.equal('3 of 4')
-    await sidebar.currentPr.should.equal('3/4 #229 Measure rows with ResizeObserver ✕')
+    await sidebar.currentPr.should.equal('#229 Measure rows with ResizeObserver, Checks fail')
     await frame.openCrumb('Stack #12')
     await value(currentURL).should.equal('/stack/joegaudet/ember-lattice/12')
   })
@@ -212,7 +212,7 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await value(() => host.stopped).should.eql(['KilnPr'])
     await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/229/conversation')
     await frame.title.should.equal('Measure rows with ResizeObserver')
-    await sidebar.currentPr.should.equal('3/4 #229 Measure rows with ResizeObserver ✕')
+    await sidebar.currentPr.should.equal('#229 Measure rows with ResizeObserver, Checks fail')
     await a11yAuditChecked()
   })
 

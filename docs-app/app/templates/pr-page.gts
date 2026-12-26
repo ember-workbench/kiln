@@ -52,8 +52,8 @@ import { LinkTo } from '@ember/routing'
 
     <h2>The stack in the sidebar</h2>
     <p>
-      The sidebar shows your stacks, and each pull request of them, top first. Click a pull request
-      to open it.
+      The sidebar has a line for each of your stacks. The stack of the pull request also shows its
+      pull requests, top first. Click a pull request to open it.
     </p>
 
     <h2>On a phone</h2>

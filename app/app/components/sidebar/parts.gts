@@ -3,39 +3,41 @@ import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { htmlSafe } from '@ember/template'
 import { Button, Icon, Skeleton } from '@ember-joinery/ember'
-import { Moon, Sun } from 'lucide'
+import { Moon, Sun, type IconNode } from 'lucide'
 import type InterviewsService from 'kiln/services/interviews'
+
+/** The stroke of each line icon of the sidebar (finding 7 of the app polish). */
+export const STROKE = 1.75
 
 export interface NavLink {
   name: string
-  glyph: string
+  /** A 16 px line icon of lucide: a typed character changes its size and weight with the font. */
+  icon: IconNode
   route: string
   /** The models of the route, for a page with a dynamic segment. */
   models?: string[]
   query: Record<string, string>
   /** `page` on the page of the link, `true` on a page under it (board Main marks Stacks), else `false`. */
   current: 'page' | 'true' | 'false'
-  /** The count of the badge (main links) or the words at the end (tracker links). */
+  /** The count (main links) or the words (tracker links) at the end. */
   meta: string
 }
 
 /**
- * The bars in the place of the tree while Kiln reads the list for the first time (board Sidebar,
- * the loading mode): a repo head, then the lines of its stacks, each line 14 px from the start.
+ * The bars in the place of the stacks while Kiln reads the list for the first time (board Loading
+ * A): the label, then the name and the place of each of three stacks.
  */
 const TREE_SKELETON = (
   [
-    ['62%', 12, 0],
-    ['40%', 10, 14],
-    ['86%', 14, 14],
-    ['78%', 14, 14],
-    ['82%', 14, 14],
-    ['56%', 12, 0],
-    ['74%', 14, 14],
+    ['30%', 10],
+    ['46%', 14],
+    ['68%', 12],
+    ['78%', 14],
+    ['44%', 12],
+    ['56%', 14],
+    ['72%', 12],
   ] as const
-).map(([width, height, indent]) =>
-  htmlSafe(`width: ${width}; height: ${height}px; margin-inline-start: ${indent}px`),
-)
+).map(([width, height]) => htmlSafe(`width: ${width}; height: ${height}px`))
 
 /** The links of the lists, each with its count. */
 export const NavList: TOC<{ Args: { links: NavLink[] } }> = <template>
@@ -49,7 +51,7 @@ export const NavList: TOC<{ Args: { links: NavLink[] } }> = <template>
           aria-current={{item.current}}
           data-test-kiln-nav-link
         >
-          <span class='kiln-nav-glyph' data-glyph={{item.glyph}}></span>
+          <Icon @icon={{item.icon}} @size={{16}} @strokeWidth={{STROKE}} data-test-kiln-nav-icon />
           <span class='kiln-nav-name'>{{item.name}}</span>
           {{#if item.meta}}<span class='kiln-nav-count'>{{item.meta}}</span>{{/if}}
         </LinkTo>
@@ -94,7 +96,12 @@ export const TrackerGroup: TOC<{ Args: { links: NavLink[]; state: string } }> = 
             aria-current={{item.current}}
             data-test-kiln-nav-link
           >
-            <span class='kiln-nav-glyph' data-glyph={{item.glyph}}></span>
+            <Icon
+              @icon={{item.icon}}
+              @size={{16}}
+              @strokeWidth={{STROKE}}
+              data-test-kiln-nav-icon
+            />
             <span class='kiln-nav-name'>{{item.name}}</span>
             {{#if item.meta}}<span class='kiln-nav-meta'>{{item.meta}}</span>{{/if}}
           </LinkTo>
@@ -112,7 +119,7 @@ export const TreeSkeleton: TOC<{ Args: object }> = <template>
   </div>
 </template>
 
-/** The user, the time of the list and the points. With no user, an empty place. */
+/** The user and the time of the list. With no user, an empty place. */
 export const SidebarUser: TOC<{ Args: { login: string; initial: string; updated: string } }> =
   <template>
     {{#if @login}}
@@ -135,8 +142,9 @@ export const ThemeButton: TOC<{ Args: { dark: boolean; label: string; onToggle: 
       aria-label={{@label}}
       data-test-kiln-theme
       {{on 'click' @onToggle}}
-    >{{#if @dark}}<Icon @icon={{Sun}} @size={{17}} />{{else}}<Icon
+    >{{#if @dark}}<Icon @icon={{Sun}} @size={{16}} @strokeWidth={{STROKE}} />{{else}}<Icon
           @icon={{Moon}}
-          @size={{17}}
+          @size={{16}}
+          @strokeWidth={{STROKE}}
         />{{/if}}</Button>
   </template>

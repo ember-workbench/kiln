@@ -37,9 +37,7 @@ module('Acceptance | the screens of the demo match their boards (TP-10)', functi
   test('the foot of the sidebar shows the initials of the name of the account', async function () {
     await visit('/')
 
-    await new SidebarHarness(ember()).foot.should.match(
-      /^JG joegaudet Updated 9:02 AM · 4,988 points/,
-    )
+    await new SidebarHarness(ember()).foot.should.match(/^JG joegaudet Updated 9:02 AM$/)
     await a11yAuditChecked()
   })
 
