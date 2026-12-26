@@ -1977,7 +1977,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
     const skeleton = new ListSkeletonHarness(ember())
 
-    await skeleton.columns.should.eql(['Pull request', 'Review', 'Checks', 'Restack', 'State'])
+    await skeleton.columns.should.eql(['Pull request', 'Review', 'Checks', 'Restack'])
     await skeleton.rows.should.eql([4, 2])
     await skeleton.status.should.equal('Kiln reads your pull requests from GitHub.')
     await skeleton.shimmers.should.equal(true)

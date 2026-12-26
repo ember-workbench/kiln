@@ -253,7 +253,8 @@ export class TreeHarness extends ComponentHarness {
    */
   async overflowingRows(): Promise<string[]> {
     const tree = globalThis.document?.querySelector('[data-test-kiln-tree]')
-    const rows = [...(tree?.querySelectorAll<HTMLElement>('.lt-row') ?? [])]
+    // The head of the table is for a screen reader: it has no height.
+    const rows = [...(tree?.querySelectorAll<HTMLElement>('.lt-row:not(.lt-header-row)') ?? [])]
     return rows
       .filter(row => {
         const box = row.getBoundingClientRect()

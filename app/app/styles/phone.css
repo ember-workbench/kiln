@@ -260,10 +260,6 @@
     margin-block: 0 16px;
   }
 
-  .kiln-list .kiln-tree .lt-grid {
-    --lt-row-height: 46px;
-  }
-
   .kiln-page .kiln-tree .kiln-cell-pr {
     position: relative;
     align-items: stretch;

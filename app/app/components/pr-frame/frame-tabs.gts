@@ -57,13 +57,21 @@ const TabPanel: TOC<{ Args: PanelArgs & { tab: Tab } }> = <template>
 </template>
 
 /**
- * The tabs are one row that scrolls on a phone (FR-24): a link to the last tab scrolls the row to
- * it. It moves the row only, never the page.
+ * The tabs are one row that scrolls when they do not fit (FR-24): a link to the last tab scrolls the
+ * row to it. The counts of the tabs come after the first render and make them wider, so the row
+ * looks again when a tab or the row changes its size. It moves the row only, never the page.
  */
 const showSelected = modifier((row: HTMLElement, [selected]: [string]) => {
-  const tab = row.querySelector<HTMLElement>(`[data-tab='${selected}']`)
-  if (tab === null || row.scrollWidth <= row.clientWidth) return
-  row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2
+  const show = () => {
+    const tab = row.querySelector<HTMLElement>(`[data-tab='${selected}']`)
+    if (tab === null) return
+    row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2
+  }
+  const observer = new ResizeObserver(show)
+  observer.observe(row)
+  for (const tab of row.children) observer.observe(tab)
+  show()
+  return () => observer.disconnect()
 })
 
 /** The tabs of the PR frame: each tab is a link of the route. */
