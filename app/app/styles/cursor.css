@@ -1,0 +1,25 @@
+/*
+ * A control that a click acts on shows the pointer: a Joinery part and a control of Kiln. The
+ * browser gives a button and a select the arrow. app.ts imports this file before joinery.css, so
+ * the rule is first in the layer of Joinery, and each Joinery cursor (grab, resize, not-allowed)
+ * and each Kiln rule wins over it. `data-disabled="false"` is not disabled, as in Joinery.
+ */
+@layer properties, joinery;
+
+@layer joinery {
+  :where(
+    button,
+    select,
+    summary,
+    a[href],
+    input:is([type='checkbox'], [type='radio'], [type='button'], [type='submit'], [type='reset']),
+    [role='button'],
+    [role='tab'],
+    [role='checkbox'],
+    [role='switch'],
+    [role='radio'],
+    [role='treeitem']
+  ):where(:not(:disabled, [aria-disabled='true'], [data-disabled]:not([data-disabled='false']))) {
+    cursor: pointer;
+  }
+}

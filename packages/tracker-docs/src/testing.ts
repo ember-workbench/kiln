@@ -28,7 +28,7 @@ const agent = (at: number) => who(ActorKind.Agent, AGENT_A, at)
 const PLAN = 'Playwright driver'
 const CYCLE_4 = 'Cycle 4'
 
-/** A move of the history: the state, the time before HAR_NOW, and the actor. */
+/** A move of the history: the state, the time before now, and the actor. */
 type Move = [state: string, ago: number, by: (at: number) => Author]
 
 interface Seed {
@@ -44,144 +44,154 @@ interface Seed {
   moves: Move[]
 }
 
+const har67 = (now: number): Seed => ({
+  n: 67,
+  title: 'The rollout of fixtures.v2 halted: client errors 2.6%',
+  priority: Priority.Urgent,
+  flag: 'fixtures.v2',
+  created: benchdog(now - 2 * HOUR),
+  moves: [],
+})
+
+const har63 = (now: number): Seed => ({
+  n: 63,
+  title: 'The fixtures',
+  priority: Priority.High,
+  estimate: { min: 2, median: 3, max: 8 },
+  assignee: DOKAFOR,
+  project: PLAN,
+  cycle: CYCLE_4,
+  flag: 'driver.playwright',
+  created: person(ME, now - 6 * DAY),
+  moves: [
+    ['todo', 5 * DAY, at => person(ME, at)],
+    ['started', 20 * HOUR, github],
+  ],
+})
+
+const har60 = (now: number): Seed => ({
+  n: 60,
+  title: 'The runner, on its own',
+  priority: Priority.High,
+  estimate: { min: 2, median: 3, max: 5 },
+  assignee: DOKAFOR,
+  project: PLAN,
+  cycle: CYCLE_4,
+  flag: 'driver.playwright',
+  created: person(ME, now - 6 * DAY),
+  moves: [
+    ['todo', 5 * DAY, at => person(ME, at)],
+    ['started', 3 * DAY, github],
+    ['review', 1 * DAY, github],
+  ],
+})
+
+const har61 = (now: number): Seed => ({
+  n: 61,
+  title: 'The driver interface',
+  priority: Priority.High,
+  estimate: { min: 3, median: 5, max: 8 },
+  assignee: AGENT_A,
+  project: PLAN,
+  cycle: CYCLE_4,
+  flag: 'driver.playwright',
+  created: person(ME, now - 6 * DAY),
+  moves: [
+    ['todo', 5 * DAY, at => person(ME, at)],
+    ['started', 5 * DAY, agent],
+    ['review', 2 * DAY, agent],
+  ],
+})
+
+const har62 = (now: number): Seed => ({
+  n: 62,
+  title: 'The Playwright driver',
+  priority: Priority.High,
+  estimate: { min: 3, median: 5, max: 13 },
+  assignee: AGENT_A,
+  project: PLAN,
+  cycle: CYCLE_4,
+  flag: 'driver.playwright',
+  created: person(ME, now - 6 * DAY),
+  moves: [
+    ['todo', 5 * DAY, at => person(ME, at)],
+    ['started', 5 * DAY, agent],
+    ['review', 2 * DAY, agent],
+  ],
+})
+
+const har64 = (now: number): Seed => ({
+  n: 64,
+  title: 'The guide of the driver',
+  priority: Priority.Medium,
+  estimate: { min: 1, median: 2, max: 5 },
+  project: PLAN,
+  cycle: CYCLE_4,
+  created: person(ME, now - 5 * DAY),
+  moves: [['todo', 5 * DAY, at => person(ME, at)]],
+})
+
+const har65 = (now: number): Seed => ({
+  n: 65,
+  title: 'Run the driver tests on Windows in CI',
+  priority: Priority.Medium,
+  estimate: { min: 3, median: 5, max: 8 },
+  created: person(DOKAFOR, now - 3 * DAY),
+  moves: [['todo', 3 * DAY, at => person(DOKAFOR, at)]],
+})
+
+const har59 = (now: number): Seed => ({
+  n: 59,
+  title: 'Install the Playwright browsers in the runner image',
+  priority: Priority.High,
+  estimate: { min: 2, median: 3, max: 5 },
+  assignee: DOKAFOR,
+  cycle: 'Cycle 3',
+  flag: 'driver.playwright',
+  created: person(ME, now - 8 * DAY),
+  moves: [
+    ['todo', 7 * DAY, at => person(ME, at)],
+    ['started', 6 * DAY, github],
+    ['review', 4 * DAY, github],
+    ['done', 3 * DAY, github],
+    ['in-release', 3 * DAY, github],
+  ],
+})
+
+const har55 = (now: number): Seed => ({
+  n: 55,
+  title: 'Split the runner from the reporter',
+  priority: Priority.High,
+  estimate: { min: 3, median: 5, max: 8 },
+  assignee: DOKAFOR,
+  cycle: 'Cycle 3',
+  flag: 'runner.split',
+  created: person(ME, now - 14 * DAY),
+  moves: [
+    ['todo', 13 * DAY, at => person(ME, at)],
+    ['started', 12 * DAY, github],
+    ['review', 9 * DAY, github],
+    ['done', 7 * DAY, github],
+    ['in-release', 7 * DAY, github],
+    ['live', 5 * DAY, benchdog],
+  ],
+})
+
 /** The nine issues of the Issues board. */
-const BOARD: Seed[] = [
-  {
-    n: 67,
-    title: 'The rollout of fixtures.v2 halted: client errors 2.6%',
-    priority: Priority.Urgent,
-    flag: 'fixtures.v2',
-    created: benchdog(HAR_NOW - 2 * HOUR),
-    moves: [],
-  },
-  {
-    n: 63,
-    title: 'The fixtures',
-    priority: Priority.High,
-    estimate: { min: 2, median: 3, max: 8 },
-    assignee: DOKAFOR,
-    project: PLAN,
-    cycle: CYCLE_4,
-    flag: 'driver.playwright',
-    created: person(ME, HAR_NOW - 6 * DAY),
-    moves: [
-      ['todo', 5 * DAY, at => person(ME, at)],
-      ['started', 20 * HOUR, github],
-    ],
-  },
-  {
-    n: 60,
-    title: 'The runner, on its own',
-    priority: Priority.High,
-    estimate: { min: 2, median: 3, max: 5 },
-    assignee: DOKAFOR,
-    project: PLAN,
-    cycle: CYCLE_4,
-    flag: 'driver.playwright',
-    created: person(ME, HAR_NOW - 6 * DAY),
-    moves: [
-      ['todo', 5 * DAY, at => person(ME, at)],
-      ['started', 3 * DAY, github],
-      ['review', 1 * DAY, github],
-    ],
-  },
-  {
-    n: 61,
-    title: 'The driver interface',
-    priority: Priority.High,
-    estimate: { min: 3, median: 5, max: 8 },
-    assignee: AGENT_A,
-    project: PLAN,
-    cycle: CYCLE_4,
-    flag: 'driver.playwright',
-    created: person(ME, HAR_NOW - 6 * DAY),
-    moves: [
-      ['todo', 5 * DAY, at => person(ME, at)],
-      ['started', 5 * DAY, agent],
-      ['review', 2 * DAY, agent],
-    ],
-  },
-  {
-    n: 62,
-    title: 'The Playwright driver',
-    priority: Priority.High,
-    estimate: { min: 3, median: 5, max: 13 },
-    assignee: AGENT_A,
-    project: PLAN,
-    cycle: CYCLE_4,
-    flag: 'driver.playwright',
-    created: person(ME, HAR_NOW - 6 * DAY),
-    moves: [
-      ['todo', 5 * DAY, at => person(ME, at)],
-      ['started', 5 * DAY, agent],
-      ['review', 2 * DAY, agent],
-    ],
-  },
-  {
-    n: 64,
-    title: 'The guide of the driver',
-    priority: Priority.Medium,
-    estimate: { min: 1, median: 2, max: 5 },
-    project: PLAN,
-    cycle: CYCLE_4,
-    created: person(ME, HAR_NOW - 5 * DAY),
-    moves: [['todo', 5 * DAY, at => person(ME, at)]],
-  },
-  {
-    n: 65,
-    title: 'Run the driver tests on Windows in CI',
-    priority: Priority.Medium,
-    estimate: { min: 3, median: 5, max: 8 },
-    created: person(DOKAFOR, HAR_NOW - 3 * DAY),
-    moves: [['todo', 3 * DAY, at => person(DOKAFOR, at)]],
-  },
-  {
-    n: 59,
-    title: 'Install the Playwright browsers in the runner image',
-    priority: Priority.High,
-    estimate: { min: 2, median: 3, max: 5 },
-    assignee: DOKAFOR,
-    cycle: 'Cycle 3',
-    flag: 'driver.playwright',
-    created: person(ME, HAR_NOW - 8 * DAY),
-    moves: [
-      ['todo', 7 * DAY, at => person(ME, at)],
-      ['started', 6 * DAY, github],
-      ['review', 4 * DAY, github],
-      ['done', 3 * DAY, github],
-      ['in-release', 3 * DAY, github],
-    ],
-  },
-  {
-    n: 55,
-    title: 'Split the runner from the reporter',
-    priority: Priority.High,
-    estimate: { min: 3, median: 5, max: 8 },
-    assignee: DOKAFOR,
-    cycle: 'Cycle 3',
-    flag: 'runner.split',
-    created: person(ME, HAR_NOW - 14 * DAY),
-    moves: [
-      ['todo', 13 * DAY, at => person(ME, at)],
-      ['started', 12 * DAY, github],
-      ['review', 9 * DAY, github],
-      ['done', 7 * DAY, github],
-      ['in-release', 7 * DAY, github],
-      ['live', 5 * DAY, benchdog],
-    ],
-  },
-]
+const board = (now: number): Seed[] =>
+  [har67, har63, har60, har61, har62, har64, har65, har59, har55].map(seed => seed(now))
 
 /**
- * The older Live issues of HAR, as [min, median, max, build days]. With HAR-55 they give the
- * range check of the board: 22 of 28 inside their range, one point builds in 0.8 days.
+ * The older Live issues of HAR, as [min, median, max, build days], with estimates in days to
+ * Live. Each one is Live 2 days after its merge. With HAR-55 they give the range check of the
+ * board: 22 of 28 Live inside their range.
  */
 const OLDER: [number, number, number, number][] = [
-  ...[1, 1, 1, 1, 2, 3, 3].map(build => [1, 2, 5, build] as [number, number, number, number]),
-  ...[1, 1, 2, 2, 2, 3, 4, 5].map(build => [2, 3, 5, build] as [number, number, number, number]),
   ...[2, 2, 3, 4, 4, 4, 4, 5, 6, 7, 8, 8].map(
-    build => [2, 5, 8, build] as [number, number, number, number],
+    build => [4, 6, 8, build] as [number, number, number, number],
   ),
+  ...[1, 1, 2, 2, 2, 3, 4, 5].map(build => [4, 5, 6, build] as [number, number, number, number]),
+  ...[1, 1, 1, 1, 2, 3, 3].map(build => [3, 4, 6, build] as [number, number, number, number]),
 ]
 
 const OLDER_TITLES = [
@@ -204,11 +214,11 @@ const BLOCKS: [number, number][] = [
 /**
  * The team HAR of the design data set on `engine`: the nine issues of the Issues board, their
  * history and blockers, and 27 older Live issues for the hints and the range check. The server
- * gave each key.
+ * gave each key. Each time is before `now`: the demo of the site gives its own clock.
  */
-export function harTeam(engine: DocEngine): TeamDoc {
+export function harTeam(engine: DocEngine, now: number = HAR_NOW): TeamDoc {
   const doc = new TeamDoc(engine.create())
-  doc.createTeam({ name: 'Harnessed' }, person(ME, HAR_NOW - 120 * DAY))
+  doc.createTeam({ name: 'Harnessed' }, person(ME, now - 120 * DAY))
   doc.giveTeamKey('HAR')
   const add = (seed: Seed) => {
     const id = harId(seed.n)
@@ -229,13 +239,13 @@ export function harTeam(engine: DocEngine): TeamDoc {
     }
     for (const [field, value] of Object.entries(fields))
       if (value) doc.set(id, field as 'assignee', value, seed.created)
-    for (const [state, ago, by] of seed.moves) doc.move(id, state, by(HAR_NOW - ago))
+    for (const [state, ago, by] of seed.moves) doc.move(id, state, by(now - ago))
     doc.giveKey(id, `HAR-${seed.n}`)
   }
-  // The older Live issues of Cycle 3: with HAR-59 and HAR-55, its medians are 21 of 24 points.
+  // The older Live issues of Cycle 3: with HAR-59 and HAR-55, its medians are 21 of 24 days.
   const cycle3 = new Set([14, 24, 25])
   OLDER.forEach(([min, median, max, build], i) => {
-    const start = HAR_NOW - (100 - 2 * i) * DAY
+    const start = now - (100 - 2 * i) * DAY
     const merged = build * DAY
     add({
       n: 27 + i,
@@ -246,19 +256,19 @@ export function harTeam(engine: DocEngine): TeamDoc {
       ...(cycle3.has(i) ? { cycle: 'Cycle 3' } : {}),
       created: person(ME, start - DAY),
       moves: [
-        ['todo', HAR_NOW - start + DAY / 2, at => person(ME, at)],
-        ['started', HAR_NOW - start, github],
-        ['review', HAR_NOW - start - merged / 2, github],
-        ['done', HAR_NOW - start - merged, github],
-        ['in-release', HAR_NOW - start - merged, github],
-        ['live', HAR_NOW - start - merged - 2 * DAY, benchdog],
+        ['todo', now - start + DAY / 2, at => person(ME, at)],
+        ['started', now - start, github],
+        ['review', now - start - merged / 2, github],
+        ['done', now - start - merged, github],
+        ['in-release', now - start - merged, github],
+        ['live', now - start - merged - 2 * DAY, benchdog],
       ],
     })
   })
-  for (const seed of BOARD) add(seed)
-  planning(doc)
+  for (const seed of board(now)) add(seed)
+  planning(doc, now)
   for (const [from, to] of BLOCKS)
-    doc.relate(harId(from), RelationKind.Blocks, harId(to), person(ME, HAR_NOW - 5 * DAY))
+    doc.relate(harId(from), RelationKind.Blocks, harId(to), person(ME, now - 5 * DAY))
   return doc
 }
 
@@ -269,8 +279,8 @@ export const HAR_PROJECT = '00000000-0000-4000-9000-000000000001'
  * The projects, the initiative and the cycles of HAR (Tracker WI-22): the cycles of the Issues
  * board have a capacity of 24 points.
  */
-function planning(doc: TeamDoc) {
-  const at = (days: number) => person(ME, HAR_NOW - days * DAY)
+function planning(doc: TeamDoc, now: number) {
+  const at = (days: number) => person(ME, now - days * DAY)
   const initiative = doc.createInitiative({ name: 'Browsers' }, at(30))
   doc.createCycle({ name: 'Cycle 3', start: '2026-11-17', end: '2026-11-30', capacity: 24 }, at(21))
   doc.createCycle({ name: 'Cycle 4', start: '2026-12-01', end: '2026-12-14', capacity: 24 }, at(7))
@@ -281,7 +291,7 @@ function planning(doc: TeamDoc) {
     lead: ME,
     status: ProjectStatus.Started.value,
     initiative,
-    createdAt: HAR_NOW - 6 * DAY,
+    createdAt: now - 6 * DAY,
     createdBy: ME,
   }))
     doc.doc.map('projects').set(`${HAR_PROJECT}/${field}`, value)
@@ -295,5 +305,5 @@ function planning(doc: TeamDoc) {
     },
     at(1),
   )
-  doc.createProject({ name: 'Reporter', lead: DOKAFOR }, person(DOKAFOR, HAR_NOW - 2 * DAY))
+  doc.createProject({ name: 'Reporter', lead: DOKAFOR }, person(DOKAFOR, now - 2 * DAY))
 }

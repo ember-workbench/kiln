@@ -1,8 +1,11 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { cached } from '@glimmer/tracking'
-import { Empty } from '@ember-joinery/ember'
+import { LinkTo } from '@ember/routing'
+import { Breadcrumb, Empty } from '@ember-joinery/ember'
 import { workItemsOf, type PlanWorkItem, type RepoLinks } from '@kiln/stacks'
 import type { PlaceMode } from '@kiln/tracker'
+import ShellToolbar from 'kiln/components/shell/toolbar'
 import LinkOut from 'kiln/components/stack-list/link-out'
 import type { StickView } from 'kiln/enums'
 import StickChart from './chart.gts'
@@ -35,8 +38,17 @@ interface Notice {
   text: string
 }
 
+const StickNotice: TOC<{ Args: { title: string; text: string } }> = <template>
+  <Empty class='kiln-empty' data-test-kiln-stick-notice as |e|>
+    <e.Header>
+      <e.Title>{{@title}}</e.Title>
+      <e.Description>{{@text}}</e.Description>
+    </e.Header>
+  </Empty>
+</template>
+
 /**
- * The story stick of one plan (Kiln Tracker FR-7): its work items on an axis of points, read
+ * The story stick of one plan (Kiln Tracker FR-7): its work items on an axis of days, read
  * only. The schedule engine places the bars with the medians, and a Web Worker gives the range of
  * the span (FR-6, NFR-1). The toolbar sets the mode, the lanes of the main team and the view;
  * the URL keeps them. A selected bar gives its reasons in the panel.
@@ -84,8 +96,8 @@ export default class StoryStick extends Component<StoryStickSignature> {
       return {
         title: 'This plan has no estimates',
         text:
-          links.docs.links.version === 1
-            ? `The links.json of ${repo} is version 1. Build the knowledge base with a skillsaw that writes version 2: it gives each work item its three estimates, its team and its state.`
+          links.docs.links.version < 3
+            ? `The links.json of ${repo} is version ${links.docs.links.version}. Build the knowledge base with a skillsaw that writes version 3: it gives each work item its three estimates in days, its team and its state.`
             : 'No work item of this plan has an estimate. Give each work item its three estimates in the plan.',
       }
     return null
@@ -108,55 +120,67 @@ export default class StoryStick extends Component<StoryStickSignature> {
   }
 
   <template>
-    <section class='kiln-stick' aria-labelledby='kiln-stick-title' data-test-kiln-stick>
-      <div class='kiln-stick-head'>
+    <div class={{if @inPage 'kiln-stick-wrap' 'kiln-page kiln-stick-page'}} data-test-kiln-stick>
+      {{#unless @inPage}}
+        <ShellToolbar>
+          <:default><Breadcrumb class='kiln-crumbs' as |b|>
+              <b.List>
+                <b.Item><LinkTo @route='stick' {{b.link}}>Story stick</LinkTo></b.Item>
+                <b.Separator>/</b.Separator>
+                <b.Item><b.Page data-test-kiln-stick-plan-title>{{this.title}}</b.Page></b.Item>
+                <b.Item class='kiln-stick-repo'>{{@repo}}</b.Item>
+              </b.List>
+            </Breadcrumb></:default>
+          <:actions>
+            <PlanImport
+              @repo={{@repo}}
+              @plan={{this.key}}
+              @title={{this.title}}
+              @items={{this.items}}
+              @tracker={{this.file.tracker}}
+            />
+          </:actions>
+        </ShellToolbar>
+      {{/unless}}
+      <section class='kiln-stick' aria-label='Story stick' data-test-kiln-stick-section>
         {{#if @inPage}}
-          <h2 id='kiln-stick-title' class='kiln-plan-page-h2'>Story stick</h2>
-        {{else}}
-          <h1 id='kiln-stick-title' class='kiln-title' data-test-kiln-title>Story stick</h1>
-          <p class='kiln-stick-plan'>
-            <span class='kiln-muted'>Plan</span>
-            <strong data-test-kiln-stick-plan-title>{{this.title}}</strong>
-            <span class='kiln-muted'>{{@repo}}</span>
-          </p>
+          <div class='kiln-stick-head'>
+            <h2 id='kiln-stick-title' class='kiln-plan-page-h2'>Story stick</h2>
+            <PlanImport
+              @repo={{@repo}}
+              @plan={{this.key}}
+              @title={{this.title}}
+              @items={{this.items}}
+              @tracker={{this.file.tracker}}
+            />
+          </div>
         {{/if}}
-        <PlanImport
-          @repo={{@repo}}
-          @plan={{this.key}}
-          @title={{this.title}}
-          @items={{this.items}}
-          @tracker={{this.file.tracker}}
-        />
-      </div>
-      {{#if this.notice}}
-        <Empty class='kiln-empty' data-test-kiln-stick-notice as |e|>
-          <e.Header>
-            <e.Title>{{this.notice.title}}</e.Title>
-            <e.Description>{{this.notice.text}}</e.Description>
-          </e.Header>
-        </Empty>
-      {{else}}
-        <StickChart
-          @items={{this.items}}
-          @label={{this.label}}
-          @mode={{@mode}}
-          @lanes={{@lanes}}
-          @view={{@view}}
-          @selected={{@selected}}
-          @onModeChange={{@onModeChange}}
-          @onLanesChange={{@onLanesChange}}
-          @onViewChange={{@onViewChange}}
-          @onSelect={{@onSelect}}
-        >
-          <:panel as |id|>
-            {{#let (this.issueOf id) as |issue|}}
-              {{#if issue}}
-                <LinkOut @url={{issue.url}} @text={{issue.text}} data-test-kiln-stick-issue />
-              {{/if}}
-            {{/let}}
-          </:panel>
-        </StickChart>
-      {{/if}}
-    </section>
+        {{#if this.notice}}
+          <StickNotice @title={{this.notice.title}} @text={{this.notice.text}} />
+        {{else}}
+          <StickChart
+            @items={{this.items}}
+            @label={{this.label}}
+            @mode={{@mode}}
+            @lanes={{@lanes}}
+            @view={{@view}}
+            @selected={{@selected}}
+            @inspector={{if @inPage false true}}
+            @onModeChange={{@onModeChange}}
+            @onLanesChange={{@onLanesChange}}
+            @onViewChange={{@onViewChange}}
+            @onSelect={{@onSelect}}
+          >
+            <:panel as |id|>
+              {{#let (this.issueOf id) as |issue|}}
+                {{#if issue}}
+                  <LinkOut @url={{issue.url}} @text={{issue.text}} data-test-kiln-stick-issue />
+                {{/if}}
+              {{/let}}
+            </:panel>
+          </StickChart>
+        {{/if}}
+      </section>
+    </div>
   </template>
 }

@@ -3,14 +3,13 @@
 // route checks the signature first. This file reads the entry and acts on it.
 import type { FlagEnv } from '@kiln/flags'
 import { readValue } from '@kiln/github'
-import { CycleEventKind, cycleEventOfAudit } from '@kiln/tracker'
+import { CycleEventKind, cycleEventOfAudit, type CycleEvent } from '@kiln/tracker'
 import { OpsKind, releaseStepOf } from '@kiln/tracker-docs'
 import { AuditEntryValue, type AuditEntryWire } from './benchdog.ts'
 import type { Tracker } from './tracker.ts'
 
 export interface BenchdogHookDeps {
   flagEnv: FlagEnv
-  owners: readonly string[]
   tracker?: Pick<Tracker, 'releaseFlag' | 'fileOps'>
   log: (line: string) => void
 }
@@ -20,6 +19,34 @@ export interface BenchdogHookResult {
   moved: string[]
   /** The key of the new OPS issue, or null. */
   filed: string | null
+}
+
+/** The audit entry of a body, or null. */
+function entryOf(body: string): AuditEntryWire | null {
+  try {
+    return readValue(AuditEntryValue, JSON.parse(body)).value as AuditEntryWire
+  } catch {
+    return null
+  }
+}
+
+/** Moves the issues of the flag for the event of an entry, and files a halt in OPS. */
+async function act(
+  tracker: NonNullable<BenchdogHookDeps['tracker']>,
+  entry: AuditEntryWire,
+  flag: string,
+  event: CycleEvent,
+): Promise<BenchdogHookResult> {
+  const step = releaseStepOf(event)
+  const moved = step ? (await tracker.releaseFlag(flag, step, event.at)).moved : []
+  if (event.kind !== CycleEventKind.Halted) return { moved, filed: null }
+  const issue = {
+    kind: OpsKind.Halted,
+    flag,
+    title: `The rollout of ${flag} halted: ${entry.reason ?? 'a guard tripped'}`,
+    dedupe: `benchdog/${entry.environment}/${flag}/${entry.at}`,
+  }
+  return { moved, filed: await tracker.fileOps(issue, event.at) }
 }
 
 /**
@@ -32,30 +59,14 @@ export async function benchdogHook(
   body: string,
   deps: BenchdogHookDeps,
 ): Promise<BenchdogHookResult | null> {
-  let entry: AuditEntryWire
-  try {
-    entry = readValue(AuditEntryValue, JSON.parse(body)).value as AuditEntryWire
-  } catch {
-    return null
-  }
-  const result: BenchdogHookResult = { moved: [], filed: null }
+  const entry = entryOf(body)
+  if (!entry) return null
   const event = cycleEventOfAudit(entry, deps.flagEnv.KILN_FLAGS_ENVIRONMENT)
-  const flag = entry.flag
-  if (event && flag && deps.tracker) {
-    const step = releaseStepOf(event)
-    if (step) result.moved = (await deps.tracker.releaseFlag(flag, step, event.at)).moved
-    if (event.kind === CycleEventKind.Halted)
-      result.filed = await deps.tracker.fileOps(
-        {
-          kind: OpsKind.Halted,
-          flag,
-          title: `The rollout of ${flag} halted: ${entry.reason ?? 'a guard tripped'}`,
-          dedupe: `benchdog/${entry.environment}/${flag}/${entry.at}`,
-        },
-        event.at,
-        deps.owners,
-      )
-  }
+  const { flag } = entry
+  const result =
+    event && flag && deps.tracker
+      ? await act(deps.tracker, entry, flag, event)
+      : { moved: [], filed: null }
   // The log names the entry and the keys, never the reason or the flag state.
   const moved = result.moved.join(', ') || 'none'
   deps.log(

@@ -24,9 +24,31 @@ export function fromListNodes(
     .map(node => toPullRequest(node, behindBy.get(node.id) ?? null))
 }
 
+/** The signals of a node. A value that GitHub adds later reads as null, or as unknown. */
+function signalFields(node: Read<ListNode>) {
+  const { reviewDecision, statusCheckRollup: rollup } = node
+  return {
+    reviewDecision:
+      reviewDecision === null ? null : (ReviewDecision.valueFor(reviewDecision) ?? null),
+    viewerApproved: node.viewerLatestReview?.state === 'APPROVED',
+    checks: rollup === null ? null : (StatusState.valueFor(rollup.state) ?? null),
+    checkCounts: rollup === null ? null : countsOf(rollup.contexts),
+    mergeable: MergeableState.valueFor(node.mergeable) ?? MergeableState.Unknown,
+    mergeStateStatus: MergeStateStatus.valueFor(node.mergeStateStatus) ?? MergeStateStatus.Unknown,
+  }
+}
+
+/** The stack field: null in no stack, and no field when GitHub sent no stack data. */
+function stackField({ stack, stackEntry }: Read<ListNode>): Pick<PullRequest, 'stack'> {
+  if (stack === null || stackEntry === null) return { stack: null }
+  if (stack === undefined || stackEntry === undefined) return {}
+  const { number, size, baseRefName: base } = stack
+  return { stack: { number, size, position: stackEntry.position, base } }
+}
+
 /** One node of GitHub as the model of the list, open or not. The PR frame uses it too (FR-9). */
 export function toPullRequest(node: Read<ListNode>, behindBy: number | null): PullRequest {
-  const pr: PullRequest = {
+  return {
     id: node.id,
     repo: node.repository.nameWithOwner,
     number: node.number,
@@ -39,30 +61,14 @@ export function toPullRequest(node: Read<ListNode>, behindBy: number | null): Pu
     head: node.headRefName,
     headOid: node.headRefOid,
     isCrossRepository: node.isCrossRepository,
-    reviewDecision:
-      node.reviewDecision === null ? null : (ReviewDecision.valueFor(node.reviewDecision) ?? null),
-    checks:
-      node.statusCheckRollup === null
-        ? null
-        : (StatusState.valueFor(node.statusCheckRollup.state) ?? null),
-    checkCounts: node.statusCheckRollup === null ? null : countsOf(node.statusCheckRollup.contexts),
+    ...signalFields(node),
     additions: node.additions,
     deletions: node.deletions,
     updatedAt: node.updatedAt,
     baseOid: node.baseRefOid,
-    mergeable: MergeableState.valueFor(node.mergeable) ?? MergeableState.Unknown,
-    mergeStateStatus: MergeStateStatus.valueFor(node.mergeStateStatus) ?? MergeStateStatus.Unknown,
     behindBy,
+    ...stackField(node),
   }
-  if (node.stack === null || node.stackEntry === null) pr.stack = null
-  else if (node.stack !== undefined && node.stackEntry !== undefined)
-    pr.stack = {
-      number: node.stack.number,
-      size: node.stack.size,
-      position: node.stackEntry.position,
-      base: node.stack.baseRefName,
-    }
-  return pr
 }
 
 /** The states of a failed run: the set of the PR frame (packages/pr/src/checks.ts). */

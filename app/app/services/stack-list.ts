@@ -1,4 +1,6 @@
 import Service, { service } from '@ember/service'
+import type Owner from '@ember/owner'
+import { registerDestructor } from '@ember/destroyable'
 import { tracked } from '@glimmer/tracking'
 import { waitForPromise } from '@ember/test-waiters'
 import type RouterService from '@ember/routing/router-service'
@@ -7,6 +9,7 @@ import {
   LaddersCache,
   createRefresher,
   GroupKind,
+  type GraphQLCall,
   knownKeys,
   LinksCache,
   loadLinks,
@@ -32,7 +35,12 @@ import {
   type RepoLinks,
   withPolish,
 } from '@kiln/stacks'
+import { toast } from '@ember-joinery/ember'
 import {
+  GitHubError,
+  GitHubErrorKind,
+  Method,
+  REST,
   insightStatesQuery,
   pageQuery,
   readInsightStates,
@@ -41,6 +49,10 @@ import {
   type PrState,
   type Read,
 } from '@kiln/github'
+import { JobState, loadPr } from '@kiln/pr'
+import { ListLoad, LoadState } from '@kiln/host'
+import type { CachedAnswer, CachedList } from '@kiln/web'
+import { machine } from '@switchyard-ts/ember'
 import { parsePrdPage, type PrdCards } from 'kiln/prd-page'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
@@ -51,6 +63,9 @@ export type ReportRead = { text: string; message: null } | { text: null; message
 
 /** The read of a PRD page: its cards, or the message of a read that gave none (FR-18). */
 export type PrdRead = { cards: PrdCards; message: null } | { cards: null; message: string }
+
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error)
 
 // Each read of the frame writes the ladder again, so the key has no head commit.
 const ladderKey = (pr: { repo: string; number: number }) => `${pr.repo}#${pr.number}`
@@ -69,11 +84,45 @@ export default class StackListService extends Service {
 
   /** The list that the page reads: Created, or Review requests (FR-20). */
   @tracked kind: ListKind = 'created'
+
+  /**
+   * The load of the list: one statechart with the states Empty, Cached, Loading, Loaded and
+   * Failed (boards Loading A and Loading B). The machine stops when the service goes.
+   */
+  readonly loading = machine(this, new ListLoad<LoadedList>())
+
+  // The templates read these copies of the machine. The machine lives in `@kiln/host`, so its
+  // fields are not tracked, and each transition copies them here.
+  /** The state of the load. */
+  @tracked loadState: LoadState = LoadState.Empty
+  /** The list that shows: from GitHub, or the last list of the account from the cache. */
   @tracked list: LoadedList | null = null
+  /** The Created list while another list shows: the sidebar tree always has it (board Sidebar). */
+  @tracked createdList: LoadedList | null = null
   /** The message of the last read that failed, or null. */
   @tracked error: string | null = null
-  /** The time of the last read that worked, in ms. */
+  /** The time of the list that shows, in ms: when GitHub gave it. */
   @tracked updatedAt: number | null = null
+  /** The time of the list that the last read replaced, or null after a first read. */
+  @tracked replacedAt: number | null = null
+
+  constructor(owner: Owner) {
+    super(owner)
+    const stop = this.loading.subscribe(load => {
+      this.loadState = load.state
+      this.list = load.list
+      this.error = load.error
+      this.updatedAt = load.at
+      this.replacedAt = load.replaced
+    })
+    registerDestructor(this, stop)
+  }
+
+  /** The repo that the repo picker of the bar picked (owner/name), or null. */
+  @tracked repo: string | null = null
+
+  /** The reads of links that run now: the plans of the Story stick wait for them. */
+  @tracked linksReading = 0
 
   /** The links of each repo of the list, by owner/name. */
   @tracked repoLinks: Map<string, RepoLinks> = new Map()
@@ -98,26 +147,197 @@ export default class StackListService extends Service {
   /** Refresh reads the links again, with the list. */
   #forceLinks = false
 
-  /** Reads the list of the account. An answer for an account that is not current is dropped. */
-  load = async (): Promise<void> => {
+  /** The count of clears: a read that started before the last clear changes nothing. */
+  #generation = 0
+
+  /** No list: the read that runs is stale, and the load goes back to Empty. */
+  #reset(): void {
+    this.#generation++
+    this.#reading = null
+    this.loading.clear()
+  }
+
+  /** The read in progress, by account and list, so a second caller waits for it (NFR-6). */
+  #reading: { key: string; read: Promise<void> } | null = null
+
+  /**
+   * Reads the list of the account. An answer for an account that is not current is dropped. A
+   * call while the same list reads waits for that read, unless Refresh asks for a new one.
+   */
+  load = (): Promise<void> => {
+    const key = `${this.host.account}|${this.kind}`
+    const reading = this.#reading
+    if (reading?.key === key) {
+      if (!this.#forceLinks) return reading.read
+      // Refresh while a read runs: a new read, and the answer of the old one changes nothing.
+      this.#generation++
+    }
+    const read = this.#load().finally(() => {
+      if (this.#reading?.read === read) this.#reading = null
+    })
+    this.#reading = { key, read }
+    return read
+  }
+
+  async #load(): Promise<void> {
     const account = this.host.account
     const kind = this.kind
+    const generation = this.#generation
+    // A clear, another account or another list since the start: this read changes nothing.
+    const stale = () =>
+      generation !== this.#generation || account !== this.host.account || kind !== this.kind
     const forceLinks = this.#forceLinks
     this.#forceLinks = false
+    // A repeat visit: the last list of the account shows at once (board Loading B).
+    if (this.loadState === LoadState.Empty) await waitForPromise(this.#restore(account, kind))
+    if (stale()) return
+    // The chips and the plans of the cached list: the links of its repos, read again after 15
+    // minutes (FR-7), while the update runs.
+    if (this.loadState === LoadState.Cached)
+      void waitForPromise(this.#readLinks(account, false)).catch(() => undefined)
+    if (this.loading.can.read) this.loading.read()
+    else this.loading.refresh()
     try {
-      const list = await waitForPromise(loadList(this.host.graphql, kind))
-      if (account !== this.host.account || kind !== this.kind) return
+      const answers: CachedAnswer[] = []
+      const list = await waitForPromise(loadList(this.#recorded(answers), kind))
+      if (stale()) return
+      const at = this.#now()
       // The last polish signals stay on the rows until the next read of the ladders.
-      this.list = { ...list, groups: withPolish(list.groups, this.#polish) }
-      this.error = null
-      this.updatedAt = this.clock.clock.now()
+      this.loading.done({ ...list, groups: withPolish(list.groups, this.#polish) }, at)
+      await waitForPromise(this.#keep(account, kind, { at, answers }))
     } catch (error) {
-      if (account !== this.host.account || kind !== this.kind) return
-      this.error = error instanceof Error ? error.message : String(error)
+      if (!stale()) await this.#failed(account, error)
       return
     }
+    if (kind !== 'created' && this.createdList === null) await this.#readCreated(account)
     await waitForPromise(this.#readLinks(account, forceLinks))
     await waitForPromise(this.#readPolish(account))
+  }
+
+  async #failed(account: string | null, error: unknown): Promise<void> {
+    // GitHub refused the token or the access: the last lists of the account must not show.
+    if (error instanceof GitHubError && error.kind === GitHubErrorKind.Auth && account !== null)
+      await waitForPromise(this.#forget(account))
+    this.loading.fail(messageOf(error))
+  }
+
+  /**
+   * True while Kiln reads the list for the first time: an account, no list and no error yet. The
+   * three panes then show skeleton bars (board Loading A).
+   */
+  get firstRead(): boolean {
+    const state = this.loadState
+    return (
+      this.host.ready &&
+      this.list === null &&
+      (state === LoadState.Empty || state === LoadState.Loading)
+    )
+  }
+
+  /**
+   * True when the list that shows came from GitHub in this session, not from the cache. A route
+   * that does work on the list once reads it first when it is not fresh.
+   */
+  get fresh(): boolean {
+    const state = this.loadState
+    return (
+      this.list !== null &&
+      !this.loading.cached &&
+      (state === LoadState.Loaded || state === LoadState.Failed)
+    )
+  }
+
+  /** True while the plans of the Story stick wait for the list or for the links of its repos. */
+  get plansLoading(): boolean {
+    return this.firstRead || (this.repoLinks.size === 0 && (this.updating || this.linksReading > 0))
+  }
+
+  /** True while a list shows that Kiln updates: the bar under the toolbar (board Loading B). */
+  get updating(): boolean {
+    const state = this.loadState
+    return (state === LoadState.Cached || state === LoadState.Loading) && this.list !== null
+  }
+
+  /** True when an update replaced a list that showed: "Updated just now" (board Loading B). */
+  get justUpdated(): boolean {
+    return this.loadState === LoadState.Loaded && this.replacedAt !== null
+  }
+
+  #now(): number {
+    return this.clock.clock.now()
+  }
+
+  /** The GraphQL call of the account, which keeps each answer for the cache. */
+  #recorded(answers: CachedAnswer[]): GraphQLCall {
+    return async (query, variables) => {
+      const answer = await this.host.graphql(query, variables)
+      answers.push({ query, variables, answer })
+      return answer
+    }
+  }
+
+  /**
+   * Shows the last list of the account from the cache (board Loading B). The cached answers read
+   * through the same strict values as an answer of GitHub, so a bad list shows nothing.
+   */
+  async #restore(account: string | null, kind: ListKind): Promise<void> {
+    const cache = this.host.listCache
+    if (cache === null || account === null) return
+    try {
+      const cached = await cache.get(account, kind, this.#now())
+      if (cached === null) return
+      const replay: GraphQLCall = async (query, variables) => {
+        const key = JSON.stringify(variables)
+        const hit = cached.answers.find(
+          a => a.query === query && JSON.stringify(a.variables) === key,
+        )
+        if (hit === undefined) throw new Error('The cache has no answer for this query.')
+        return hit.answer
+      }
+      const list = await loadList(replay, kind)
+      if (account !== this.host.account || kind !== this.kind || list.login !== account) return
+      this.loading.fromCache({ ...list, groups: withPolish(list.groups, this.#polish) }, cached.at)
+    } catch {
+      // A list that does not read shows nothing: the read of GitHub follows.
+    }
+  }
+
+  /** Keeps the answers of the list for the next visit. A cache that fails changes nothing. */
+  async #keep(account: string | null, kind: ListKind, list: CachedList): Promise<void> {
+    const cache = this.host.listCache
+    // After Sign out, a read that ends late keeps nothing.
+    if (cache === null || account === null || this.host.isSignedOut(account)) return
+    if (account !== this.host.account) return
+    try {
+      await cache.put(account, kind, list)
+    } catch {
+      // IndexedDB is blocked or full: the next visit reads GitHub first.
+    }
+  }
+
+  /** Deletes the last lists of the account. A cache that fails changes nothing. */
+  async #forget(account: string): Promise<void> {
+    try {
+      await this.host.listCache?.forget(account)
+    } catch {
+      // IndexedDB is blocked: the next read tries again.
+    }
+  }
+
+  /** The stacks of the user: the list of the sidebar tree on each list (board Sidebar). */
+  get created(): LoadedList | null {
+    return this.kind === 'created' ? this.list : this.createdList
+  }
+
+  /** Reads the Created list once, while another list shows. A failed read leaves no tree. */
+  async #readCreated(account: string | null): Promise<void> {
+    try {
+      const list = await waitForPromise(loadList(this.host.graphql, 'created'))
+      if (account !== this.host.account) return
+      this.createdList = { ...list, groups: withPolish(list.groups, this.#polish) }
+    } catch {
+      // The tree stays empty; the next load tries again.
+    }
   }
 
   /**
@@ -146,12 +366,14 @@ export default class StackListService extends Service {
     )
     if (account !== this.host.account || this.list === null) return
     this.#polish = polish
-    this.list = { ...this.list, groups: withPolish(this.list.groups, polish) }
+    this.loading.update({ ...this.list, groups: withPolish(this.list.groups, polish) })
   }
 
   /** Reads the links of the repos that are new, old, or failed. A failed read shows no chip. */
   async #readLinks(account: string | null, force: boolean): Promise<void> {
-    const repos = [...new Set(this.list?.groups.map(group => group.repo) ?? [])]
+    // The repos of the sidebar tree too: the Tracker group counts the plans of their links.
+    const groups = [...(this.list?.groups ?? []), ...(this.createdList?.groups ?? [])]
+    const repos = [...new Set(groups.map(group => group.repo))]
     await this.#readLinksOf(repos, account, force)
   }
 
@@ -166,7 +388,13 @@ export default class StackListService extends Service {
     const now = this.clock.clock.now()
     const due = force ? repos : this.#links.due(repos, now)
     if (due.length === 0) return
-    const read = await loadLinks(this.host.graphql, due)
+    this.linksReading++
+    let read: Awaited<ReturnType<typeof loadLinks>>
+    try {
+      read = await loadLinks(this.host.graphql, due)
+    } finally {
+      this.linksReading--
+    }
     if (account !== this.host.account) return
     this.#links.put(read, now)
     this.repoLinks = this.#links.all()
@@ -296,6 +524,40 @@ export default class StackListService extends Service {
     return links?.state === 'ok' ? (links.docs.links.pages[prd]?.path ?? null) : null
   }
 
+  /** The last pull request that the user opened, as `owner/repo#number`, or null. */
+  @tracked openedPr: string | null = null
+
+  /**
+   * The current pull request (board Stacks tints its row): the last one that the user opened, or
+   * the first one of the demo.
+   */
+  get currentPr(): string | null {
+    return this.openedPr ?? this.host.demo?.currentPr ?? null
+  }
+
+  /** The names of the failed checks of each pull request that the stack page read, by id. */
+  @tracked failedChecks: Map<string, string[]> = new Map()
+
+  /**
+   * Reads the names of the failed checks of a pull request with the PR query, once in the session
+   * (board Main: "#142: e2e (webkit)."). The list query counts the checks, but has no names. A
+   * read that fails leaves no names, and the Checks tile gives only the numbers.
+   */
+  readFailedChecks = (pr: PullRequest): Promise<void> =>
+    waitForPromise(
+      (async () => {
+        if (this.failedChecks.has(pr.id)) return
+        const { frame } = await loadPr(this.host.graphql, pr.repo, pr.number, {
+          heads: this.headsOf(pr.repo),
+          behindBy: pr.behindBy,
+        })
+        const names = frame.checks.groups.flatMap(group =>
+          group.jobs.filter(job => job.state === JobState.Failed).map(job => job.name),
+        )
+        this.failedChecks = new Map(this.failedChecks).set(pr.id, names)
+      })().catch(() => undefined),
+    )
+
   /** The read of the PRD page of a plan in the repo, or null while it is not read (FR-18). */
   prdPageOf = (repo: string, prd: string): PrdRead | null => {
     const path = this.pagePathOf(repo, prd)
@@ -328,17 +590,9 @@ export default class StackListService extends Service {
         let read: PrdRead
         let failed = false
         try {
-          const { query, variables } = pageQuery(repo, path)
-          const answer = await this.host.graphql(query, variables)
-          const page = readPage(answer.data as Parameters<typeof readPage>[0])
-          read =
-            page === null
-              ? { cards: null, message: `Kiln cannot find ${path} on the default branch.` }
-              : page.truncated
-                ? { cards: null, message: 'The PRD page is too large to read.' }
-                : { cards: parsePrdPage(page.text), message: null }
+          read = await this.#prdRead(repo, path)
         } catch (error) {
-          read = { cards: null, message: error instanceof Error ? error.message : String(error) }
+          read = { cards: null, message: messageOf(error) }
           failed = true
         }
         if (account !== this.host.account) return
@@ -348,18 +602,15 @@ export default class StackListService extends Service {
       })(),
     )
 
-  /**
-   * Reads the PRD page of each plan of a pull request, once, after the links of its repo: the plan
-   * panel of the PR frame shows the acceptance criteria of its work item (board PullRequest).
-   */
-  readPlanPagesOf = (pr: PullRequest): Promise<void> =>
-    waitForPromise(
-      (async () => {
-        await this.ensureLinks(pr.repo)
-        const keys = new Set((this.linksOf(pr)?.items ?? []).map(item => item.prd.key))
-        for (const key of keys) await this.readPrdPage(pr.repo, key)
-      })(),
-    )
+  async #prdRead(repo: string, path: string): Promise<PrdRead> {
+    const { query, variables } = pageQuery(repo, path)
+    const answer = await this.host.graphql(query, variables)
+    const page = readPage(answer.data as Parameters<typeof readPage>[0])
+    if (page === null)
+      return { cards: null, message: `Kiln cannot find ${path} on the default branch.` }
+    if (page.truncated) return { cards: null, message: 'The PRD page is too large to read.' }
+    return { cards: parsePrdPage(page.text), message: null }
+  }
 
   /**
    * Reads the report page of a polish round at a commit of the pull request (FR-16): the page is
@@ -379,7 +630,7 @@ export default class StackListService extends Service {
             return { text: null, message: 'The report page is too large to read.' }
           return { text: page.text, message: null }
         } catch (error) {
-          return { text: null, message: error instanceof Error ? error.message : String(error) }
+          return { text: null, message: messageOf(error) }
         }
       })(),
     )
@@ -394,6 +645,37 @@ export default class StackListService extends Service {
 
   closeLinks = (): void => {
     this.linksOpen = null
+  }
+
+  /** The pull request that merges now, as "owner/repo#n", or null. */
+  @tracked merging: string | null = null
+
+  /**
+   * Merges a pull request with the head SHA that Kiln shows, so GitHub refuses it when the head
+   * moved. Then Kiln reads the list again, and each screen shows the stack with one pull request
+   * less. Only a host with `capabilities().merge` (the demo store, TP-9) calls it: Kiln plan WI-6
+   * (the merge box) is not built, so the app opens the merge box of GitHub. A second call while a
+   * merge runs does nothing.
+   */
+  merge = async (pr: PullRequest): Promise<void> => {
+    if (this.merging !== null) return
+    this.merging = `${pr.repo}#${pr.number}`
+    const [owner = '', repo = ''] = pr.repo.split('/')
+    try {
+      await waitForPromise(
+        this.host.rest(Method.Put, REST.merge.path(owner, repo, pr.number), {
+          body: { sha: pr.headOid },
+        }),
+      )
+    } catch (error) {
+      const why = messageOf(error)
+      toast.error(`GitHub did not merge #${pr.number}: ${why}`)
+      return
+    } finally {
+      this.merging = null
+    }
+    toast(`Merged #${pr.number}`)
+    await this.load()
   }
 
   /** The Refresh button. It reads the links again too. */
@@ -438,9 +720,8 @@ export default class StackListService extends Service {
   async switchAccount(login: string): Promise<void> {
     if (login === this.host.account) return
     this.host.account = login
-    this.list = null
-    this.error = null
-    this.updatedAt = null
+    this.#reset()
+    this.createdList = null
     this.#forgetLinks()
     await this.load()
   }
@@ -448,10 +729,10 @@ export default class StackListService extends Service {
   /** Shows another list. The rows of the old list go at once, and the links and ladders stay. */
   useKind(kind: ListKind): void {
     if (kind === this.kind) return
+    // A list of the cache is not the tree of the user: #readCreated reads it again.
+    if (this.kind === 'created') this.createdList = this.fresh ? this.list : null
     this.kind = kind
-    this.list = null
-    this.error = null
-    this.updatedAt = null
+    this.#reset()
   }
 
   /** Starts the refresh. Each call after the first does nothing. */
@@ -479,9 +760,8 @@ export default class StackListService extends Service {
   /** No list and no refresh: the page has no account. */
   clear(): void {
     this.stop()
-    this.list = null
-    this.error = null
-    this.updatedAt = null
+    this.#reset()
+    this.createdList = null
     this.#forgetLinks()
   }
 

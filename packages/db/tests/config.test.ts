@@ -252,6 +252,43 @@ describe('any other Postgres (DEC-16)', () => {
   })
 })
 
+describe('the TLS and the CA of a config', () => {
+  const REMOTE = 'postgres://kiln@db.example.com/kiln'
+  const tlsOf = (url: string) => configOf({ KILN_DATABASE_URL: url }).tls
+
+  it('reads sslmode=no-verify, and KILN_DATABASE_TLS wins over the URL', () => {
+    expect(tlsOf(`${REMOTE}?sslmode=no-verify`)).toBe(TlsMode.NoVerify)
+    expect(
+      configOf({ KILN_DATABASE_URL: `${REMOTE}?sslmode=disable`, KILN_DATABASE_TLS: 'verify' }).tls,
+    ).toBe(TlsMode.Verify)
+  })
+
+  it('verifies a local or a Railway server only when the URL has an sslmode', () => {
+    expect(tlsOf('postgres://kiln@localhost/kiln?sslmode=require')).toBe(TlsMode.Verify)
+    expect(tlsOf('postgres://kiln@db.railway.internal/kiln?sslmode=require')).toBe(TlsMode.Verify)
+  })
+
+  it('connects to a socket folder with no TLS', () => {
+    expect(tlsOf('postgres:///kiln?host=/var/run/postgresql')).toBe(TlsMode.Off)
+    expect(tlsOf('postgres:///kiln?host=db.example.com')).toBe(TlsMode.Verify)
+  })
+
+  it('takes KILN_DATABASE_CA first, then KILN_DATABASE_CA_FILE, then sslrootcert', () => {
+    const files = { '/env.crt': 'env', '/url.crt': 'url' }
+    const url = `${REMOTE}?sslrootcert=/url.crt`
+    const caOf = (env: Record<string, string>) =>
+      configOf({ KILN_DATABASE_URL: url, ...env }, files).ca
+
+    expect(caOf({ KILN_DATABASE_CA: 'a\\nb', KILN_DATABASE_CA_FILE: '/env.crt' })).toBe('a\nb')
+    expect(caOf({ KILN_DATABASE_CA: ' ', KILN_DATABASE_CA_FILE: '/env.crt' })).toBe('env')
+    expect(caOf({ KILN_DATABASE_CA_FILE: ' ' })).toBe('url')
+  })
+
+  it('uses the public roots of Node for sslrootcert=system', () => {
+    expect(configOf({ KILN_DATABASE_URL: `${REMOTE}?sslrootcert=system` }).ca).toBeNull()
+  })
+})
+
 describe('the problems of a config', () => {
   it('refuses no URL, a URL that is not Postgres, and a bad setting', () => {
     expect(problemOf({})).toBe(ConfigProblem.MissingUrl)
@@ -271,6 +308,22 @@ describe('the problems of a config', () => {
         KILN_DATABASE_POOL_MAX: '0',
       }),
     ).toBe(ConfigProblem.BadSetting)
+  })
+
+  it('refuses a client certificate and an sslmode that Postgres does not have', () => {
+    const problem = (query: string) =>
+      problemOf({ KILN_DATABASE_URL: `postgres://kiln@localhost/kiln?${query}` })
+
+    expect(problem('sslcert=/client.crt')).toBe(ConfigProblem.BadSetting)
+    expect(problem('sslkey=/client.key')).toBe(ConfigProblem.BadSetting)
+    expect(problem('sslmode=maybe')).toBe(ConfigProblem.BadSetting)
+  })
+
+  it('reads a blank setting as a setting that is not there', () => {
+    expect(problemOf({ KILN_DATABASE_URL: ' ' })).toBe(ConfigProblem.MissingUrl)
+    expect(
+      configOf({ KILN_DATABASE_URL: NEON_DIRECT, KILN_DATABASE_DIRECT_URL: ' ' }).migrationUrl,
+    ).toBe(NEON_DIRECT)
   })
 
   it('says what to do, and never shows the password', () => {

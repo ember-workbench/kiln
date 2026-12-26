@@ -6,8 +6,14 @@
 // - `team-admin`, `team-member` and `team-guest` have the team key as the tenant.
 // - `kiln-server` is the role of the service token: the flag routes of the dashboard, and no
 //   `authz.*` permission.
+// - `admin`, `approver`, `editor` and `viewer` are the dashboard roles of Benchdog (ADR 0105 of
+//   Benchdog), with no tenant: each environment. They give no Kiln permission.
+//
+// The roles of a person come from the teams of the GitHub org (`org-roles.ts`, ADR "Kiln takes
+// roles from GitHub org teams"). The server writes no grant.
 //
 // A principal with no grant gets NO_MATCH: deny by default. A deny grant wins (SPEC 11.4).
+import { DASHBOARD_ROLES } from '@benchdog-ts/admin-api'
 import {
   effectiveRoles,
   type GrantStore,
@@ -24,6 +30,11 @@ export const Role = {
   TeamMember: 'team-member',
   TeamGuest: 'team-guest',
   Service: 'kiln-server',
+  /** The dashboard roles of Benchdog, from the teams `benchdog-*` of the GitHub org. */
+  Admin: 'admin',
+  Approver: 'approver',
+  Editor: 'editor',
+  Viewer: 'viewer',
 } as const
 export type Role = (typeof Role)[keyof typeof Role]
 
@@ -54,6 +65,10 @@ export const Permission = {
   MemberRead: 'kiln.member.read',
   /** POST /teams/:team/members and POST /teams/:team/members/:login/remove. */
   MemberWrite: 'kiln.member.write',
+  /** GET /team/livery (TP-9): the livery of a team, for each role of the team. */
+  LiveryRead: 'kiln.livery.read',
+  /** PUT /team/livery (TP-9): the White label screen of an admin. */
+  LiveryWrite: 'kiln.livery.write',
   /** GET /teams/:team/webhooks. */
   WebhookRead: 'kiln.webhook.read',
   /** POST /teams/:team/webhooks and POST /teams/:team/webhooks/:id/remove. */
@@ -63,15 +78,15 @@ export type Permission = (typeof Permission)[keyof typeof Permission]
 
 export const KILN_PERMISSIONS: readonly Permission[] = Object.values(Permission)
 
-/** Each role of a team reads its members and its cycles. */
-const TEAM_READ: Permission[] = [Permission.CycleRead, Permission.MemberRead]
+/** Each role of a team reads its members, its cycles and its livery. */
+const TEAM_READ: Permission[] = [Permission.CycleRead, Permission.MemberRead, Permission.LiveryRead]
 /** An admin and a member also edit the issues of Linear. A guest only reads (FR-29). */
 const TEAM_WRITE: Permission[] = [...TEAM_READ, Permission.LinearEdit]
 
 export const KILN_POLICY: Policy = {
   roles: {
     [Role.Owner]: {
-      description: 'An owner of Kiln (KILN_OWNERS): each permission of Kiln and of Benchdog',
+      description: 'An owner of Kiln (the team kiln-admins): each permission of Kiln and Benchdog',
       permissions: [
         'kiln.*',
         'flag.*',
@@ -87,6 +102,7 @@ export const KILN_POLICY: Policy = {
       permissions: [
         ...TEAM_WRITE,
         Permission.MemberWrite,
+        Permission.LiveryWrite,
         Permission.WebhookRead,
         Permission.WebhookWrite,
       ],
@@ -105,6 +121,19 @@ export const KILN_POLICY: Policy = {
       description: 'The Kiln server itself (KILN_BENCHDOG_TOKEN): no authz permission',
       permissions: ['flag.read', 'flag.write', 'flag.kill', 'audit.read'],
     },
+    ...Object.fromEntries(
+      (
+        [
+          [Role.Admin, 'The dashboard role admin (the team benchdog-admins)'],
+          [Role.Approver, 'The dashboard role approver (the team benchdog-approvers)'],
+          [Role.Editor, 'The dashboard role editor (the team benchdog-editors)'],
+          [Role.Viewer, 'The dashboard role viewer (the team benchdog-viewers)'],
+        ] as const
+      ).map(([role, description]) => [
+        role,
+        { description, permissions: [...DASHBOARD_ROLES[role]] },
+      ]),
+    ),
   },
   rules: [],
 }
@@ -112,7 +141,7 @@ export const KILN_POLICY: Policy = {
 /** The principal id of the service token (D4). */
 export const SERVICE_ID = 'kiln:server'
 
-/** The principal of a GitHub login. The roles come from the grants only. */
+/** The principal of a GitHub login. The roles come from the grants of the GitHub org only. */
 export const userPrincipal = (login: string): Principal => ({
   id: login,
   kind: 'user',
@@ -166,11 +195,4 @@ export const MIGRATION_AUDIT: StoreAuditInput = {
   actor: { id: 'kiln:migration' },
   source: 'code',
   reason: 'Copy of kiln_team_members',
-}
-
-/** The audit of the bootstrap of `KILN_OWNERS`. */
-export const BOOTSTRAP_AUDIT: StoreAuditInput = {
-  actor: { id: SERVICE_ID },
-  source: 'cli',
-  reason: 'KILN_OWNERS bootstrap',
 }

@@ -6,7 +6,9 @@ import {
   bandOf,
   loopOf,
   mainTeamOf,
+  nextBarOf,
   planItems,
+  planEndsText,
   reasonsOf,
   simulate,
   simulateStick,
@@ -14,7 +16,6 @@ import {
   stickOf,
   type StickItem,
 } from '@kiln/tracker'
-import { vectors } from './vectors.ts'
 
 /** A small plan: one item of each kind of the stick (Kiln Tracker FR-4, FR-5 and FR-7). */
 function items(): StickItem[] {
@@ -65,8 +66,8 @@ function items(): StickItem[] {
 const blockers = { mode: PlaceMode.Blockers }
 
 describe('the story stick of a plan (Kiln Tracker FR-7)', () => {
-  it('uses the team default of the shared vectors for an item with no estimate', () => {
-    expect(TEAM_DEFAULT_ESTIMATE).toEqual(vectors.default)
+  it('gives an item with no estimate the default of 0.5, 1 and 3 days (D5)', () => {
+    expect(TEAM_DEFAULT_ESTIMATE).toEqual({ min: 0.5, median: 1, max: 3 })
   })
 
   it('gives the engine the state, the estimate and the blockers of each item', () => {
@@ -95,13 +96,13 @@ describe('the story stick of a plan (Kiln Tracker FR-7)', () => {
   it('places each bar by blockers, in rows by team, and in order of start in a team', () => {
     const stick = stickOf(items(), blockers)
 
-    expect(stick.span).toBe(13)
+    expect(stick.span).toBe(11)
     expect(stick.bars.map(bar => [bar.id, bar.group, bar.start, bar.end])).toEqual([
       ['WI-1', 'Render', 0, 5],
       ['WI-2', 'Render', 5, 8],
       ['WI-5', 'UI', 0, 2],
       ['WI-3', 'UI', 5, 10],
-      ['WI-4', 'Docs', 10, 13],
+      ['WI-4', 'Docs', 10, 11],
     ])
   })
 
@@ -111,8 +112,8 @@ describe('the story stick of a plan (Kiln Tracker FR-7)', () => {
 
     expect(range('WI-3')).toEqual({ from: 8, to: 18 })
     expect(range('WI-2')).toEqual({ from: 7, to: 10 })
-    // The team default: 2, 3 and 8 points.
-    expect(range('WI-4')).toEqual({ from: 12, to: 18 })
+    // The team default: 0.5, 1 and 3 days.
+    expect(range('WI-4')).toEqual({ from: 10.5, to: 13 })
     // Done work has no range, and a card with no range has none.
     expect(range('WI-1')).toBeNull()
     expect(range('WI-5')).toBeNull()
@@ -136,6 +137,14 @@ describe('the story stick of a plan (Kiln Tracker FR-7)', () => {
     expect(bar('WI-1').blocks).toEqual(['WI-2', 'WI-3'])
   })
 
+  // Board Stick opens with WI-7 selected: the first bar to do whose blockers are done or in review.
+  it('gives the next bar: the first to do whose blockers are done or in review', () => {
+    expect(nextBarOf(stickOf(items(), blockers))).toBe('WI-3')
+    const started = items().map(item => (item.id === 'WI-3' ? { ...item, state: 'started' } : item))
+    expect(nextBarOf(stickOf(started, blockers))).toBeNull()
+    expect(nextBarOf(stickOf(items(), { ...blockers, remaining: true }))).toBe('WI-3')
+  })
+
   it('names each bar with its ID, and says its title, estimate, start and state', () => {
     const stick = stickOf(items(), blockers)
     const text = (id: string) => {
@@ -143,18 +152,18 @@ describe('the story stick of a plan (Kiln Tracker FR-7)', () => {
       return `${bar.label}: ${bar.description}`
     }
 
-    expect(text('WI-3')).toBe('WI-3: The blocks, 3, 5 and 13 points, starts at 5, To do')
-    expect(text('WI-1')).toBe('WI-1: The registry, done at 5 points, starts at 0, Done')
+    expect(text('WI-3')).toBe('WI-3: The blocks, 3, 5 and 13 days, starts at 5, To do')
+    expect(text('WI-1')).toBe('WI-1: The registry, done at 5 days, starts at 0, Done')
     expect(text('WI-4')).toBe(
-      'WI-4: The guide, no estimate: the team default of 3 points, starts at 10, To do',
+      'WI-4: The guide, no estimate: the team default of 1 days, starts at 10, To do',
     )
-    expect(text('WI-5')).toBe('WI-5: The charts, 2 points with no range, starts at 0, Started')
+    expect(text('WI-5')).toBe('WI-5: The charts, 2 days with no range, starts at 0, Started')
   })
 
   it('counts the work, the work done and left, and the items with no estimate', () => {
     const stick = stickOf(items(), blockers)
 
-    expect(stick.stats).toEqual({ work: 18, done: 5, left: 13, unestimated: 1, unplaced: 0 })
+    expect(stick.stats).toEqual({ work: 16, done: 5, left: 11, unestimated: 1, unplaced: 0 })
     expect(stick.estimated).toBe(true)
   })
 
@@ -164,7 +173,7 @@ describe('the story stick of a plan (Kiln Tracker FR-7)', () => {
     // On a tie of start, the lower number comes first.
     expect(stick.bars.map(bar => bar.id)).toEqual(['WI-2', 'WI-3', 'WI-5', 'WI-4'])
     expect(stick.bars[0]).toMatchObject({ id: 'WI-2', start: 0, end: 3, after: [] })
-    expect(stick.span).toBe(8)
+    expect(stick.span).toBe(6)
   })
 
   it('puts the bars in rows by lane in the lane mode, with more lanes for a team', () => {
@@ -205,9 +214,9 @@ describe('the band of the stick: where the plan ends (FR-6)', () => {
     expect(bandOf(stickOf(items(), blockers), null)).toEqual({
       label: 'The plan ends',
       note: 'The range comes next',
-      from: 13,
-      to: 13,
-      marks: [{ at: 13, label: '', shape: 'diamond' }],
+      from: 11,
+      to: 11,
+      marks: [{ at: 11, label: '', shape: 'diamond' }],
     })
   })
 
@@ -229,14 +238,14 @@ describe('the band of the stick: where the plan ends (FR-6)', () => {
         { at: 13.2, label: 'min 13', shape: 'line' },
         { at: 15.6, label: 'median 16', shape: 'line' },
         { at: 21.3, label: 'max 21', shape: 'line' },
-        { at: 13, label: '', shape: 'diamond' },
+        { at: 11, label: '', shape: 'diamond' },
       ],
     })
   })
 })
 
-describe('the band, drawn to a tenth of a point', () => {
-  it('rounds the range of the simulation to 0.1 point', () => {
+describe('the band, drawn to a tenth of a day', () => {
+  it('rounds the range of the simulation to 0.1 day', () => {
     const band = bandOf(stickOf(items(), blockers), {
       p10: 30.277026068809484,
       p50: 37.668153511982396,
@@ -250,7 +259,7 @@ describe('the band, drawn to a tenth of a point', () => {
       [30.3, 'min 30'],
       [37.7, 'median 38'],
       [52.6, 'max 53'],
-      [13, ''],
+      [11, ''],
     ])
   })
 })
@@ -283,14 +292,19 @@ describe('the reasons of a bar: the panel of a selected bar', () => {
     const stick = stickOf(items(), blockers)
 
     expect(reasonsOf(stick, 'WI-3', { 'WI-3': 0.62 })).toEqual({
+      id: 'WI-3',
+      name: 'The blocks',
       title: 'WI-3 The blocks',
       place: 'UI · To do',
+      lane: 'UI',
+      state: 'To do',
       lines: [
-        'Minimum 3, median 5, maximum 13 points. With the median it ends at 10, and with the range between 8 and 18.',
-        'It starts at 5 points, after WI-1 (The registry), which ends at 5.',
-        'Slack 0 points with the medians. It sets the span in 62% of the runs.',
+        'With the median it ends at 10, and with the range between 8 and 18.',
+        'It starts at 5 days, after WI-1 (The registry).',
+        'Slack 0 days with the medians. It sets the span in 62% of the runs.',
       ],
-      links: 'Blocked by: WI-1. Blocks: WI-4.',
+      blockedBy: ['WI-1'],
+      blocks: ['WI-4'],
     })
   })
 
@@ -301,7 +315,7 @@ describe('the reasons of a bar: the panel of a selected bar', () => {
     const stick = stickOf(plan, { mode: PlaceMode.Lanes, lanes: {} })
 
     expect(reasonsOf(stick, 'WI-3', null)!.lines.slice(1)).toEqual([
-      'It starts at 2 points, because the lane UI does WI-5 until 2.',
+      'It starts at 2 days, because the lane UI does WI-5 until 2.',
       'It is not in the chain that sets the span. The share of the runs comes when the range is ready.',
     ])
   })
@@ -310,12 +324,37 @@ describe('the reasons of a bar: the panel of a selected bar', () => {
     const stick = stickOf(items(), blockers)
 
     expect(reasonsOf(stick, 'WI-4', {})!.lines[0]).toBe(
-      'No estimate. The stick uses the team default: minimum 2, median 3, maximum 8 points.',
+      'No estimate. The stick uses the team default: minimum 0.5, median 1, maximum 3 days.',
     )
     expect(reasonsOf(stick, 'WI-1', {})!.lines.slice(0, 2)).toEqual([
-      'Done at 5 points.',
+      'Done at 5 days.',
       'It starts at 0: it has no blocker.',
     ])
+  })
+
+  it('gives nothing for an item that is not in the plan, or that has no bar', () => {
+    const stick = stickOf(items(), { mode: PlaceMode.Blockers, remaining: true })
+
+    expect(reasonsOf(stick, 'WI-99', null)).toBeNull()
+    expect(reasonsOf(stick, 'WI-1', null)).toBeNull()
+  })
+
+  it('gives the words of an item with no range, and of blockers that are done', () => {
+    const stick = stickOf(items(), { mode: PlaceMode.Blockers, remaining: true })
+    const reasons = (id: string) => reasonsOf(stick, id, {})!
+
+    expect(reasons('WI-5').lines[0]).toMatch(/^Median 2 days, with no range\. With the median/)
+    expect(reasons('WI-3').lines[1]).toBe('It starts at 0: its blockers are done.')
+    expect(reasons('WI-3').lines[2]).toContain('It sets the span in 0% of the runs.')
+  })
+
+  it('says in the lane mode if a bar is in the chain that sets the span', () => {
+    const stick = stickOf(items(), { mode: PlaceMode.Lanes })
+    const chainOf = (critical: boolean) =>
+      reasonsOf(stick, stick.bars.find(bar => bar.critical === critical)!.id, null)!.lines[2]
+
+    expect(chainOf(true)).toMatch(/^It is in the chain that sets the span\./)
+    expect(chainOf(false)).toMatch(/^It is not in the chain that sets the span\./)
   })
 
   it('says that an item in a loop has no place', () => {
@@ -323,11 +362,25 @@ describe('the reasons of a bar: the panel of a selected bar', () => {
     loop[0] = { ...loop[0]!, blockers: ['WI-4'] }
 
     expect(reasonsOf(stickOf(loop, blockers), 'WI-2', null)).toEqual({
+      id: 'WI-2',
+      name: 'The args',
       title: 'WI-2 The args',
       place: 'Render · In review',
+      lane: 'Render',
+      state: 'In review',
       lines: ['This item is in a loop of blockers, so the stick does not place it.'],
-      links: 'Blocked by: WI-1. Blocks: WI-4.',
+      blockedBy: ['WI-1'],
+      blocks: ['WI-4'],
     })
+  })
+})
+
+describe('the words of the stick: the card of the plan end', () => {
+  it('gives the range of the span, its median and the runs', () => {
+    expect(planEndsText({ p10: 29.6, p50: 38.2, p90: 52.7, share: {}, bins: [] })).toBe(
+      'Between 30 and 53 days, median 38, in 2,000 runs of the ranges.',
+    )
+    expect(planEndsText(null)).toBe('The range comes next.')
   })
 })
 
@@ -336,9 +389,9 @@ describe('the words of the stick: the stats line and the loop', () => {
     const stick = stickOf(items(), blockers)
 
     expect(statsOf(stick, { p10: 13.2, p50: 15.6, p90: 21.3, share: {}, bins: [] })).toEqual([
-      'Span 13 to 21 points, median 16',
-      'The medians alone 13 points',
-      'Work 18 points · done 5 · left 13',
+      'Span 13 to 21 days, median 16',
+      'The medians alone 11 days',
+      'Work 16 days · done 5 · left 11',
       'No estimate 1',
     ])
   })
@@ -349,8 +402,8 @@ describe('the words of the stick: the stats line and the loop', () => {
 
     expect(statsOf(stickOf(loop, blockers), null)).toEqual([
       'Span: the range comes next',
-      'The medians alone 2 points',
-      'Work 18 points · done 5 · left 13',
+      'The medians alone 2 days',
+      'Work 16 days · done 5 · left 11',
       'No estimate 1',
       'Not placed 4',
     ])

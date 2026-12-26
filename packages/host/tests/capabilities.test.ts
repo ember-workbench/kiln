@@ -12,8 +12,14 @@ describe('the capabilities of each build (FR-1)', () => {
       // The log endpoint answers 302 to another host, and connect-src of the PWA refuses it.
       jobLogs: false,
       documents: 'srcdoc',
+      // Kiln plan WI-6 (the merge box) is not built: Merge opens the merge box of GitHub.
+      merge: false,
       whereItWorks: 'the Kiln desktop app',
     })
+  })
+
+  it('no build merges in the app yet: only the demo store does (Kiln plan WI-6)', () => {
+    expect(DESKTOP.merge).toBe(false)
   })
 
   it('the desktop app has each of them, and the gh accounts', () => {

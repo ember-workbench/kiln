@@ -15,12 +15,27 @@ export interface PrdCard {
   reqs: string[]
   /** The Given/When/Then criteria of a requirement (`ul.ac`), one text each. Other cards have none. */
   criteria: string[]
+  /**
+   * The test file of each criterion, from `data-test="<path>#<scenario>"` of skillsaw prd build,
+   * or an empty text for a criterion with no test yet. One for each criterion.
+   */
+  tests: string[]
+}
+
+/** The meta of the page (`dd[data-meta]` of skillsaw prd build). An empty text when it has none. */
+export interface PrdMeta {
+  /** The words of the status tag, for example "Approved". */
+  status: string
+  owner: string
+  /** The date of the last update, for example "2026-12-03". */
+  updated: string
 }
 
 export interface PrdCards {
   reqs: Map<string, PrdCard>
   work: Map<string, PrdCard>
   decisions: Map<string, PrdCard>
+  meta: PrdMeta
 }
 
 const flat = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim()
@@ -43,6 +58,9 @@ function cardsOf(page: Document, kind: 'req' | 'work' | 'decision'): Map<string,
       text: flat(card.querySelector('p')?.textContent),
       reqs: flat(card.getAttribute('data-reqs')).split(' ').filter(Boolean),
       criteria: [...card.querySelectorAll(':scope > ul.ac > li')].map(criterionText),
+      tests: [...card.querySelectorAll(':scope > ul.ac > li')].map(
+        item => item.getAttribute('data-test')?.split('#')[0] ?? '',
+      ),
     })
   }
   return cards
@@ -55,5 +73,10 @@ export function parsePrdPage(html: string): PrdCards {
     reqs: cardsOf(page, 'req'),
     work: cardsOf(page, 'work'),
     decisions: cardsOf(page, 'decision'),
+    meta: {
+      status: flat(page.querySelector('dd[data-meta="status"]')?.textContent),
+      owner: flat(page.querySelector('dd[data-meta="owner"]')?.textContent),
+      updated: flat(page.querySelector('dd[data-meta="updated"]')?.textContent),
+    },
   }
 }

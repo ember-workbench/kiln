@@ -4,7 +4,7 @@
 // base is restacked, and has no due round.
 import { REST, type CompareAnswer, type Method, type Read, type RestAnswer } from '@kiln/github'
 import type { Group } from './groups.ts'
-import { loadLadders, type Ladder, type LaddersCache } from './ladders.ts'
+import { loadLadders, type Ladder, type LaddersCache, type Rung } from './ladders.ts'
 import type { GraphQLCall } from './load.ts'
 import type { PullRequest } from './model.ts'
 
@@ -20,6 +20,8 @@ export interface LadderDetail {
   ahead?: number
   /** True when the head of the pull request is the head of the last round. */
   current?: boolean
+  /** The review level of the last round, for example `medium`. */
+  level?: string
 }
 
 /** "+1.9", "−9": the change of the health, to one decimal. */
@@ -45,6 +47,8 @@ export class PolishSignal {
   readonly ahead: number
   /** True when the head of the pull request is the head of the last round. */
   readonly current: boolean
+  /** The review level of the last round, or an empty text. */
+  readonly level: string
 
   // No parameter property: the scripts load this file with the type stripping of Node.
   constructor(
@@ -60,6 +64,7 @@ export class PolishSignal {
     this.head = detail.head ?? ''
     this.ahead = detail.ahead ?? 0
     this.current = detail.current ?? false
+    this.level = detail.level ?? ''
   }
 
   /** The health after the last round, or null when the rung has none. */
@@ -146,16 +151,6 @@ export class PolishSignal {
     return this.current ? `Up to date at ${this.head}` : `Last round at ${this.head}`
   }
 
-  /**
-   * The line under a pull request of the stack rail (board PullRequest): "87 · 3 rounds",
-   * "84 · stale", "84 · restacked", or "Not polished".
-   */
-  get railText(): string {
-    if (this.value === 'none') return 'Not polished'
-    const after = this.mark?.toLowerCase() ?? this.roundsText
-    return this.health === null ? after : `${this.#word(this.health)} · ${after}`
-  }
-
   /** The last health as text, or "?" when the last rung has none. */
   get #last(): string {
     return this.health === null ? '?' : this.#word(this.health)
@@ -186,6 +181,11 @@ export class PolishSignal {
     return this.mark ? `${this.mark} · ${open}` : open
   }
 
+  /** The rounds and the level of the last round (joined design): "3 rounds · level medium". */
+  get aboutText(): string {
+    return this.level ? `${this.roundsText} · level ${this.level}` : this.roundsText
+  }
+
   /** The count of rounds, for the accessible name: "2 rounds". */
   get roundsText(): string {
     return `${this.rounds} ${this.rounds === 1 ? 'round' : 'rounds'}`
@@ -206,6 +206,9 @@ const VALUES: Partial<Record<CompareStatus, PolishValue>> = {
   diverged: 'restacked',
 }
 
+/** The health before the first round, or null when the rung has only the health after it. */
+const healthBefore = ({ health }: Read<Rung>) => (health.length > 1 ? (health[0] ?? null) : null)
+
 /**
  * The polish signal of a ladder. `compare` is the status of the compare call from the head of the
  * last round to the head of the pull request, or null when the call failed, and `ahead` its
@@ -221,15 +224,15 @@ export function polishOf(
 ): PolishSignal {
   const rungs = ladder?.rungs ?? []
   if (rungs.length === 0) return PolishSignal.None
+  const last = rungs.at(-1)!
   const healths = rungs.map(rung => rung.health.findLast(h => h !== null) ?? null)
-  const first = rungs[0]!.health
-  const before = first.length > 1 ? (first[0] ?? null) : null
   const value = (compare === null ? undefined : VALUES[compare]) ?? 'ok'
-  return new PolishSignal(value, healths, before, {
+  return new PolishSignal(value, healths, healthBefore(rungs[0]!), {
     opens: rungs.map(rung => Object.values(rung.open).reduce((sum, n) => sum + n, 0)),
-    head: rungs.at(-1)!.head,
+    head: last.head,
     ahead: value === 'stale' ? ahead : 0,
     current: compare === 'identical',
+    ...(last.level ? { level: last.level } : {}),
   })
 }
 
@@ -288,6 +291,7 @@ async function compareOf(
  * compare call for each pull request with a ladder. A failed ladders query gives No rounds, and
  * a failed compare call gives the health with no due (FR-15).
  */
+// skillsaw-exempt CQ-PARAM: a public function, and a change of its parameters breaks its callers
 export async function loadPolish(
   graphql: GraphQLCall,
   rest: RestCall,

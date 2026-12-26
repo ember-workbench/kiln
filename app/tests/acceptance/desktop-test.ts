@@ -2,14 +2,14 @@ import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { settled, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
-import { DropdownMenuHarness, TitleBarHarness } from '@ember-joinery/test-support'
+import { DropdownMenuHarness } from '@ember-joinery/test-support'
 import { GitHubError, GitHubErrorKind } from '@kiln/github'
 import {
-  AccountMenuHarness,
   AccountSwitchHarness,
   GhSignInHarness,
   ShellHarness,
   StackListHarness,
+  SidebarHarness,
 } from '@kiln/test-support'
 import { callsOf, fakeClipboard, fakeHost, startDesktop, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
@@ -39,31 +39,45 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('on macOS, the title bar keeps room for the traffic lights', async function () {
+  // The three panes have no top bar (D2): the toolbar and the head of the sidebar drag the window.
+  test('on macOS, the head of the sidebar keeps room for the traffic lights, and the toolbar drags the window', async function () {
     await startDesktop(this.owner, fakeHost(), 'darwin')
     await visit('/')
+    const shell = new ShellHarness(ember())
 
-    const bar = new TitleBarHarness('kiln')
-    await value(() => bar.controls).should.equal('start')
-    await value(() => bar.isDraggable).should.be.true()
-    await new ShellHarness(ember()).brand.should.equal('Kiln')
+    await value(() => shell.windowFrame()).should.eql({
+      controls: 'start',
+      toolbarDrags: true,
+      headDrags: true,
+      headStart: 78,
+    })
+    await shell.brand.should.equal('Kiln')
     await a11yAuditChecked()
   })
 
-  test('on Windows and Linux, the title bar is in the area beside the window controls', async function () {
+  test('on Windows and Linux, the controls of the system are over the end of the toolbar', async function () {
     await startDesktop(this.owner, fakeHost(), 'win32')
     await visit('/')
 
-    await value(() => new TitleBarHarness('kiln').controls).should.equal('overlay')
+    await value(async () => (await new ShellHarness(ember()).windowFrame()).controls).should.equal(
+      'overlay',
+    )
+    await value(
+      async () => (await new ShellHarness(ember()).windowFrame()).toolbarDrags,
+    ).should.be.true()
     await a11yAuditChecked()
   })
 
-  test('the PWA has no title bar of its own', async function () {
+  test('the PWA has no drag region and no room for window controls', async function () {
     await startKiln(this.owner)
     await visit('/')
 
-    await value(() => new TitleBarHarness('kiln').exists).should.be.false()
-    await new ShellHarness(ember()).brand.should.equal('Kiln')
+    await value(() => new ShellHarness(ember()).windowFrame()).should.eql({
+      controls: '',
+      toolbarDrags: false,
+      headDrags: false,
+      headStart: 12,
+    })
   })
 
   test('with no gh account, the page offers gh auth login and the Kiln GitHub App', async function () {
@@ -148,6 +162,7 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
       'auth:device-start',
       'auth:device-wait',
     ])
+    await new SidebarHarness(ember()).openAccount()
     await new AccountSwitchHarness(ember()).accounts.should.deep.equal(['octo-app'])
   })
 
@@ -219,22 +234,26 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     host.addAccount({ login: 'octo-app', source: 'app' })
     await startDesktop(this.owner, host)
     await visit('/')
+    const sidebar = new SidebarHarness(ember())
     const switcher = new AccountSwitchHarness(ember())
-    await switcher.accounts.should.deep.equal(['joegaudet', 'octo-app'])
-    // A gh account has no menu.
-    await new AccountMenuHarness(ember()).should.be.absent()
-
-    await switcher.select('octo-app')
-    await new AccountMenuHarness(ember()).login.should.equal('octo-app')
     const menu = new DropdownMenuHarness('account')
     await menu.open()
-    await value(() => menu.items).should.eql(['Sign out'])
+    await switcher.accounts.should.deep.equal(['joegaudet', 'octo-app'])
+    // A gh account has no Sign out.
+    await value(() => menu.items).should.eql(['joegaudet', 'octo-app', 'Connections'])
+
+    await switcher.select('octo-app')
+    await sidebar.account.should.equal('octo-app')
+    await menu.open()
+    await value(() => menu.items).should.eql(['joegaudet', 'octo-app', 'Connections', 'Sign out'])
     await menu.select('Sign out')
     await settled()
 
     await value(() => host.deviceCalls).should.eql(['sign-out octo-app'])
+    await menu.open()
     await switcher.accounts.should.deep.equal(['joegaudet'])
     await switcher.selected.should.equal('joegaudet')
+    await menu.close()
     await a11yAuditChecked()
   })
 

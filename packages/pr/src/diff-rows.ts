@@ -51,7 +51,9 @@ export interface DiffOptions {
   annotations?: Annotation[]
 }
 
-type Mark = { kind: 'thread'; thread: Thread } | { kind: 'annotation'; annotation: Annotation }
+/** Two jobs of a matrix give the same annotation: `copy` is 1 for the first one, then 2, 3 and on. */
+type Mark =
+  { kind: 'thread'; thread: Thread } | { kind: 'annotation'; annotation: Annotation; copy: number }
 
 /** The side and the line of a mark: a thread has its side, an annotation is on the head. */
 function markPlace(mark: Mark): { side: 'LEFT' | 'RIGHT'; line: number } | null {
@@ -62,15 +64,16 @@ function markPlace(mark: Mark): { side: 'LEFT' | 'RIGHT'; line: number } | null 
 
 const sideKey = (side: 'LEFT' | 'RIGHT', line: number) => `${side}:${line}`
 
+function lineKeys(line: DiffLine): string[] {
+  if (line.kind === 'del') return [sideKey('LEFT', line.old!)]
+  if (line.kind === 'add') return [sideKey('RIGHT', line.new!)]
+  if (line.kind === 'context') return [sideKey('LEFT', line.old!), sideKey('RIGHT', line.new!)]
+  return []
+}
+
 /** The keys of the lines that a row shows: `LEFT:n` for the base, `RIGHT:n` for the head. */
 function keysOf(row: DiffRow): string[] {
-  if (row.kind === 'line') {
-    const { line } = row
-    if (line.kind === 'del') return [sideKey('LEFT', line.old!)]
-    if (line.kind === 'add') return [sideKey('RIGHT', line.new!)]
-    if (line.kind === 'context') return [sideKey('LEFT', line.old!), sideKey('RIGHT', line.new!)]
-    return []
-  }
+  if (row.kind === 'line') return lineKeys(row.line)
   if (row.kind === 'pair')
     return [
       ...(row.left ? [sideKey('LEFT', row.left.num)] : []),
@@ -79,15 +82,15 @@ function keysOf(row: DiffRow): string[] {
   return []
 }
 
+const annotationKey = ({ endLine, title, message }: Annotation) =>
+  `${endLine}:${title ?? ''}:${message}`
+
 function markRow(mark: Mark, file: number, at: number | null): DiffRow {
-  return mark.kind === 'thread'
-    ? { id: `${file}:t:${mark.thread.id}`, file, kind: 'thread', thread: mark.thread, at }
-    : {
-        id: `${file}:a:${mark.annotation.endLine}:${mark.annotation.title ?? ''}:${mark.annotation.message}`,
-        file,
-        kind: 'annotation',
-        annotation: mark.annotation,
-      }
+  if (mark.kind === 'thread')
+    return { id: `${file}:t:${mark.thread.id}`, file, kind: 'thread', thread: mark.thread, at }
+  const { annotation, copy } = mark
+  const id = `${file}:a${copy === 1 ? '' : copy}:${annotationKey(annotation)}`
+  return { id, file, kind: 'annotation', annotation }
 }
 
 /** The rows of the lines of one file, in the view. */
@@ -108,54 +111,76 @@ function lineRows(file: DiffFile, index: number, options: DiffOptions): DiffRow[
   })
 }
 
+/** The marks of each file, by path: the threads, then the annotations. */
+function marksByPath(options: DiffOptions): Map<string, Mark[]> {
+  const marks = new Map<string, Mark[]>()
+  const add = (path: string, mark: Mark) => marks.set(path, [...(marks.get(path) ?? []), mark])
+  for (const thread of options.threads ?? []) add(thread.path, { kind: 'thread', thread })
+  const copies = new Map<string, number>()
+  for (const annotation of options.annotations ?? []) {
+    const key = `${annotation.path}:${annotationKey(annotation)}`
+    const copy = (copies.get(key) ?? 0) + 1
+    copies.set(key, copy)
+    add(annotation.path, { kind: 'annotation', annotation, copy })
+  }
+  return marks
+}
+
+/** The marks of each line. The marks of no line that shows go `under` the name of the file. */
+function placeMarks(marks: Mark[], lines: DiffRow[]) {
+  const shown = new Set(lines.flatMap(keysOf))
+  const atLine = new Map<string, Mark[]>()
+  const under: Mark[] = []
+  for (const mark of marks) {
+    const place = markPlace(mark)
+    const key = place === null ? null : sideKey(place.side, place.line)
+    if (key === null || !shown.has(key)) under.push(mark)
+    else atLine.set(key, [...(atLine.get(key) ?? []), mark])
+  }
+  return { atLine, under }
+}
+
+function fileRow(file: DiffFile, index: number, marks: Mark[]): DiffRow {
+  return {
+    id: `${index}:file`,
+    file: index,
+    kind: 'file',
+    path: file.path,
+    previousPath: file.previousPath,
+    status: file.status,
+    additions: file.additions,
+    deletions: file.deletions,
+    url: file.url,
+    threads: marks.filter(mark => mark.kind === 'thread' && !mark.thread.resolved).length,
+    annotations: marks.filter(mark => mark.kind === 'annotation').length,
+  }
+}
+
+/** The rows of the marks of one line. A line of context has two keys: its marks come once. */
+function takeMarkRows(row: DiffRow, atLine: Map<string, Mark[]>): DiffRow[] {
+  return keysOf(row).flatMap(key => {
+    const here = atLine.get(key) ?? []
+    atLine.delete(key)
+    const line = Number(key.split(':')[1])
+    return here.map(mark => markRow(mark, row.file, line))
+  })
+}
+
 /** The rows of the diff, with each mark after its line, or under the file when no line shows it. */
 export function diffRows(files: DiffFile[], options: DiffOptions): DiffRow[] {
-  const marksOf = new Map<string, Mark[]>()
-  const add = (path: string, mark: Mark) => marksOf.set(path, [...(marksOf.get(path) ?? []), mark])
-  for (const thread of options.threads ?? []) add(thread.path, { kind: 'thread', thread })
-  for (const annotation of options.annotations ?? [])
-    add(annotation.path, { kind: 'annotation', annotation })
-
+  const marksOf = marksByPath(options)
   const rows: DiffRow[] = []
   files.forEach((file, index) => {
     const marks = marksOf.get(file.path) ?? []
     const lines = lineRows(file, index, options)
-    // The marks of each line. The marks of no line that shows go under the name of the file.
-    const shown = new Set(lines.flatMap(keysOf))
-    const atLine = new Map<string, Mark[]>()
-    const under: Mark[] = []
-    for (const mark of marks) {
-      const place = markPlace(mark)
-      const key = place === null ? null : sideKey(place.side, place.line)
-      if (key === null || !shown.has(key)) under.push(mark)
-      else atLine.set(key, [...(atLine.get(key) ?? []), mark])
-    }
-    rows.push({
-      id: `${index}:file`,
-      file: index,
-      kind: 'file',
-      path: file.path,
-      previousPath: file.previousPath,
-      status: file.status,
-      additions: file.additions,
-      deletions: file.deletions,
-      url: file.url,
-      threads: marks.filter(mark => mark.kind === 'thread' && !mark.thread.resolved).length,
-      annotations: marks.filter(mark => mark.kind === 'annotation').length,
-    })
+    const { atLine, under } = placeMarks(marks, lines)
+    rows.push(fileRow(file, index, marks))
     for (const mark of under) rows.push(markRow(mark, index, null))
     if (file.noPatch)
       rows.push({ id: `${index}:nopatch`, file: index, kind: 'nopatch', url: file.url })
     for (const row of lines) {
       rows.push(row)
-      for (const key of keysOf(row)) {
-        const here = atLine.get(key)
-        if (here === undefined) continue
-        // A line of context has two keys: its marks come once.
-        atLine.delete(key)
-        const line = Number(key.split(':')[1])
-        for (const mark of here) rows.push(markRow(mark, index, line))
-      }
+      if (atLine.size > 0) rows.push(...takeMarkRows(row, atLine))
     }
   })
   return rows
@@ -291,9 +316,9 @@ export function rowOfPlace(rows: DiffRow[], place: Place): number | null {
   const { line } = place
   if (line === null) return start
   const file = rows[start]!.file
-  const keys = new Set([`${line.side}:${line.number}`])
+  const key = sideKey(line.side, line.number)
   for (let index = start + 1; index < rows.length && rows[index]!.file === file; index++)
-    if (keysOf(rows[index]!).some(key => keys.has(key))) return index
+    if (keysOf(rows[index]!).includes(key)) return index
   return start
 }
 

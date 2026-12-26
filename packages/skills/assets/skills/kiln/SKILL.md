@@ -103,7 +103,7 @@ insights or forecasts. See https://ember-workbench.dev/kiln/guide/#/tracker.
 
 ## Change Kiln itself
 
-Read `CLAUDE.md` of the repo first, and run `pnpm gate`.
+Read `AGENTS.md` of the repo first, and run `pnpm gate`.
 
 - **Tests:** a render or acceptance test uses the harnesses of `@kiln/test-support` and the
   `.should` matchers of `@harnessed-ts/should`. It ends with `a11yAuditChecked()`. Do not use

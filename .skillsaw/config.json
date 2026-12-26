@@ -111,7 +111,7 @@
   },
   "deploy": {
     "owner": "joegaudet",
-    "repo": "joegaudet/kiln",
+    "repo": "ember-workbench/kiln",
     "version": "app/package.json",
     "record": [
       "id=$(echo '{\"ref\":\"{sha}\",\"environment\":\"{target}\",\"auto_merge\":false,\"required_contexts\":[]}' | gh api repos/{repo}/deployments --input - --jq .id) && gh api -X POST repos/{repo}/deployments/$id/statuses -f state=success"

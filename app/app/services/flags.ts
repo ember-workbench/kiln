@@ -9,10 +9,11 @@ import {
 } from '@benchdog-ts/client'
 import { bool, defineValue, entries, one, orNullOrMissing, readValue, text } from '@kiln/github'
 import type { Host } from '@kiln/host'
-import type { Flag } from 'kiln/enums'
+import { Flag } from 'kiln/enums'
 
 /** The flags of Kiln, as Benchdog declares them. Each value of the `Flag` enum is here. */
 export const KILN_FLAGS = defineFlags({
+  tracker: { type: 'boolean' },
   'tracker.story-stick': { type: 'boolean' },
   'tracker.operate': { type: 'boolean' },
   'tracker.issues': { type: 'boolean' },
@@ -56,7 +57,7 @@ function payloadOf(values: Readonly<Record<string, boolean>>): ClientPayload {
 /**
  * The Benchdog flags of Kiln (Kiln Tracker FR-2), on the Benchdog browser client. The Kiln
  * server gives the payload of Benchdog for the user (`loadFrom`, WI-6). With no server, each
- * flag is off, and the demo of the site turns the story stick on (`siteDemo()`). The service
+ * flag is off, and the demo of the site sets its own flags (`siteDemo()`). The service
  * moves to `@benchdog-ts/ember` when a release of it accepts Harnessed 0.11 (the PRD records it).
  */
 export default class FlagsService extends Service {
@@ -64,8 +65,12 @@ export default class FlagsService extends Service {
   @tracked private revision = 0
   #client: BrowserClient<KilnFlags> = createClient({ flags: KILN_FLAGS, payload: payloadOf({}) })
 
+  /** True when the payload gives the flag `tracker` as off: then each tracker flag is off. */
+  #trackerOff = false
+
   /** Uses these values of the flags. A flag that is not in the list is off. */
   use(values: Readonly<Record<string, boolean>>): void {
+    this.#trackerOff = values[Flag.Tracker.value] === false
     this.#client.close()
     this.#client = createClient({ flags: KILN_FLAGS, payload: payloadOf(values) })
     this.revision++
@@ -106,6 +111,7 @@ export default class FlagsService extends Service {
   /** True when the flag is on. */
   on(flag: Flag): boolean {
     void this.revision
+    if (this.#trackerOff && flag.value.startsWith('tracker.')) return false
     return isKilnFlag(flag.value) && this.#client.enabled(flag.value)
   }
 }

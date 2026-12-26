@@ -62,6 +62,7 @@ export default class PrRoute extends Route<PrModel | null> {
     )
       void this.stackList.switchAccount(account)
     void this.prFrame.open(ref)
+    this.stackList.openedPr = `${ref.owner}/${ref.repo}#${number}`
     return { ref, tab }
   }
 }

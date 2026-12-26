@@ -1,5 +1,5 @@
 import type { PlayContext } from '@jig-ts/harnessed'
-import { PlanPageHarness, StoryStickHarness } from '@kiln/test-support'
+import { PlanPageHarness, StickInspectorHarness } from '@kiln/test-support'
 import PlanPage from 'kiln/components/plan-page/index'
 import { withStack5 } from 'kiln/stories/seed'
 import WithPlanStick from 'kiln/stories/plan-page/plan-stick'
@@ -17,16 +17,19 @@ export const story = {
   setup: withStack5(),
   play: async ({ env, step }: PlayContext) => {
     const page = new PlanPageHarness(env)
+    await step('The head has the status of the PRD page, its owner and its last update', () =>
+      page.overline.should.equal('Product requirements Approved Joe Gaudet · updated 2026-12-03'),
+    )
     await step('The forecast says when what is left lands', async () => {
       await page.forecast.should.equal('What is left lands in 1 to 3 weeks, most likely 1.5.')
       await page.chances.should.eql([
-        'Within 1 week 10%',
-        'Within 2 weeks 67%',
-        'Within 3 weeks 90%',
+        'Within 1 week 20%',
+        'Within 2 weeks 75%',
+        'Within 3 weeks 92%',
       ])
     })
     await step('The selected bar links to its issue', async () => {
-      await new StoryStickHarness(env).issueLink.should.equal('Open HAR-62')
+      await new StickInspectorHarness(env).issueLink.should.equal('Open HAR-62')
     })
     await step('Each work item card gives its pull request on one line', async () => {
       const wi3 = await page.item('WI-3')
@@ -57,17 +60,17 @@ export const story = {
       await page.polishLadders.should.eql([
         {
           name: 'WI-1 The runner, on its own',
-          about: '#141 · Up to date at 7d20b1e',
+          about: '#141 · level low · Up to date at 7d20b1e',
           health: '71 → 86 +15 None open',
         },
         {
           name: 'WI-2 The driver interface',
-          about: '#142 · Stale: 2 commits after round 1',
+          about: '#142 · level medium · Stale: 2 commits after round 1',
           health: '79 → 84 +5 Stale · 1 open',
         },
         {
           name: 'WI-3 The Playwright driver',
-          about: '#144 · Up to date at a1c9e02',
+          about: '#144 · level medium · Up to date at a1c9e02',
           health: '36 → 100 +64 None open',
         },
         { name: 'WI-4 The fixtures', about: '#145 · Draft', health: 'Not polished yet No rounds' },

@@ -1,9 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { MAX_SCRIPTS_GZIP, checkPwa } from './check-pwa.mjs'
+import {
+  DEMO_STORE_MARK,
+  FAKE_HOST_MARK,
+  MAX_SCRIPTS_GZIP,
+  checkPwa,
+  staticShellProblems,
+} from './check-pwa.mjs'
 
 const SERVER = 'https://kiln-auth.ember-workbench.dev'
 const POLICY = `default-src 'self'; script-src 'self'; connect-src https://api.github.com ${SERVER}`
@@ -16,8 +22,23 @@ const MANIFEST = {
   icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
 }
 
-const page = (head, body = '<script type="module" src="/assets/app-1.js"></script>') =>
-  `<!doctype html><html><head><meta charset="utf-8">${head}</head><body>${body}</body></html>`
+/** The static shell of board Loading A: the three panes before the scripts run. */
+const BOOT_STYLE = '<style id="kiln-boot-style">.kiln-boot{display:flex}</style>'
+const BOOT = [
+  '<div id="kiln-boot" class="kiln-boot">',
+  '<nav aria-label="Kiln"></nav>',
+  '<main aria-busy="true"><button type="button" disabled>Refresh</button>',
+  '<p role="status">Kiln reads your pull requests from GitHub.</p></main>',
+  '<aside aria-label="Inspector" aria-busy="true"></aside>',
+  '</div><!-- /kiln-boot -->',
+].join('')
+
+const page = (
+  head,
+  body = '<script type="module" src="/assets/app-1.js"></script>',
+  { style = BOOT_STYLE, boot = BOOT } = {},
+) =>
+  `<!doctype html><html><head><meta charset="utf-8">${head}${style}</head><body>${boot}${body}</body></html>`
 
 const HEAD = `<meta http-equiv="Content-Security-Policy" content="${POLICY}"><link rel="manifest" href="/manifest.webmanifest">`
 
@@ -94,6 +115,21 @@ test('connect-src must have the tracker server when the build sets it (Kiln Rail
   )
 })
 
+test('connect-src must have the Collector of Benchdog Observe when the build sets it', () => {
+  const TRACKER = 'https://kiln-api.ember-workbench.dev'
+  const OTLP = 'https://otel.ember-workbench.dev'
+  const head = HEAD.replace(SERVER, `${SERVER} ${TRACKER} ${OTLP}`)
+  const { dir, done } = built({ 'index.html': page(head) })
+  try {
+    assert.deepEqual(checkPwa(dir, SERVER, '/', TRACKER, OTLP), [])
+    assert.deepEqual(checkPwa(dir, SERVER, '/', TRACKER), [
+      `index.html: connect-src is https://api.github.com ${SERVER} ${TRACKER} ${OTLP}, not https://api.github.com ${SERVER} ${TRACKER}`,
+    ])
+  } finally {
+    done()
+  }
+})
+
 test('a page with no policy is refused', () => {
   assert.deepEqual(
     problemsOf({ 'index.html': page('<link rel="manifest" href="/manifest.webmanifest">') }),
@@ -132,6 +168,22 @@ test('no script of the build has the code of FakeHost, the host of the tests and
   assert.deepEqual(problemsOf({ 'assets/app-1.js': script }), [
     'assets/app-1.js: the code of FakeHost, which only the tests and the stories use',
   ])
+})
+
+test('no script of the build has the code of DemoStore, the store of the site demo (TP-9)', () => {
+  const script = "throw new Error('This demo store has no Operate answer')"
+  assert.deepEqual(problemsOf({ 'assets/app-1.js': script }), [
+    'assets/app-1.js: the code of DemoStore, which only the site demo uses',
+  ])
+})
+
+// The marks are texts of the sources. If a source changes its text, the check finds nothing, so
+// these tests read the sources.
+test('the marks of the check are in the sources of FakeHost and DemoStore', () => {
+  const source = name =>
+    readFileSync(new URL(`../packages/host/src/${name}`, import.meta.url), 'utf8')
+  assert.ok(source('fake-host.ts').includes(FAKE_HOST_MARK))
+  assert.ok(source('demo-store.ts').includes(DEMO_STORE_MARK))
 })
 
 /** The same build under the base /kiln/, as pages.yml builds it for GitHub Pages. */
@@ -289,5 +341,53 @@ test('a lazy script of a route is in the shell, but not in the size of the page'
 test('under a base, a lazy script of a route is in the shell', () => {
   assert.deepEqual(problemsUnder('/kiln/', { 'assets/route_plan-1.js': 'x' }), [
     'kiln-shell.json: no /kiln/assets/route_plan-1.js, so the screen does not open offline',
+  ])
+})
+
+// Board Loading A (the loading state, work item 1): the three panes show before the JavaScript
+// runs. The shell is inline HTML and CSS, with no script and no file to load.
+test('the page has the static shell of board Loading A before its scripts', () => {
+  assert.deepEqual(staticShellProblems(page(HEAD)), [])
+  assert.deepEqual(staticShellProblems(page(HEAD, undefined, { boot: '' })), [
+    'index.html: no static shell (#kiln-boot) before the first script',
+  ])
+  const late = page(HEAD, `<script src="/assets/app-1.js"></script>${BOOT}`, { boot: '' })
+  assert.deepEqual(staticShellProblems(late), [
+    'index.html: no static shell (#kiln-boot) before the first script',
+  ])
+})
+
+test('the static shell has the three panes, the disabled Refresh and the status', () => {
+  const boot = BOOT.replace('<aside aria-label="Inspector" aria-busy="true"></aside>', '')
+    .replace(' disabled', '')
+    .replace('Kiln reads your pull requests from GitHub.', '')
+  assert.deepEqual(staticShellProblems(page(HEAD, undefined, { boot })), [
+    'index.html: the static shell has no inspector (<aside aria-label="Inspector">)',
+    'index.html: the static shell has no disabled Refresh button',
+    'index.html: the static shell has no status "Kiln reads your pull requests from GitHub."',
+  ])
+})
+
+test('the static shell runs no script and loads no file, so it shows at once', () => {
+  const boot = BOOT.replace('</main>', '<img src="/icons/kiln.svg"><script>1</script></main>')
+  const style = BOOT_STYLE.replace(
+    '.kiln-boot{display:flex}',
+    "@font-face{font-family:Inter;src:url(/a.woff2)}@import 'x.css';",
+  )
+  assert.deepEqual(staticShellProblems(page(HEAD, undefined, { boot, style })), [
+    'index.html: the static shell has a script',
+    'index.html: the static shell loads a file (src=)',
+    'index.html: the style of the static shell loads a file (url()',
+    'index.html: the style of the static shell loads a file (@import)',
+    'index.html: the style of the static shell loads a file (@font-face)',
+  ])
+  assert.deepEqual(staticShellProblems(page(HEAD, undefined, { style: '' })), [
+    'index.html: no inline style of the static shell (<style id="kiln-boot-style">)',
+  ])
+})
+
+test('the check of the build includes the check of the static shell', () => {
+  assert.deepEqual(problemsOf({ 'index.html': page(HEAD, undefined, { boot: '' }) }), [
+    'index.html: no static shell (#kiln-boot) before the first script',
   ])
 })

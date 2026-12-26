@@ -52,8 +52,6 @@ module('Acceptance | Conversation (FR-10)', function (hooks) {
       'Note for the reviewers: the measure tests need jsdom.',
       'Looks good. Please keep measure() pure.',
     ])
-    await conversation.labels.should.eql(['virtual'])
-    await conversation.assignees.should.eql(['joegaudet'])
     await a11yAuditChecked()
   })
 
@@ -167,14 +165,14 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
       [
         'CI',
         [
-          'test / unit (node 24) failing',
+          'test (chrome) failing',
           'lint passed',
           'test / unit (node 22) passed',
           'typecheck passed',
         ],
       ],
     ])
-    const failed = await checks.job('test / unit (node 24)')
+    const failed = await checks.job('test (chrome)')
     await failed.isOpen.should.equal(true)
     await failed.annotations.should.eql([
       'packages/virtual/tests/measure.test.ts:40 measure > reads the size of a row AssertionError: expected 0 to be 32',
@@ -201,6 +199,20 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
       .should.equal('https://github.com/joegaudet/ember-lattice/actions/runs/7001/job/7229')
   })
 
+  test('a failed job with an empty log says so', async function () {
+    const host = withPrAnswers(fakeHost()).respond(
+      'GET /repos/joegaudet/ember-lattice/actions/jobs/9001/logs',
+      { data: '' },
+    )
+    await startKiln(this.owner, host)
+    await visit(`${PR}/229/checks`)
+
+    const failed = await new ChecksHarness(ember()).job('test (chrome)')
+    await failed.log.should.eql([])
+    await failed.logNote.should.equal('The log is empty.')
+    await a11yAuditChecked()
+  })
+
   test('the PWA cannot read a log: the failed job links to it on GitHub', async function () {
     const host = withPrAnswers(
       new FakeHost({ capabilities: PWA, accounts: [{ login: 'joegaudet', source: 'app' }] })
@@ -211,7 +223,7 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
     await startKiln(this.owner, host)
     await visit(`${PR}/229/checks`)
 
-    const failed = await new ChecksHarness(ember()).job('test / unit (node 24)')
+    const failed = await new ChecksHarness(ember()).job('test (chrome)')
     await failed.log.should.eql([])
     await failed.logNote.should.equal(
       'Kiln in the browser cannot read the log of a job. Open the log on GitHub.',

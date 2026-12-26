@@ -84,7 +84,7 @@ the Benchdog hook) then work against a real Benchdog.
 5. Audit sink to `benchdogHook` (D6).
 6. In-process client (D9). `@benchdog-ts/api-tests` is not on npm: test the mount with a few
    route tests (GET /me, PUT flag as admin, 403 for a non-owner, 401 with no session).
-7. Docs: CLAUDE.md server section (the policy, the roles, the bootstrap), guide pages
+7. Docs: AGENTS.md server section (the policy, the roles, the bootstrap), guide pages
    `own-server`, `operate` and `teams-roles`, and one ADR: "Kiln checks access with Benchdog Authz".
 
 ## Deploy (user runs one script after review)
@@ -107,7 +107,7 @@ the GitHub App `kiln-github`.
   - 3b: one commit for each file. The server tests did not change their status codes or
     messages. The tracker reads the guest role from the grants too.
   - 4: `src/benchdog-sign-in.ts`. 5: `benchdogStore` in `src/benchdog-mount.ts`.
-  - 7: CLAUDE.md, the guide pages `own-server`, `operate`, `teams-roles`, and ADR 0009.
+  - 7: AGENTS.md, the guide pages `own-server`, `operate`, `teams-roles`, and ADR 0009.
 - [ ] Review
   - [x] Security review fixes (cloud task), 2026-12-12, on kiln#75, one commit for each item:
     1. The rooms and the tracker read the grants and fail closed. A person joins a team room
@@ -133,3 +133,20 @@ the GitHub App `kiln-github`.
     the GitHub App `kiln-github`.
   - Not built: no cron calls `POST /benchdog/api/cron/rollouts`, so the guards of Benchdog do
     not halt a rollout yet.
+
+## Change: the roles come from the GitHub org (2026-12-15)
+
+The owner decided on 2026-12-12: "I want to manage IAM through our GitHub org". ADR 0014 ("Kiln
+takes roles from GitHub org teams") replaces the source of the roles of D3. The policy and the
+checks of D3 stay.
+
+- The teams of the org `Ember-Workbench` give the roles (`server/src/org-roles.ts`, with
+  `githubOrgRoles` of `@benchdog-ts/authz` 0.9.0). The server writes no grant.
+- `kiln-admins` and the org owners: `owner` and `team-admin` in each team. `kiln-members`:
+  `team-member` in each team. `benchdog-admins|approvers|editors|viewers`: the dashboard roles.
+- The bootstrap of `KILN_OWNERS` is gone. The member routes and the Access pages refuse each write.
+  `kiln_team_members` stays as the list of room members. No code reads it for access.
+- The GitHub calls use an installation token of the Kiln GitHub App on the org (Members: read):
+  `KILN_APP_ID` and `KILN_PRIVATE_KEY`. When GitHub fails, the server refuses access (503).
+- The grants of the store (the bootstrap and the copy of the members) stay in the database.
+  Nothing reads them.

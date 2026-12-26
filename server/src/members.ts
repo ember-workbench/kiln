@@ -1,32 +1,20 @@
-// The members of a team and their roles (Kiln Tracker FR-29, WI-26). The grant of the role lets
-// a login into the room of the team. The table `kiln_team_members` lists the members. The role
-// goes into the team document too, so `checkChange` refuses the same writes in the app and on
-// the server. The routes write the grant first and remove it first: a failed grant write leaves
-// no row, and a failed removal keeps the row.
+// The members of a team and their roles (Kiln Tracker FR-29, WI-26). The teams of the GitHub org
+// give the roles (ADR "Kiln takes roles from GitHub org teams"): `kiln-admins` is an admin of
+// each team, and `kiln-members` is a member of each team. To give access, add the person to a
+// team of the org. To remove it, remove the person from the team: the role ends within 5 minutes.
 //
-// Each team is private: only a member joins its room, reads it in GET /teams, GET /cycles,
-// GET /export and the search. Kiln has no workspace membership above the GitHub sign-in, so a
-// public team would be open to any GitHub user (the PR of WI-26 records this choice).
+// The table `kiln_team_members` lists the room members: the rooms add a row at each join. No
+// code reads it for access. The routes that wrote a role refuse each write with a 410, so they
+// are not a second source of access. They keep their path and their guard (401 and 403).
+//
+// Each team is private: only a person with a role of the team joins its room, reads it in
+// GET /teams, GET /cycles and the search.
 import type { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { PREFIX } from '@kiln/tracker'
-import { TeamRole } from '@kiln/tracker-docs'
-import { defineValue, readValue, text } from '@kiln/github'
-import { sameGrant, type AuthzStore, type StoreAuditInput } from '@benchdog-ts/authz'
 import type { ServerDeps } from './app.ts'
-import type { Need } from './access.ts'
-import { Permission, TEAM_ROLES, teamGrant } from './policy.ts'
-import type { Tracker } from './tracker.ts'
-
-const MemberValue = defineValue<{ login: string; role: string }>('team-member', {
-  login: text(),
-  role: text(),
-})
-
-/** A GitHub login: 1 to 39 letters, digits and single hyphens. */
-const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/
-
-export type MemberTracker = Pick<Tracker, 'setRole'>
+import { accessInGitHub, type Need } from './access.ts'
+import { Permission, Role, rolesIn } from './policy.ts'
 
 export interface Guards {
   loginOf: (header: string | undefined) => Promise<string | null>
@@ -35,110 +23,54 @@ export interface Guards {
 
 export const ADMINS_ONLY = 'Owners and admins of the team only'
 
-/**
- * Makes the grant of `role` the one team role of `login` in `team` (D3: the grants are the one
- * source of truth for the roles). With null, it removes each team role of the login in the team.
- * A deny grant and the grants of other teams stay.
- */
-export async function writeTeamRole(
-  store: AuthzStore,
-  team: string,
-  login: string,
-  role: TeamRole | null,
-  audit: StoreAuditInput,
-): Promise<void> {
-  const next = role ? teamGrant(team, login, role.value) : null
-  for (const grant of await store.grantsFor(login))
-    if (
-      grant.tenant === team &&
-      !grant.resource &&
-      grant.effect !== 'deny' &&
-      (TEAM_ROLES as readonly string[]).includes(grant.role) &&
-      !(next && sameGrant(grant, next))
-    )
-      await store.revoke(grant, audit)
-  if (next) await store.grant(next, audit)
-}
-
 export const teamParam = (team: string): string => {
   if (!PREFIX.test(team)) throw new HTTPException(404, { message: 'No such team' })
   return team
 }
 
-export function memberRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
-  const tracker = () => {
-    const found = deps.tracker as Partial<MemberTracker> | undefined
-    if (!found?.setRole) throw new HTTPException(503, { message: 'The server has no tracker' })
-    return found as MemberTracker
-  }
+/** The role name of the answer for the effective roles of a login in a team, or null. */
+const roleName = (roles: readonly string[]): string | null =>
+  roles.includes(Role.TeamAdmin)
+    ? 'admin'
+    : roles.includes(Role.TeamMember)
+      ? 'member'
+      : roles.includes(Role.TeamGuest)
+        ? 'guest'
+        : null
 
-  // The members of the team, for each member of the team and the owners.
+export function memberRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
+  const refused = () =>
+    new HTTPException(410, { message: accessInGitHub(deps.env.KILN_GITHUB_ORG) })
+
+  // The room members of the team with their role now, for each member of the team and the
+  // owners. A room member that the org gives no role of the team is not in the list.
   app.get('/teams/:team/members', async c => {
     const team = teamParam(c.req.param('team'))
     await guards.need(c, Permission.MemberRead, 'Members of the team only', team)
     const rows = await deps.db
       .selectFrom('kiln_team_members')
-      .select(['login', 'role'])
+      .select('login')
       .where('team', '=', team)
       .orderBy('login')
       .execute()
-    return c.json({ members: rows })
+    const members: { login: string; role: string }[] = []
+    for (const { login } of rows) {
+      const role = roleName(await rolesIn(deps.grants, team, login))
+      if (role) members.push({ login, role })
+    }
+    return c.json({ members })
   })
 
-  // Adds a member with a role, or changes the role (owners and admins).
+  // The GitHub org gives the roles: a write of a role refuses (owners and admins see the 410).
   app.post('/teams/:team/members', async c => {
     const team = teamParam(c.req.param('team'))
-    const by = await guards.need(c, Permission.MemberWrite, ADMINS_ONLY, team)
-    let member: { login: string; role: TeamRole | undefined }
-    try {
-      const read = readValue(MemberValue, await c.req.json()).value
-      member = { login: read.login, role: TeamRole.valueFor(read.role) }
-    } catch {
-      member = { login: '', role: undefined }
-    }
-    if (!LOGIN.test(member.login) || !member.role)
-      throw new HTTPException(400, {
-        message: 'Send { "login": "<GitHub login>", "role": "admin" | "member" | "guest" }',
-      })
-    const row = { team, login: member.login, role: member.role.value }
-    await writeTeamRole(deps.grants, team, member.login, member.role, {
-      actor: { id: by },
-      source: 'api',
-      reason: `POST /teams/${team}/members: ${row.role}`,
-    })
-    await deps.db
-      .insertInto('kiln_team_members')
-      .values(row)
-      .onConflict(conflict => conflict.columns(['team', 'login']).doUpdateSet({ role: row.role }))
-      .execute()
-    // A member keeps no role key: the document reads no role as Member.
-    await tracker().setRole(
-      team,
-      member.login,
-      member.role === TeamRole.Member ? null : member.role,
-    )
-    deps.log(`member ${team} ${member.login} ${row.role} by ${by}`)
-    return c.json(row)
+    await guards.need(c, Permission.MemberWrite, ADMINS_ONLY, team)
+    throw refused()
   })
 
-  // Removes a member (owners and admins). The member leaves the room at the next join.
   app.post('/teams/:team/members/:login/remove', async c => {
     const team = teamParam(c.req.param('team'))
-    const by = await guards.need(c, Permission.MemberWrite, ADMINS_ONLY, team)
-    const login = c.req.param('login')
-    if (!LOGIN.test(login)) throw new HTTPException(400, { message: 'Name a GitHub login' })
-    await writeTeamRole(deps.grants, team, login, null, {
-      actor: { id: by },
-      source: 'api',
-      reason: `POST /teams/${team}/members/${login}/remove`,
-    })
-    await deps.db
-      .deleteFrom('kiln_team_members')
-      .where('team', '=', team)
-      .where('login', '=', login)
-      .execute()
-    await tracker().setRole(team, login, null)
-    deps.log(`member ${team} ${login} removed by ${by}`)
-    return c.body(null, 204)
+    await guards.need(c, Permission.MemberWrite, ADMINS_ONLY, team)
+    throw refused()
   })
 }

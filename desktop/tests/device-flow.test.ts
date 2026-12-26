@@ -176,6 +176,59 @@ describe('the device flow of the Kiln GitHub App (FR-2, DEC-25)', () => {
     await expect(poll).rejects.toBeInstanceOf(GitHubError)
   })
 
+  it('stops on each other answer of GitHub with no token', async () => {
+    const poll = async (answer: () => Response) => {
+      const { deps } = setup({
+        '/login/device/code': [() => json(CODE)],
+        '/login/oauth/access_token': [answer],
+      })
+      const code = await requestDeviceCode(deps)
+      return pollForToken(deps, code, new AbortController().signal)
+    }
+
+    await expect(poll(() => json({ error: 'expired_token' }))).rejects.toThrow(
+      'The code expired. Start the sign-in again.',
+    )
+    await expect(poll(() => json({ error: 'incorrect_client_credentials' }))).rejects.toThrow(
+      'GitHub refused the sign-in: incorrect_client_credentials',
+    )
+    await expect(poll(() => json({ scope: '' }))).rejects.toThrow('GitHub sent no token')
+    await expect(poll(() => json({}, 503))).rejects.toThrow('GitHub answered HTTP 503')
+    await expect(poll(() => new Response('<html>'))).rejects.toThrow('GitHub answered HTTP 200')
+    await expect(
+      poll(() => {
+        throw new TypeError('fetch failed')
+      }),
+    ).rejects.toThrow('Kiln could not reach github.com')
+  })
+
+  it('gives no token when the user cancels during a poll', async () => {
+    const cancel = new AbortController()
+    const { deps } = setup({
+      '/login/device/code': [() => json(CODE)],
+      '/login/oauth/access_token': [
+        () => {
+          cancel.abort(new Error('cancelled'))
+          return json({ access_token: 'ghu_new' })
+        },
+      ],
+    })
+
+    await expect(pollForToken(deps, await requestDeviceCode(deps), cancel.signal)).rejects.toThrow(
+      'cancelled',
+    )
+  })
+
+  it('refuses a device code with a field that is missing or has another type', async () => {
+    for (const field of Object.keys(CODE)) {
+      const { deps } = setup({ '/login/device/code': [() => json({ ...CODE, [field]: null })] })
+
+      await expect(requestDeviceCode(deps), field).rejects.toThrow(
+        'GitHub sent a device code with missing fields',
+      )
+    }
+  })
+
   it('stops when the code expires, and sends no poll after the expiry', async () => {
     const { deps, requests } = setup({
       '/login/device/code': [() => json({ ...CODE, expires_in: 12, interval: 5 })],

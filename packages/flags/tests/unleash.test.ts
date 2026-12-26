@@ -154,4 +154,41 @@ describe('unleashSource', () => {
     const source = unleashSource({ url: 'https://u.example.com', token: 'bad', fetch })
     await expect(source.histories()).rejects.toThrow(/401/)
   })
+
+  it('names a strategy with no ID by its name, and skips an event with no flag', async () => {
+    const event = (id: number, type: string, more: object = {}) => ({
+      id,
+      type,
+      createdAt: `2024-10-0${id}T00:00:00.000Z`,
+      featureName: 'f',
+      environment: 'production',
+      ...more,
+    })
+    const share = (rollout: string) => ({ name: 'flexibleRollout', parameters: { rollout } })
+    const events = [
+      event(1, 'feature-environment-enabled', { featureName: null }),
+      event(1, 'feature-strategy-add', { data: share('10') }),
+      event(2, 'feature-environment-enabled'),
+      event(3, 'feature-strategy-update', { preData: share('10'), data: share('50') }),
+      event(4, 'feature-strategy-remove', { preData: share('50') }),
+      event(6, 'feature-environment-disabled'),
+      event(7, 'feature-environment-disabled'),
+      event(8, 'feature-deleted', { featureName: 'gone' }),
+    ].map((item, index) => ({ ...item, id: index + 1 }))
+    const source = unleashSource({
+      url: 'https://unleash.example.com',
+      token: 't',
+      fetch: async () => Response.json({ events, total: events.length }),
+      now: () => Date.parse('2024-10-06T00:00:00.000Z'),
+    })
+
+    const flag = only(await source.histories())
+    expect(flag.events.map(e => [e.kind.value, e.exposure])).toEqual([
+      ['step', 0.1],
+      ['step', 0.5],
+      ['step', 1],
+      ['completed', undefined],
+      ['killed', 0],
+    ])
+  })
 })

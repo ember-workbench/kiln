@@ -46,6 +46,15 @@ describe('ladderOf', () => {
     expect(ladder?.rungs[1]?.open).toEqual({ Important: 5, Nit: 9 })
   })
 
+  // The recorded tree has no level: skillsaw writes it with the round from a later release.
+  it('reads the review level of a rung when tree.json has one, and none when it has none', () => {
+    const tree = JSON.parse(treeOf('feat/a'))
+    tree.artifacts['polish/feat-a'].rungs[0].level = 'low'
+
+    expect(ladderOf(JSON.stringify(tree), 'feat/a')?.rungs[0]?.level).toBe('low')
+    expect(ladderOf(treeOf('feat/a'), 'feat/a')?.rungs[0]?.level).toBeUndefined()
+  })
+
   it('gives null with no tree.json, no ladder of the branch, or a file that is not a tree', () => {
     expect(ladderOf(null, 'feat/design-skill')).toBeNull()
     expect(ladderOf(JSON.stringify(skillsawTree()), 'main')).toBeNull()
@@ -161,6 +170,18 @@ describe('loadLadders', () => {
 
     expect(host.calls).toHaveLength(2)
     expect(host.calls[1]!.variables.e0).toBe(`${oid(142)}:kb/tree.json`)
+  })
+
+  it('reads no ladder from a file that GitHub cut', async () => {
+    const own = pr({ number: 1, head: 'wi-1', headOid: oid(1) })
+    const host = new FakeHost().respond('KilnLadders', () => ({
+      data: { p0: { tree: { text: treeOf('wi-1'), isTruncated: true } } },
+      rateLimit: null,
+    }))
+
+    const ladders = await loadLadders(graphqlOf(host), [own], new LaddersCache())
+
+    expect(ladders.get(own.id)).toBeNull()
   })
 
   it('reads no fork: its head commit is not in the repo of the base', async () => {

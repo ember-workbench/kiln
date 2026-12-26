@@ -47,6 +47,14 @@ export function kilnRoutes(this: RouterDsl): void {
   // The insights of the estimates of the team or of one project (Kiln Tracker WI-23), behind the
   // flags tracker.issues and tracker.forecast: #/insights/estimates?project=Reporter.
   this.route('estimates', { path: '/insights/estimates' })
+  // The interviews with Foreman (plan "Kiln, pared down", K-5), only on a host that runs Foreman:
+  // the list with the form of a new interview, and one interview (#/interview/interview-1).
+  this.route('interviews')
+  this.route('interview', { path: '/interview/:id' })
   // The probe of FW-7: the screens of the iPhone Duo and what iOS keeps (#/fw7).
+  // The White label settings (three-pane plan TP-8). The settings link of the sidebar opens it.
+  this.route('white-label', { path: '/settings/white-label' })
+  // The Connections settings: the installs of the Kiln GitHub App. The account menu opens it.
+  this.route('connections', { path: '/settings/connections' })
   this.route('fw7')
 }

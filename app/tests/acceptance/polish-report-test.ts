@@ -4,9 +4,15 @@ import { currentURL, visit } from '@ember/test-helpers'
 import { setupToaster } from '@ember-joinery/test-support'
 import { ember } from '@harnessed-ts/ember'
 import { harnessedReportPage, pageAnswer, PWA } from '@kiln/host'
-import { PolishReportHarness, PrFrameHarness } from '@kiln/test-support'
-import { fakeClipboard, startKiln } from 'kiln/tests/helpers/kiln'
+import {
+  FilesHarness,
+  PolishReportHarness,
+  PrFrameHarness,
+  PrInspectorHarness,
+} from '@kiln/test-support'
+import { callsOf, fakeClipboard, startKiln } from 'kiln/tests/helpers/kiln'
 import { stack5Host } from 'kiln/stories/seed'
+import { scriptless } from 'kiln/components/polish-report'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
@@ -28,7 +34,9 @@ module(
       await visit(`${PR}/polish`)
       const tab = new PrFrameHarness(ember()).polishTab
 
-      await tab.summary.should.equal('3 rounds · Up to date at a1c9e02 · posted by kiln[bot]')
+      await tab.summary.should.equal(
+        '3 rounds · level medium · up to date at a1c9e02 · posted by kiln[bot]',
+      )
       await tab.roundCards.should.eql([
         'Round 3 2026-12-06 100 from 89 +11 None open a1c9e02',
         'Round 2 2026-12-05 89 from 52 +37 1 open 8e04b71',
@@ -50,43 +58,118 @@ module(
       await a11yAuditChecked()
     })
 
-    test('the stack rail of #144 shows a mini ladder for each pull request of Stack #5', async function () {
+    // Board Main: the breadcrumb of the toolbar names the repo, the stack and the pull request.
+    test('the crumb Stack #5 of the toolbar opens the stack page', async function () {
       await startKiln(this.owner, stack5Host())
       await visit('/')
       await visit(`${PR}/polish`)
       const frame = new PrFrameHarness(ember())
 
-      await frame.railLadder(145).should.eql(['Not polished', 0])
-      await frame.railLadder(144).should.eql(['100 · 3 rounds', 3])
-      await frame.railLadder(142).should.eql(['84 · stale', 1])
-      await frame.railLadder(141).should.eql(['86 · 2 rounds', 2])
-      await a11yAuditChecked()
-    })
-
-    test('the link over the frame names the stack and its plan, and opens the stack page', async function () {
-      await startKiln(this.owner, stack5Host())
-      await visit('/')
-      await visit(`${PR}/polish`)
-      const frame = new PrFrameHarness(ember())
-
-      await frame.stackLink.should.equal('Stack #5 · Playwright driver')
-      await frame.openStack()
+      await frame.crumbs.should.eql(['harnessed', 'Stack #5', '#144 Add the Playwright driver'])
+      await frame.openCrumb('Stack #5')
 
       await value(currentURL).should.equal('/stack/joegaudet/harnessed/5')
       await a11yAuditChecked()
     })
 
-    test('the plan panel of #144 shows the acceptance criteria of WI-3 from the PRD page', async function () {
+    test('the head of #144 has the eyebrow, the branches, the signals and the tabs (board Main)', async function () {
       await startKiln(this.owner, stack5Host())
+      await visit('/')
       await visit(`${PR}/polish`)
+      const frame = new PrFrameHarness(ember())
 
-      await new PrFrameHarness(ember()).criteria.should.eql([
-        'FR-3 Given a suite When it runs Then it runs in Chromium, Firefox and WebKit with the same tests',
-        'FR-4 Given a test that fails When the suite ends Then the output folder has its trace and a screenshot',
-        'FR-6 Given a suite with an option that is not correct When the suite starts Then the run stops and names the option',
-        'NFR-2 Given two tests When they run Then each test has its own browser context',
+      await frame.position.should.equal('3 of 4')
+      await frame.overline.should.equal('Pull request · joegaudet/harnessed')
+      await frame.branches.should.equal(
+        'dokafor wants to merge 7 commits into feat/driver-interface from feat/playwright-driver',
+      )
+      await frame.signals.should.eql([
+        'Review required',
+        'Checks pass',
+        'Up to date',
+        'Ready',
+        'Polish 100, 3 rounds',
+      ])
+      await frame.tabs.should.eql([
+        'Conversation 6',
+        'Commits 7',
+        'Checks 12',
+        'Files changed 9',
+        'Documents 5',
+        'Polish 3',
+      ])
+      await new PrInspectorHarness(ember()).openTab('Review')
+      await new PrInspectorHarness(ember()).mergeLine.should.equal(
+        'Ready to merge: #141. 2 to do: re-review #142, then review #144.',
+      )
+      await a11yAuditChecked()
+    })
+
+    test('the Plan tab of the inspector has the links of #144 (board Main)', async function () {
+      await startKiln(this.owner, stack5Host(PWA))
+      await visit('/')
+      await visit(`${PR}/polish`)
+      const inspector = new PrInspectorHarness(ember())
+
+      await inspector.tabs.should.eql(['Plan', 'Review', 'Details'])
+      await inspector.plan.should.eql([
+        ['Issue', 'HAR-62 from the description: "Fixes HAR-62"'],
+        ['Work item', 'WI-3 The Playwright driver in the PRD Playwright driver'],
+        ['Covers', 'FR-3, FR-4, FR-6, NFR-2'],
+        ['ADRs', 'ADR-0011 Drivers implement one interface'],
+        ['Epic', 'https://linear.app/workbench/issue/HAR-58'],
+      ])
+      await inspector
+        .linkOf('WI-3 The Playwright driver')
+        .should.equal(
+          'https://joegaudet.com/harnessed/docs/prd/2026-12-01-playwright-driver/index.html#WI-3',
+        )
+      await a11yAuditChecked()
+    })
+
+    test('Documents of #144 lists the pages of its links and its polish reports, and opens a report', async function () {
+      await startKiln(this.owner, stack5Host())
+      await visit(`${PR}/documents`)
+      const frame = new PrFrameHarness(ember())
+
+      await frame.documents.should.eql([
+        'Pages of its links Playwright driver docs/prd/2026-12-01-playwright-driver/index.html',
+        'Pages of its links Drivers implement one interface docs/adr/0011-drivers-implement-one-interface/index.html',
+        'Polish reports Round 1 docs/quality/2026-12-04-feat-playwright-driver/index.html',
+        'Polish reports Round 2 docs/quality/2026-12-05-feat-playwright-driver/index.html',
+        'Polish reports Round 3 docs/quality/2026-12-06-feat-playwright-driver/index.html',
       ])
       await a11yAuditChecked()
+
+      await frame.openDocument('Round 3')
+      await value(currentURL).should.equal(`${PR}/polish/3`)
+    })
+
+    // Board PullRequest: "Files changed 9" opens the 9 files of #144, the report pages too.
+    test('Files changed of #144 lists its 9 files', async function () {
+      await startKiln(this.owner, stack5Host())
+      await visit(`${PR}/files`)
+
+      await value(async () => (await new FilesHarness(ember()).tree()).length).should.equal(9)
+      await new FilesHarness(ember()).current.should.equal(
+        'docs/quality/2026-12-04-feat-playwright-driver/index.html',
+      )
+      await a11yAuditChecked()
+    })
+
+    test('Refresh over the frame reads the list and #144 again', async function () {
+      const { host } = await startKiln(this.owner, stack5Host())
+      await visit('/')
+      await visit(`${PR}/polish`)
+      const reads = () => callsOf(host).filter(call => call.startsWith('KilnPr')).length
+      const before = reads()
+
+      await new PrFrameHarness(ember()).press('Refresh')
+
+      await value(reads).should.equal(before + 1)
+      await value(
+        () => callsOf(host).filter(call => call.startsWith('KilnList')).length,
+      ).should.equal(2)
     })
 
     test('round 2 of #144 counts 2 fixed, 1 accepted and 1 not fixed', async function () {
@@ -130,7 +213,9 @@ module(
       await visit(`${PR}/polish/3`)
       const report = new PolishReportHarness(ember())
 
+      // The same crumbs as the PR frame (board Main), then the Polish tab and the report.
       await report.crumbs.should.eql([
+        'harnessed',
         'Stack #5',
         '#144 Add the Playwright driver',
         'Polish',
@@ -148,7 +233,7 @@ module(
       )
       // The frame allows nothing: no script, no same origin, no form and no top navigation.
       await report.frameSandbox.should.equal('')
-      await report.frameDocument.should.equal(harnessedReportPage(3))
+      await report.frameDocument.should.equal(scriptless(harnessedReportPage(3)))
       await a11yAuditChecked()
     })
 
@@ -171,7 +256,7 @@ module(
 
       await value(currentURL).should.equal(`${PR}/polish/1`)
       await report.title.should.equal('The polish report of round 1')
-      await report.frameDocument.should.equal(harnessedReportPage(1))
+      await report.frameDocument.should.equal(scriptless(harnessedReportPage(1)))
       await a11yAuditChecked()
     })
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // `pnpm ship <target>`: the rollout of one deploy target, from the `deploy` key of
-// .skillsaw/config.json (CLAUDE.md, "The change ladder and ship"). The name is not `deploy`,
+// .skillsaw/config.json (AGENTS.md, "The change ladder and ship"). The name is not `deploy`,
 // because `pnpm deploy` is a command of pnpm.
 //
 //   pnpm ship                     list the targets and the files changed since each last deploy

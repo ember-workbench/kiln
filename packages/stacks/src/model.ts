@@ -23,6 +23,8 @@ export interface PullRequest {
   headOid: string
   isCrossRepository: boolean
   reviewDecision: ReviewDecision | null
+  /** True when the last review of the account that reads the list approves it. */
+  viewerApproved: boolean
   /** The state of statusCheckRollup, or null with no checks. */
   checks: StatusState | null
   /** The check runs and statuses of the head, and how many failed. Null with no checks. */

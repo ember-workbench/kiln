@@ -7,6 +7,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { DatabaseProvider, databaseConfig } from '@kiln/db'
+import { flagManifest } from '@kiln/flags'
+import { serverManifest, standaloneManifest } from '../src/config.ts'
 
 const server = join(import.meta.dirname, '..')
 const read = (file: string) => JSON.parse(readFileSync(join(server, file), 'utf8'))
@@ -103,6 +105,32 @@ describe('the server as Railway deploys it', () => {
       'https://joegaudet.com',
       'kiln://app',
     ])
+  })
+
+  it('gives kiln-server the GitHub org of the roles and the ID of the Kiln GitHub App, and no key', () => {
+    const variables = variablesOf(kiln)
+    expect(variables).toMatchObject({
+      KILN_GITHUB_ORG: 'Ember-Workbench',
+      KILN_TEAM_PREFIX: 'kiln-',
+      KILN_BENCHDOG_TEAM_PREFIX: 'benchdog-',
+      KILN_APP_ID: '6090073',
+    })
+    // Railway holds the private key of the app. KILN_OWNERS is gone: the org gives the owners.
+    expect(Object.keys(variables)).not.toContain('KILN_PRIVATE_KEY')
+    expect(Object.keys(variables)).not.toContain('KILN_OWNERS')
+    const keys = [
+      ...Object.keys(serverManifest.keys),
+      ...Object.keys(standaloneManifest.keys),
+      ...Object.keys(flagManifest.keys),
+    ]
+    for (const name of Object.keys(variables).filter(name => name.startsWith('KILN_')))
+      expect([name, keys.includes(name)]).toEqual([name, true])
+  })
+
+  it('sends the telemetry of kiln-server to the Collector on the private network', () => {
+    expect(variablesOf(kiln).KILN_OTLP_ENDPOINT).toBe('http://collector.railway.internal:4318')
+    // The ClickHouse URL has a password, so Railway holds it.
+    expect(Object.keys(variablesOf(kiln))).not.toContain('KILN_OBSERVE_CLICKHOUSE_URL')
   })
 
   it('has no secret: each secret is a reference, or Railway holds it', () => {

@@ -2,6 +2,7 @@
 // fixed clock. No test calls the network.
 import { readFileSync } from 'node:fs'
 import type { PGlite } from '@electric-sql/pglite'
+import { MemoryGrantStore } from '@benchdog-ts/authz'
 import { pgAuthzStore } from '@benchdog-ts/authz-drizzle'
 import { drizzle } from 'drizzle-orm/pglite'
 import { databaseOn, type KilnDatabase } from '@kiln/db'
@@ -9,7 +10,7 @@ import { newPGlite, pglitePool } from '../../packages/db/tests/pglite.ts'
 import { readFlagEnv } from '@kiln/flags'
 import { readServerEnv } from '../src/config.ts'
 import { migrateServer } from '../src/migrate.ts'
-import { teamGrant } from '../src/policy.ts'
+import { Role, teamGrant } from '../src/policy.ts'
 import type { ServerDeps } from '../src/app.ts'
 
 export const ORIGIN = 'https://joegaudet.com'
@@ -31,16 +32,18 @@ export const json = (body: unknown, status = 200) =>
 
 // A PGlite takes seconds to start, so each test file starts one and empties it for each test.
 let shared: PGlite | undefined
+let grants = new MemoryGrantStore()
 
 /** An empty PGlite, as Kysely and as the queryable of the Dovetail stores. */
 export async function emptyDatabase(): Promise<{ db: KilnDatabase; pglite: PGlite }> {
   shared ??= newPGlite()
   await shared.exec('drop schema public cascade; create schema public;')
+  grants = new MemoryGrantStore()
   // The pool of the test ends the PGlite at `db.destroy()`, so the tests do not destroy it.
   return { db: databaseOn(pglitePool(shared)), pglite: shared }
 }
 
-/** The grant store of Benchdog Authz on a PGlite, as the server makes it on its `pg` pool. */
+/** The grant store of Benchdog Authz on a PGlite: the copy of the members of the migrations. */
 export const grantStoreOn = (pglite: PGlite) => pgAuthzStore(drizzle({ client: pglite }))
 
 /** A migrated PGlite. */
@@ -50,15 +53,25 @@ export async function migratedDatabase(): Promise<{ db: KilnDatabase; pglite: PG
   return database
 }
 
-/** The grant store of the PGlite of this test file. */
-export const testGrants = () => {
-  if (!shared) throw new Error('Start the database of the test first')
-  return grantStoreOn(shared)
+/**
+ * The grants of the test, in place of the teams of the GitHub org (`orgRoles`): the tests of the
+ * policy and of the guards give a role with a grant, also in one tenant. The tests of the GitHub
+ * org use `orgRoles` with the fake GitHub API of github-org.ts. Each new database empties it.
+ */
+export const testGrants = () => grants
+
+/**
+ * Gives each login the grants of the team kiln-admins of the GitHub org (`orgRoles`): `owner`,
+ * and `team-admin` with no tenant (an admin of each team).
+ */
+export async function addOwners(...logins: string[]) {
+  for (const login of logins)
+    for (const role of [Role.Owner, Role.TeamAdmin]) await grants.grant({ subject: login, role })
 }
 
 /**
- * Adds members to teams, as the member routes do: a row of `kiln_team_members` for the rooms,
- * and a grant of the role (the role of a grant is the one that the guards read).
+ * Adds members to teams: a row of `kiln_team_members` (the room members), and a grant of the role
+ * (the role of a grant is the one that the guards read).
  */
 export async function addMembers(
   db: KilnDatabase,

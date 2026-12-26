@@ -1,4 +1,4 @@
-// The engine of the Kiln tracker (Kiln Tracker PRD): the story stick in points, the range of a
+// The engine of the Kiln tracker (Kiln Tracker PRD): the story stick in days, the range of a
 // plan, the delivery forecast, the cycles of features and their prediction, and the keys of
 // issues. Pure functions with a seed, so Kiln, the server and skillsaw give the same numbers for
 // the same plan (NFR-2).
@@ -13,10 +13,11 @@ export {
   WaitKind,
 } from './enums.ts'
 export {
-  DEFAULT_SCALE,
   checkEstimate,
   createRandom,
   drawEstimate,
+  formatDays,
+  parseDays,
   type Estimate,
   type EstimateInput,
   type Random,
@@ -55,7 +56,7 @@ export {
 export {
   FORECAST_MIN_LIVE,
   RANGE_TARGET,
-  buildTimes,
+  liveTimes,
   chanceWithin,
   chancesOf,
   describeDuration,
@@ -125,12 +126,13 @@ export {
   END_BINS,
   TEAM_DEFAULT_ESTIMATE,
   bandOf,
+  planEndsText,
   blockerChoices,
   endBins,
-  formatPoints,
   loopOf,
   mainTeamOf,
-  nearestOnScale,
+  snapDays,
+  nextBarOf,
   outlookOf,
   planItems,
   reasonsOf,

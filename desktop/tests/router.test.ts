@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Account } from '@kiln/host'
+import { runAgentTurn } from '@foreman-ts/core'
+import { foremanSessions, type Account } from '@kiln/host'
 import { APP_ORIGIN } from '../src/app.ts'
 import type { AppToken } from '../src/device-flow.ts'
 import { createRouter, type SenderFrame } from '../src/router.ts'
@@ -91,6 +92,16 @@ function setup(
         )
       return answer()
     }) as typeof globalThis.fetch,
+    foreman: foremanSessions({
+      agentFor: () => ({
+        name: 'claude',
+        run: (input, options = {}) =>
+          runAgentTurn(input, options, {}, async function* (turn) {
+            yield* turn.text('What is the idea?')
+          }),
+      }),
+      pickFolder: async () => '/repos/ember-lattice',
+    }),
     log: line => void log.push(line),
   })
   return { route, log, tokens, requests, methods, app, signals }
@@ -182,6 +193,43 @@ describe('the IPC router of the main process (NFR-1)', () => {
 
     expect(reply).toEqual({ ok: true, value: { status: 200, data: { id: 1 } } })
     expect(methods).toEqual(['POST'])
+  })
+
+  it('takes only the media that the client knows, and a path of the API', async () => {
+    const { route } = setup(() => json([]))
+    const rest = (fields: object) =>
+      route(
+        'github:rest',
+        { method: 'GET', path: '/user', options: {}, account: 'joegaudet', ...fields },
+        APP_FRAME,
+      )
+
+    expect(await rest({ options: { media: 'json' } })).toMatchObject({ ok: true })
+    expect(await rest({ options: { media: 'raw' } })).toMatchObject({ ok: true })
+    expect(await rest({ options: { media: 'html' } })).toBeNull()
+    expect(await rest({ options: [] })).toBeNull()
+    expect(await rest({ path: 'user' })).toBeNull()
+    expect(await rest({ path: 7 })).toBeNull()
+    expect(await rest({ account: undefined })).toBeNull()
+  })
+
+  it('refuses each part of a GraphQL call that has another type', async () => {
+    const { route, tokens } = setup()
+
+    for (const fields of [{ query: 1 }, { variables: [] }, { account: 1 }, { id: 1 }])
+      expect(
+        await route('github:graphql', { ...graphql('joegaudet'), ...fields }, APP_FRAME),
+      ).toBeNull()
+    expect(await route('github:graphql', null, APP_FRAME)).toBeNull()
+    expect(tokens).toEqual([])
+  })
+
+  it('refuses a sign-in call with no payload', async () => {
+    const { route, requests } = setup()
+
+    for (const channel of ['auth:device-start', 'auth:device-wait', 'auth:device-cancel'])
+      expect(await route(channel, null, APP_FRAME)).toBeNull()
+    expect(requests).toEqual([])
   })
 
   it('refuses a method that is not a string, as a String object from IPC', async () => {
@@ -314,6 +362,17 @@ describe('the sign-in with the Kiln GitHub App on the desktop (FR-2, DEC-25)', (
     })
   })
 
+  it('keeps a new start when an old wait ends after it', async () => {
+    const { route } = setup(() => json({ login: 'octo-app', id: 1 }))
+    await route('auth:device-start', {}, APP_FRAME)
+    const wait = route('auth:device-wait', {}, APP_FRAME)
+
+    await route('auth:device-start', {}, APP_FRAME)
+
+    expect(await wait).toMatchObject({ ok: false })
+    expect(await route('auth:device-wait', {}, APP_FRAME)).toMatchObject({ ok: true })
+  })
+
   it('stops the wait when the user cancels', async () => {
     const { route, app } = setup(undefined, { hold: true })
     await route('auth:device-start', {}, APP_FRAME)
@@ -322,6 +381,22 @@ describe('the sign-in with the Kiln GitHub App on the desktop (FR-2, DEC-25)', (
     expect(await route('auth:device-cancel', {}, APP_FRAME)).toEqual({ ok: true, value: null })
 
     expect(await wait).toEqual({
+      ok: false,
+      error: { kind: 'auth', message: 'You cancelled the sign-in.' },
+    })
+    expect(app.tokens.size).toBe(0)
+  })
+
+  it('keeps no account when the user cancels while Kiln reads the login', async () => {
+    let cancel = () => {}
+    const { route, app } = setup(() => {
+      cancel()
+      return json({ login: 'octo-app', id: 1 })
+    })
+    cancel = () => void route('auth:device-cancel', {}, APP_FRAME)
+    await route('auth:device-start', {}, APP_FRAME)
+
+    expect(await route('auth:device-wait', {}, APP_FRAME)).toEqual({
       ok: false,
       error: { kind: 'auth', message: 'You cancelled the sign-in.' },
     })
@@ -363,5 +438,74 @@ describe('the sign-in with the Kiln GitHub App on the desktop (FR-2, DEC-25)', (
       error: { kind: 'auth', message: 'Kiln does not sign out of gh. Run gh auth logout.' },
     })
     expect(await route('auth:sign-out', { account: 1 }, APP_FRAME)).toBeNull()
+  })
+
+  it('runs a turn of an interview with Foreman (K-4)', async () => {
+    const { route } = setup()
+    const input = { turnId: 't1', history: [] }
+
+    const open = await route('foreman:open', {}, APP_FRAME)
+    expect(open).toEqual({ ok: true, value: { id: 'interview-1', folder: '/repos/ember-lattice' } })
+    await route('foreman:start', { id: 'interview-1', input }, APP_FRAME)
+    const types: string[] = []
+    for (let done = false; !done;) {
+      const reply = await route('foreman:next', { id: 'interview-1' }, APP_FRAME)
+      const value = (reply as { value: { events: { type: string }[]; done: boolean } }).value
+      types.push(...value.events.map(event => event.type))
+      done = value.done
+    }
+
+    expect(types).toContain('text-delta')
+    expect(types.at(-1)).toBe('done')
+    expect(await route('foreman:stop', { id: 'interview-1' }, APP_FRAME)).toMatchObject({
+      ok: true,
+    })
+  })
+
+  it('refuses a Foreman payload with the wrong shape, as a path or a command (K-4)', async () => {
+    const { route, log } = setup()
+
+    expect(await route('foreman:open', 'x', APP_FRAME)).toBeNull()
+    expect(await route('foreman:open', { like: '/etc', folder: '/etc' }, APP_FRAME)).toBeNull()
+    expect(await route('foreman:open', { like: 7 }, APP_FRAME)).toBeNull()
+    expect(await route('foreman:start', { id: 'interview-1' }, APP_FRAME)).toBeNull()
+    expect(
+      await route(
+        'foreman:start',
+        { id: 'interview-1', input: { turnId: 1, history: [] } },
+        APP_FRAME,
+      ),
+    ).toBeNull()
+    expect(await route('foreman:next', {}, APP_FRAME)).toBeNull()
+    expect(
+      await route(
+        'foreman:answer',
+        { id: 'interview-1', toolCall: 'w1', approved: 'yes' },
+        APP_FRAME,
+      ),
+    ).toBeNull()
+    expect(await route('foreman:stop', { id: 7 }, APP_FRAME)).toBeNull()
+    expect(log).toHaveLength(8)
+  })
+
+  it('sends the answer to a tool call to the interview (K-4)', async () => {
+    const { route } = setup()
+
+    expect(
+      await route(
+        'foreman:answer',
+        { id: 'interview-9', toolCall: 'w1', approved: true },
+        APP_FRAME,
+      ),
+    ).toMatchObject({ ok: false, error: { message: 'Kiln has no interview interview-9' } })
+  })
+
+  it('gives the error of an interview that Kiln did not open as data (K-4)', async () => {
+    const { route } = setup()
+
+    expect(await route('foreman:next', { id: 'interview-9' }, APP_FRAME)).toMatchObject({
+      ok: false,
+      error: { message: 'Kiln has no interview interview-9' },
+    })
   })
 })

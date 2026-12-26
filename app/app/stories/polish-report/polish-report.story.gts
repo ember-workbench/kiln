@@ -3,7 +3,7 @@ import type Owner from '@ember/owner'
 import type { PlayContext } from '@jig-ts/harnessed'
 import { harnessedReportPage } from '@kiln/host'
 import { PolishReportHarness } from '@kiln/test-support'
-import PolishReport from 'kiln/components/polish-report'
+import PolishReport, { scriptless } from 'kiln/components/polish-report'
 import { loadPolishReport, type PolishReportModel } from 'kiln/routes/polish-report'
 import type PrFrameService from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
@@ -38,8 +38,9 @@ export const story = {
   },
   play: async ({ env, step }: PlayContext) => {
     const report = new PolishReportHarness(env)
-    await step('The crumbs lead back to the stack and the Polish tab', () =>
+    await step('The crumbs lead back to the repo, the stack and the Polish tab', () =>
       report.crumbs.should.eql([
+        'harnessed',
         'Stack #5',
         '#144 Add the Playwright driver',
         'Polish',
@@ -51,7 +52,7 @@ export const story = {
     )
     await step('The frame allows nothing and shows the recorded report page', async () => {
       await report.frameSandbox.should.equal('')
-      await report.frameDocument.should.equal(harnessedReportPage(3))
+      await report.frameDocument.should.equal(scriptless(harnessedReportPage(3)))
     })
   },
 }

@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { currentURL, visit } from '@ember/test-helpers'
+import { visit } from '@ember/test-helpers'
 import { setupToaster, ToasterHarness } from '@ember-joinery/test-support'
 import { ember } from '@harnessed-ts/ember'
 import { CoderInsightsHarness, ShellHarness } from '@kiln/test-support'
@@ -204,16 +204,14 @@ module(
       await a11yAuditChecked()
     })
 
-    test('the bar has Insights, and it marks the screen as the current page', async function () {
+    // DEC-5: the sidebar has no Insights. The stack page opens the screen.
+    test('the sidebar has no Insights, and no link marks the screen', async function () {
       await startKiln(this.owner, harnessedInsightsHost())
-      await visit('/')
+      await visit(SCREEN)
       const shell = new ShellHarness(ember())
 
-      await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights'])
-      await shell.openNav('Insights')
-
-      await value(currentURL).should.equal(SCREEN)
-      await shell.navCurrent.should.equal('Insights')
+      await shell.nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
+      await shell.navCurrent.should.equal('')
       await a11yAuditChecked()
     })
 

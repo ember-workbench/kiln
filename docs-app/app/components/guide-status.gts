@@ -2,7 +2,7 @@ import type { TOC } from '@ember/component/template-only'
 
 /**
  * The status of a feature that Kiln does not have yet, at the top of its page: "Planned." or
- * "In progress.", then what is built. The guide describes only what Kiln has (CLAUDE.md).
+ * "In progress.", then what is built. The guide describes only what Kiln has (AGENTS.md).
  */
 const GuideStatus: TOC<{ Args: { state: 'Planned' | 'In progress' }; Blocks: { default: [] } }> =
   <template>

@@ -14,6 +14,7 @@ allowBuilds:
   # electron-builder asks for it, but it builds only the Windows installer. Kiln packages macOS.
   electron-winstaller: false
   esbuild: true
+  protobufjs: false
 
 minimumReleaseAgeExclude:
   - '@harnessed-ts/core@0.11.0'
@@ -27,8 +28,8 @@ minimumReleaseAgeExclude:
   - '@switchyard-ts/graph@0.8.0'
   - '@millwork-ts/core@1.1.1'
   - '@till-ts/core@0.1.0'
-  - '@benchdog-ts/client@0.5.0'
-  - '@benchdog-ts/core@0.5.0'
+  - '@benchdog-ts/client@0.5.0 || 0.9.0'
+  - '@benchdog-ts/core@0.5.0 || 0.9.0'
   - '@dovetail-ts/server@1.1.1'
   - '@dovetail-ts/protocol@1.1.1'
   - '@dovetail-ts/crdt-yjs@1.1.1'
@@ -43,11 +44,16 @@ minimumReleaseAgeExclude:
   - '@scribe-ts/postgres@1.0.0'
   - '@scribe-ts/server@1.0.0'
   - '@scribe-ts/test-support@1.0.0'
-  - '@benchdog-ts/admin-api@0.7.0'
-  - '@benchdog-ts/authz-drizzle@0.7.0'
-  - '@benchdog-ts/authz@0.7.0'
-  - '@benchdog-ts/hono@0.7.0'
-  - '@benchdog-ts/stats@0.7.0'
+  - '@benchdog-ts/admin-api@0.9.0'
+  - '@benchdog-ts/authz-drizzle@0.9.0'
+  - '@benchdog-ts/authz@0.9.0'
+  - '@benchdog-ts/hono@0.9.0'
+  - '@benchdog-ts/stats@0.9.0'
+  - '@benchdog-ts/dashboard@0.9.0'
+  - '@benchdog-ts/kysely@0.9.0'
+  - '@benchdog-ts/observe@0.9.0'
+  - '@benchdog-ts/otel@0.9.0'
+  - '@benchdog-ts/rum@0.9.0'
 
 # One copy of Switchyard and of Harnessed (rebuild plan FR-1; `pnpm gate` checks it). Jig 0.2.0
 # asks for Switchyard ^0.5.0, and Lattice test-support 1.1.0 asks for Harnessed ^0.10.0. Scribe

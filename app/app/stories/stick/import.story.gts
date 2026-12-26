@@ -12,7 +12,9 @@ export const story = {
   setup: withPlanImport(),
   play: async ({ env, step }: PlayContext) => {
     const page = new PlanImportHarness(env)
-    await step('The button names the team', () => page.button.should.equal('Import into KLN'))
+    await step('The button is in the toolbar, as board Stick has it', () =>
+      page.button.should.equal('Import into the team'),
+    )
     await step('The import writes 11 issues and 14 blockers', async () => {
       await page.import()
       await page.report.should.eql([

@@ -3,6 +3,7 @@
 // FakeHost answers tests. WI-1 has the capabilities, the accounts, GitHub and the restack;
 // the later work items add the documents (WI-5) and Claude (WI-7).
 import type { DocHandle } from '@dovetail-ts/crdt'
+import type { ForemanPort } from './foreman.ts'
 import type { CallOptions, GraphQLAnswer, Method, RestAnswer, RestOptions } from '@kiln/github'
 
 export interface Capabilities {
@@ -18,6 +19,11 @@ export interface Capabilities {
    */
   jobLogs: boolean
   documents: 'kiln-doc' | 'srcdoc'
+  /**
+   * Merge merges in the app. Kiln plan WI-6 (the merge box) is not built, so each build opens the
+   * merge box of GitHub. Only the demo merges in its store (three-pane plan TP-9).
+   */
+  merge: boolean
   /** Where a feature that this host does not have works. */
   whereItWorks: string
 }
@@ -25,6 +31,8 @@ export interface Capabilities {
 export interface Account {
   login: string
   source: 'gh' | 'app'
+  /** The name of the person, for example "Joe Gaudet", when the host knows it. */
+  name?: string
 }
 
 export interface GitHubPort {
@@ -88,7 +96,7 @@ export interface KilnServerAnswer {
  */
 export interface KilnServerPort {
   /** Calls the server. A `body` goes as JSON. */
-  request(method: 'GET' | 'POST', path: string, body?: unknown): Promise<KilnServerAnswer>
+  request(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<KilnServerAnswer>
 }
 
 /**
@@ -106,6 +114,18 @@ export interface TeamSource {
   /** Calls `listener` on each change of `online` or `synced`. Returns a function that stops it. */
   onChange(listener: () => void): () => void
   destroy(): void
+}
+
+/**
+ * The writes of the Connections settings: the Kiln server removes an install of the Kiln GitHub
+ * App, or deletes the grant of the user. The host sends the GitHub token of the sign-in with the
+ * request, so the server can check the user with GitHub. The page never has the token.
+ */
+export interface ConnectionsPort {
+  /** POST /github/installations/{id}/remove. */
+  remove(installationId: number): Promise<KilnServerAnswer>
+  /** POST /github/disconnect. After a 200, the app signs out. */
+  disconnect(): Promise<KilnServerAnswer>
 }
 
 /** The tracker of the user: the team room, or null when the user is in no team. */
@@ -129,6 +149,10 @@ export interface Host {
   kilnServer?: KilnServerPort
   /** The team rooms of the tracker. Only a build with a Kiln server has them. */
   tracker?: TrackerPort
+  /** The writes of the Connections settings. Only a build with a Kiln server has them. */
+  connections?: ConnectionsPort
+  /** The interviews with Foreman (plan "Kiln, pared down", K-4). Only the desktop has them. */
+  foreman?: ForemanPort
 }
 
 /** A call that this host cannot do. */
@@ -144,6 +168,7 @@ export const DESKTOP: Capabilities = Object.freeze({
   mcp: true,
   jobLogs: true,
   documents: 'kiln-doc',
+  merge: false,
   whereItWorks: 'the Kiln desktop app',
 })
 
@@ -155,6 +180,7 @@ export const PWA: Capabilities = Object.freeze({
   mcp: false,
   jobLogs: false,
   documents: 'srcdoc',
+  merge: false,
   whereItWorks: 'the Kiln desktop app',
 })
 

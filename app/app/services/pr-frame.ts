@@ -128,6 +128,13 @@ export default class PrFrameService extends Service {
     return waitFor(this.load, load => !load.matches(PrLoadState.Loading)).then(() => {})
   }
 
+  /** Reads the pull request of the frame again (Refresh). The frame stays until the answer. */
+  refresh(): Promise<void> {
+    if (!this.load.matches(PrLoadState.Shown)) return Promise.resolve()
+    this.load.refresh()
+    return waitFor(this.load, load => !load.matches(PrLoadState.Loading)).then(() => {})
+  }
+
   async #read(request: PrRequest, signal: AbortSignal): Promise<PrFrame> {
     const { ref } = request
     const repo = `${ref.owner}/${ref.repo}`
@@ -140,8 +147,6 @@ export default class PrFrameService extends Service {
     // The links, then the ladder of the Polish tab (FR-16). The list read the ladders of its pull
     // requests, so a pull request of the list needs no query (NFR-5).
     void this.stackList.readLadder(fromList?.member.pr ?? frame.pr)
-    // The PRD pages of its plans, for the acceptance criteria of the plan panel.
-    void this.stackList.readPlanPagesOf(fromList?.member.pr ?? frame.pr)
     return frame
   }
 

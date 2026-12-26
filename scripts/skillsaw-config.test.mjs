@@ -45,7 +45,7 @@ test('a database or auth change is at least a win; a dependency, a decision, a p
 
 test('the owner of the deploys is a GitHub login', () => {
   assert.equal(config.deploy.owner, 'joegaudet')
-  assert.equal(config.deploy.repo, 'joegaudet/kiln')
+  assert.equal(config.deploy.repo, 'ember-workbench/kiln')
 })
 
 test('each item of a release checklist blocks the flag step', () => {

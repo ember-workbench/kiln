@@ -28,20 +28,19 @@ module('Acceptance | the stack list', function (hooks) {
     const list = new StackListHarness(ember())
     await list.shownView.should.equal('tree')
     await list.selectedView.should.equal('Tree')
-    // The repo, the group, then the pull requests top first.
-    await tree().rowCount.should.equal(6)
-    await tree().cell(0, 'pr').text.should.contain('joegaudet/ember-lattice')
-    await tree().cell(1, 'pr').text.should.contain('Stack #12')
-    await tree().cell(1, 'pr').text.should.contain('Ready to merge: #224')
-    await tree().cell(2, 'pr').text.should.contain('#231')
-    await tree().cell(5, 'pr').text.should.contain('#224')
-    await tree().cell(2, 'pr').level.should.equal(3)
-    await tree().cell(1, 'pr').isExpanded.should.be.true()
-    await tree().cell(3, 'review').text.should.contain('Review required')
-    await tree().cell(3, 'checks').text.should.contain('Checks fail')
-    await tree().cell(4, 'restack').text.should.contain('Needs restack')
-    await tree().cell(2, 'state').text.should.contain('Draft')
-    await tree().cell(5, 'state').text.should.contain('Ready')
+    // Board Stacks: the group, then the pull requests top first. The sidebar names the repo.
+    await tree().rowCount.should.equal(5)
+    await tree().cell(0, 'pr').text.should.contain('Stack #12')
+    await tree().cell(0, 'pr').text.should.contain('Ready to merge: #224')
+    await tree().cell(1, 'pr').text.should.contain('#231')
+    await tree().cell(4, 'pr').text.should.contain('#224')
+    await tree().cell(1, 'pr').level.should.equal(2)
+    await tree().cell(0, 'pr').isExpanded.should.be.true()
+    await tree().cell(2, 'review').text.should.contain('Review required')
+    await tree().cell(2, 'checks').text.should.contain('Checks fail')
+    await tree().cell(3, 'restack').text.should.contain('Needs restack')
+    await tree().cell(1, 'state').text.should.contain('Draft')
+    await tree().cell(4, 'state').text.should.contain('Ready')
     await a11yAuditChecked()
     // One account, four queries: the list, the restack need, the links and the ladders. This reads
     // the fake.
@@ -77,12 +76,12 @@ module('Acceptance | the stack list', function (hooks) {
     await useHost(this.owner)
     await visit('/')
 
-    await tree().cell(1, 'pr').toggleGroup()
-    await tree().cell(1, 'pr').isExpanded.should.be.false()
+    await tree().cell(0, 'pr').toggleGroup()
+    await tree().cell(0, 'pr').isExpanded.should.be.false()
     await new StackListHarness(ember()).refresh()
 
-    await tree().cell(1, 'pr').isExpanded.should.be.false()
-    await tree().rowCount.should.equal(2)
+    await tree().cell(0, 'pr').isExpanded.should.be.false()
+    await tree().rowCount.should.equal(1)
   })
 
   test('a link with the view graph opens the Graph view (FR-6)', async function () {
@@ -97,6 +96,26 @@ module('Acceptance | the stack list', function (hooks) {
     await list.lanes.numbers.should.eql(['#231', '#229', '#226', '#224'])
     await list.lanes.nodeCount.should.equal(4)
     await list.lanes.signals(226).should.eql(['Approved', 'Checks pass', 'Needs restack', 'Ready'])
+    await a11yAuditChecked()
+  })
+
+  test('board Graph A: the colour of each node is the next step, and the key names it (TP-12)', async function () {
+    await useHost(this.owner)
+
+    await visit('/?view=graph')
+
+    const list = new StackListHarness(ember())
+    await list.lanes.nodes.should.eql(['wait', 'fail', 'restack', 'ready'])
+    await list.lanes.trunk.should.equal('main')
+    await list.graphKey.should.eql([
+      'Ready to merge',
+      'Checks fail',
+      'Needs restack',
+      'Waits for a review or checks',
+    ])
+    // The line under the title is the branch and the link words, as in board Stacks: no chips.
+    await list.lanes.meta(229).should.equal('virtual/measure · LAT-42 · WI-8')
+    await list.lanes.chips(229).should.eql([])
     await a11yAuditChecked()
   })
 

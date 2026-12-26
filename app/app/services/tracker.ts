@@ -25,8 +25,11 @@ import type HostService from 'kiln/services/host'
 /** The schema of the team document. It loads with the issues, so the start of Kiln does not. */
 type Docs = typeof TrackerDocs
 
-/** The fields of an issue that Kiln sends to Linear for a Linear-backed team (FR-27). */
-const LINEAR_FIELDS: readonly string[] = ['title', 'state', 'priority', 'estimate']
+/**
+ * The fields of an issue that Kiln sends to Linear for a Linear-backed team (FR-27). Not the
+ * estimate: Linear keeps points, and Kiln estimates in days (time-estimates plan, D3).
+ */
+const LINEAR_FIELDS: readonly string[] = ['title', 'state', 'priority']
 
 /** The answer of the server to a refused edit. */
 const ServerErrorValue = defineValue<{ error: string }>('server-error', { error: text() })
@@ -46,6 +49,8 @@ export default class TrackerService extends Service {
   @tracked source: TeamSource | null = null
   /** The issue of the panel. */
   @tracked selected: string | null = null
+  /** True after the user closes the panel: the issues page then opens no issue by itself. */
+  @tracked closed = false
   /** The words of each edit that waits to sync, for example "the estimate of HAR-62". */
   @tracked waiting: readonly string[] = []
   /** True when the last open of the team failed, for example when GET /teams failed. */
@@ -60,11 +65,30 @@ export default class TrackerService extends Service {
   readonly #origin = Symbol('kiln:person')
   #stops: (() => void)[] = []
 
+  /** The open of the team room that runs now, or null. The issues show skeleton rows meanwhile. */
+  @tracked opening: Promise<void> | null = null
+
   /**
    * Opens the team of the user from the tracker port. A failed open is not "no team": the page
-   * says that the server does not answer.
+   * says that the server does not answer. A second call while the room opens waits for that open.
    */
-  async open(port: TrackerPort): Promise<void> {
+  open(port: TrackerPort): Promise<void> {
+    if (this.opening !== null && this.#openingPort === port) return this.opening
+    const opening = this.#open(port).finally(() => {
+      if (this.opening === opening) {
+        this.opening = null
+        this.#openingPort = null
+      }
+    })
+    this.opening = opening
+    this.#openingPort = port
+    return opening
+  }
+
+  /** The port of the open that runs now: an open of another port (another user) starts anew. */
+  #openingPort: TrackerPort | null = null
+
+  async #open(port: TrackerPort): Promise<void> {
     const team = await port.openTeam().then(
       team => {
         this.unreachable = false
@@ -114,6 +138,16 @@ export default class TrackerService extends Service {
     return this.team?.team().backing.value === 'linear'
   }
 
+  /**
+   * The count of the issues that the issues page lists (the open ones, and the ones that closed
+   * in the last days), for the Tracker group of the sidebar. Null before the team opens.
+   */
+  get listedCount(): number | null {
+    void this.revision
+    const team = this.team
+    return team && this.#docs ? this.#docs.listedIssues(team, this.clock.clock.now()).length : null
+  }
+
   author(): Author {
     return {
       actor: { kind: this.#docs!.ActorKind.Person, id: this.source?.login ?? '' },
@@ -124,6 +158,7 @@ export default class TrackerService extends Service {
 
   select = (id: string | null): void => {
     this.selected = id
+    this.closed = id === null
     this.error = null
     this.source?.handle.awareness.setLocalStateField('issue', id)
   }
@@ -152,7 +187,7 @@ export default class TrackerService extends Service {
   setEstimate = (id: string, estimate: EstimateInput, words: string): boolean =>
     this.setField(
       id,
-      'estimate',
+      'time',
       { min: estimate.min ?? null, median: estimate.median ?? null, max: estimate.max ?? null },
       words,
     )
@@ -240,6 +275,12 @@ export default class TrackerService extends Service {
    */
   change = (words: string, write: (team: TeamDoc, author: Author) => unknown): boolean =>
     this.#write(words, team => void write(team, this.author()))
+
+  /** True when this person has a change to take back. Each change bumps `revision`. */
+  get canUndo(): boolean {
+    void this.revision
+    return this.#undo?.canUndo ?? false
+  }
 
   /** Takes back the last change of this person only (FR-31). */
   undo = (): boolean => this.#undo?.undo() ?? false

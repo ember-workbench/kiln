@@ -19,7 +19,7 @@ export const story = {
   play: async ({ env, step }: PlayContext) => {
     const checks = new ChecksHarness(env)
     await step('The failed job shows the end of its log', async () => {
-      const failed = await checks.job('test / unit (node 24)')
+      const failed = await checks.job('test (chrome)')
       await failed.log.should.include('##[error]Process completed with exit code 1.')
     })
   },

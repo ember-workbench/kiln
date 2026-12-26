@@ -6,7 +6,7 @@ import { PaletteHarness } from '@scribe-ts/test-support'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import { FakeClock, MemoryTeamSource } from '@kiln/host'
 import { HAR_NOW, harId, harTeam } from '@kiln/tracker-docs/testing'
-import { IssuePanelHarness, IssuesHarness } from '@kiln/test-support'
+import { IssuePanelHarness, IssuesHarness, SearchHarness, ShellHarness } from '@kiln/test-support'
 import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
@@ -73,11 +73,31 @@ async function openPalette(owner: Parameters<typeof startKiln>[0], palette = tru
 }
 
 const estimate = (team: MemoryTeamSource, n: number) => () =>
-  team.handle.map('issues').get(`${harId(n)}/estimate`)
+  team.handle.map('issues').get(`${harId(n)}/time`)
 
 // The palette and search (Kiln Tracker WI-21, FR-22).
 module('Acceptance | Palette and search (Kiln Tracker WI-21)', function (hooks) {
   setupApplicationTest(hooks)
+
+  // The sidebar also opens its search with ⌘K. On the issues page with the palette, ⌘K is the
+  // palette's: the page claims the keys, so only one dialog opens.
+  test('with the palette on, ⌘K outside the list opens no search of the sidebar', async function () {
+    const { palette } = await openPalette(this.owner)
+    const shell = new ShellHarness(ember())
+
+    await shell.press('ControlOrMeta+k')
+    // The palette of the page opens. As in the tests above, it is audited with a search.
+    await palette.type('est')
+
+    await new SearchHarness(ember()).should.be.absent()
+    // The panel has opened the first issue, so its commands show with the hit of the search.
+    await palette.labels.should.eql([
+      'Set the estimates of HAR-67',
+      'Set the state of HAR-67',
+      'OPS-4 The fixtures flag is stale',
+    ])
+    await a11yAuditChecked()
+  })
 
   test('with the flag tracker.palette off, the page has no palette', async function () {
     const { page, palette } = await openPalette(this.owner, false)
@@ -106,13 +126,13 @@ module('Acceptance | Palette and search (Kiln Tracker WI-21)', function (hooks) 
 
     await page.openPalette()
     await palette.choose('Set the estimates of HAR-63')
-    await palette.stepTitle.should.equal('Set the estimates of HAR-63 › Type three points')
-    await palette.type('2 5 13')
-    await palette.choose('2, 5 and 13 points')
+    await palette.stepTitle.should.equal('Set the estimates of HAR-63 › Type three times')
+    await palette.type('2 5d 2w')
+    await palette.choose('2, 5 and 14 days')
 
     await palette.should.be.absent()
-    await value(estimate(team, 63)).should.eql({ min: 2, median: 5, max: 13 })
-    await panel.estimate.should.equal('2 / 5 / 13')
+    await value(estimate(team, 63)).should.eql({ min: 2, median: 5, max: 14 })
+    await panel.estimate.should.equal('2 / 5 / 14')
 
     await page.undo()
     await value(estimate(team, 63)).should.eql(before)
@@ -141,7 +161,7 @@ module('Acceptance | Palette and search (Kiln Tracker WI-21)', function (hooks) 
     await palette.choose('Set the state of HAR-67')
     await palette.choose('Todo')
 
-    await palette.error.should.include('Give all three numbers')
+    await palette.error.should.include('Give all three times')
     await value(() => team.handle.map('issues').get(`${harId(67)}/state`)).should.equal('triage')
     await a11yAuditChecked()
   })

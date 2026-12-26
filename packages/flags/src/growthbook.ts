@@ -196,18 +196,22 @@ const targeted = (rule: Rule) =>
   !!rule.savedGroupTargeting?.length ||
   !!rule.prerequisites?.length
 
+/** The share of the users of an experiment that get a value on. */
+function experimentShare(value: Rule['value'], on: (value: string) => boolean): number {
+  const variations = Array.isArray(value) ? value : []
+  const total = variations.reduce((sum, v) => sum + v.weight, 0)
+  const share = variations.filter(v => on(v.value)).reduce((sum, v) => sum + v.weight, 0)
+  return total ? share / total : 0
+}
+
 /** The share of the users that a rule catches, and the share of those that get a value on. */
 function catchOf(rule: Rule, on: (value: string) => boolean): [number, number] {
-  const value = rule.value
-  if (rule.type === GrowthBookRuleType.Force) return [1, +(typeof value === 'string' && on(value))]
-  if (rule.type === GrowthBookRuleType.Rollout)
-    return [rule.coverage ?? 1, +(typeof value === 'string' && on(value))]
-  if (rule.type === GrowthBookRuleType.Experiment) {
-    const variations = Array.isArray(value) ? value : []
-    const total = variations.reduce((sum, v) => sum + v.weight, 0)
-    const share = variations.filter(v => on(v.value)).reduce((sum, v) => sum + v.weight, 0)
-    return [rule.coverage ?? 1, total ? share / total : 0]
-  }
+  const { type, value } = rule
+  const isOn = () => +(typeof value === 'string' && on(value))
+  if (type === GrowthBookRuleType.Force) return [1, isOn()]
+  if (type === GrowthBookRuleType.Rollout) return [rule.coverage ?? 1, isOn()]
+  if (type === GrowthBookRuleType.Experiment)
+    return [rule.coverage ?? 1, experimentShare(value, on)]
   // shortcut: a rule that links an experiment, a bandit or a safe rollout does not count. Read
   // the linked object when a team uses them for rollouts.
   return [0, 0]

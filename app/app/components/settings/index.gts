@@ -1,9 +1,10 @@
+import ShellToolbar from 'kiln/components/shell/toolbar'
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { LinkTo } from '@ember/routing'
 import { service } from '@ember/service'
-import { Alert, Breadcrumb, Card, Empty, Tabs } from '@ember-joinery/ember'
-import { Form, type ErrorMap } from '@ember-formwright/ember'
+import { Breadcrumb, Card, Empty, Tabs } from '@ember-joinery/ember'
+import { type ErrorMap } from '@ember-formwright/ember'
 import '@ember-formwright/ember/theme.css'
 import {
   customFields,
@@ -19,33 +20,24 @@ import {
   templates,
 } from '@kiln/tracker-docs'
 import type TrackerService from 'kiln/services/tracker'
+import {
+  FieldsList,
+  NewField,
+  NewIssueForm,
+  NewRule,
+  NewTemplate,
+  NewType,
+  RulesList,
+  SettingsNotes,
+  TemplatesList,
+  TypesList,
+  type FieldDraft,
+  type IssueDraft,
+  type RuleDraft,
+  type TemplateDraft,
+  type TypeDraft,
+} from './forms.gts'
 import { fieldLine, ruleLine, templateLine } from './text.ts'
-
-/** The drafts of the forms. Formwright writes each control into its draft. */
-interface TypeDraft {
-  name: string
-}
-interface FieldDraft {
-  name: string
-  /** A select stores null for its blank option. */
-  kind: string | null
-  options: string
-}
-interface TemplateDraft {
-  name: string
-  type: string | null
-  title: string
-}
-interface RuleDraft {
-  name: string
-  state: string | null
-  field: string | null
-  value: string
-}
-interface IssueDraft {
-  template: string | null
-  title: string
-}
 
 const NAME_WORDS = `Give a name of 1 to ${SETTING_NAME_MAX} characters.`
 
@@ -225,225 +217,115 @@ export default class TeamSettingsPage extends Component {
   }
 
   <template>
-    <section class='kiln-issues kiln-planning kiln-fw' data-test-kiln-team-settings>
-      {{#if this.team}}
-        <Breadcrumb as |b|>
+    <div class='kiln-page' data-test-kiln-team-settings>
+      <ShellToolbar><Breadcrumb class='kiln-crumbs' as |b|>
           <b.List>
             <b.Item><LinkTo @route='issues'>Issues</LinkTo></b.Item>
-            <b.Separator />
+            <b.Separator>/</b.Separator>
             <b.Item><b.Page>{{this.teamKey}} settings</b.Page></b.Item>
           </b.List>
-        </Breadcrumb>
+        </Breadcrumb></ShellToolbar>
+      <section class='kiln-issues kiln-planning kiln-fw'>
+        {{#if this.team}}
 
-        <header class='kiln-issues-head'>
-          <div class='kiln-issues-intro'>
-            <p class='kiln-operate-eyebrow'>TEAM {{this.teamKey}}</p>
-            <h1 class='kiln-title'>Types, fields, templates and rules</h1>
-            <p class='kiln-muted'>A custom field is a typed value on each issue. A rule sets a field
-              when an issue moves to a state.</p>
-          </div>
-        </header>
+          <header class='kiln-issues-head'>
+            <div class='kiln-issues-intro'>
+              <p class='kiln-operate-eyebrow'>TEAM {{this.teamKey}}</p>
+              <h1 class='kiln-title'>Types, fields, templates and rules</h1>
+              <p class='kiln-muted'>A custom field is a typed value on each issue. A rule sets a
+                field when an issue moves to a state.</p>
+            </div>
+          </header>
 
-        {{#unless this.isAdmin}}
-          <Alert class='kiln-error' as |alert|>
-            <alert.Description data-test-kiln-settings-note>{{this.adminWords}}</alert.Description>
-          </Alert>
-        {{/unless}}
-        {{#if this.tracker.error}}
-          <Alert @variant='destructive' class='kiln-error' as |alert|>
-            <alert.Description
-              data-test-kiln-settings-error
-            >{{this.tracker.error}}</alert.Description>
-          </Alert>
+          <SettingsNotes
+            @adminOnly={{if this.isAdmin '' this.adminWords}}
+            @error={{this.tracker.error}}
+          />
+
+          <Tabs @value={{this.tab}} @onValueChange={{this.pickTab}} @name='settings' as |t|>
+            <t.List>
+              <t.Trigger @value='types'>Types</t.Trigger>
+              <t.Trigger @value='fields'>Fields</t.Trigger>
+              <t.Trigger @value='templates'>Templates</t.Trigger>
+              <t.Trigger @value='rules'>Rules</t.Trigger>
+            </t.List>
+
+            <t.Content @value='types'>
+              <Card class='kiln-planning-detail' as |c|>
+                <c.Content class='kiln-planning-card-body'>
+                  <TypesList @types={{this.types}} />
+                  {{#if this.isAdmin}}
+                    <NewType
+                      @model={{this.typeDraft}}
+                      @check={{this.checkType}}
+                      @onSubmit={{this.addType}}
+                    />
+                  {{/if}}
+                </c.Content>
+              </Card>
+            </t.Content>
+
+            <t.Content @value='fields'>
+              <Card class='kiln-planning-detail' as |c|>
+                <c.Content class='kiln-planning-card-body'>
+                  <FieldsList @fields={{this.fields}} />
+                  {{#if this.isAdmin}}
+                    <NewField
+                      @model={{this.fieldDraft}}
+                      @check={{this.checkField}}
+                      @onSubmit={{this.addField}}
+                      @kinds={{this.kinds}}
+                    />
+                  {{/if}}
+                </c.Content>
+              </Card>
+            </t.Content>
+
+            <t.Content @value='templates'>
+              <Card class='kiln-planning-detail' as |c|>
+                <c.Content class='kiln-planning-card-body'>
+                  {{#if this.templates.length}}
+                    <TemplatesList @templates={{this.templates}} />
+                    <NewIssueForm
+                      @model={{this.issueDraft}}
+                      @check={{this.checkIssue}}
+                      @onSubmit={{this.makeIssue}}
+                      @templates={{this.templates}}
+                    />
+                  {{else}}
+                    <Empty as |e|><e.Description>No templates yet.</e.Description></Empty>
+                  {{/if}}
+                  {{#if this.isAdmin}}
+                    <NewTemplate
+                      @model={{this.templateDraft}}
+                      @check={{this.checkTemplate}}
+                      @onSubmit={{this.addTemplate}}
+                      @types={{this.types}}
+                    />
+                  {{/if}}
+                </c.Content>
+              </Card>
+            </t.Content>
+
+            <t.Content @value='rules'>
+              <Card class='kiln-planning-detail' as |c|>
+                <c.Content class='kiln-planning-card-body'>
+                  <RulesList @rules={{this.rules}} />
+                  {{#if this.isAdmin}}
+                    <NewRule
+                      @model={{this.ruleDraft}}
+                      @check={{this.checkRule}}
+                      @onSubmit={{this.addRule}}
+                      @workflow={{this.workflow}}
+                      @ruleFields={{this.ruleFields}}
+                    />
+                  {{/if}}
+                </c.Content>
+              </Card>
+            </t.Content>
+          </Tabs>
         {{/if}}
-
-        <Tabs @value={{this.tab}} @onValueChange={{this.pickTab}} @name='settings' as |t|>
-          <t.List>
-            <t.Trigger @value='types'>Types</t.Trigger>
-            <t.Trigger @value='fields'>Fields</t.Trigger>
-            <t.Trigger @value='templates'>Templates</t.Trigger>
-            <t.Trigger @value='rules'>Rules</t.Trigger>
-          </t.List>
-
-          <t.Content @value='types'>
-            <Card class='kiln-planning-detail' as |c|>
-              <c.Content class='kiln-planning-card-body'>
-                {{#if this.types.length}}
-                  <ul class='kiln-planning-lines'>
-                    {{#each this.types as |type|}}
-                      <li data-test-kiln-settings-type>{{type.name}}</li>
-                    {{/each}}
-                  </ul>
-                {{else}}
-                  <Empty as |e|><e.Description>No issue types yet.</e.Description></Empty>
-                {{/if}}
-                {{#if this.isAdmin}}
-                  <Form
-                    @model={{this.typeDraft}}
-                    @name='new-type'
-                    @validator={{this.checkType}}
-                    @onSubmit={{this.addType}}
-                    class='kiln-planning-form'
-                    data-test-kiln-settings-form
-                    as |f|
-                  >
-                    <f.Field @for='name' @label='Name of the type' />
-                    <f.Submit>Add the type</f.Submit>
-                  </Form>
-                {{/if}}
-              </c.Content>
-            </Card>
-          </t.Content>
-
-          <t.Content @value='fields'>
-            <Card class='kiln-planning-detail' as |c|>
-              <c.Content class='kiln-planning-card-body'>
-                {{#if this.fields.length}}
-                  <ul class='kiln-planning-lines'>
-                    {{#each this.fields as |field|}}
-                      <li data-test-kiln-settings-field>{{field.line}}</li>
-                    {{/each}}
-                  </ul>
-                {{else}}
-                  <Empty as |e|><e.Description>No custom fields yet.</e.Description></Empty>
-                {{/if}}
-                {{#if this.isAdmin}}
-                  <Form
-                    @model={{this.fieldDraft}}
-                    @name='new-field'
-                    @validator={{this.checkField}}
-                    @onSubmit={{this.addField}}
-                    class='kiln-planning-form'
-                    data-test-kiln-settings-form
-                    as |f|
-                  >
-                    <f.Field @for='name' @label='Name of the field' />
-                    <f.Field
-                      @for='kind'
-                      @control='select'
-                      @label='Kind'
-                      @options={{this.kinds}}
-                      @storeKey={{true}}
-                    />
-                    <f.Field
-                      @for='options'
-                      @label='Options'
-                      @hint='For a select field: the choices, with commas.'
-                    />
-                    <f.Submit>Add the field</f.Submit>
-                  </Form>
-                {{/if}}
-              </c.Content>
-            </Card>
-          </t.Content>
-
-          <t.Content @value='templates'>
-            <Card class='kiln-planning-detail' as |c|>
-              <c.Content class='kiln-planning-card-body'>
-                {{#if this.templates.length}}
-                  <ul class='kiln-planning-lines'>
-                    {{#each this.templates as |template|}}
-                      <li data-test-kiln-settings-template>{{template.line}}</li>
-                    {{/each}}
-                  </ul>
-                  <Form
-                    @model={{this.issueDraft}}
-                    @name='new-issue'
-                    @validator={{this.checkIssue}}
-                    @onSubmit={{this.makeIssue}}
-                    class='kiln-planning-form'
-                    as |f|
-                  >
-                    <f.Field
-                      @for='template'
-                      @control='select'
-                      @label='Template of the new issue'
-                      @options={{this.templates}}
-                      @optionLabel='name'
-                      @storeKey={{true}}
-                    />
-                    <f.Field @for='title' @label='Title of the new issue' />
-                    <f.Submit>Make the issue</f.Submit>
-                  </Form>
-                {{else}}
-                  <Empty as |e|><e.Description>No templates yet.</e.Description></Empty>
-                {{/if}}
-                {{#if this.isAdmin}}
-                  <Form
-                    @model={{this.templateDraft}}
-                    @name='new-template'
-                    @validator={{this.checkTemplate}}
-                    @onSubmit={{this.addTemplate}}
-                    class='kiln-planning-form'
-                    data-test-kiln-settings-form
-                    as |f|
-                  >
-                    <f.Field @for='name' @label='Name of the template' />
-                    <f.Field
-                      @for='type'
-                      @control='select'
-                      @label='Type of the template'
-                      @options={{this.types}}
-                      @storeKey={{true}}
-                    />
-                    <f.Field @for='title' @label='Title of a new issue' />
-                    <f.Submit>Add the template</f.Submit>
-                  </Form>
-                {{/if}}
-              </c.Content>
-            </Card>
-          </t.Content>
-
-          <t.Content @value='rules'>
-            <Card class='kiln-planning-detail' as |c|>
-              <c.Content class='kiln-planning-card-body'>
-                {{#if this.rules.length}}
-                  <ul class='kiln-planning-lines'>
-                    {{#each this.rules as |rule|}}
-                      <li data-test-kiln-settings-rule>{{rule.line}}</li>
-                    {{/each}}
-                  </ul>
-                {{else}}
-                  <Empty as |e|><e.Description>No rules yet.</e.Description></Empty>
-                {{/if}}
-                {{#if this.isAdmin}}
-                  <Form
-                    @model={{this.ruleDraft}}
-                    @name='new-rule'
-                    @validator={{this.checkRule}}
-                    @onSubmit={{this.addRule}}
-                    class='kiln-planning-form'
-                    data-test-kiln-settings-form
-                    as |f|
-                  >
-                    <f.Field @for='name' @label='Name of the rule' />
-                    <f.Field
-                      @for='state'
-                      @control='select'
-                      @label='When an issue moves to'
-                      @options={{this.workflow}}
-                      @storeKey={{true}}
-                    />
-                    <f.Field
-                      @for='field'
-                      @control='select'
-                      @label='Set the field'
-                      @options={{this.ruleFields}}
-                      @storeKey={{true}}
-                    />
-                    <f.Field
-                      @for='value'
-                      @label='To the value'
-                      @hint='A login, a priority, a label, or the ID of a type.'
-                    />
-                    <f.Submit>Add the rule</f.Submit>
-                  </Form>
-                {{/if}}
-              </c.Content>
-            </Card>
-          </t.Content>
-        </Tabs>
-      {{/if}}
-    </section>
+      </section>
+    </div>
   </template>
 }

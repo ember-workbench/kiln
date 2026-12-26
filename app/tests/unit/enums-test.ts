@@ -18,7 +18,7 @@ module('Unit | the enums of the app (rebuild FR-7)', function () {
     assert.strictEqual(View.valueFor('board'), undefined)
   })
 
-  test('has the five tabs of the PR frame in order, each with its label (FR-9, FR-16)', function (assert) {
+  test('has the six tabs of the PR frame in order, each with its label (FR-9, FR-16)', function (assert) {
     assert.deepEqual(
       Tab.values.map(tab => [tab.value, tab.label]),
       [
@@ -26,11 +26,12 @@ module('Unit | the enums of the app (rebuild FR-7)', function () {
         ['commits', 'Commits'],
         ['checks', 'Checks'],
         ['files', 'Files changed'],
+        ['documents', 'Documents'],
         ['polish', 'Polish'],
       ],
     )
     assert.strictEqual(Tab.valueFor('files'), Tab.Files)
-    assert.strictEqual(Tab.valueFor('documents'), undefined)
+    assert.strictEqual(Tab.valueFor('reviews'), undefined)
   })
 
   test('gives the layout of the list for a width (FR-24)', function (assert) {

@@ -15,11 +15,16 @@ import {
   StageMark,
   sizeHint,
   stagesOf,
+  TeamDoc,
+  type Author,
 } from '@kiln/tracker-docs'
 import { HAR_NOW, harId, harTeam } from '@kiln/tracker-docs/testing'
 
 const engine = yjsEngine({ now: () => 0 })
 const har = () => harTeam(engine)
+// In release and Live come from the server, not from a person.
+const SERVER: Author = { actor: { kind: ActorKind.Server, id: 'kiln' }, at: 5, origin: 'kiln' }
+const ANA: Author = { actor: { kind: ActorKind.Person, id: 'ana' }, at: 5, origin: 'ana' }
 
 describe('the list (WI-13)', () => {
   it('lists the open issues and the issues that went Live in the last 14 days', () => {
@@ -78,6 +83,16 @@ describe('the stages of an issue', () => {
   })
 })
 
+// The demo of the site has one clock: the team HAR takes it, so each time stays the same.
+describe('the team HAR at another time', () => {
+  it('moves each time of the history with the time that it gets', () => {
+    const now = HAR_NOW - 3 * 86_400_000
+    const doc = harTeam(engine, now)
+
+    expect(stagesOf(doc, harId(62), now)).toEqual(stagesOf(har(), harId(62), HAR_NOW))
+  })
+})
+
 describe('the history of the team', () => {
   it('reads each Live issue as a record of the forecast', () => {
     const records = liveRecords(har())
@@ -85,15 +100,35 @@ describe('the history of the team', () => {
     expect(records.every(r => r.startedAt <= r.mergedAt && r.mergedAt <= r.liveAt)).toBe(true)
   })
 
+  it('makes no record of a Live issue with no start or no merge in its history', () => {
+    const doc = new TeamDoc(engine.create())
+    doc.createTeam({ name: 'Kiln' }, ANA)
+    const estimate = { min: 1, median: 2, max: 3 }
+    const [none, start, both] = [1, 2, 3].map(() =>
+      doc.createIssue({ title: 'One', estimate, state: 'todo' }, ANA),
+    ) as [string, string, string]
+    doc.move(none, 'in-release', SERVER)
+    doc.move(none, 'live', SERVER)
+    doc.move(start, 'started', ANA)
+    doc.move(start, 'live', SERVER)
+    expect(liveRecords(doc)).toEqual([])
+    doc.move(both, 'started', ANA)
+    doc.move(both, 'in-release', SERVER)
+    doc.move(both, 'live', SERVER)
+    expect(liveRecords(doc)).toEqual([
+      { estimate, startedAt: 5, reviewAt: null, mergedAt: 5, liveAt: 5 },
+    ])
+  })
+
   it('checks the ranges of the Live issues (FR-25)', () => {
     expect(rangeTally(har())).toEqual({ count: 28, inside: 22, rate: 22 / 28 })
   })
 
-  it('gives the hint of a median from the Live issues of that size', () => {
-    expect(sizeHint(har(), 5)).toMatchObject({ count: 13, inside: 10, p10: 2, p50: 4, p90: 8 })
-    expect(sizeHint(har(), 2)).toEqual({ count: 7, inside: 7, over: 0, p10: 1, p50: 1, p90: 3 })
-    // The hint says how many went over their maximum (the Issues board).
-    expect(sizeHint(har(), 5)!.over).toBe(3)
+  it('gives the hint of a likely time from the days to Live of the Live issues', () => {
+    expect(sizeHint(har(), 6)).toMatchObject({ count: 12, inside: 9, p10: 4, p50: 6, p90: 10 })
+    expect(sizeHint(har(), 4)).toEqual({ count: 7, inside: 7, over: 0, p10: 3, p50: 3, p90: 5 })
+    // The hint says how many went over their pessimistic time (the Issues board).
+    expect(sizeHint(har(), 6)!.over).toBe(3)
     expect(sizeHint(har(), 21)).toBeNull()
   })
 })

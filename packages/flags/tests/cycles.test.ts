@@ -105,6 +105,38 @@ describe('the feature now, on the vectors of the engine (NFR-9)', () => {
     expect(histogram?.counts.reduce((sum, n) => sum + n, 0)).toBe(vectors.options.runs)
   })
 
+  it('gives no feature now and one week with no issue that carries a flag', () => {
+    const answer = cyclesOf({ ...vectorInput('rollout'), issues: [], changes: [] })
+
+    expect(answer).toMatchObject({ features: 0, weeks: 1, current: null, cycles: [] })
+    expect(answer.check).toEqual({ count: 0, inside: 0, rate: 0 })
+  })
+
+  it('gives the signals, the range and the place of the feature now', () => {
+    const input = vectorInput('rolloutHalted')
+    const issues = input.issues.map(issue =>
+      issue.id === vectors.feature.issues[0]!.key ? { ...issue, estimate: null } : issue,
+    )
+    const { current } = cyclesOf({ ...input, issues })
+    const left = vectors.feature.issues.slice(1).map(issue => issue.estimate)
+
+    expect(current).toMatchObject({ source: 'benchdog', halted: true, killed: false })
+    expect(current?.signals).toMatchObject({
+      issues: left.length,
+      min: left.reduce((sum, e) => sum + e.min, 0),
+      max: left.reduce((sum, e) => sum + e.max, 0),
+      guards: vectors.feature.guards,
+      halts: 1,
+    })
+    expect(current?.elapsed).toBeGreaterThan(0)
+    // A change of state of an issue after the halt does not end the halt.
+    const { id } = input.issues.at(-1)!
+    const after: StateChange = { issue: id, to: StateCategory.Review, at: input.now }
+    const later = cyclesOf({ ...input, changes: [...input.changes, after] }).current
+    expect(later).toMatchObject({ halted: true, exposure: current?.exposure })
+    expect(current?.prediction).toMatchObject({ ready: true, live: 40, need: 0 })
+  })
+
   it('gives the check of the predictions of FR-35: 24 of 27 inside the range', () => {
     const { check } = cyclesOf(vectorInput('rollout'))
     expect(check).toMatchObject({ count: 27, inside: 24 })
@@ -262,7 +294,7 @@ describe('the feature cycles of a team (WI-32)', () => {
     expect(current?.elapsed).toBe(4)
     expect(current?.exposure).toBe(0.25)
     expect(current?.halted).toBe(false)
-    expect(current?.signals).toMatchObject({ points: 2, min: 1, max: 3, issues: 1, halts: 0 })
+    expect(current?.signals).toMatchObject({ likelyDays: 2, min: 1, max: 3, issues: 1, halts: 0 })
   })
 
   it('keeps the exposure of the last step of a halted rollout', () => {

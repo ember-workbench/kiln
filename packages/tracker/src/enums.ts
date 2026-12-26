@@ -55,18 +55,17 @@ export class EstimateProblem extends Enum {
 
   static Missing = EstimateProblem.of(
     'missing',
-    'Give all three numbers: the minimum, the median and the maximum.',
+    'Give all three times: optimistic, likely and pessimistic.',
   )
-  static NotPositive = EstimateProblem.of('not-positive', 'Each number must be more than 0.')
+  static NotPositive = EstimateProblem.of('not-positive', 'Each time must be more than 0.')
   static MinOverMedian = EstimateProblem.of(
     'min-over-median',
-    'The minimum must not be over the median.',
+    'The optimistic time must not be over the likely time.',
   )
   static MedianOverMax = EstimateProblem.of(
     'median-over-max',
-    'The median must not be over the maximum.',
+    'The likely time must not be over the pessimistic time.',
   )
-  static OffScale = EstimateProblem.of('off-scale', 'Each number must be on the scale of the team.')
 }
 
 /** The unit of a forecast (FR-24): days for a short one, weeks for a long one. No date. */

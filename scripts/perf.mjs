@@ -222,7 +222,7 @@ const TYPES = {
 export const typeOf = path => TYPES[extname(path)] ?? 'application/octet-stream'
 
 /** Serves the build on 127.0.0.1, on a free port. */
-function serve(dist) {
+export function serve(dist) {
   const server = createServer((req, res) => {
     const file = fileOf(dist, req.url ?? '/')
     if (file === null || !existsSync(file) || !statSync(file).isFile()) {
@@ -328,7 +328,7 @@ async function runOnce(browser, origin, c, phoneCpu) {
 }
 
 /** Playwright comes from the desktop package, which has it for the smoke test. */
-function chromium() {
+export function chromium() {
   const require = createRequire(join(ROOT, 'desktop', 'package.json'))
   return require('playwright-core').chromium
 }

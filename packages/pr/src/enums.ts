@@ -28,6 +28,8 @@ export class TimelineKind extends Enum {
   static Comment = TimelineKind.of('comment')
   static Request = TimelineKind.of('request')
   static State = TimelineKind.of('state')
+  /** A check run of the head that failed (board Main). */
+  static Check = TimelineKind.of('check')
 }
 
 /** How Files changed shows a diff (FR-12). The preference keeps the value. */

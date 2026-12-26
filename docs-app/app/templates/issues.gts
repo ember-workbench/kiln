@@ -33,8 +33,8 @@ import GuideStatus from 'docs-app/components/guide-status'
       Open
       <strong>Issues</strong>
       in the bar. Kiln shows the issues of your team from the copy on your device. The list groups
-      the issues by state. Each row shows the priority, the key, the title, the median with its
-      range, and the assignee. A Live issue stays in the list for 14 days.
+      the issues by state. Each row shows the priority, the key, the title, the likely time in days
+      with its range, and the assignee. A Live issue stays in the list for 14 days.
     </p>
     <ul>
       <li>Select <strong>Board</strong> to see the work after triage, from Todo to Live.</li>
@@ -103,7 +103,7 @@ import GuideStatus from 'docs-app/components/guide-status'
     </p>
     <p>When an issue is open in the panel, the palette has these commands for it:</p>
     <ul>
-      <li><strong>Set the estimates of HAR-62</strong>: type three points, for example
+      <li><strong>Set the estimates of HAR-62</strong>: type three times in days, for example
         <code>3 5 8</code>.</li>
       <li><strong>Set the state of HAR-62</strong>: choose a state. In release and Live are not in
         the list, because GitHub and Benchdog set them.</li>
@@ -125,12 +125,13 @@ import GuideStatus from 'docs-app/components/guide-status'
     <h2>The issue panel</h2>
     <ul>
       <li>
-        <strong>Estimate</strong>: pick the minimum, the median and the maximum on the scale of the
-        team. Kiln refuses a minimum over the median, or a median over the maximum.
+        <strong>Estimate</strong>: type the optimistic, the likely and the pessimistic time, from
+        the start of the work to Live. Type days (2 or 1.5), or 6h, 2d or 1w. Kiln keeps days. Kiln
+        refuses an optimistic time over the likely time, or a likely time over the pessimistic time.
       </li>
       <li>
-        The hint under the estimate comes from the Live issues of the team with the same median: how
-        many days they took to merge, and how many landed inside their range.
+        The hint under the estimate comes from the Live issues of the team with the same likely
+        time: how many days they took to Live, and how many landed inside their range.
       </li>
       <li>
         <strong>Stages</strong>
@@ -138,7 +139,7 @@ import GuideStatus from 'docs-app/components/guide-status'
       </li>
       <li>
         <strong>Effect on the plan</strong>
-        shows how many points the range can add to the end of the project of the issue, after its
+        shows how many days the range can add to the end of the project of the issue, after its
         slack.
       </li>
       <li><strong>Activity</strong> lists each change of state, with its actor.</li>

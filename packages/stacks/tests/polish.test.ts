@@ -35,6 +35,7 @@ function ladder(...health: number[]): Ladder {
       author: 'Joe Gaudet (agent)',
       url: 'https://claude.ai/artifact/Round',
       findings: undefined,
+      level: undefined,
       head: `abc000${i}`,
       health: [null, after],
       open: {},
@@ -50,6 +51,17 @@ describe('polishOf', () => {
     expect(polish.word).toBe('Polish 81')
     expect(polish.rounds).toBe(2)
     expect(polish.roundsText).toBe('2 rounds')
+  })
+
+  // The joined design: "3 rounds · level medium". The level is the review level of polish-once.
+  it('names the level of the last round after the round count, when the rung has one', () => {
+    const rungs = ladder(72, 81).rungs.map((rung, i) => ({ ...rung, level: i ? 'medium' : 'low' }))
+
+    const polish = polishOf({ rungs }, 'identical')
+
+    expect(polish.level).toBe('medium')
+    expect(polish.aboutText).toBe('2 rounds · level medium')
+    expect(polishOf(ladder(72), 'identical').aboutText).toBe('1 round')
   })
 
   it('shows "No rounds" with no ladder (FR-14)', () => {
@@ -102,6 +114,14 @@ describe('polishOf', () => {
     expect(polishOf(l, null).healthText).toBe('70 → 74')
     l.rungs[0]!.health = [null, 74]
     expect(polishOf(l, null).healthText).toBe('74')
+  })
+
+  it('gives no health before the ladder when round 1 has one health only', () => {
+    const l = ladder(74, 80)
+    l.rungs[0]!.health = [74]
+
+    expect(polishOf(l, null).before).toBeNull()
+    expect(polishOf(l, null).healthText).toBe('74 → 80')
   })
 
   it('uses the health before the round when the rung has no health after it', () => {
@@ -165,17 +185,6 @@ describe('the ladder strip of the design canvas (FR-14, FR-15)', () => {
     expect(polishOf(l, 'diverged').statusText).toBe('Restacked after round 1')
     expect(polishOf(l, null).statusText).toBe('Last round at abc0000')
     expect(PolishSignal.None.statusText).toBe('')
-  })
-
-  it('gives the short line of the stack rail: the health and the rounds, stale, or Not polished', () => {
-    const three = rounds([36, 52, { Important: 3 }], [52, 89, { Nit: 1 }], [89, 100, {}])
-    const one = rounds([79, 84, { Important: 1 }])
-
-    expect(polishOf(three, 'identical').railText).toBe('100 · 3 rounds')
-    expect(polishOf(one, 'identical').railText).toBe('84 · 1 round')
-    expect(polishOf(one, 'ahead', 2).railText).toBe('84 · stale')
-    expect(polishOf(one, 'diverged').railText).toBe('84 · restacked')
-    expect(PolishSignal.None.railText).toBe('Not polished')
   })
 
   it('gives the texts of the board Plan: the card line, the health of a requirement and the open chip', () => {

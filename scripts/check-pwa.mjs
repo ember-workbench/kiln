@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // `node scripts/check-pwa.mjs app/dist`: checks the PWA that `pnpm build` made (FR-4, NFR-4,
 // NFR-8). The page has the policy: scripts of 'self' only, and connect-src with GitHub, the
-// server and the tracker server (`KILN_TRACKER_SERVER`, when the build sets it) only. The page has no inline script, which the policy would block. The manifest, its
-// icons and the service worker are there, and the shell lists each script of assets/ (the split
-// routes too, for offline) and only files of the build, never
-// /docs/, never /guide/ and never another origin. No script has the code of FakeHost: the stories
-// and their data stay out of the app.
+// server, the tracker server (`KILN_TRACKER_SERVER`) and the OTel Collector of Benchdog
+// Observe (`KILN_OTLP_ENDPOINT`), when the build sets them, only. The page has no inline script,
+// which the policy would block. The manifest, its icons and the service worker are there, and
+// the shell lists each script of assets/ (the split routes too, for offline) and only files of
+// the build, never /docs/, never /guide/ and never another origin. No script has the code of
+// FakeHost or of the DemoStore of the site demo: the stories and their data stay out of the app.
 //
 // `KILN_BASE` is the path of the site that the build is for (`/kiln/` on GitHub Pages). Each path
 // of the page, of the manifest and of the shell must be under it, and the rootURL of the config
@@ -17,6 +18,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
+
+/** A text of FakeHost (packages/host/src/fake-host.ts) that the minifier keeps. */
+export const FAKE_HOST_MARK = 'FakeHost: no answer for'
+/** A text of DemoStore (packages/host/src/demo-store.ts) that the minifier keeps. */
+export const DEMO_STORE_MARK = 'This demo store has no Operate answer'
 
 /** The size limit of the scripts of the page, in bytes with gzip (rebuild NFR-1). */
 export const MAX_SCRIPTS_GZIP = 435_639
@@ -50,8 +56,53 @@ const directives = policy =>
       .map(([name, ...values]) => [name, values.join(' ')]),
   )
 
+/** The status of the static shell: a screen reader hears it while the page loads. */
+export const BOOT_STATUS = 'Kiln reads your pull requests from GitHub.'
+
+/**
+ * The problems of the static shell of the page (board Loading A): inline HTML and CSS of the
+ * three panes before the first script, so the panes show before the JavaScript runs. The shell
+ * runs no script and loads no file: no image, no style sheet and no web font.
+ */
+export function staticShellProblems(html) {
+  const problems = []
+  const start = html.search(/<div\b[^>]*\bid="kiln-boot"/i)
+  const body = html.search(/<body\b/i)
+  const firstScript = body === -1 ? -1 : html.indexOf('<script', body)
+  const end = html.indexOf('<!-- /kiln-boot -->')
+  if (start === -1 || end === -1 || (firstScript !== -1 && start > firstScript))
+    return ['index.html: no static shell (#kiln-boot) before the first script']
+  const boot = html.slice(start, end)
+  if (!/<nav\b/i.test(boot)) problems.push('index.html: the static shell has no sidebar (<nav>)')
+  if (!/<main\b[^>]*aria-busy="true"/i.test(boot))
+    problems.push('index.html: the static shell has no busy centre pane (<main aria-busy="true">)')
+  if (!/<aside\b[^>]*aria-label="Inspector"/i.test(boot))
+    problems.push('index.html: the static shell has no inspector (<aside aria-label="Inspector">)')
+  if (!/<button\b[^>]*\bdisabled\b[^>]*>\s*Refresh\s*</i.test(boot))
+    problems.push('index.html: the static shell has no disabled Refresh button')
+  if (!new RegExp(`role="status"[^>]*>\\s*${BOOT_STATUS.replace('.', '\\.')}`).test(boot))
+    problems.push(`index.html: the static shell has no status "${BOOT_STATUS}"`)
+  if (/<script\b/i.test(boot)) problems.push('index.html: the static shell has a script')
+  for (const load of ['src=', 'href='])
+    if (boot.includes(load)) problems.push(`index.html: the static shell loads a file (${load})`)
+  const style = /<style\b[^>]*\bid="kiln-boot-style"[^>]*>([\s\S]*?)<\/style>/i.exec(html)?.[1]
+  if (style === undefined)
+    problems.push('index.html: no inline style of the static shell (<style id="kiln-boot-style">)')
+  else
+    for (const load of ['url(', '@import', '@font-face'])
+      if (style.includes(load))
+        problems.push(`index.html: the style of the static shell loads a file (${load})`)
+  return problems
+}
+
 /** The problems of the PWA in `dir`, one line each. No problem: an empty list. */
-export function checkPwa(dir, server = HOSTED_SERVER, base = '/', trackerServer = null) {
+export function checkPwa(
+  dir,
+  server = HOSTED_SERVER,
+  base = '/',
+  trackerServer = null,
+  otlpEndpoint = null,
+) {
   const problems = []
   const read = path => readFileSync(join(dir, path), 'utf8')
   const html = read('index.html')
@@ -64,7 +115,9 @@ export function checkPwa(dir, server = HOSTED_SERVER, base = '/', trackerServer 
       'script-src': "'self'",
       'connect-src': [
         GITHUB_API,
-        ...new Set([server, trackerServer].filter(Boolean).map(url => new URL(url).origin)),
+        ...new Set(
+          [server, trackerServer, otlpEndpoint].filter(Boolean).map(url => new URL(url).origin),
+        ),
       ].join(' '),
     }
     for (const [name, value] of Object.entries(want)) {
@@ -72,6 +125,7 @@ export function checkPwa(dir, server = HOSTED_SERVER, base = '/', trackerServer 
       if (got !== value) problems.push(`index.html: ${name} is ${got}, not ${value}`)
     }
   }
+  problems.push(...staticShellProblems(html))
   for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))
     if (!/\bsrc=/.test(attrs) && body.trim() !== '')
       problems.push('index.html: an inline script, which the policy blocks')
@@ -133,8 +187,10 @@ export function checkPwa(dir, server = HOSTED_SERVER, base = '/', trackerServer 
 
   const scripts = readdirSync(dir, { recursive: true }).filter(path => String(path).endsWith('.js'))
   for (const path of scripts.map(String).sort())
-    if (read(path).includes('FakeHost: no answer for'))
+    if (read(path).includes(FAKE_HOST_MARK))
       problems.push(`${path}: the code of FakeHost, which only the tests and the stories use`)
+    else if (read(path).includes(DEMO_STORE_MARK))
+      problems.push(`${path}: the code of DemoStore, which only the site demo uses`)
   return problems
 }
 
@@ -147,6 +203,7 @@ function main() {
     process.env.KILN_SERVER ?? HOSTED_SERVER,
     base,
     process.env.KILN_TRACKER_SERVER || null,
+    process.env.KILN_OTLP_ENDPOINT || null,
   )
   if (problems.length === 0) {
     console.log(`${dir}: ok`)

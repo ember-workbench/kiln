@@ -72,6 +72,15 @@ export interface KilnWebhooksTable {
   created_at: Date
 }
 
+/** The livery of a team (TP-9): JSON of the values that `readLivery` kept. */
+export interface KilnTeamLiveriesTable {
+  team: string
+  livery: string
+  built_on_kiln: boolean
+  updated_by: string
+  updated_at: Date
+}
+
 /** A change of state that a webhook got. */
 export interface KilnWebhookDeliveriesTable {
   webhook: string
@@ -115,7 +124,6 @@ export interface TrackerTeamsTable {
   /** The key that the server wrote into the document, or null. */
   key: string | null
   name: string
-  scale: unknown
   workflow: unknown
   projected_at: Date
 }
@@ -182,6 +190,7 @@ export interface KilnTables {
   kiln_agent_tokens: KilnAgentTokensTable
   kiln_webhooks: KilnWebhooksTable
   kiln_webhook_deliveries: KilnWebhookDeliveriesTable
+  kiln_team_liveries: KilnTeamLiveriesTable
   tracker_teams: TrackerTeamsTable
   tracker_issues: TrackerIssuesTable
   tracker_relations: TrackerRelationsTable

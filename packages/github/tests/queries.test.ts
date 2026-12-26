@@ -142,6 +142,11 @@ describe('listSearch', () => {
   it('finds the open pull requests that ask for a review of the account', () => {
     expect(listSearch('review-requests')).toBe('is:pr is:open archived:false review-requested:@me')
   })
+
+  // DEC-4 of the three-pane plan: the Inbox lists the pull requests that wait for the user.
+  it('finds the open pull requests of others that name the account (the Inbox)', () => {
+    expect(listSearch('inbox')).toBe('is:pr is:open archived:false involves:@me -author:@me')
+  })
 })
 
 describe('restackQuery', () => {

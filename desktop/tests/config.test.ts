@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { desktopConfig, HOSTED_SERVER } from '../src/config.ts'
+import { AGENT_COMMAND, desktopConfig, HOSTED_SERVER } from '../src/config.ts'
 import { sleep } from '../src/device-flow.ts'
 import { safeStorageVault, type SafeStorage } from '../src/vault.ts'
 
@@ -8,13 +8,14 @@ describe('the settings of the main process (FR-2, FR-29)', () => {
     expect(desktopConfig({}, true)).toEqual({
       clientId: 'Iv23li90RjebJMqZimsq',
       server: HOSTED_SERVER,
+      agent: AGENT_COMMAND,
     })
   })
 
   it('takes the client ID and the server of a team from the environment', () => {
     expect(
       desktopConfig({ KILN_CLIENT_ID: 'Iv23liTeam', KILN_SERVER: 'https://auth.acme.dev' }, true),
-    ).toEqual({ clientId: 'Iv23liTeam', server: 'https://auth.acme.dev' })
+    ).toEqual({ clientId: 'Iv23liTeam', server: 'https://auth.acme.dev', agent: AGENT_COMMAND })
   })
 
   it('sends GitHub calls to a fake GitHub only in a build that is not packaged', () => {
@@ -26,13 +27,26 @@ describe('the settings of the main process (FR-2, FR-29)', () => {
     expect(desktopConfig(env, false)).toEqual({
       clientId: 'Iv23li90RjebJMqZimsq',
       server: HOSTED_SERVER,
+      agent: AGENT_COMMAND,
       githubUrl: 'http://127.0.0.1:4001',
       apiUrl: 'http://127.0.0.1:4001/api',
     })
     expect(desktopConfig(env, true)).toEqual({
       clientId: 'Iv23li90RjebJMqZimsq',
       server: HOSTED_SERVER,
+      agent: AGENT_COMMAND,
     })
+  })
+
+  it('runs the ACP adapter of Claude Code at a fixed version (K-4)', () => {
+    expect(AGENT_COMMAND).toEqual(['npx', '-y', '@agentclientprotocol/claude-agent-acp@0.118.0'])
+  })
+
+  it('runs a fake agent only in a build that is not packaged (K-4)', () => {
+    const env = { KILN_DEV_AGENT: '/tmp/fake-agent.mjs' }
+
+    expect(desktopConfig(env, false).agent).toEqual(['node', '/tmp/fake-agent.mjs'])
+    expect(desktopConfig(env, true).agent).toEqual(AGENT_COMMAND)
   })
 })
 

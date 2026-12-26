@@ -89,6 +89,25 @@ describe('the exposure of a Benchdog flag (Kiln Tracker FR-32)', () => {
     expect(exposureOf({ offVariation: 'off', fallthrough: { variation: 'off' } })).toBe(0)
   })
 
+  it('is 0 for a rollout with no weight, and 1 for a variation that is on', () => {
+    expect(exposureOf({ fallthrough: { rollout: [{ variation: 'on', weight: 0 }] } })).toBe(0)
+    expect(exposureOf({ fallthrough: { variation: 'on' } })).toBe(1)
+    expect(exposureOf({ offVariation: 'a', fallthrough: { variation: 'a' } })).toBe(0)
+  })
+
+  it('takes the larger of the gate and the fallthrough, from 0 to 1', () => {
+    const fallthrough = {
+      rollout: [
+        { variation: 'on', weight: 1 },
+        { variation: 'off', weight: 3 },
+      ],
+    }
+
+    expect(exposureOf({ gates: { percentageOfActors: 10 }, fallthrough })).toBe(0.25)
+    expect(exposureOf({ gates: { percentageOfActors: 50 }, fallthrough })).toBe(0.5)
+    expect(exposureOf({ gates: { percentageOfActors: 400 } })).toBe(1)
+  })
+
   it('is 0 with no flag and with no open gate', () => {
     expect(exposureOf(null)).toBe(0)
     expect(exposureOf({ enabled: true, gates: { groups: ['owners'] } })).toBe(0)
@@ -121,6 +140,26 @@ describe('the events of a cycle from the Benchdog audit log (FR-32)', () => {
     expect(
       cycleEventOfAudit(entry('schedule.apply', at25, { enabled: true, gates: { boolean: true } })),
     ).toMatchObject({ kind: CycleEventKind.Step, exposure: 1 })
+  })
+
+  it('reads each change of a flag as a step, and no other action', () => {
+    const entry = { at: '2026-12-01T00:00:00Z', environment: 'production', flag: 'a' }
+    const on = { gates: { boolean: true } }
+
+    for (const action of [
+      'flag.create',
+      'flag.update',
+      'flag.promote',
+      'schedule.apply',
+      'rollout.step',
+    ])
+      expect(cycleEventOfAudit({ ...entry, action, before: null, after: on }), action).toEqual({
+        kind: CycleEventKind.Step,
+        at: Date.parse(entry.at),
+        exposure: 1,
+      })
+    expect(cycleEventOfAudit({ ...entry, action: 'flag.archive', after: on })).toBeNull()
+    expect(cycleEventOfAudit({ ...entry, flag: '', action: 'flag.create', after: on })).toBeNull()
   })
 
   it('ignores a change that keeps the exposure, and each change outside production', () => {
@@ -249,6 +288,57 @@ describe('the cycle of a feature (FR-32)', () => {
     expect(stageAfter(6).stage).toBe(CycleStage.Bake)
     expect(stageAfter(6).stageAt).toBe(at(6))
     expect(stageAfter(7).stage).toBe(CycleStage.Live)
+  })
+
+  it('keeps a feature Live after a halt, a fall of the exposure and a second Live', () => {
+    const live = [started(0), merged(1), step(2, 1), completed(3)]
+    const cycle = featureCycle([...live, step(4, 0.5), halted(5), step(6, 1), completed(7)])
+
+    expect(cycle).toMatchObject({ stage: CycleStage.Live, fullAt: at(2), liveAt: at(3) })
+    expect(cycle.signals).toEqual({ steps: 2, halts: 1, kills: 0, fixes: 0, restore: [1] })
+  })
+
+  it('takes the time of Live as the full time when no step reached 100%', () => {
+    const cycle = featureCycle([started(0), merged(1), completed(3)])
+
+    expect(cycle).toMatchObject({ stage: CycleStage.Live, firstStepAt: null, fullAt: at(3) })
+    expect(cycle.days).toEqual({ build: 1, wait: 2, rollout: 0, bake: 0, cleanup: null })
+  })
+
+  it('reads a step with no exposure as 0, and a merge with no issue as a merge', () => {
+    const cycle = featureCycle([
+      { kind: CycleEventKind.Merged, at: at(1) },
+      { kind: CycleEventKind.Step, at: at(2) },
+    ])
+
+    expect(cycle).toMatchObject({ stage: CycleStage.Wait, startedAt: at(1), firstStepAt: null })
+    expect(cycle.signals.steps).toBe(0)
+  })
+
+  it('goes back to Rollout when the exposure falls under 100%, and counts no step for a fall', () => {
+    const cycle = featureCycle([started(0), merged(1), step(2, 1), step(3, 0.5)])
+
+    expect(cycle).toMatchObject({ stage: CycleStage.Rollout, stageAt: at(2), fullAt: null })
+    expect(cycle.signals.steps).toBe(1)
+  })
+
+  it('gives the first time of each start, review and removal', () => {
+    const cycle = featureCycle([
+      review(1),
+      started(2),
+      review(3),
+      merged(4),
+      removed(5),
+      removed(6),
+    ])
+
+    expect(cycle).toMatchObject({
+      stage: CycleStage.Removed,
+      startedAt: at(1),
+      reviewAt: at(1),
+      removedAt: at(5),
+    })
+    expect(cycle.days).toEqual({ build: 3, wait: null, rollout: null, bake: null, cleanup: null })
   })
 
   it('reads the events in order of time, whatever the order of the list', () => {

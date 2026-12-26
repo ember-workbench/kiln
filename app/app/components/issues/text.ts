@@ -14,8 +14,12 @@ import {
 } from '@kiln/tracker-docs'
 
 import { SyncState } from 'kiln/enums'
+import { shortDays } from './short-days.ts'
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+
+/** "1 day", "2.5 days": see `shortDays`. */
+const dayWords = (days: number) => plural(shortDays(days), 'day', 'days')
 
 export const PRIORITY: ReadonlyMap<Priority, { mark: string; name: string }> = new Map<
   Priority,
@@ -27,15 +31,14 @@ export const PRIORITY: ReadonlyMap<Priority, { mark: string; name: string }> = n
   [Priority.Low, { mark: '·', name: 'Low' }],
 ])
 
-export function eyebrow(key: string, listed: number, triage: number): string {
-  return `TEAM ${key} · ${plural(listed, 'ISSUE', 'ISSUES')} · ${triage} IN TRIAGE`
-}
-
-/** The median and the range of a row, or "No estimate". */
-export function points(estimate: EstimateInput): { median: string; range: string } {
+/** The likely time and the range of a row in days, or "No estimate". */
+export function times(estimate: EstimateInput): { median: string; range: string } {
   const { min, median, max } = estimate
   if (median == null) return { median: 'No estimate', range: '' }
-  return { median: `${median} pt`, range: min != null && max != null ? `${min}–${max}` : '' }
+  return {
+    median: `${shortDays(median)} d`,
+    range: min != null && max != null ? `${shortDays(min)}–${shortDays(max)}` : '',
+  }
 }
 
 /** The note of a group: the count and the sum of the medians. */
@@ -43,7 +46,7 @@ export function groupNote(rows: readonly IssueRow[]): string {
   const medians = rows.flatMap(row => (row.estimate.median == null ? [] : [row.estimate.median]))
   if (medians.length === 0) return `${rows.length}, with no estimate`
   const sum = medians.reduce((a, b) => a + b, 0)
-  return `${rows.length} · ${rows.length === 1 ? 'median' : 'medians'} ${sum} points`
+  return `${rows.length} · likely ${dayWords(sum)}`
 }
 
 export function inFlightNote(medians: number, unestimated: number): string {
@@ -51,7 +54,7 @@ export function inFlightNote(medians: number, unestimated: number): string {
     unestimated === 0
       ? 'No issue waits in triage with no estimate.'
       : `${plural(unestimated, 'issue waits', 'issues wait')} in triage with no estimate.`
-  return `Medians ${medians} points. ${waits}`
+  return `Likely ${dayWords(medians)} in total. ${waits}`
 }
 
 export function rangeNote(tally: RangeTally, target: number): string {
@@ -61,30 +64,32 @@ export function rangeNote(tally: RangeTally, target: number): string {
   return `${tally.inside} of ${tally.count} Live issues landed inside their range, ${then}.`
 }
 
-/** The hint under the estimate fields, from the Live issues of that size (FR-25). */
+/** The hint under the estimate fields, from the Live issues of that likely time (FR-25). */
 export function hint(
   team: string,
   median: number | null | undefined,
   size: { count: number; over: number; p10: number; p50: number; p90: number } | null,
 ): string {
   if (median == null) return 'Set an estimate to put this issue in the forecast.'
-  if (!size) return `No Live issue of ${team} has a median of ${median} points yet.`
-  // The words of the Issues board: "None of the 7 went over their maximum."
-  const over =
-    size.over === 0
-      ? `None of the ${size.count} went over their maximum.`
-      : size.over === 1
-        ? `1 of the ${size.count} went over its maximum.`
-        : `${size.over} of the ${size.count} went over their maximum.`
+  if (!size) return `No Live issue of ${team} has a likely time of ${dayWords(median)} yet.`
+  // The words of the Issues board: "10 of the 13 landed inside their range."
+  const inside = size.count - size.over
+  const range =
+    inside === size.count
+      ? size.count === 1
+        ? 'The Live issue landed inside its range.'
+        : `All ${size.count} landed inside their range.`
+      : `${inside} of the ${size.count} landed inside their range.`
   return (
-    `${median}-point issues of ${team} took ${size.p10} to ${size.p90} days to merge, most ` +
-    `likely ${size.p50} (${plural(size.count, 'Live issue', 'Live issues')}). ${over}`
+    `Issues of ${team} with a likely time of ${dayWords(median)} took ${size.p10} to ` +
+    `${size.p90} days to Live, most ` +
+    `likely ${size.p50} (${plural(size.count, 'Live issue', 'Live issues')}). ${range}`
   )
 }
 
 /**
  * The Plan card of the Issues board (FR-24): "1 to 3 weeks" and "Playwright driver: 15 of 18
- * points are left, most likely 1.5 weeks." With too little history, the card says so.
+ * days are left, most likely 1.5 weeks." With too little history, the card says so.
  */
 export function planCard(
   name: string,
@@ -92,11 +97,12 @@ export function planCard(
   forecast: Forecast | null,
   live: number,
 ): { big: string; note: string } {
-  const left = `${name}: ${progress.left} of ${progress.done + progress.left} points are left`
+  const days = shortDays(progress.left)
+  const left = `${name}: ${days} of ${shortDays(progress.done + progress.left)} days are left`
   if (!forecast) return { big: 'The forecast runs', note: `${left}.` }
   if (!forecast.ready)
     return {
-      big: `${progress.left} points`,
+      big: `${days} days`,
       note: `${left}. A forecast needs ${forecast.need} Live issues, and the team has ${live}.`,
     }
   const d = describeDuration(forecast.days)
@@ -107,15 +113,15 @@ export function planCard(
 }
 
 export function effectText(effect: PlanEffect): string {
-  const moves = `This range moves the plan end by 0 to ${effect.upTo} points.`
+  const moves = `This range moves the plan end by 0 to ${dayWords(effect.upTo)}.`
   return effect.critical
     ? `${moves} It is on the critical path.`
-    : `${moves} It has ${plural(effect.slack, 'point', 'points')} of slack.`
+    : `${moves} It has ${dayWords(effect.slack)} of slack.`
 }
 
 export function stageDays(days: number | null, now: boolean): string {
   if (days === null) return ''
-  return `${plural(days, 'day', 'days')}${now ? ' so far' : ''}`
+  return `${dayWords(days)}${now ? ' so far' : ''}`
 }
 
 const ACTOR_NAMES: ReadonlyMap<ActorKind, string> = new Map<ActorKind, string>([
@@ -149,10 +155,19 @@ export function listWords(words: readonly string[]): string {
 }
 
 export function presenceText(logins: readonly string[]): string {
-  return `${listWords(['You', ...logins])} edit this issue now. Each field merges on its own, so you can both edit it.`
+  return `${listWords(['You', ...logins])} edit now`
 }
 
+/** "1 issue" or "6 issues", the count of the tile In flight. */
+export const issueCount = (count: number): string => plural(count, 'issue', 'issues')
+
 /* The views of the issues (Tracker WI-20, FR-21) ------------------------------------------- */
+
+/** The words of a group of issues with no value. */
+const NO_KEY: ReadonlyMap<IssueDimension, string> = new Map<IssueDimension, string>([
+  [IssueDimension.Assignee, 'No assignee'],
+  [IssueDimension.Project, 'No project'],
+])
 
 /** The words of the key of a group or a swimlane, for example "No assignee". */
 export function keyLabel(
@@ -167,12 +182,8 @@ export function keyLabel(
       const priority = Priority.valueFor(key)
       return (priority && PRIORITY.get(priority)?.name) ?? 'No priority'
     }
-    case IssueDimension.Assignee:
-      return key === NONE ? 'No assignee' : key
-    case IssueDimension.Project:
-      return key === NONE ? 'No project' : key
     default:
-      return key === NONE ? 'No cycle' : key
+      return key === NONE ? (NO_KEY.get(dimension) ?? 'No cycle') : key
   }
 }
 

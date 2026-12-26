@@ -2,8 +2,7 @@
 // reviewed commit, they are the commits after it. When a force push took it out, Kiln compares
 // patch IDs: a commit with the patch ID of a commit before the review is a restacked copy, and
 // is not new. FW-2 checks the rule on real stacks before WI-4.
-import { REST, type CommitAnswer, type PrHistoryData } from '@kiln/github'
-import { PR_HISTORY_QUERY } from '@kiln/github'
+import { PR_HISTORY_QUERY, REST, type CommitAnswer, type PrHistoryData } from '@kiln/github'
 import type { GraphQLPort, RestPort } from './load.ts'
 import type { PrFrame } from './model.ts'
 

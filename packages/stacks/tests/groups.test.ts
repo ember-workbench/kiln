@@ -87,6 +87,19 @@ describe('the pull requests with no GitHub stack (FR-5)', () => {
     ])
   })
 
+  it('stay in the list when they are on the branches of each other', () => {
+    const { groups } = groupPullRequests([
+      pr({ number: 10, base: 'main', head: 'dev' }),
+      pr({ number: 11, base: 'dev', head: 'main' }),
+      pr({ number: 12, base: 'dev', head: 'fix' }),
+    ])
+
+    expect(groups.map(g => [g.kind, numbers(g)])).toEqual([
+      [GroupKind.Chain, [12, 10]],
+      [GroupKind.Single, [11]],
+    ])
+  })
+
   it('do not chain a pull request of a fork to a branch of the same name', () => {
     const { groups } = groupPullRequests([
       pr({ number: 10, base: 'main', head: 'a' }),

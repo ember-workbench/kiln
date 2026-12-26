@@ -1,65 +1,92 @@
-import { ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
+import { ComponentHarness, Harness, label, role, testId } from '@harnessed-ts/core'
 
-/** The computed colours of the brand of Kiln (FR-20), as `rgb()` texts. */
-export interface BrandColors {
-  bar: string
-  canvas: string
+/** The computed colours of the three panes (board Main), as `rgb()` texts. */
+export interface PaneColors {
+  sidebar: string
+  main: string
   primary: string
 }
 
-/** The sheet of the menu of the bar on a phone: the links of the nav. */
-@Harness({ host: testId('kiln-nav-sheet') })
-export class NavSheetHarness extends ComponentHarness {
-  /** The links, for example `['Stacks', 'Review requests', 'Plans']`. */
-  async links(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-nav-sheet-link')).texts()).map(text => text.trim())
-  }
-
-  /** The link that marks the current page, or an empty text. */
-  async current(): Promise<string> {
-    const current = await this.elementBy(testId('kiln-nav-sheet-link')).filter(
-      async link => (await link.attribute('aria-current')) === 'page',
-    )
-    return current.length === 1 ? (await current[0]!.text()).trim() : ''
-  }
-
-  /** Opens a page with a link of the sheet. */
-  async open(name: string): Promise<void> {
-    const links = await this.elementBy(testId('kiln-nav-sheet-link')).filter(
-      async link => (await link.text()).trim() === name,
-    )
-    if (links.length !== 1) throw new Error(`There are ${links.length} sheet links "${name}"`)
-    await links[0]!.click()
-  }
+/** The computed colours of the parts that take the livery (TP-6). An absent part reads as ''. */
+export interface LiveryColors {
+  /** The background of the mark in the head of the sidebar. */
+  mark: string
+  /** The background and the text of the current link of the sidebar nav. */
+  navCurrent: string
+  navCurrentText: string
+  /** The background of the first count of the sidebar nav. */
+  navCount: string
+  /** The paper of the sidebar and its line at the end. */
+  sidebar: string
+  sidebarLine: string
+  /** The background of the first primary button. */
+  primary: string
+  /** The text of the first link of the centre that is not a button. */
+  link: string
+  /** The background of the selected row of a list or a table. */
+  selectedRow: string
 }
 
-/** The shell of Kiln: the bar and the main area. */
+/** Where a pane of the shell is, in CSS px. An absent pane reads as all zeros. */
+export interface PaneBox {
+  x: number
+  y: number
+  width: number
+}
+
+/** The boxes of the three panes of the shell (board Main). */
+export interface PaneBoxes {
+  sidebar: PaneBox
+  main: PaneBox
+  inspector: PaneBox
+}
+
+/** How the desktop window frame reads: where its controls are, and the drag region. */
+/** The window splitter of a side bar (TP-13): its name and its values in CSS px. */
+export interface BarSeparator {
+  label: string
+  value: number
+  min: number
+  max: number
+}
+
+/** The side bar of a separator. */
+export type Bar = 'sidebar' | 'inspector'
+
+const SEPARATOR_NAMES: Record<Bar, string> = {
+  sidebar: 'Resize the sidebar',
+  inspector: 'Resize the inspector',
+}
+
+export interface WindowFrame {
+  /** `start` (macOS), `overlay` (Windows and Linux), or an empty text in the PWA. */
+  controls: string
+  /** True when the toolbar drags the window. */
+  toolbarDrags: boolean
+  /** True when the head of the sidebar drags the window. */
+  headDrags: boolean
+  /** The room at the start of the head of the sidebar, in CSS px. */
+  headStart: number
+}
+
+/** The text with each run of white space as one space, for example "Review requests 2". */
+const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/**
+ * The name of a nav link, with no count or meta: "Review requests" of "Review requests 2", and
+ * "Operate" of "Operate 5 flags".
+ */
+const nameOf = (text: string) => flat(text).replace(/ \d[\d,]*( d| flags?)?$/, '')
+
+/**
+ * The shell of Kiln (board Main): the sidebar, the centre pane with its toolbar, and the
+ * inspector. There is no top bar.
+ */
 @Harness({ host: testId('kiln-shell') })
 export class ShellHarness extends ComponentHarness {
-  /** The brand in the bar. */
+  /** The name of the brand in the head of the sidebar, for example "Kiln". */
   async brand(): Promise<string> {
     return (await this.elementBy(testId('kiln-brand')).text()).trim()
-  }
-
-  /** The `src` of the Kiln gem in the bar, for example `/icons/kiln-gem.svg`. */
-  async gem(): Promise<string> {
-    return (await this.elementBy(testId('kiln-gem')).attribute('src')) ?? ''
-  }
-
-  /**
-   * The colours of the bar, of the canvas and of the first primary button (FR-20). The harnessed
-   * Query API has no read of a computed style, so this reads the page: in-page driver only.
-   */
-  async colors(): Promise<BrandColors> {
-    const shell = globalThis.document?.querySelector('[data-test-kiln-shell]')
-    if (!shell) throw new Error('The page has no Kiln shell')
-    const fill = (element: Element | null) =>
-      element ? globalThis.getComputedStyle(element).backgroundColor : ''
-    return {
-      bar: fill(shell.querySelector('[data-test-kiln-bar]')),
-      canvas: fill(shell),
-      primary: fill(shell.querySelector('.jn-button-variant-default')),
-    }
   }
 
   /**
@@ -73,73 +100,290 @@ export class ShellHarness extends ComponentHarness {
     return shell.scrollWidth > shell.clientWidth
   }
 
-  /** The links of the nav of Kiln in the bar, for example `['Stacks', 'Story stick']`. */
+  /** The links of the nav of Kiln in the sidebar, for example `['Stacks', 'Story stick']`. */
   async nav(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-nav-link')).texts()).map(text => text.trim())
+    return (await this.elementBy(testId('kiln-nav-link')).texts()).map(flat)
   }
 
-  /** The links of the row of the nav that show: none on a phone, where the menu has them. */
-  async navShown(): Promise<string[]> {
-    const shown = await this.elementBy(testId('kiln-nav-link')).filter(link => link.isVisible())
-    return Promise.all(shown.map(async link => (await link.text()).trim()))
-  }
-
-  /** True when the bar shows the menu button of a phone. */
-  async menuShown(): Promise<boolean> {
-    const button = this.elementBy(testId('kiln-nav-menu'))
-    return (await button.count()) === 1 && (await button.isVisible())
-  }
-
-  /** True when the sheet of the menu is open. */
-  async menuOpen(): Promise<boolean> {
-    return (await this.elementBy(testId('kiln-nav-menu')).attribute('aria-expanded')) === 'true'
-  }
-
-  /** Opens the sheet of the menu with the menu button. */
-  async openMenu(): Promise<void> {
-    await this.elementBy(testId('kiln-nav-menu')).click()
-  }
-
-  /** The link of the nav that marks the current page, or an empty text. */
+  /**
+   * The link of the nav that marks the current page (`aria-current` `page`), or the page that
+   * holds it (`true`, Stacks on a pull request), or an empty text.
+   */
   async navCurrent(): Promise<string> {
-    const current = await this.elementBy(testId('kiln-nav-link')).filter(
-      async link => (await link.attribute('aria-current')) === 'page',
+    const current = await this.elementBy(testId('kiln-nav-link')).filter(async link =>
+      ['page', 'true'].includes((await link.attribute('aria-current')) ?? ''),
     )
-    return current.length === 1 ? (await current[0]!.text()).trim() : ''
+    return current.length === 1 ? nameOf(await current[0]!.text()) : ''
   }
 
   /** Opens a page with a link of the nav. */
   async openNav(name: string): Promise<void> {
     const links = await this.elementBy(testId('kiln-nav-link')).filter(
-      async link => (await link.text()).trim() === name,
+      async link => nameOf(await link.text()) === name,
     )
     if (links.length !== 1) throw new Error(`There are ${links.length} nav links "${name}"`)
     await links[0]!.click()
   }
 
-  /** True when the shell has the Workbench footer (FR-21). The desktop app has none. */
+  /** True when the page has a top bar (a `banner` landmark). The three panes have none. */
+  async hasTopBar(): Promise<boolean> {
+    return (await this.elementBy(role('banner')).count()) > 0
+  }
+
+  /** True when the page has a footer (a `contentinfo` landmark). The three panes have none. */
   async hasFooter(): Promise<boolean> {
     return (await this.elementBy(role('contentinfo')).count()) > 0
+  }
+
+  /** True when the sidebar shows. */
+  async sidebarShown(): Promise<boolean> {
+    const sidebar = this.elementBy(testId('kiln-sidebar'))
+    return (await sidebar.count()) === 1 && (await sidebar.isVisible())
+  }
+
+  /** Hides the sidebar with the collapse button of its head. */
+  async hideSidebar(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Hide the sidebar (⌘B)' })).click()
+  }
+
+  /** Shows the sidebar again with the button of the toolbar. */
+  async showSidebar(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Show the sidebar (⌘B)' })).click()
+  }
+
+  /** Presses a key chord in the centre pane, for example `ControlOrMeta+b`. */
+  async press(chord: string): Promise<void> {
+    await this.elementBy(testId('kiln-main')).press(chord)
+  }
+
+  /** The separator of a side bar (TP-13), or null when the bar has none. */
+  async separator(bar: Bar): Promise<BarSeparator | null> {
+    const separator = this.elementBy(role('separator', { name: SEPARATOR_NAMES[bar] }))
+    if ((await separator.count()) === 0) return null
+    const number = async (name: string) => Number(await separator.attribute(name))
+    return {
+      label: (await separator.attribute('aria-label')) ?? '',
+      value: await number('aria-valuenow'),
+      min: await number('aria-valuemin'),
+      max: await number('aria-valuemax'),
+    }
+  }
+
+  /** Presses a key on the separator of a side bar: an arrow, Home, End or Enter. */
+  async pressSeparator(bar: Bar, key: string): Promise<void> {
+    await this.elementBy(role('separator', { name: SEPARATOR_NAMES[bar] })).press(key)
+  }
+
+  /**
+   * Drags the separator of a side bar by `dx` CSS px with a pointer, then lets go. The harnessed
+   * Query API has no drag, so this sends the pointer events in the page: in-page driver only.
+   * With `end` = `pointercancel`, the browser takes the pointer, for example for a gesture.
+   */
+  async dragSeparator(
+    bar: Bar,
+    dx: number,
+    end: 'pointerup' | 'pointercancel' = 'pointerup',
+  ): Promise<void> {
+    const separator = globalThis.document?.querySelector<HTMLElement>(
+      `[role="separator"][aria-label="${SEPARATOR_NAMES[bar]}"]`,
+    )
+    if (!separator) throw new Error(`The page has no separator of the ${bar}`)
+    const box = separator.getBoundingClientRect()
+    const scale = box.width / separator.offsetWidth || 1
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    const send = (type: string, at: number) =>
+      separator.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, clientX: at, clientY: y, pointerId: 1, button: 0 }),
+      )
+    send('pointerdown', x)
+    send('pointermove', x + (dx / 2) * scale)
+    send('pointermove', x + dx * scale)
+    send(end, x + dx * scale)
+    await new Promise(resolve => globalThis.requestAnimationFrame(() => resolve(undefined)))
+  }
+
+  /** True while a pointer drags the separator of a side bar. */
+  async resizing(bar: Bar): Promise<boolean> {
+    const separator = this.elementBy(role('separator', { name: SEPARATOR_NAMES[bar] }))
+    return (await separator.attribute('data-resizing')) === 'true'
+  }
+
+  /** Double clicks the separator of a side bar: its width of the start. In-page driver only. */
+  async restoreSeparator(bar: Bar): Promise<void> {
+    const separator = globalThis.document?.querySelector<HTMLElement>(
+      `[role="separator"][aria-label="${SEPARATOR_NAMES[bar]}"]`,
+    )
+    if (!separator) throw new Error(`The page has no separator of the ${bar}`)
+    separator.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    await new Promise(resolve => globalThis.requestAnimationFrame(() => resolve(undefined)))
+  }
+
+  /** True when the inspector shows. */
+  async inspectorShown(): Promise<boolean> {
+    const inspector = this.elementBy(testId('kiln-inspector'))
+    return (await inspector.count()) === 1 && (await inspector.isVisible())
+  }
+
+  /** The name of the inspector, for example "Inspector", or an empty text with no inspector. */
+  async inspectorLabel(): Promise<string> {
+    const inspector = this.elementBy(testId('kiln-inspector'))
+    return (await inspector.count()) === 1 ? ((await inspector.attribute('aria-label')) ?? '') : ''
+  }
+
+  /** The `aria-pressed` of the inspector button of the toolbar, or null when it has none. */
+  async inspectorPressed(): Promise<string | null> {
+    const toggle = this.elementBy(testId('kiln-inspector-toggle'))
+    return (await toggle.count()) === 1 ? toggle.attribute('aria-pressed') : null
+  }
+
+  /** Hides or shows the inspector with the button of the toolbar. */
+  async toggleInspector(): Promise<void> {
+    await this.elementBy(testId('kiln-inspector-toggle')).click()
+  }
+
+  /** The text of the toolbar of the centre pane, for example "Stacks". */
+  async toolbar(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-toolbar')).text())
+  }
+
+  /**
+   * Where the sidebar, the centre and the inspector are, in CSS px from the start of the shell.
+   * The test page scales its container, so this reads the layout boxes of the page: in-page
+   * driver only. An absent pane reads as all zeros.
+   */
+  async panes(): Promise<PaneBoxes> {
+    const shell = globalThis.document?.querySelector<HTMLElement>('[data-test-kiln-shell]')
+    if (!shell) throw new Error('The page has no Kiln shell')
+    const box = (id: string): PaneBox => {
+      const pane = shell.querySelector<HTMLElement>(`[data-test-${id}]`)
+      if (!pane) return { x: 0, y: 0, width: 0 }
+      const scale = shell.getBoundingClientRect().width / shell.offsetWidth || 1
+      const at = pane.getBoundingClientRect()
+      const start = shell.getBoundingClientRect()
+      return {
+        x: Math.round((at.left - start.left) / scale),
+        y: Math.round((at.top - start.top) / scale),
+        width: pane.offsetWidth,
+      }
+    }
+    return {
+      sidebar: box('kiln-sidebar'),
+      main: box('kiln-main'),
+      inspector: box('kiln-inspector'),
+    }
+  }
+
+  /**
+   * The colours of the sidebar, of the centre pane and of the first primary button (board
+   * Main). The harnessed Query API has no read of a computed style, so this reads the page:
+   * in-page driver only.
+   */
+  async colors(): Promise<PaneColors> {
+    const shell = globalThis.document?.querySelector('[data-test-kiln-shell]')
+    if (!shell) throw new Error('The page has no Kiln shell')
+    const fill = (element: Element | null) =>
+      element ? globalThis.getComputedStyle(element).backgroundColor : ''
+    return {
+      sidebar: fill(shell.querySelector('[data-test-kiln-sidebar]')),
+      main: fill(shell.querySelector('[data-test-kiln-main]')),
+      primary: fill(shell.querySelector('.jn-button-variant-default')),
+    }
+  }
+
+  /**
+   * The colours of the parts that take the livery: the brand colours of each screen (TP-6). The
+   * harnessed Query API has no read of a computed style, so this reads the page: in-page driver
+   * only.
+   */
+  async liveryColors(): Promise<LiveryColors> {
+    const shell = globalThis.document?.querySelector('[data-test-kiln-shell]')
+    if (!shell) throw new Error('The page has no Kiln shell')
+    const read = (selector: string, property: string) => {
+      const element = shell.querySelector(selector)
+      return element ? globalThis.getComputedStyle(element).getPropertyValue(property) : ''
+    }
+    const current = '.kiln-nav-link[aria-current="page"]'
+    return {
+      mark: read('.kiln-mark', 'background-color'),
+      navCurrent: read(current, 'background-color'),
+      navCurrentText: read(current, 'color'),
+      navCount: read('.kiln-nav-count', 'background-color'),
+      sidebar: read('[data-test-kiln-sidebar]', 'background-color'),
+      sidebarLine: read('[data-test-kiln-sidebar]', 'border-inline-end-color'),
+      primary: read('.jn-button-variant-default', 'background-color'),
+      link: read('[data-test-kiln-main] a:not(.jn-button)', 'color'),
+      selectedRow: read(
+        '.lt-list-item[aria-selected="true"], .lt-row:has([data-selected="true"])',
+        'background-color',
+      ),
+    }
+  }
+
+  /**
+   * The frame of the desktop window (NFR-1). The harnessed Query API has no read of a computed
+   * style, so this reads the page: in-page driver only.
+   */
+  async windowFrame(): Promise<WindowFrame> {
+    const shell = globalThis.document?.querySelector('[data-test-kiln-shell]')
+    if (!shell) throw new Error('The page has no Kiln shell')
+    const style = (selector: string) => {
+      const element = shell.querySelector(selector)
+      return element ? globalThis.getComputedStyle(element) : null
+    }
+    const drags = (selector: string) =>
+      style(selector)?.getPropertyValue('-webkit-app-region') === 'drag'
+    return {
+      controls: shell.getAttribute('data-controls') ?? '',
+      toolbarDrags: drags('[data-test-kiln-toolbar]'),
+      headDrags: drags('.kiln-sidebar-head'),
+      headStart: parseFloat(style('.kiln-sidebar-head')?.paddingInlineStart ?? '0'),
+    }
   }
 
   /** The title of the page. */
   async title(): Promise<string> {
     return (await this.elementBy(testId('kiln-title')).text()).trim()
   }
+
+  /** The text of the search field of the sidebar, for example "Search pull requests ⌘K". */
+  async searchLabel(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-search')).text())
+  }
+
+  /** Opens the search of the sidebar. `SearchHarness` reads the dialog. */
+  async openSearch(): Promise<void> {
+    await this.elementBy(testId('kiln-search')).click()
+  }
 }
 
-/** The Ember Workbench footer at the end of the page (FR-21). */
-@Harness({ host: role('contentinfo') })
-export class WorkbenchFooterHarness extends ComponentHarness {
-  /** The text of each link, in order: the entry of the site, its links, then the family. */
-  async links(): Promise<string[]> {
-    return (await this.elementBy(role('link')).texts()).map(text =>
+/** The search dialog of the sidebar: the pull requests and the plans of the list. */
+@Harness({ host: testId('kiln-search-dialog') })
+export class SearchHarness extends ComponentHarness {
+  /** Types the words of the search. */
+  async search(words: string): Promise<void> {
+    await this.elementBy(label('Search')).fill(words)
+  }
+
+  /** Each result, for example "#144 Add the Playwright driver joegaudet/harnessed". */
+  async results(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-search-result')).texts()).map(text =>
       text.replace(/\s+/g, ' ').trim(),
     )
   }
 
-  /** The entry of the site: the first link, with the gem and the name. */
-  async entry(): Promise<string> {
-    return (await this.links())[0] ?? ''
+  /** The text when no result matches, or an empty text. */
+  async empty(): Promise<string> {
+    const empty = this.elementBy(testId('kiln-search-empty'))
+    return (await empty.count()) === 0 ? '' : flat(await empty.text())
+  }
+
+  /** Opens a result by its text. */
+  async open(text: string): Promise<void> {
+    const results = await this.elementBy(testId('kiln-search-result')).filter(async result =>
+      (await result.text()).includes(text),
+    )
+    if (results.length !== 1) throw new Error(`There are ${results.length} results "${text}"`)
+    await results[0]!.click()
   }
 }

@@ -2,71 +2,48 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import { on } from '@ember/modifier'
-import { fn } from '@ember/helper'
-import { LinkTo } from '@ember/routing'
-import { Alert, Badge, Button, Empty, Icon, Skeleton, Tabs } from '@ember-joinery/ember'
-import { ArrowLeft } from 'lucide'
-import { lineParam, parseLine, unreadableText, type Place, type PrFrame } from '@kiln/pr'
-import { PullRequestState } from '@kiln/github'
+import { Button, Skeleton } from '@ember-joinery/ember'
+import { lineParam, parseLine, type Place, type PrFrame } from '@kiln/pr'
 import { GroupKind, PolishSignal, isGreen, signalsOf, type Group, type Member } from '@kiln/stacks'
 import type RouterService from '@ember/routing/router-service'
-import type HostService from 'kiln/services/host'
-import type NavigationService from 'kiln/services/navigation'
 import type PrFrameService from 'kiln/services/pr-frame'
-import type { Offer } from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
 import type { PrModel } from 'kiln/routes/pr'
-import LinksChips from 'kiln/components/stack-list/links-chips'
 import LinksDialog from 'kiln/components/stack-list/links-dialog'
-import Signal from 'kiln/components/stack-list/signal'
+import LinkOut from 'kiln/components/stack-list/link-out'
+import ShellInspector from 'kiln/components/shell/inspector'
+import ShellToolbar from 'kiln/components/shell/toolbar'
 import { frameLayoutFor, watchWidth } from 'kiln/components/stack-list/layout'
 import { FrameLayout, Tab } from 'kiln/enums'
 import { prModels } from 'kiln/components/stack-list/text'
 import { stackModels } from 'kiln/components/stack-list/group-head'
-import Checks from './checks.gts'
-import Commits from './commits.gts'
-import Conversation from './conversation.gts'
-import Files from './files.gts'
-import PlanPanel from './plan-panel.gts'
-import PolishTab from './polish.gts'
-import StackRail from './rail.gts'
+import { documentsOf } from './documents.gts'
+import { Crumbs, FrameHead, Problem } from './head.gts'
+import PrInspector from './inspector.gts'
+import FrameTabs, { type TabItem } from './frame-tabs.gts'
 
-interface TabItem {
-  tab: Tab
-  /** The value of the tab: the key of each item, and the value of the Tabs component. */
-  id: string
-  count: number
-  models: [string, string, number, string]
-}
-
-const isTab = (item: TabItem, tab: Tab) => item.tab === tab
-
-/** The count in the label of a tab, for example the 3 of "Checks 3". Polish counts the rounds. */
-const countOf = (counts: PrFrame['counts'], rounds: number, tab: Tab): number =>
+/**
+ * The count in the label of a tab, for example the 3 of "Checks 3". Documents counts the pages,
+ * and Polish the rounds.
+ */
+const countOf = (counts: PrFrame['counts'], pages: number, rounds: number, tab: Tab): number =>
   Tab.match(tab)
     .when([Tab.Conversation], () => counts.conversation)
     .when([Tab.Commits], () => counts.commits)
     .when([Tab.Checks], () => counts.checks)
     .when([Tab.Files], () => counts.files)
+    .when([Tab.Documents], () => pages)
     .when([Tab.Polish], () => rounds)
     .exhaustive()
-const commitsText = (count: number) => `${count} ${count === 1 ? 'commit' : 'commits'}`
-const isAccount = (offer: Offer) => offer.kind === 'account'
-const loginOf = (offer: Offer) => (offer.kind === 'account' ? offer.login : '')
-const urlOf = (offer: Offer) => (offer.kind === 'install' ? offer.url : '')
-/** The header names a pull request that is not open: Merged or Closed. */
-const stateWord = (frame: PrFrame) =>
-  frame.state === PullRequestState.Open ? null : frame.state.label
 
 /**
- * The PR frame (FR-9): one pull request in place, in the same window. The header has the title,
- * the number, the head and base, the state, the place in the stack and the five signals. The
- * tabs are Conversation, Commits, Checks, Files changed and Polish (FR-16 of the ladders and
- * insights PRD): each tab is a link of the
- * route, so Back and a reload keep it. On the desktop, the stack rail and the plan panel are next
- * to the page. In two panes (FR-25), the rail is next to the page, and link chips take the place
- * of the plan panel; in Files changed, the file list takes the place of the rail, and the rail is
- * a stack menu. On a phone (FR-24), the rail is a stack menu, with the chips.
+ * The PR frame (FR-9) in the three panes (board Main). The toolbar has the breadcrumb (repo,
+ * stack, pull request), the place in the stack, Refresh, Open on GitHub and the inspector button.
+ * The sidebar tree takes the place of the stack rail and of Back. The centre has the title, the
+ * branches, the signals and the tabs Conversation, Commits, Checks, Files changed, Documents and
+ * Polish (FR-16 of the ladders and insights PRD): each tab is a link of the route. The inspector
+ * has the tabs Plan, Review and Details. Only the desktop layout has room for the inspector: in two
+ * panes (FR-25) and on a phone (FR-24), link chips take its place.
  */
 export default class PrFrameView extends Component<{
   Args: {
@@ -78,14 +55,15 @@ export default class PrFrameView extends Component<{
 }> {
   @service('pr-frame') declare prFrame: PrFrameService
   @service('stack-list') declare stackList: StackListService
-  @service declare host: HostService
-  @service declare navigation: NavigationService
   @service declare router: RouterService
 
   @tracked layout: FrameLayout = FrameLayout.Desktop
 
   setWidth = (width: number): void => {
-    this.layout = frameLayoutFor(width)
+    // The shell also reports a change of its height: a set of the same layout would render the
+    // diff again, and the diff then drops the row that n or p went to.
+    const layout = frameLayoutFor(width)
+    if (layout !== this.layout) this.layout = layout
   }
 
   get frame(): PrFrame | null {
@@ -94,7 +72,8 @@ export default class PrFrameView extends Component<{
 
   /**
    * The five signals, on the pull request of the answer with the restack need of the list. The
-   * polish signal comes from the list (FR-14): No rounds when the list does not have the PR.
+   * restack and the polish signals come from the list (FR-14 and the restack query): the PR
+   * answer has no restack need, and the list can come after it.
    */
   get member(): Member | null {
     const frame = this.frame
@@ -102,7 +81,11 @@ export default class PrFrameView extends Component<{
     const listed = this.stackList.memberOf(frame.pr.repo, frame.pr.number)?.member
     return {
       pr: frame.pr,
-      signals: { ...signalsOf(frame.pr), polish: listed?.signals.polish ?? PolishSignal.None },
+      signals: {
+        ...signalsOf(frame.pr),
+        ...(listed ? { restack: listed.signals.restack } : {}),
+        polish: listed?.signals.polish ?? PolishSignal.None,
+      },
       green: isGreen(frame.pr),
       depth: 0,
       parent: null,
@@ -129,28 +112,30 @@ export default class PrFrameView extends Component<{
   }
 
   /**
-   * The link to the stack page over the frame (board PullRequest): "Stack #5 · Playwright driver"
-   * with the one plan of the stack, else "Stack #5". Null for a pull request in no GitHub stack.
+   * The crumb of the stack: "Stack #12" and the models of the stack page, or null for a pull
+   * request in no stack of the list.
    */
-  get stackLink(): { text: string; models: [string, string, string] } | null {
+  get stack(): { text: string; models: [string, string, string] } | null {
     const frame = this.frame
     const group = frame ? this.stackList.memberOf(frame.pr.repo, frame.pr.number)?.group : null
     const models = group ? stackModels(group) : null
-    if (!group || !models) return null
-    const [line, ...more] = this.stackList.planOf(group)
-    const stack = `Stack #${models[2]}`
-    return { text: line && more.length === 0 ? `${stack} · ${line.prd.title}` : stack, models }
+    return models ? { text: `Stack #${models[2]}`, models } : null
   }
 
-  /** The rail is next to the page on the desktop, and in two panes except in Files changed. */
-  get showRail(): boolean {
-    if (this.layout === FrameLayout.Desktop) return true
-    return this.layout === FrameLayout.Panes && this.args.model.tab !== Tab.Files
+  /** The place in the stack, for example "2 of 4", or an empty text. */
+  get position(): string {
+    const stack = this.frame?.pr.stack
+    return stack ? `${stack.position} of ${stack.size}` : ''
   }
 
-  /** Only the desktop has room for the plan panel. The other layouts show its chips. */
-  get showPlan(): boolean {
+  /** Only the desktop has room for the inspector. The other layouts show its chips. */
+  get showInspector(): boolean {
     return this.layout === FrameLayout.Desktop
+  }
+
+  /** The group of the link chips, which take the place of the inspector in the other layouts. */
+  get chipsGroup(): Group | null {
+    return this.showInspector ? null : this.group
   }
 
   /** The place of Files changed in the route: the file and the line (FR-25). */
@@ -163,12 +148,19 @@ export default class PrFrameView extends Component<{
     const frame = this.frame
     if (frame === null) return []
     const rounds = this.stackList.ladderOf(frame.pr)?.rungs.length ?? 0
+    const pages = documentsOf(frame, this.stackList).length
     return Tab.values.map(tab => ({
       tab,
       id: tab.value,
-      count: countOf(frame.counts, rounds, tab),
+      count: countOf(frame.counts, pages, rounds, tab),
       models: prModels(frame.pr, tab),
     }))
+  }
+
+  /** Reads the list and the pull request again. */
+  refresh = (): void => {
+    this.stackList.refreshNow()
+    void this.prFrame.refresh()
   }
 
   get problemText(): string {
@@ -209,165 +201,52 @@ export default class PrFrameView extends Component<{
 
   <template>
     <section
-      class='kiln-pr-frame'
+      class='kiln-page kiln-pr-frame'
       aria-busy={{if this.prFrame.busy 'true' 'false'}}
       aria-labelledby='kiln-pr-frame-heading'
       data-layout={{this.layout.value}}
       data-test-kiln-pr-frame
       {{watchWidth this.setWidth}}
     >
-      <div class='kiln-pr-top'>
-        <Button
-          @variant='ghost'
-          @size='sm'
-          data-test-kiln-pr-frame-back
-          {{on 'click' this.navigation.back}}
-        ><Icon @icon={{ArrowLeft}} />Back</Button>
-        {{! Back stays: the desktop app has no back button of a browser. }}
-        {{#if this.stackLink}}
-          <LinkTo
-            @route='stack'
-            @models={{this.stackLink.models}}
-            class='kiln-pr-stack-link'
-            data-test-kiln-pr-frame-stack
-          ><Icon @icon={{ArrowLeft}} />{{this.stackLink.text}}</LinkTo>
-        {{/if}}
-      </div>
-      {{#if this.frame}}
-        {{#unless this.showRail}}
-          <StackRail @frame={{this.frame}} @tab={{@model.tab}} @menu={{true}} />
-        {{/unless}}
-      {{/if}}
+      <ShellToolbar @inspector={{this.showInspector}}>
+        <:default>
+          {{#if this.frame}}
+            <Crumbs @pr={{this.frame.pr}} @stack={{this.stack}} @position={{this.position}} />
+          {{/if}}
+        </:default>
+        <:actions>
+          <Button @variant='outline' {{on 'click' this.refresh}}>Refresh</Button>
+          {{#if this.frame}}
+            <LinkOut @url={{this.frame.pr.url}} @text='Open on GitHub' class='kiln-toolbar-link' />
+          {{/if}}
+        </:actions>
+      </ShellToolbar>
       {{#if this.problemText}}
-        <Empty class='kiln-pr-problem' as |e|>
-          <e.Header>
-            <e.Title id='kiln-pr-frame-heading' data-test-kiln-pr-frame-problem>
-              {{this.problemText}}
-            </e.Title>
-          </e.Header>
-          <e.Content>
-            {{#if this.prFrame.problem}}
-              {{#each this.prFrame.problem.offers as |offer|}}
-                {{#if (isAccount offer)}}
-                  <Button
-                    @variant='outline'
-                    data-test-kiln-pr-frame-offer
-                    {{on 'click' (fn this.useAccount (loginOf offer))}}
-                  >Use {{loginOf offer}}</Button>
-                {{else}}
-                  <Button
-                    @as='a'
-                    href={{urlOf offer}}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    data-test-kiln-pr-frame-offer
-                  >Install Kiln on this repo</Button>
-                {{/if}}
-              {{/each}}
-            {{else}}
-              <Button @variant='outline' {{on 'click' this.retry}}>Try again</Button>
-            {{/if}}
-          </e.Content>
-        </Empty>
+        <Problem
+          @text={{this.problemText}}
+          @problem={{this.prFrame.problem}}
+          @onAccount={{this.useAccount}}
+          @onRetry={{this.retry}}
+        />
       {{else if this.frame}}
-        <div class='kiln-pr-layout' data-rail={{if this.showRail 'true' 'false'}}>
-          {{#if this.showRail}}
-            <StackRail @frame={{this.frame}} @tab={{@model.tab}} />
-          {{/if}}
-          <div class='kiln-pr-main'>
-            <header class='kiln-pr-head'>
-              <p class='kiln-muted kiln-pr-crumb'>
-                <span>{{this.frame.pr.repo}}</span>
-                {{#if this.frame.positionText}}
-                  ·
-                  <span data-test-kiln-pr-frame-position>{{this.frame.positionText}}</span>
-                {{/if}}
-              </p>
-              <h1 id='kiln-pr-frame-heading' class='kiln-pr-heading'>
-                <span data-test-kiln-pr-frame-title>{{this.frame.pr.title}}</span>
-                <span
-                  class='kiln-muted'
-                  data-test-kiln-pr-frame-number
-                >#{{this.frame.pr.number}}</span>
-              </h1>
-              <p class='kiln-pr-sub' data-test-kiln-pr-frame-branches>
-                {{#if (stateWord this.frame)}}
-                  <Badge @variant='secondary' data-test-kiln-pr-frame-state>{{stateWord
-                      this.frame
-                    }}</Badge>
-                {{/if}}
-                {{this.frame.pr.author}}
-                wants to merge
-                {{commitsText this.frame.counts.commits}}
-                into
-                <code>{{this.frame.pr.base}}</code>
-                from
-                <code>{{this.frame.pr.head}}</code>
-              </p>
-              {{#let (unreadableText this.frame.unreadable) as |notice|}}
-                {{#if notice}}
-                  <Alert role='status' class='kiln-notice' as |alert|>
-                    <alert.Description data-test-kiln-pr-frame-notice>{{notice}}</alert.Description>
-                  </Alert>
-                {{/if}}
-              {{/let}}
-              {{#if this.member}}
-                <span class='kiln-signals' data-test-kiln-pr-frame-signals>
-                  <Signal @member={{this.member}} @kind='review' />
-                  <Signal @member={{this.member}} @kind='checks' />
-                  <Signal @member={{this.member}} @kind='restack' />
-                  <Signal @member={{this.member}} @kind='state' />
-                  <Signal @member={{this.member}} @kind='polish' />
-                </span>
-                {{#if this.group}}
-                  {{#unless this.showPlan}}
-                    <LinksChips @member={{this.member}} @group={{this.group}} />
-                  {{/unless}}
-                {{/if}}
-              {{/if}}
-            </header>
-            <Tabs @value={{@model.tab.value}} @activationMode='manual' @name='pr' as |t|>
-              <div {{t.list variant='line'}} class='kiln-pr-tabs' aria-label='Pull request'>
-                {{#each this.tabs key='id' as |tab|}}
-                  <LinkTo
-                    @route='pr'
-                    @models={{tab.models}}
-                    data-test-kiln-pr-tab
-                    {{t.trigger value=tab.id}}
-                  >
-                    {{tab.tab.label}}
-                    <Badge @variant='secondary' class='kiln-count'>{{tab.count}}</Badge>
-                  </LinkTo>
-                {{/each}}
-              </div>
-              {{#each this.tabs key='id' as |tab|}}
-                <t.Content @value={{tab.id}} class='kiln-pr-panel'>
-                  {{#if (isTab tab Tab.Conversation)}}
-                    <Conversation @frame={{this.frame}} />
-                  {{else if (isTab tab Tab.Commits)}}
-                    <Commits @frame={{this.frame}} />
-                  {{else if (isTab tab Tab.Checks)}}
-                    <Checks @frame={{this.frame}} />
-                  {{else if (isTab tab Tab.Polish)}}
-                    <PolishTab @frame={{this.frame}} />
-                  {{else}}
-                    <Files
-                      @frame={{this.frame}}
-                      @range={{this.range}}
-                      @layout={{this.layout}}
-                      @onRange={{this.setRange}}
-                      @place={{this.place}}
-                      @onPlace={{this.setPlace}}
-                    />
-                  {{/if}}
-                </t.Content>
-              {{/each}}
-            </Tabs>
-          </div>
-          {{#if this.showPlan}}
-            <PlanPanel @frame={{this.frame}} />
-          {{/if}}
-        </div>
+        <article class='kiln-pr-article'>
+          <FrameHead @frame={{this.frame}} @member={{this.member}} @group={{this.chipsGroup}} />
+          <FrameTabs
+            @tabs={{this.tabs}}
+            @selected={{@model.tab.value}}
+            @frame={{this.frame}}
+            @range={{this.range}}
+            @layout={{this.layout}}
+            @onRange={{this.setRange}}
+            @place={{this.place}}
+            @onPlace={{this.setPlace}}
+          />
+        </article>
+        {{#if this.showInspector}}
+          <ShellInspector @label='Inspector' @hideable={{true}} data-test-kiln-pr-inspector>
+            <PrInspector @frame={{this.frame}} @member={{this.member}} @group={{this.group}} />
+          </ShellInspector>
+        {{/if}}
         <LinksDialog />
       {{else}}
         <div class='kiln-pr-loading'>

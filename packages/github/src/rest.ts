@@ -3,7 +3,7 @@
 import { Method } from './enums.ts'
 
 export interface RestCall<Args extends unknown[]> {
-  method: typeof Method.Get
+  method: Method
   /** The path as the description has it. */
   template: string
   /** The status of the answer that Kiln reads. */
@@ -28,6 +28,35 @@ export interface DiffEntry {
 }
 
 export const REST = {
+  /**
+   * The installs of the Kiln GitHub App that the user can see, 100 on a page (Connections).
+   * https://docs.github.com/rest/apps/installations#list-app-installations-accessible-to-the-user-access-token
+   */
+  userInstallations: {
+    method: Method.Get,
+    template: '/user/installations',
+    status: 200,
+    reads: {
+      installation: ['id', 'account', 'target_type', 'repository_selection', 'created_at'],
+      'simple-user': ['login'],
+    },
+    path: (page: number) => `/user/installations?per_page=100&page=${page}`,
+  } satisfies RestCall<[number]>,
+
+  /**
+   * The repositories of one install that the user can see. Kiln reads only `total_count`, so it
+   * asks for one repository.
+   * https://docs.github.com/rest/apps/installations#list-repositories-accessible-to-the-user-access-token
+   */
+  installationRepositories: {
+    method: Method.Get,
+    template: '/user/installations/{installation_id}/repositories',
+    status: 200,
+    reads: {},
+    path: (installationId: number) =>
+      `/user/installations/${installationId}/repositories?per_page=1`,
+  } satisfies RestCall<[number]>,
+
   /**
    * The files of a pull request, with their patches, 100 on a page (3,000 at most).
    * https://docs.github.com/rest/pulls/pulls#list-pull-requests-files
@@ -94,7 +123,28 @@ export const REST = {
     path: (owner: string, repo: string, base: string, head: string) =>
       `/repos/${e(owner)}/${e(repo)}/compare/${e(base)}...${e(head)}?per_page=1`,
   } satisfies RestCall<[string, string, string, string]>,
+
+  /**
+   * Merges a pull request (Kiln plan WI-6, three-pane plan TP-9). Kiln sends the head SHA that it
+   * shows, so GitHub refuses the merge (409) when the head moved. The default merge method of the
+   * repo applies. https://docs.github.com/rest/pulls/pulls#merge-a-pull-request
+   */
+  merge: {
+    method: Method.Put,
+    template: '/repos/{owner}/{repo}/pulls/{pull_number}/merge',
+    status: 200,
+    reads: { 'pull-request-merge-result': ['sha', 'merged', 'message'] },
+    path: (owner: string, repo: string, number: number) =>
+      `/repos/${e(owner)}/${e(repo)}/pulls/${number}/merge`,
+  } satisfies RestCall<[string, string, number]>,
 } as const
+
+/** The answer of `REST.merge`. */
+export interface MergeAnswer {
+  sha: string
+  merged: boolean
+  message: string
+}
 
 /** The answer of `REST.compare`: where the head is from the base. */
 export interface CompareAnswer {

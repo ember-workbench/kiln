@@ -1,4 +1,4 @@
-import { ComponentHarness, Harness, testId } from '@harnessed-ts/core'
+import { ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
@@ -24,9 +24,28 @@ export class CyclesHarness extends ComponentHarness {
     return this.#text('kiln-cycles-scope')
   }
 
+  /** The tabs of the Insights area, for example `['Feature cycles', 'Coder insights 4']`. */
+  async tabs(): Promise<string[]> {
+    return this.#texts('kiln-insights-tab')
+  }
+
+  /** The tab of the page now, for example "Feature cycles". */
+  async currentTab(): Promise<string> {
+    const current = await this.elementBy(testId('kiln-insights-tab')).filter(
+      async tab => (await tab.attribute('aria-current')) === 'page',
+    )
+    return current.length === 1 ? flat(await current[0]!.text()) : ''
+  }
+
   /** The title of the page with no answer, such as "No team", or an empty text. */
   async empty(): Promise<string> {
     return this.#text('kiln-cycles-empty')
+  }
+
+  /** The error of a read that failed, or an empty text. */
+  async error(): Promise<string> {
+    const alert = this.elementBy(role('alert'))
+    return (await alert.count()) === 0 ? '' : flat(await alert.text())
   }
 
   /** Each metric card, for example "LIVE FEATURES 1.4 each week 31 features in 22 weeks". */

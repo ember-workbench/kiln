@@ -18,7 +18,7 @@ module('Acceptance | the ladder strip of each card (FR-14, FR-15, FR-27)', funct
     const cards = new StackListHarness(ember()).cards
 
     await cards.ladder(144).should.eql({
-      rounds: '3 rounds',
+      rounds: '3 rounds · level medium',
       status: 'Up to date at a1c9e02',
       bars: ['52 Round 1 3 open', '89 Round 2 1 open', '100 Round 3 None open'],
       health: 'Health 36 → 100 +64',
@@ -26,7 +26,7 @@ module('Acceptance | the ladder strip of each card (FR-14, FR-15, FR-27)', funct
       action: 'Open the ladder',
     })
     await cards.ladder(142).should.eql({
-      rounds: '1 round',
+      rounds: '1 round · level medium',
       status: 'Stale: 2 commits after round 1',
       bars: ['84 Round 1 1 open', '? Round 2 Due'],
       health: 'Health 79 → 84 +5',
@@ -34,7 +34,7 @@ module('Acceptance | the ladder strip of each card (FR-14, FR-15, FR-27)', funct
       action: 'Run round 2',
     })
     await cards.ladder(141).should.eql({
-      rounds: '2 rounds',
+      rounds: '2 rounds · level low',
       status: 'Up to date at 7d20b1e',
       bars: ['80 Round 1 1 open', '86 Round 2 None open'],
       health: 'Health 71 → 86 +15',

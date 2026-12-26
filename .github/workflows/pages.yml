@@ -16,7 +16,7 @@ name: pages
 # Until the move to /kiln/app/, the PWA was at /kiln/. docs/site/sw.js retires its service worker.
 #
 # It runs after CI passes on main (`workflow_run`), or by hand. The job preflight runs the deploy
-# checklist of the site target (`pnpm ship site --check`, CLAUDE.md "The change ladder and ship").
+# checklist of the site target (`pnpm ship site --check`, AGENTS.md "The change ladder and ship").
 # The job deploy runs only when the checklist passes and a file of the site changed since the last
 # deploy. The paths of the site target in .skillsaw/config.json are the one list of those files.
 # To answer an `ask` item, or (the owner only) to accept a blocking item, run the workflow by hand.
@@ -122,10 +122,13 @@ jobs:
       # The PWA under /kiln/app/. KILN_BASE is the path of the PWA, for the build
       # (vite.config.mjs, config/environment.js) and for the check. KILN_TRACKER_SERVER is the
       # Kiln server on Railway: the PWA calls it, and its policy allows it (app/vite-pwa.mjs).
+      # KILN_OTLP_ENDPOINT is the OTel Collector of Benchdog Observe: the RUM core of the PWA
+      # sends to it in the cookieless mode, and the policy allows it.
       - run: pnpm build
         env:
           KILN_BASE: /kiln/app/
           KILN_TRACKER_SERVER: https://kiln-api.ember-workbench.dev
+          KILN_OTLP_ENDPOINT: https://otel.ember-workbench.dev
       # The guide at /kiln/guide/: its rootURL and each file that its page loads are under it.
       - run: node scripts/check-guide.mjs docs-app/dist
       # The policy, the manifest and the shell list, as the gate checks them (NFR-4, NFR-8).
@@ -133,6 +136,7 @@ jobs:
         env:
           KILN_BASE: /kiln/app/
           KILN_TRACKER_SERVER: https://kiln-api.ember-workbench.dev
+          KILN_OTLP_ENDPOINT: https://otel.ember-workbench.dev
       # The demo and the stories, then the page, the PWA and the knowledge base in dist-site, and
       # the check of the links of the page.
       - run: pnpm site

@@ -110,37 +110,46 @@ export interface FieldShape {
   options: readonly string[]
 }
 
+function isHttps(raw: unknown): boolean {
+  try {
+    return typeof raw === 'string' && new URL(raw).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+const isDay = (raw: unknown) =>
+  typeof raw === 'string' && DATE.test(raw) && !Number.isNaN(Date.parse(raw))
+
 /** True when `raw` is a good value of a field of this kind. */
 export function checkFieldValue(field: FieldShape, raw: unknown): boolean {
   switch (field.kind) {
     case FieldKind.Number:
       return typeof raw === 'number' && Number.isFinite(raw)
     case FieldKind.Date:
-      return typeof raw === 'string' && DATE.test(raw) && !Number.isNaN(Date.parse(raw))
+      return isDay(raw)
     case FieldKind.Select:
       return typeof raw === 'string' && field.options.includes(raw)
     case FieldKind.Url:
-      try {
-        return typeof raw === 'string' && new URL(raw).protocol === 'https:'
-      } catch {
-        return false
-      }
+      return isHttps(raw)
     default:
       return typeof raw === 'string' && raw.trim().length > 0 && raw.length <= VALUE_MAX
   }
 }
 
-/** The custom field of a raw entry, or undefined. A select field has one option or more. */
+/** A select field has one option or more, each one different. Another kind has none. */
+function optionsOk(kind: FieldKind, options: readonly string[]): boolean {
+  if (kind !== FieldKind.Select) return options.length === 0
+  return options.length > 0 && options.every(isName) && new Set(options).size === options.length
+}
+
+/** The custom field of a raw entry, or undefined. */
 export function readField(raw: unknown): (FieldShape & { name: string }) | undefined {
   const read = readOr(CustomFieldValue, raw)
   const kind = read && FieldKind.valueFor(read.kind)
   if (!read || !kind || !isName(read.name)) return undefined
-  const options = read.options
-  const ok =
-    kind === FieldKind.Select
-      ? options.length > 0 && options.every(isName) && new Set(options).size === options.length
-      : options.length === 0
-  return ok ? { name: read.name, kind, options } : undefined
+  const { name, options } = read
+  return optionsOk(kind, options) ? { name, kind, options } : undefined
 }
 
 /** The role of `login` in the view of the document. No role is a member. */
@@ -154,36 +163,43 @@ type View = (map: never, key: string) => JsonValue | undefined
 const at = (view: View, map: string, key: string) =>
   (view as (m: string, k: string) => JsonValue | undefined)(map, key)
 
+function checkType(raw: unknown): boolean {
+  const read = readOr(IssueTypeValue, raw)
+  return read !== undefined && isName(read.name)
+}
+
+function checkTemplate(raw: unknown, view: View): boolean {
+  const read = readOr(TemplateValue, raw)
+  if (!read || !isName(read.name) || read.title.length > 200) return false
+  return (
+    (read.type === null || at(view, 'types', read.type) !== undefined) &&
+    Priority.valueFor(read.priority) !== undefined &&
+    read.labels.every(label => label.length > 0)
+  )
+}
+
+function checkRule(raw: unknown, view: View): boolean {
+  const read = readOr(RuleValue, raw)
+  if (!read || !isName(read.name)) return false
+  const workflow = at(view, 'team', 'workflow')
+  const states = Array.isArray(workflow)
+    ? workflow.map(state => (state as { id?: unknown }).id)
+    : DEFAULT_STATE_IDS
+  if (!states.includes(read.state)) return false
+  return ruleValueOk(RuleField.valueFor(read.field), read.value, view)
+}
+
 /** True when `raw` is a good entry of a map of the settings: types, fields, templates, rules. */
 export function checkSetting(map: SettingMap, raw: unknown, view: View): boolean {
   switch (map) {
-    case 'types': {
-      const read = readOr(IssueTypeValue, raw)
-      return read !== undefined && isName(read.name)
-    }
+    case 'types':
+      return checkType(raw)
     case 'fields':
       return readField(raw) !== undefined
-    case 'templates': {
-      const read = readOr(TemplateValue, raw)
-      return (
-        read !== undefined &&
-        isName(read.name) &&
-        read.title.length <= 200 &&
-        (read.type === null || at(view, 'types', read.type) !== undefined) &&
-        Priority.valueFor(read.priority) !== undefined &&
-        read.labels.every(label => label.length > 0)
-      )
-    }
-    case 'rules': {
-      const read = readOr(RuleValue, raw)
-      if (!read || !isName(read.name)) return false
-      const workflow = at(view, 'team', 'workflow')
-      const states = Array.isArray(workflow)
-        ? workflow.map(state => (state as { id?: unknown }).id)
-        : DEFAULT_STATE_IDS
-      if (!states.includes(read.state)) return false
-      return ruleValueOk(RuleField.valueFor(read.field), read.value, view)
-    }
+    case 'templates':
+      return checkTemplate(raw, view)
+    case 'rules':
+      return checkRule(raw, view)
   }
 }
 
@@ -200,16 +216,17 @@ const DEFAULT_STATE_IDS: readonly string[] = [
   'canceled',
 ]
 
-function ruleValueOk(field: RuleField | undefined, value: string | null, view: View) {
+/** True when the value of a rule fits its field. A priority and a label need a value. */
+function ruleValueOk(field: RuleField | undefined, value: string | null, view: View): boolean {
+  if (value === null) return field === RuleField.Assignee || field === RuleField.Type
   switch (field) {
     case RuleField.Assignee:
-      return value === null || value.length > 0
-    case RuleField.Priority:
-      return value !== null && Priority.valueFor(value) !== undefined
     case RuleField.Label:
-      return value !== null && value.length > 0
+      return value.length > 0
+    case RuleField.Priority:
+      return Priority.valueFor(value) !== undefined
     case RuleField.Type:
-      return value === null || (isId(value) && at(view, 'types', value) !== undefined)
+      return isId(value) && at(view, 'types', value) !== undefined
     default:
       return false
   }
@@ -247,13 +264,18 @@ export function checkParityChange(change: ParityChange, view: View): DocProblem 
 
 /** A role, or the mark of a rule that ran. */
 function checkServerEntry({ map, key, after }: ParityChange): DocProblem | null {
-  if (map === 'roles')
-    return after === undefined || (typeof after === 'string' && TeamRole.valueFor(after))
-      ? null
-      : DocProblem.BadValue
+  const isGood = map === 'roles' ? isRole : isFired(key) && isNumber
+  if (!isGood) return DocProblem.BadValue
+  return after === undefined || isGood(after) ? null : DocProblem.BadValue
+}
+
+const isRole = (raw: unknown) => typeof raw === 'string' && TeamRole.valueFor(raw) !== undefined
+const isNumber = (raw: unknown) => typeof raw === 'number'
+
+/** True for the key `<rule id>/<issue id>/<event id>`. */
+function isFired(key: string): boolean {
   const [rule, issue, event, ...rest] = key.split('/')
-  if (!isId(rule) || !isId(issue) || !event || rest.length > 0) return DocProblem.BadValue
-  return after === undefined || typeof after === 'number' ? null : DocProblem.BadValue
+  return isId(rule) && isId(issue) && Boolean(event) && rest.length === 0
 }
 
 /** A type, a field, a template or a rule: of the admins, in their own name. */

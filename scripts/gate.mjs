@@ -24,6 +24,13 @@ export const STEPS = [
   // The site (scripts/site.mjs): the demo and the stories, then the page, the PWA of the build
   // step and the knowledge base in dist-site, and the check of its links.
   ['site', 'pnpm site'],
+  // The click test of the demo (three-pane plan TP-9): each control of each screen has an effect.
+  ['controls', 'node scripts/demo-controls.mjs'],
+  // The screen check of the demo (TP-11): no empty screen or tab bar, and the content uses the
+  // width of the centre pane at 1440 and 2560 px, on each screen and each pull request page.
+  ['screens', 'node scripts/demo-screens.mjs'],
+  // The interviews of the demo (design A): one feature goes from its idea to the Stack step.
+  ['interviews', 'node scripts/demo-interviews.mjs'],
   ['lint', 'pnpm lint'],
   ['typecheck', 'pnpm typecheck'],
   ['unit', 'pnpm test'],

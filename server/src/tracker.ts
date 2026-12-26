@@ -23,6 +23,7 @@ import {
   type AgentIssue,
   DocRefused,
   fileOpsIssue,
+  GITHUB_ISSUE,
   importIssues,
   isId,
   linearAuthor,
@@ -33,7 +34,10 @@ import {
   type Author,
   type ExternalIssue,
   type ImportSource,
+  type Issue,
   type OpsIssue,
+  type Relation,
+  type StateChange,
   type WorkflowState,
   type ReleaseStep,
   TeamDoc,
@@ -45,7 +49,8 @@ import { randomUUID } from 'node:crypto'
 import { AGENT_COMMENTS, AGENT_THREADS, ToolError } from './agents.ts'
 import type { PullRequestMove } from './hooks.ts'
 import type { KilnUser } from './sessions.ts'
-import type { AuthzStore } from '@benchdog-ts/authz'
+import { GitHubOrgError } from '@benchdog-ts/authz'
+import type { GrantSource } from './org-roles.ts'
 import { hasRole, rolesIn, WRITER_ROLES } from './policy.ts'
 
 /** The one workspace of a Kiln server: the key ledger and the projection are for it. */
@@ -108,8 +113,8 @@ export interface TrackerOptions {
   log: (line: string) => void
   /** Runs after each pass of a team, for example the webhooks out (FR-29). */
   afterPass?: (team: string) => Promise<unknown>
-  /** The grants of Benchdog Authz: the one source of truth for the role of a member (D3). */
-  grants: Pick<AuthzStore, 'grantsFor'>
+  /** The grants of each login, from the teams of the GitHub org: the roles of a member. */
+  grants: GrantSource
 }
 
 export class Tracker {
@@ -147,18 +152,27 @@ export class Tracker {
     const { user, room, doc } = context
     if (!user || teamOf(room) === null) return false
     const text = ISSUE_TEXT.exec(doc)?.[1]
-    // Only the server writes a Linear-backed team (FR-27); Kiln does not mirror the issue texts.
-    // An agent comments through the MCP tools only: it does not write an issue text (FR-28).
-    // Only an owner, an admin or a member of the team writes an issue text (FR-29). A guest, a
-    // revoked login and a login with a deny grant only read: the check fails closed.
-    if (text !== undefined)
-      return (
-        user.agentTeam === undefined &&
-        isId(text) &&
-        !(await this.linearBacked(teamOf(room)!)) &&
-        (await this.#writer(teamOf(room)!, user.id))
-      )
-    if (doc !== TEAM_DOC) return false
+    if (text !== undefined) return this.#mayWriteText(user, teamOf(room)!, text)
+    return doc === TEAM_DOC && this.#checkTeamUpdate(update, user, room)
+  }
+
+  /**
+   * Only the server writes a Linear-backed team (FR-27); Kiln does not mirror the issue texts.
+   * An agent comments through the MCP tools only: it does not write an issue text (FR-28).
+   * Only an owner, an admin or a member of the team writes an issue text (FR-29). A guest, a
+   * revoked login and a login with a deny grant only read: the check fails closed.
+   */
+  async #mayWriteText(user: KilnUser, team: string, issue: string): Promise<boolean> {
+    return (
+      user.agentTeam === undefined &&
+      isId(issue) &&
+      !(await this.linearBacked(team)) &&
+      (await this.#writer(team, user.id))
+    )
+  }
+
+  /** The check of an update of the team document, on a copy of the stored document. */
+  async #checkTeamUpdate(update: Uint8Array, user: KilnUser, room: string): Promise<boolean> {
     // shortcut: loads each stored update for each check; keep a copy of each room in memory, or
     // compact the updates (Dovetail ADR 0029), when a team document gets slow to load.
     const current = await this.#load(room)
@@ -168,7 +182,7 @@ export class Tracker {
       const problems = checkUpdate(current, update, { kind, id: user.id })
       if (problems.length === 0) return true
       const named = problems.map(p => `${p.map}/${safeKey(p.key)} ${p.problem.value}`).join(', ')
-      this.#options.log(`refused update ${room}/${doc}: ${named}`)
+      this.#options.log(`refused update ${room}/${TEAM_DOC}: ${named}`)
       return false
     } finally {
       current.destroy()
@@ -238,19 +252,14 @@ export class Tracker {
   }
 
   /**
-   * Files an issue in the team OPS (FR-19), and lets the owners into its room. Gives the key of
-   * a new issue, or null when an open issue of the same kind and flag has it already.
+   * Files an issue in the team OPS (FR-19). The owners join its room with the team role that the
+   * GitHub org gives them. Gives the key of a new issue, or null when an open issue of the same
+   * kind and flag has it already.
    */
-  async fileOps(issue: OpsIssue, at: number, owners: readonly string[]): Promise<string | null> {
+  async fileOps(issue: OpsIssue, at: number): Promise<string | null> {
     const { id, filed } = await this.#change(OPS_TEAM, doc =>
       fileOpsIssue(doc, issue, benchdogAt(at)),
     )
-    if (owners.length > 0)
-      await this.#options.db
-        .insertInto('kiln_team_members')
-        .values(owners.map(login => ({ team: OPS_TEAM, login })))
-        .onConflict(conflict => conflict.columns(['team', 'login']).doNothing())
-        .execute()
     if (!filed) return null
     const row = await this.#options.db
       .selectFrom('tracker_issues')
@@ -263,10 +272,17 @@ export class Tracker {
 
   /**
    * True when the login writes the issue texts of the team (FR-29): its effective roles (deny
-   * grants applied) have `owner`, `team-admin` or `team-member`. Else false: fail closed.
+   * grants applied) have `owner`, `team-admin` or `team-member`. Else false: fail closed, also
+   * when GitHub does not give the roles.
    */
   async #writer(team: string, login: string): Promise<boolean> {
-    return hasRole(await rolesIn(this.#options.grants, team, login), WRITER_ROLES)
+    try {
+      return hasRole(await rolesIn(this.#options.grants, team, login), WRITER_ROLES)
+    } catch (error) {
+      if (!(error instanceof GitHubOrgError)) throw error
+      this.#options.log(`roles: ${error.message}`)
+      return false
+    }
   }
 
   /** True when Linear backs the team (FR-27). */
@@ -320,13 +336,9 @@ export class Tracker {
   }
 
   /** Writes a Linear issue into its team, as Linear. Gives its key. */
-  async mirrorLinear(
-    team: string,
-    issue: ExternalIssue,
-    kiln?: { min: number | null; median: number | null; max: number | null },
-  ): Promise<string> {
+  async mirrorLinear(team: string, issue: ExternalIssue): Promise<string> {
     const at = this.#options.now()
-    await this.#change(team, doc => mirrorIssue(doc, issue, linearAuthor(at), kiln))
+    await this.#change(team, doc => mirrorIssue(doc, issue, linearAuthor(at)))
     return issue.key
   }
 
@@ -341,7 +353,8 @@ export class Tracker {
   /**
    * Imports issues of another tracker into a team of Kiln (FR-27): the issues, then the pass
    * gives their keys, then each old key goes into the ledger and the document as an alias. The
-   * ledger refuses an old key that another issue or a team prefix has: `refused` names it.
+   * ledger refuses an old key that another issue or a team prefix has, and the document has no
+   * alias for a text that is no key: `refused` names each one, and its issue stays.
    */
   async importIssues(team: string, source: ImportSource, issues: readonly ExternalIssue[]) {
     const report = await this.#change(team, doc =>
@@ -350,8 +363,8 @@ export class Tracker {
     const aliases: [string, string][] = []
     const refused: string[] = []
     for (const [key, id] of report.ids) {
-      const added = await this.#ledger.addAlias(key, id)
-      if (added.ok) aliases.push([added.value, id])
+      const added = isOldKey(key) ? await this.#ledger.addAlias(key, id) : null
+      if (added?.ok) aliases.push([added.value, id])
       else refused.push(key)
     }
     await this.#change(team, doc => {
@@ -449,9 +462,7 @@ export class Tracker {
   async #change<T>(team: string, change: (doc: TeamDoc) => T | Promise<T>): Promise<T> {
     const room = `team:${team}`
     const { result, changed } = await this.#options.db.transaction().execute(async trx => {
-      await sql`select pg_advisory_xact_lock(hashtext(${`tracker:${WORKSPACE}:${team}`}))`.execute(
-        trx,
-      )
+      await lockTeam(trx, team)
       const handle = await this.#load(room)
       try {
         const before = handle.encodeStateVector()
@@ -582,25 +593,27 @@ export class Tracker {
       const doc = new TeamDoc(handle)
       const before = handle.encodeStateVector()
       if (doc.team().key !== prefix) doc.giveTeamKey(prefix)
-      const { issues } = doc.issues()
-      const stale = issues.filter(
-        issue => issue.key === null || parseKey(issue.key)?.prefix !== prefix,
-      )
-      if (stale.length > 0) {
-        const result = await this.#ledger.assign(team, stale)
-        if (!result.ok) throw new Error(`the ledger refused the keys: ${result.problem.value}`)
-        const aliases = handle.map('aliases')
-        for (const { issue, key, fresh } of result.value) {
-          if (doc.issue(issue)?.key !== key) doc.giveKey(issue, key)
-          if (fresh) continue
-          for (const alias of await this.#ledger.aliasesOf(issue))
-            if (aliases.get(alias) !== issue) doc.addAlias(alias, issue)
-        }
-      }
+      const stale = doc
+        .issues()
+        .issues.filter(issue => issue.key === null || parseKey(issue.key)?.prefix !== prefix)
+      if (stale.length > 0) await this.#assignKeys(team, doc, stale)
       const update = handle.encodeUpdate(before)
       if (!sameState(before, handle.encodeStateVector())) await this.#write(room, update)
     } finally {
       handle.destroy()
+    }
+  }
+
+  /** Gives each issue its key of the ledger, and the aliases of an issue that had a key before. */
+  async #assignKeys(team: string, doc: TeamDoc, stale: readonly Issue[]) {
+    const result = await this.#ledger.assign(team, stale)
+    if (!result.ok) throw new Error(`the ledger refused the keys: ${result.problem.value}`)
+    const aliases = doc.doc.map('aliases')
+    for (const { issue, key, fresh } of result.value) {
+      if (doc.issue(issue)?.key !== key) doc.giveKey(issue, key)
+      if (fresh) continue
+      for (const alias of await this.#ledger.aliasesOf(issue))
+        if (aliases.get(alias) !== issue) doc.addAlias(alias, issue)
     }
   }
 
@@ -632,103 +645,32 @@ export class Tracker {
    * transaction lock is free at the commit, so it runs through a pooler in transaction mode.
    */
   async #project(room: string, team: string) {
-    const at = (ms: number) => new Date(ms)
     await this.#options.db.transaction().execute(async trx => {
-      await sql`select pg_advisory_xact_lock(hashtext(${`tracker:${WORKSPACE}:${team}`}))`.execute(
-        trx,
-      )
+      await lockTeam(trx, team)
       const handle = await this.#load(room)
       try {
         const doc = new TeamDoc(handle)
-        const settings = doc.team()
-        // shortcut: writes each row of the team again at each pass; write only the changed keys
-        // when a team gets near the 20,000 issues of DEC-10.
-        for (const table of [
-          'tracker_state_changes',
-          'tracker_relations',
-          'tracker_issues',
-        ] as const)
-          await trx
-            .deleteFrom(table)
-            .where('workspace', '=', WORKSPACE)
-            .where('team', '=', team)
-            .execute()
-        const row = {
-          workspace: WORKSPACE,
-          team,
-          key: settings.key,
-          name: settings.name,
-          scale: JSON.stringify(settings.scale),
-          workflow: JSON.stringify(workflowWire(settings.workflow)),
-          projected_at: at(this.#options.now()),
-        }
+        await deleteRows(trx, team)
+        const row = teamRow(team, doc, this.#options.now())
         await trx
           .insertInto('tracker_teams')
           .values(row)
           .onConflict(conflict => conflict.columns(['workspace', 'team']).doUpdateSet(row))
           .execute()
-        const { issues } = doc.issues()
-        if (issues.length > 0)
+        for (const part of partsOf(doc.issues().issues))
           await trx
             .insertInto('tracker_issues')
-            .values(
-              issues.map(issue => ({
-                workspace: WORKSPACE,
-                team,
-                issue: issue.id,
-                key: issue.key,
-                title: issue.title,
-                state: issue.state,
-                priority: issue.priority.value,
-                estimate_min: issue.estimate.min ?? null,
-                estimate_median: issue.estimate.median ?? null,
-                estimate_max: issue.estimate.max ?? null,
-                assignee: issue.assignee,
-                labels: JSON.stringify(issue.labels),
-                parent: issue.parent,
-                project: issue.project,
-                cycle: issue.cycle,
-                due: issue.due,
-                flag: issue.flag,
-                rank: issue.rank,
-                created_at: at(issue.createdAt),
-                created_by: issue.createdBy,
-              })),
-            )
+            .values(part.map(issue => issueRow(team, issue)))
             .execute()
-        const relations = doc.relations()
-        if (relations.length > 0)
+        for (const part of partsOf(doc.relations()))
           await trx
             .insertInto('tracker_relations')
-            .values(
-              relations.map(relation => ({
-                workspace: WORKSPACE,
-                team,
-                from_issue: relation.from,
-                kind: relation.kind.value,
-                to_issue: relation.to,
-                by: relation.by,
-                at: at(relation.at),
-              })),
-            )
+            .values(part.map(relation => relationRow(team, relation)))
             .execute()
-        const changes = doc.history()
-        if (changes.length > 0)
+        for (const part of partsOf(doc.history()))
           await trx
             .insertInto('tracker_state_changes')
-            .values(
-              changes.map(change => ({
-                workspace: WORKSPACE,
-                team,
-                issue: change.issue,
-                event: change.event,
-                from_state: change.from,
-                to_state: change.to,
-                at: at(change.at),
-                actor_kind: change.actor.kind.value,
-                actor_id: change.actor.id,
-              })),
-            )
+            .values(part.map(change => changeRow(team, change)))
             .execute()
       } finally {
         handle.destroy()
@@ -758,6 +700,96 @@ export class Tracker {
       origin: SERVER_ORIGIN,
     })
   }
+}
+
+/** True for a key that the document takes as an alias: `ENG-12`, or an issue of GitHub. */
+const isOldKey = (key: string) => parseKey(key) !== null || GITHUB_ISSUE.test(key.trim())
+
+/** Takes the lock of the team until the transaction ends. */
+const lockTeam = (trx: KilnDatabase, team: string) =>
+  sql`select pg_advisory_xact_lock(hashtext(${`tracker:${WORKSPACE}:${team}`}))`.execute(trx)
+
+/* The rows of the projection --------------------------------------------------------------- */
+
+/**
+ * Deletes the rows of the team, but the row of `tracker_teams`.
+ * shortcut: writes each row of the team again at each pass; write only the changed keys when a
+ * team gets near the 20,000 issues of DEC-10.
+ */
+async function deleteRows(trx: KilnDatabase, team: string): Promise<void> {
+  for (const table of ['tracker_state_changes', 'tracker_relations', 'tracker_issues'] as const)
+    await trx
+      .deleteFrom(table)
+      .where('workspace', '=', WORKSPACE)
+      .where('team', '=', team)
+      .execute()
+}
+
+function teamRow(team: string, doc: TeamDoc, now: number) {
+  const settings = doc.team()
+  return {
+    workspace: WORKSPACE,
+    team,
+    key: settings.key,
+    name: settings.name,
+    workflow: JSON.stringify(workflowWire(settings.workflow)),
+    projected_at: new Date(now),
+  }
+}
+
+const issueRow = (team: string, issue: Issue) => ({
+  workspace: WORKSPACE,
+  team,
+  issue: issue.id,
+  key: issue.key,
+  title: issue.title,
+  state: issue.state,
+  priority: issue.priority.value,
+  estimate_min: issue.estimate.min ?? null,
+  estimate_median: issue.estimate.median ?? null,
+  estimate_max: issue.estimate.max ?? null,
+  assignee: issue.assignee,
+  labels: JSON.stringify(issue.labels),
+  parent: issue.parent,
+  project: issue.project,
+  cycle: issue.cycle,
+  due: issue.due,
+  flag: issue.flag,
+  rank: issue.rank,
+  created_at: new Date(issue.createdAt),
+  created_by: issue.createdBy,
+})
+
+const relationRow = (team: string, relation: Relation) => ({
+  workspace: WORKSPACE,
+  team,
+  from_issue: relation.from,
+  kind: relation.kind.value,
+  to_issue: relation.to,
+  by: relation.by,
+  at: new Date(relation.at),
+})
+
+const changeRow = (team: string, change: StateChange) => ({
+  workspace: WORKSPACE,
+  team,
+  issue: change.issue,
+  event: change.event,
+  from_state: change.from,
+  to_state: change.to,
+  at: new Date(change.at),
+  actor_kind: change.actor.kind.value,
+  actor_id: change.actor.id,
+})
+
+/** The rows of one insert. Postgres takes 65,535 parameters in one statement. */
+const ROWS = 1000
+
+/** The rows in parts that one insert can take. */
+function partsOf<T>(rows: readonly T[]): T[][] {
+  return Array.from({ length: Math.ceil(rows.length / ROWS) }, (_, part) =>
+    rows.slice(part * ROWS, (part + 1) * ROWS),
+  )
 }
 
 /** A document of the store, from its stored updates. */

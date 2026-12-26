@@ -18,6 +18,7 @@ export function pr(fields: Partial<PullRequest> & { number: number }): PullReque
     headOid: `${fields.number}`.padStart(40, '0'),
     isCrossRepository: false,
     reviewDecision: ReviewDecision.Approved,
+    viewerApproved: false,
     checks: StatusState.Success,
     checkCounts: { total: 4, failing: 0 },
     additions: 10,

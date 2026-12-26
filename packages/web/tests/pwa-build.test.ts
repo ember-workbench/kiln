@@ -63,6 +63,33 @@ describe('the policy of the PWA (NFR-4)', () => {
     ])
   })
 
+  it('connects to the OTel Collector of Benchdog Observe too, when the build sets it', () => {
+    const policy = directives(
+      contentSecurityPolicy(
+        'https://kiln-auth.ember-workbench.dev',
+        'https://kiln-api.ember-workbench.dev',
+        'https://otel.ember-workbench.dev/',
+      ),
+    )
+
+    expect(policy.get('connect-src')).toEqual([
+      'https://api.github.com',
+      'https://kiln-auth.ember-workbench.dev',
+      'https://kiln-api.ember-workbench.dev',
+      'https://otel.ember-workbench.dev',
+    ])
+  })
+
+  it('refuses a Collector with no TLS', () => {
+    expect(() =>
+      contentSecurityPolicy(
+        'https://kiln-auth.ember-workbench.dev',
+        null,
+        'http://otel.ember-workbench.dev',
+      ),
+    ).toThrow(/https/)
+  })
+
   it('refuses a tracker server with no TLS', () => {
     expect(() =>
       contentSecurityPolicy('https://kiln-auth.ember-workbench.dev', 'http://kiln-api.example'),
@@ -110,6 +137,17 @@ describe('the shell of the PWA (FR-4, NFR-8)', () => {
     expect(shellVersion(shellFiles(built.map(f => f.replace('3f2a', '77d0'))))).not.toBe(version)
   })
 
+  // The loading state (work item 5): the static shell of board Loading A is inline in the page, so
+  // a change of the page alone must give a new version, or the old shell stays in the cache.
+  it('has a version that changes when the page changes, also with the same files', () => {
+    const files = shellFiles(built)
+    const version = shellVersion(files, '<div id="kiln-boot">A</div>')
+
+    expect(shellVersion(files, '<div id="kiln-boot">A</div>')).toBe(version)
+    expect(shellVersion(files, '<div id="kiln-boot">B</div>')).not.toBe(version)
+    expect(shellVersion(files, '<div id="kiln-boot">A</div>')).not.toBe(shellVersion(files))
+  })
+
   it('has a manifest that installs at the root, as a standalone app', () => {
     const manifest = webManifest()
 
@@ -141,6 +179,19 @@ describe('the shell of the PWA (FR-4, NFR-8)', () => {
     expect(head).toMatch(
       /connect-src https:\/\/api\.github\.com https:\/\/kiln-auth\.ember-workbench\.dev https:\/\/kiln-api\.ember-workbench\.dev;/,
     )
+  })
+})
+
+describe('the Collector in the head of the page', () => {
+  it('puts the Collector into the policy of the head', () => {
+    const head = pwaHead(
+      'https://kiln-auth.ember-workbench.dev',
+      '/kiln/app/',
+      'https://kiln-api.ember-workbench.dev',
+      'https://otel.ember-workbench.dev',
+    )
+
+    expect(head).toMatch(/ https:\/\/otel\.ember-workbench\.dev;/)
   })
 })
 

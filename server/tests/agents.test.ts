@@ -24,11 +24,19 @@ import { AGENT_COMMENTS, AGENT_THREADS } from '../src/agents.ts'
 import { createRooms, roomHooks } from '../src/rooms.ts'
 import { createSession, type KilnUser } from '../src/sessions.ts'
 import { loadDoc, Tracker } from '../src/tracker.ts'
-import { addMembers, ENV, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
+import {
+  addMembers,
+  addOwners,
+  ENV,
+  migratedDatabase,
+  serverDeps,
+  T0,
+  testGrants,
+} from './support.ts'
 
 const engine = yjsEngine()
 const ROOM = 'team:KLN'
-const SOURCE = { ...ENV, KILN_OWNERS: 'joe' }
+const SOURCE = ENV
 const joe: Author = { actor: { kind: ActorKind.Person, id: 'joe' }, at: T0, origin: 'joe' }
 const FULL = { min: 1, median: 2, max: 3 }
 const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64')
@@ -41,6 +49,7 @@ describe('agents take ready work (FR-28)', () => {
 
   beforeEach(async () => {
     ;({ db, pglite } = await migratedDatabase())
+    await addOwners('joe')
     docs = new PostgresDocPersistence(pglite)
     tracker = new Tracker({
       grants: testGrants(),
@@ -60,7 +69,7 @@ describe('agents take ready work (FR-28)', () => {
     doc.giveTeamKey('KLN')
     const issue = (title: string, state: string) => {
       const id = doc.createIssue({ title }, joe)
-      doc.set(id, 'estimate', FULL, joe)
+      doc.set(id, 'time', FULL, joe)
       doc.move(id, state, joe)
       doc.giveKey(id, `KLN-${doc.issues().issues.length}`)
       return id
@@ -199,6 +208,36 @@ describe('agents take ready work (FR-28)', () => {
         error: true,
         body: { error: 'Send { "team": "KLN" }, or no team' },
       })
+    })
+
+    it('refuses a tool that it does not have, and bad arguments', async () => {
+      await seed()
+      const { tool } = await mcp(await agentToken())
+      expect(await tool('kiln_merge')).toEqual({
+        error: true,
+        body: { error: 'No tool kiln_merge' },
+      })
+      const key = { error: 'Send { "key": "KLN-12" }' }
+      expect(await tool('kiln_issue')).toEqual({ error: true, body: key })
+      expect(await tool('kiln_take_issue')).toEqual({ error: true, body: key })
+      const comment = { error: 'Send { "key": "KLN-12", "body": "<the comment>" }' }
+      for (const args of [{ key: 'KLN-1' }, { key: 'KLN-1', body: ' ' }])
+        expect(await tool('kiln_comment_issue', args)).toEqual({ error: true, body: comment })
+      const missing = { error: 'No issue KLN-99 in the team KLN.' }
+      expect(await tool('kiln_issue', { key: 'KLN-99' })).toEqual({ error: true, body: missing })
+      expect(await tool('kiln_take_issue', { key: 'KLN-99' })).toEqual({
+        error: true,
+        body: missing,
+      })
+    })
+
+    it('gives a failure of the server to the client as an error of the call', async () => {
+      const token = await agentToken()
+      tracker.agentReadyIssues = async () => {
+        throw new Error('the database is down')
+      }
+      const { tool } = await mcp(token)
+      await expect(tool('kiln_ready_issues')).rejects.toThrow('the database is down')
     })
 
     it('gives one issue by its key', async () => {

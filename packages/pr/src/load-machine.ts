@@ -100,7 +100,10 @@ export class PrLoad<O = unknown> extends Machine<PrLoadState> {
       if (signal.aborted) throw error
       this.frame = null
       this.cannotRead = error instanceof CannotRead
-      this.offers = this.cannotRead ? await this.#deps.offers(request, signal) : null
+      const offers = this.cannotRead ? await this.#deps.offers(request, signal) : null
+      // The read can stop while the offers load. Then another read owns the fields.
+      if (signal.aborted) throw signal.reason
+      this.offers = offers
       this.error = this.cannotRead ? null : messageOf(error)
       throw error
     }

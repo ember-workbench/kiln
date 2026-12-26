@@ -14,6 +14,7 @@
     "build": "tsup src/index.ts --format esm --target es2022 --clean && tsc -p tsconfig.build.json"
   },
   "dependencies": {
+    "@ember-lattice/test-support": "^1.4.0",
     "@harnessed-ts/core": "^0.11.0"
   },
   "devDependencies": {

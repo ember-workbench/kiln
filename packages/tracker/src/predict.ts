@@ -4,7 +4,7 @@
 // draws only from the features that took longer than the time so far. So each new event of
 // GitHub or Benchdog changes the prediction: a merge, a step, and a halt above all (DEC-13).
 import { CycleStage } from './enums.ts'
-import { createRandom, drawEstimate, type Estimate } from './estimate.ts'
+import { createRandom, drawEstimate, type Estimate, type Random } from './estimate.ts'
 import type { FeatureCycle, StageDays } from './cycles.ts'
 import type { RangeTally } from './forecast.ts'
 import { DEFAULT_RUNS, DEFAULT_SEED, percentilesOf, type Percentiles } from './simulate.ts'
@@ -19,8 +19,8 @@ export const DEFAULT_NEIGHBOURS = 10
 
 /** The signals of a feature (FR-33). Each one is known before the feature starts, but the halts. */
 export interface FeatureSignals {
-  /** The sum of the medians of its issues. */
-  points: number
+  /** The sum of the likely days of its issues. */
+  likelyDays: number
   /** The sum of the maximums over the sum of the minimums: the risk that the people see. */
   spread: number
   issues: number
@@ -42,7 +42,7 @@ export function signalsOf(
     issues.reduce((total, issue) => total + issue.estimate[field], 0)
   const min = sum('min')
   return {
-    points: sum('median'),
+    likelyDays: sum('median'),
     spread: min > 0 ? sum('max') / min : 1,
     issues: issues.length,
     teams: new Set(issues.map(issue => issue.team)).size,
@@ -73,7 +73,7 @@ export interface CurrentFeature {
 /** The signals as numbers. The halts count only when `withHalts` is true. */
 function vectorOf(signals: FeatureSignals, withHalts: boolean): number[] {
   return [
-    Math.log1p(signals.points),
+    Math.log1p(signals.likelyDays),
     Math.log(signals.spread),
     Math.log1p(signals.issues),
     signals.teams,
@@ -161,10 +161,83 @@ const TIMED: readonly [CycleStage, TimedStage][] = [
 const ZERO: Percentiles = { p10: 0, p50: 0, p90: 0 }
 const daysOf = (days: StageDays, stage: TimedStage) => days[stage] ?? 0
 
+/** The past features that the runs draw from, and what the feature did so far in its stage. */
+interface Pool {
+  features: readonly PastFeature[]
+  /** The days so far in the current stage. */
+  elapsed: number
+  /** True when no past feature took as long in the current stage. */
+  beyond: boolean
+}
+
+/** The nearest features that took longer in the current stage, else each one that did. */
+function poolOf(
+  cycle: FeatureCycle,
+  now: number,
+  near: readonly PastFeature[],
+  live: readonly PastFeature[],
+): Pool {
+  const elapsed = cycle.stageAt === null ? 0 : Math.max(0, (now - cycle.stageAt) / DAY)
+  const current = TIMED.find(([timed]) => timed === cycle.stage)?.[1]
+  if (!current) return { features: near, elapsed, beyond: false }
+  const longer = (list: readonly PastFeature[]) =>
+    list.filter(past => daysOf(past.cycle.days, current) > elapsed)
+  for (const list of [near, live]) {
+    const features = longer(list)
+    if (features.length > 0) return { features, elapsed, beyond: false }
+  }
+  return { features: near, elapsed, beyond: true }
+}
+
+/** One draw of the build that is left: the days for each likely day, times the likely days left. */
+function drawBuild(random: Random, past: PastFeature, remaining: readonly Estimate[]): number {
+  const { likelyDays } = past.signals
+  const perDay = likelyDays > 0 ? (past.cycle.days.build ?? 0) / likelyDays : 0
+  let days = 0
+  for (const estimate of remaining) days += drawEstimate(random, estimate)
+  return perDay * days
+}
+
+/** The days left of a stage in one run, from the time of the past feature for it. */
+function daysLeft(stage: CycleStage, timed: CycleStage, past: number, pool: Pool): number {
+  if (stage.order > timed.order) return 0
+  if (stage !== timed) return past
+  return pool.beyond ? 0 : Math.max(0, past - pool.elapsed)
+}
+
+/** The days left in each stage, and in total, of each run. */
+function drawRuns(feature: CurrentFeature, pool: Pool, options: PredictOptions) {
+  const { stage } = feature.cycle
+  const random = createRandom(options.seed ?? DEFAULT_SEED)
+  const parts = {
+    build: [] as number[],
+    wait: [] as number[],
+    rollout: [] as number[],
+    bake: [] as number[],
+  }
+  const totals: number[] = []
+  const building = stage.order <= CycleStage.Build.order
+  for (let run = 0; run < (options.runs ?? DEFAULT_RUNS); run++) {
+    const past = pool.features[Math.floor(random() * pool.features.length)] as PastFeature
+    const build = building ? drawBuild(random, past, feature.remaining) : 0
+    parts.build.push(build)
+    let total = build
+    for (const [timed, name] of TIMED) {
+      const left = daysLeft(stage, timed, daysOf(past.cycle.days, name), pool)
+      parts[name].push(left)
+      total += left
+    }
+    totals.push(total)
+  }
+  return { parts, totals }
+}
+
+const rangeOf = (values: number[]) => percentilesOf(values.sort((a, b) => a - b))
+
 /**
  * The days left to Live of a feature (FR-34), from the past features most like it. A run takes
- * one of them. The build that is left is its build time for each point, times a draw of the
- * points that are left. Each later stage is its time for that stage. The current stage draws
+ * one of them. The build that is left is its build days for each likely day, times a draw of the
+ * likely days that are left. Each later stage is its time for that stage. The current stage draws
  * only from the features that took longer than the time so far, and gives what is left.
  */
 export function predictFeature(
@@ -177,94 +250,33 @@ export function predictFeature(
     return { ready: false, live: live.length, need: PREDICT_MIN_FEATURES }
   const { stage } = feature.cycle
   const withHalts = stage.order >= CycleStage.Rollout.order
-  const near = nearest(
-    feature.signals,
-    live,
-    Math.min(live.length, options.neighbours ?? DEFAULT_NEIGHBOURS),
-    withHalts,
-  )
+  const count = Math.min(live.length, options.neighbours ?? DEFAULT_NEIGHBOURS)
+  const near = nearest(feature.signals, live, count, withHalts)
   const neighbours = near.map(({ feature: past, distance }) => ({ flag: past.flag, distance }))
-  if (stage.order >= CycleStage.Live.order)
-    return {
-      ready: true,
-      stage,
-      days: ZERO,
-      stages: { build: ZERO, wait: ZERO, rollout: ZERO, bake: ZERO },
-      neighbours,
-      beyond: false,
-      runs: [],
-    }
-
-  const elapsed =
-    feature.cycle.stageAt === null ? 0 : Math.max(0, (feature.now - feature.cycle.stageAt) / DAY)
-  const current = TIMED.find(([timed]) => timed === stage)?.[1]
-  let pool = near.map(entry => entry.feature)
-  let beyond = false
-  if (current) {
-    const longer = (list: readonly PastFeature[]) =>
-      list.filter(past => daysOf(past.cycle.days, current) > elapsed)
-    pool = longer(pool)
-    if (pool.length === 0) pool = longer(live)
-    if (pool.length === 0) {
-      beyond = true
-      pool = near.map(entry => entry.feature)
-    }
+  if (stage.order >= CycleStage.Live.order) {
+    const stages = { build: ZERO, wait: ZERO, rollout: ZERO, bake: ZERO }
+    return { ready: true, stage, days: ZERO, stages, neighbours, beyond: false, runs: [] }
   }
-
-  const runs = options.runs ?? DEFAULT_RUNS
-  const random = createRandom(options.seed ?? DEFAULT_SEED)
-  const parts = {
-    build: [] as number[],
-    wait: [] as number[],
-    rollout: [] as number[],
-    bake: [] as number[],
+  const nearFeatures = near.map(entry => entry.feature)
+  const pool = poolOf(feature.cycle, feature.now, nearFeatures, live)
+  const { parts, totals } = drawRuns(feature, pool, options)
+  const days = rangeOf(totals)
+  const stages = {
+    build: rangeOf(parts.build),
+    wait: rangeOf(parts.wait),
+    rollout: rangeOf(parts.rollout),
+    bake: rangeOf(parts.bake),
   }
-  const totals: number[] = []
-  const building = stage.order <= CycleStage.Build.order
-  for (let run = 0; run < runs; run++) {
-    const past = pool[Math.floor(random() * pool.length)] as PastFeature
-    let build = 0
-    if (building) {
-      const perPoint =
-        past.signals.points > 0 ? (past.cycle.days.build ?? 0) / past.signals.points : 0
-      let points = 0
-      for (const estimate of feature.remaining) points += drawEstimate(random, estimate)
-      build = perPoint * points
-    }
-    const left = (timed: CycleStage, name: TimedStage) =>
-      stage.order > timed.order
-        ? 0
-        : stage === timed
-          ? beyond
-            ? 0
-            : Math.max(0, daysOf(past.cycle.days, name) - elapsed)
-          : daysOf(past.cycle.days, name)
-    const wait = left(CycleStage.Wait, 'wait')
-    const rollout = left(CycleStage.Rollout, 'rollout')
-    const bake = left(CycleStage.Bake, 'bake')
-    parts.build.push(build)
-    parts.wait.push(wait)
-    parts.rollout.push(rollout)
-    parts.bake.push(bake)
-    totals.push(build + wait + rollout + bake)
-  }
-  const range = (values: number[]) => percentilesOf(values.sort((a, b) => a - b))
-  const days = range(totals)
-  return {
-    ready: true,
-    stage,
-    days,
-    stages: {
-      build: range(parts.build),
-      wait: range(parts.wait),
-      rollout: range(parts.rollout),
-      bake: range(parts.bake),
-    },
-    neighbours,
-    beyond,
-    runs: totals,
-  }
+  return { ready: true, stage, days, stages, neighbours, beyond: pool.beyond, runs: totals }
 }
+
+/** A past feature as it was at its start: Planned, with no halt and with each issue to do. */
+const atStart = (past: PastFeature, now: number): CurrentFeature => ({
+  signals: { ...past.signals, halts: 0 },
+  cycle: { ...past.cycle, stage: CycleStage.Planned, stageAt: null },
+  remaining: past.estimates,
+  now,
+})
 
 /**
  * The check of the predictions (FR-35). Kiln predicts each past feature at its start, from the
@@ -284,21 +296,7 @@ export function backtest(
     const startedAt = past.cycle.startedAt as number
     const known = live.filter(other => (other.cycle.liveAt as number) <= startedAt)
     if (known.length < PREDICT_MIN_FEATURES) continue
-    const planned: FeatureCycle = {
-      ...past.cycle,
-      stage: CycleStage.Planned,
-      stageAt: null,
-    }
-    const prediction = predictFeature(
-      {
-        signals: { ...past.signals, halts: 0 },
-        cycle: planned,
-        remaining: past.estimates,
-        now: startedAt,
-      },
-      known,
-      options,
-    )
+    const prediction = predictFeature(atStart(past, startedAt), known, options)
     if (!prediction.ready) continue
     const truth = ((past.cycle.liveAt as number) - startedAt) / DAY
     count += 1

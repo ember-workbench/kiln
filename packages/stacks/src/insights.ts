@@ -6,6 +6,7 @@ import type {
   InsightFinding,
   InsightRecurrence,
   InsightReplay,
+  LinkedInsight,
   LinksFile,
 } from './links.ts'
 import type { PullRequest } from './model.ts'
@@ -58,6 +59,13 @@ const numberOf = (url: string | null): number | null => {
   return found ? Number(found) : null
 }
 
+/** The change of a share in percent, for example " (−67%)". No text for a share of 0 before. */
+function changeText(before: number, beforeOf: number, after: number, afterOf: number): string {
+  if (before === 0 || beforeOf === 0) return ''
+  const change = Math.round(((after / afterOf - before / beforeOf) / (before / beforeOf)) * 100)
+  return ` (${change < 0 ? `−${-change}` : `+${change}`}%)`
+}
+
 /** For example "3 of the 10 polished pull requests before, 1 of the 10 after (−67%)". */
 export function recurrenceText(
   recurrence: { readonly before: readonly number[]; readonly after: readonly number[] } | null,
@@ -68,14 +76,69 @@ export function recurrenceText(
   const head = `${before} of the ${beforeOf} polished pull requests before`
   if (afterOf === 0) return `${head}, none after yet`
   if (afterOf < 10) return `${head}, ${after} of ${afterOf} so far`
-  const tail = `${head}, ${after} of the ${afterOf} after`
-  if (before === 0 || beforeOf === 0) return tail
-  const change = Math.round(((after / afterOf - before / beforeOf) / (before / beforeOf)) * 100)
-  return `${tail} (${change < 0 ? `−${-change}` : `+${change}`}%)`
+  return `${head}, ${after} of the ${afterOf} after${changeText(before, beforeOf, after, afterOf)}`
 }
 
 const countsOf = (recurrence: Read<InsightRecurrence> | null) =>
   recurrence ? { before: [...recurrence.before], after: [...recurrence.after] } : null
+
+/** The fields of a row that come from the insight pull request of the list. */
+const listFields = (pr: PullRequest | undefined) => ({
+  draft: pr?.isDraft ?? false,
+  checks: pr?.checks ?? null,
+  prTitle: pr?.title ?? null,
+})
+
+/** The state of a group: the live state of its pull request when Kiln read it and knows it. */
+const stateOf = (group: Read<LinkedInsight>, read: string | undefined): string =>
+  read ? (LIVE[read] ?? group.state) : group.state
+
+/** The row of a group of links.json. `live` is its open pull request in the list. */
+function groupRow(
+  id: string,
+  group: Read<LinkedInsight>,
+  live: PullRequest | undefined,
+  states: ReadonlyMap<number, string>,
+): InsightRow {
+  const number = numberOf(group.pr)
+  const read = group.state === 'open' && number !== null ? states.get(number) : undefined
+  return {
+    id,
+    title: group.title,
+    kind: group.kind,
+    state: live ? 'open' : stateOf(group, read),
+    pr: live?.url ?? group.pr,
+    prNumber: live?.number ?? number,
+    evidence: [...group.evidence],
+    recurrence: recurrenceText(group.recurrence),
+    counts: countsOf(group.recurrence),
+    live: live !== undefined || read !== undefined,
+    ...listFields(live),
+    why: group.why,
+    findings: [...group.findings],
+    replay: group.replay,
+    dismissed: group.dismissed,
+  }
+}
+
+/** The row of an open insight pull request with no group. */
+const prRow = (id: string, pr: PullRequest): InsightRow => ({
+  id,
+  title: pr.title.slice(PREFIX.length).trim(),
+  kind: '',
+  state: 'open',
+  pr: pr.url,
+  prNumber: pr.number,
+  evidence: [],
+  recurrence: null,
+  counts: null,
+  live: true,
+  ...listFields(pr),
+  why: null,
+  findings: [],
+  replay: null,
+  dismissed: null,
+})
 
 /**
  * The groups of one repo, with the live state (FR-23, DEC-13). An open insight pull request of the
@@ -96,53 +159,12 @@ export function insightRows(
       .filter(pr => pr.repo === repo && isInsightPr(pr))
       .map(pr => [pr.head.slice(HEAD.length), pr]),
   )
-  const rows: InsightRow[] = Object.entries(links?.insights ?? {}).map(([id, group]) => {
+  const rows = Object.entries(links?.insights ?? {}).map(([id, group]) => {
     const live = open.get(id)
     open.delete(id)
-    const number = numberOf(group.pr)
-    const read = group.state === 'open' && number !== null ? states.get(number) : undefined
-    const state = live ? 'open' : read ? (LIVE[read] ?? group.state) : group.state
-    const pr = live?.url ?? group.pr
-    return {
-      id,
-      title: group.title,
-      kind: group.kind,
-      state,
-      pr,
-      prNumber: live?.number ?? number,
-      evidence: [...group.evidence],
-      recurrence: recurrenceText(group.recurrence),
-      counts: countsOf(group.recurrence),
-      live: live !== undefined || read !== undefined,
-      draft: live?.isDraft ?? false,
-      checks: live?.checks ?? null,
-      prTitle: live?.title ?? null,
-      why: group.why,
-      findings: [...group.findings],
-      replay: group.replay,
-      dismissed: group.dismissed,
-    }
+    return groupRow(id, group, live, states)
   })
-  for (const [id, pr] of open)
-    rows.push({
-      id,
-      title: pr.title.slice(PREFIX.length).trim(),
-      kind: '',
-      state: 'open',
-      pr: pr.url,
-      prNumber: pr.number,
-      evidence: [],
-      recurrence: null,
-      counts: null,
-      live: true,
-      draft: pr.isDraft,
-      checks: pr.checks,
-      prTitle: pr.title,
-      why: null,
-      findings: [],
-      replay: null,
-      dismissed: null,
-    })
+  for (const [id, pr] of open) rows.push(prRow(id, pr))
   return rows.sort((a, b) => rank(a.state) - rank(b.state))
 }
 

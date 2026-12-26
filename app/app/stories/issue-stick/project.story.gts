@@ -17,7 +17,7 @@ export const story = {
       page.forecast.should.contain('What is left lands in 1 to 2.5 weeks, most likely 1.5.'),
     )
     await step('The chance to land grows each week', () =>
-      page.chances.should.eql(['1 week 8%', '2 weeks 75%', '3 weeks 95%']),
+      page.chances.should.eql(['1 week 20%', '2 weeks 83%', '3 weeks 96%']),
     )
     await step('The item that sets the span is HAR-62', () =>
       page.critical.should.contain('HAR-62 sets the span'),

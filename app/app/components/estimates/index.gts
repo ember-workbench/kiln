@@ -1,4 +1,5 @@
 import Component from '@glimmer/component'
+import type { TOC } from '@ember/component/template-only'
 import { cached } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import { Card, Label, NativeSelect, Progress } from '@ember-joinery/ember'
@@ -31,12 +32,11 @@ export interface EstimatesSignature {
 
 const TEAM = ''
 const rowId = (size: SizeInsight) => String(size.median)
-const sizeOf = (size: SizeInsight) => `${size.median} points`
+const sizeOf = (size: SizeInsight) => (size.median === 1 ? '1 day' : `${size.median} days`)
 const liveOf = (size: SizeInsight) => String(size.count)
 const insideOf = (size: SizeInsight) => insideWords(size.inside, size.count)
 const overOf = (size: SizeInsight) => String(size.over)
-const buildOf = (size: SizeInsight) => daysWords(size.build)
-const shipOf = (size: SizeInsight) => daysWords(size.ship)
+const liveDaysOf = (size: SizeInsight) => daysWords(size.live)
 
 interface ProgressRow {
   name: string
@@ -51,9 +51,45 @@ const rowsOf = (list: ScopeProgress[]): ProgressRow[] =>
     percent: donePercent(progress),
   }))
 
+/** The days to Live of each likely time. */
+const SizeGrid: TOC<{ Args: { sizes: SizeInsight[] } }> = <template>
+  <LatticeGrid
+    @data={{@sizes}}
+    @getRowId={{rowId}}
+    @label='The days to Live of each likely time'
+    as |g|
+  >
+    <g.Column @id='size' @label='Likely' @size={{96}} @value={{sizeOf}} />
+    <g.Column @id='live' @label='Live issues' @size={{96}} @value={{liveOf}} />
+    <g.Column @id='inside' @label='Inside the range' @size={{128}} @value={{insideOf}} />
+    <g.Column @id='over' @label='Over the pessimistic time' @size={{176}} @value={{overOf}} />
+    <g.Column @id='live-days' @label='Days to Live' @size={{200}} @value={{liveDaysOf}} />
+  </LatticeGrid>
+</template>
+
+/** The field that picks the whole team or one project. */
+const ScopeField: TOC<{
+  Args: { project: string | null; names: string[]; onPick: (value: string) => void }
+}> = <template>
+  <div class='kiln-issue-point-field kiln-estimates-scope'>
+    <Label for='kiln-estimates-scope'>Scope</Label>
+    <NativeSelect
+      id='kiln-estimates-scope'
+      @value={{if @project @project ''}}
+      @onValueChange={{@onPick}}
+      as |s|
+    >
+      <s.Option @value=''>The whole team</s.Option>
+      {{#each @names as |name|}}
+        <s.Option @value={{name}}>{{name}}</s.Option>
+      {{/each}}
+    </NativeSelect>
+  </div>
+</template>
+
 /**
  * The insights of the estimates (Kiln Tracker WI-23, FR-25 and FR-26) for the team or one
- * project: the range check, the build time and the ship time of each size, the progress of the
+ * project: the range check, the days to Live of each likely time, the progress of the
  * projects and the cycles, and the issues in each state. No design board has this screen, so it
  * uses the parts of the InsightsCycles board: the head, the cards and a Lattice grid.
  */
@@ -120,29 +156,15 @@ export default class EstimatesPage extends Component<EstimatesSignature> {
     <section class='kiln-cycles' data-test-kiln-estimates>
       <header class='kiln-cycles-head'>
         <div class='kiln-cycles-title'>
-          <h1 class='kiln-title'>Insights</h1>
           <span class='kiln-muted' data-test-kiln-estimates-scope>{{this.scopeLine}}</span>
         </div>
         <h2 class='kiln-cycles-h2'>Estimates</h2>
         <p class='kiln-muted kiln-cycles-lead'>
-          Kiln compares the build time of each Live issue with its range. The build time goes from
-          the first start to the merge, and the ship time from the merge to Live. All times are
-          calendar days.
+          Kiln compares the days to Live of each Live issue with its range, from the optimistic time
+          to the pessimistic time. The days go from the first start to Live. All times are calendar
+          days.
         </p>
-        <div class='kiln-issue-point-field kiln-estimates-scope'>
-          <Label for='kiln-estimates-scope'>Scope</Label>
-          <NativeSelect
-            id='kiln-estimates-scope'
-            @value={{if @project @project ''}}
-            @onValueChange={{this.pickScope}}
-            as |s|
-          >
-            <s.Option @value=''>The whole team</s.Option>
-            {{#each this.projectNames as |name|}}
-              <s.Option @value={{name}}>{{name}}</s.Option>
-            {{/each}}
-          </NativeSelect>
-        </div>
+        <ScopeField @project={{@project}} @names={{this.projectNames}} @onPick={{this.pickScope}} />
       </header>
 
       <Card as |c|>
@@ -153,24 +175,7 @@ export default class EstimatesPage extends Component<EstimatesSignature> {
           <p data-test-kiln-estimates-check>{{this.check}}</p>
           {{#if this.sizes.length}}
             <div class='kiln-estimates-grid'>
-              <LatticeGrid
-                @data={{this.sizes}}
-                @getRowId={{rowId}}
-                @label='The build time and the ship time of each size'
-                as |g|
-              >
-                <g.Column @id='size' @label='Size' @size={{96}} @value={{sizeOf}} />
-                <g.Column @id='live' @label='Live issues' @size={{96}} @value={{liveOf}} />
-                <g.Column
-                  @id='inside'
-                  @label='Inside the range'
-                  @size={{128}}
-                  @value={{insideOf}}
-                />
-                <g.Column @id='over' @label='Over the maximum' @size={{136}} @value={{overOf}} />
-                <g.Column @id='build' @label='Build time' @size={{200}} @value={{buildOf}} />
-                <g.Column @id='ship' @label='Merge to Live' @size={{200}} @value={{shipOf}} />
-              </LatticeGrid>
+              <SizeGrid @sizes={{this.sizes}} />
             </div>
           {{/if}}
         </c.Content>
@@ -187,7 +192,7 @@ export default class EstimatesPage extends Component<EstimatesSignature> {
                 <li data-test-kiln-estimates-project>
                   <span class='kiln-estimates-name'>{{row.name}}</span>
                   <span class='kiln-muted'>{{row.words}}</span>
-                  <Progress @value={{row.percent}} aria-label='Points done of {{row.name}}' />
+                  <Progress @value={{row.percent}} aria-label='Days done of {{row.name}}' />
                 </li>
               {{/each}}
             </ul>
@@ -197,7 +202,7 @@ export default class EstimatesPage extends Component<EstimatesSignature> {
                   <li data-test-kiln-estimates-cycle>
                     <span class='kiln-estimates-name'>{{row.name}}</span>
                     <span class='kiln-muted'>{{row.words}}</span>
-                    <Progress @value={{row.percent}} aria-label='Points done of {{row.name}}' />
+                    <Progress @value={{row.percent}} aria-label='Days done of {{row.name}}' />
                   </li>
                 {{/each}}
               </ul>

@@ -3,7 +3,7 @@ import { setupTest } from 'ember-qunit'
 import { Flag } from 'kiln/enums'
 import { KILN_FLAGS, type default as FlagsService } from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
-import { siteDemo } from 'kiln/stories/seed'
+import { demoTrackerOf, siteDemo } from 'kiln/stories/seed'
 import { FakeHost } from '@kiln/host'
 
 // The Benchdog flags of Kiln (Kiln Tracker FR-2). The Kiln server gives the payload of Benchdog
@@ -16,6 +16,7 @@ module('Unit | the flags of Kiln (Tracker FR-2, WI-6)', function (hooks) {
     assert.deepEqual(
       Flag.values.map(flag => flag.value),
       [
+        'tracker',
         'tracker.story-stick',
         'tracker.operate',
         'tracker.issues',
@@ -55,6 +56,31 @@ module('Unit | the flags of Kiln (Tracker FR-2, WI-6)', function (hooks) {
     assert.false(flags.on(Flag.StoryStick))
   })
 
+  test('the flag tracker, when it is off, turns off each tracker flag', function (assert) {
+    const flags = this.owner.lookup('service:flags') as FlagsService
+
+    flags.use({ [Flag.Tracker.value]: false, [Flag.Issues.value]: true })
+    assert.false(flags.on(Flag.Issues))
+
+    flags.use({ [Flag.Tracker.value]: true, [Flag.Issues.value]: true })
+    assert.true(flags.on(Flag.Issues))
+  })
+
+  test('the Kiln server turns off the tracker with the flag tracker', async function (assert) {
+    const flags = this.owner.lookup('service:flags') as FlagsService
+    const host = new FakeHost().serve('GET', '/flags', 200, {
+      generatedAt: '2026-12-15T21:00:00Z',
+      flags: {
+        tracker: { value: false, variation: 'off' },
+        'tracker.operate': { value: true, variation: 'on' },
+      },
+    })
+
+    await flags.loadFrom(host)
+
+    assert.false(flags.on(Flag.Operate))
+  })
+
   test('reads the flags of the user from the Kiln server', async function (assert) {
     const flags = this.owner.lookup('service:flags') as FlagsService
     const host = new FakeHost().serve('GET', '/flags', 200, {
@@ -86,21 +112,35 @@ module('Unit | the flags of Kiln (Tracker FR-2, WI-6)', function (hooks) {
   })
 
   test('Kiln starts without a wait for the Kiln server', async function (assert) {
-    let answer: (value: { status: number; body: unknown }) => void = () => {}
+    // The start asks for the flags and the livery of the team (TP-7). Neither one waits.
+    const answers: ((value: { status: number; body: unknown }) => void)[] = []
     const host = new FakeHost()
-    host.kilnServer = { request: () => new Promise(resolve => (answer = resolve)) }
+    host.kilnServer = { request: () => new Promise(resolve => answers.push(resolve)) }
     const service = this.owner.lookup('service:host') as HostService
 
     await service.use(host)
 
     assert.strictEqual(service.host, host)
     // The server answers later, after the start.
-    answer({ status: 503, body: null })
+    for (const answer of answers) answer({ status: 503, body: null })
   })
 
   test('the demo of the site turns the story stick on', async function (assert) {
     await (this.owner.lookup('service:host') as HostService).startDemo(siteDemo())
 
     assert.true((this.owner.lookup('service:flags') as FlagsService).on(Flag.StoryStick))
+  })
+
+  test('the demo of the site hides the tracker, and `?tracker=on` shows it', async function (assert) {
+    assert.false(demoTrackerOf(''))
+    assert.false(demoTrackerOf('?loading=first'))
+    assert.true(demoTrackerOf('?tracker=on'))
+
+    await (this.owner.lookup('service:host') as HostService).startDemo(siteDemo(null, false))
+
+    const flags = this.owner.lookup('service:flags') as FlagsService
+    assert.false(flags.on(Flag.StoryStick))
+    assert.false(flags.on(Flag.Issues))
+    assert.false(flags.on(Flag.Operate))
   })
 })

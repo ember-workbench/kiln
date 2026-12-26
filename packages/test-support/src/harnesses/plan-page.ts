@@ -1,4 +1,5 @@
 import { ChildHarness, ComponentHarness, Harness, testId } from '@harnessed-ts/core'
+import { gridRows } from './grid-rows'
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
@@ -116,11 +117,11 @@ export class PlanPageHarness extends ComponentHarness {
   }
 
   /**
-   * Each row of the requirements table: the ID, the title, the work items and the pull
-   * requests, for example "FR-3 The tests of the virtualizer WI-8 #229 #226".
+   * Each row of the Lattice grid "Requirements": the ID, the title, the work items, the pull
+   * requests and their health, for example "FR-3 The tests of the virtualizer WI-8 #229 To review".
    */
   async requirements(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-plan-page-req')).texts()).map(flat)
+    return gridRows(this, 'Requirements')
   }
 
   /** Each row of the section "Polish ladders of the plan", in plan order. */
@@ -144,6 +145,24 @@ export class PlanPageHarness extends ComponentHarness {
     return (await message.count()) === 0 ? '' : flat(await message.text())
   }
 
+  /** The crumbs, for example "Plans › joegaudet/harnessed › Playwright driver". */
+  async crumbs(): Promise<string> {
+    return (await this.elementBy(testId('kiln-plan-page-crumb')).texts()).map(flat).join(' › ')
+  }
+
+  /**
+   * The line over the title: the kind, the status chip and the owner with the date of the last
+   * update, for example "Product requirements Approved Joe Gaudet · updated 2026-12-03".
+   */
+  async overline(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-plan-page-overline')).text())
+  }
+
+  /** The paragraph under the title. */
+  async intro(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-plan-page-intro')).text())
+  }
+
   /** The line under the actions: the counts of the PRD and its epic, for example "9 FRs · 3 NFRs · 5 work items · epic HAR-58". */
   async meta(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-plan-page-meta')).text())
@@ -152,6 +171,15 @@ export class PlanPageHarness extends ComponentHarness {
   /** The note next to the heading of each section, for example "Lengths of time, not dates.", in order. */
   async notes(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-plan-page-note')).texts()).map(flat)
+  }
+
+  /** Follows a link of the list "On this page". */
+  async openSection(name: string): Promise<void> {
+    const links = await this.elementBy(testId('kiln-plan-page-section-link')).filter(
+      async link => flat(await link.text()) === name,
+    )
+    if (!links[0]) throw new Error(`The list "On this page" has no ${name}`)
+    await links[0].click()
   }
 
   /** The links of the list "On this page", in order. */

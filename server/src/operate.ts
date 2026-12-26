@@ -20,6 +20,7 @@ import {
 } from '@kiln/flags'
 import { CycleEventKind, exposureOf, type FlagState } from '@kiln/tracker'
 import { DEFAULT_WORKFLOW, OpsKind, readWorkflow } from '@kiln/tracker-docs'
+import { flagChecked } from '@kiln/telemetry'
 import type { KilnDatabase } from '@kiln/db'
 import { BenchdogError, benchdogAdmin, type BenchdogAdmin } from './benchdog.ts'
 import { savedHistories } from './poll.ts'
@@ -49,6 +50,27 @@ const exposureOfFlag = (flag: Flag) => exposureOf({ ...flag, gates: { ...flag.ga
 
 const named = (flag: Flag) => [...(flag.gates?.groups ?? []), ...(flag.gates?.actors ?? [])]
 
+/** The status of a flag that gives no actor a value by its share: On for named actors only. */
+const zeroStatus = (flag: Flag) =>
+  flag.enabled !== false && named(flag).length > 0 ? FlagStatus.On : FlagStatus.Off
+
+/** The status of a flag before the check of its age, from its exposure and its last event. */
+function currentStatus(flag: Flag, exposure: number, last: CycleEventKind | undefined) {
+  if (exposure === 0) return zeroStatus(flag)
+  if (exposure < 1) return FlagStatus.RollingOut
+  return last === undefined || last === CycleEventKind.Completed
+    ? FlagStatus.Live
+    : FlagStatus.RollingOut
+}
+
+/** True when the flag gave each actor the same value for 30 days. */
+function isStale(flag: Flag, exposure: number, lastChange: number | undefined, now: number) {
+  const same = (exposure === 0 || exposure === 1) && named(flag).length === 0
+  // shortcut: the last change comes from the last 500 entries of the audit log. A flag with no
+  // entry in them is not marked stale. Read more pages when a log grows past that.
+  return same && lastChange !== undefined && now - lastChange >= STALE_MS
+}
+
 /** The status of a Benchdog flag, from the flag and the events of its audit log. */
 function statusOf(
   flag: Flag,
@@ -57,28 +79,12 @@ function statusOf(
   now: number,
 ) {
   const exposure = exposureOfFlag(flag)
-  const last = withBake(history?.events ?? [], { now }).at(-1)
-  if (
-    exposure === 0 &&
-    (last?.kind === CycleEventKind.Killed || last?.kind === CycleEventKind.Halted)
-  )
+  const last = withBake(history?.events ?? [], { now }).at(-1)?.kind
+  if (exposure === 0 && (last === CycleEventKind.Killed || last === CycleEventKind.Halted))
     return FlagStatus.Halted
-  const status =
-    exposure === 0
-      ? flag.enabled !== false && named(flag).length > 0
-        ? FlagStatus.On
-        : FlagStatus.Off
-      : exposure < 1
-        ? FlagStatus.RollingOut
-        : !last || last.kind === CycleEventKind.Completed
-          ? FlagStatus.Live
-          : FlagStatus.RollingOut
-  const same = (exposure === 0 || exposure === 1) && named(flag).length === 0
-  // shortcut: the last change comes from the last 500 entries of the audit log. A flag with no
-  // entry in them is not marked stale. Read more pages when a log grows past that.
-  return same && lastChange !== undefined && now - lastChange >= STALE_MS
+  return isStale(flag, exposure, lastChange, now)
     ? FlagStatus.Stale
-    : status
+    : currentStatus(flag, exposure, last)
 }
 
 const exposureOfState = (state: AuditEntry['before']) =>
@@ -136,52 +142,76 @@ function linkOf(kind: FlagSourceKind, key: string, env: FlagEnv): string | null 
 const readOnlyStatus = (exposure: number) =>
   exposure === 0 ? FlagStatus.Off : exposure === 1 ? FlagStatus.On : FlagStatus.Partial
 
+type Saved = Awaited<ReturnType<typeof savedHistories>>
+
+/** The flags of the polled sources, from their last saved poll. */
+function readOnlyFlags(kinds: readonly FlagSourceKind[], saved: Saved, env: FlagEnv) {
+  const readOnly: OperateFlag[] = []
+  for (const kind of kinds) {
+    const flags = saved.get(kind)?.history.toJSON().flags ?? {}
+    for (const [key, { exposure }] of Object.entries(flags).sort(([a], [b]) =>
+      a.localeCompare(b),
+    )) {
+      if (exposure === null) continue
+      readOnly.push({
+        key,
+        source: kind.value,
+        exposure,
+        groups: [],
+        status: readOnlyStatus(exposure).value,
+        link: linkOf(kind, key, env),
+      })
+    }
+  }
+  return readOnly
+}
+
+/** How the server reads a source: Waffle by SQL or by its view. Another source has one way. */
+const viaOf = (kind: FlagSourceKind, env: FlagEnv) =>
+  kind === FlagSourceKind.Waffle ? (env.KILN_WAFFLE_DATABASE_URL ? 'database' : 'view') : null
+
+type Part = Awaited<ReturnType<typeof benchdogPart>>
+
+/** The part of Benchdog, or the words of its error. A server with no Benchdog has neither. */
+async function benchdogOrError(
+  deps: OperateDeps,
+  environment: string,
+): Promise<{ part: Part | null; error: string | null }> {
+  const benchdog = benchdogOf(deps)
+  if (!benchdog) return { part: null, error: null }
+  try {
+    return { part: await benchdogPart(benchdog, environment, deps.now()), error: null }
+  } catch (error) {
+    return { part: null, error: error instanceof BenchdogError ? error.message : 'Benchdog failed' }
+  }
+}
+
 /** The answer of GET /operate for one environment. */
 export async function operateAnswer(deps: OperateDeps, requested?: string): Promise<OperateAnswer> {
   const env = deps.flagEnv
   const environment = requested || env.KILN_FLAGS_ENVIRONMENT
-  const benchdog = benchdogOf(deps)
   const kinds = configuredSources(env)
   const saved = await savedHistories(deps.db)
-  let part: Awaited<ReturnType<typeof benchdogPart>> | null = null
-  let benchdogError: string | null = null
-  if (benchdog) {
-    try {
-      part = await benchdogPart(benchdog, environment, deps.now())
-    } catch (error) {
-      benchdogError = error instanceof BenchdogError ? error.message : 'Benchdog failed'
-    }
+  const { part, error } = await benchdogOrError(deps, environment)
+  const { environments, flags, audit } = part ?? {
+    environments: [environment],
+    flags: [],
+    audit: [],
   }
-  const readOnly: OperateFlag[] = []
-  if (environment === env.KILN_FLAGS_ENVIRONMENT) {
-    for (const kind of kinds) {
-      const flags = saved.get(kind)?.history.toJSON().flags ?? {}
-      for (const [key, flag] of Object.entries(flags).sort(([a], [b]) => a.localeCompare(b))) {
-        if (flag.exposure === null) continue
-        readOnly.push({
-          key,
-          source: kind.value,
-          exposure: flag.exposure,
-          groups: [],
-          status: readOnlyStatus(flag.exposure).value,
-          link: linkOf(kind, key, env),
-        })
-      }
-    }
-  }
+  const readOnly =
+    environment === env.KILN_FLAGS_ENVIRONMENT ? readOnlyFlags(kinds, saved, env) : []
   const sources = kinds.map((kind): OperateSource => ({
     kind: kind.value,
-    connected: kind !== FlagSourceKind.Benchdog || benchdogError === null,
-    via:
-      kind === FlagSourceKind.Waffle ? (env.KILN_WAFFLE_DATABASE_URL ? 'database' : 'view') : null,
+    connected: kind !== FlagSourceKind.Benchdog || error === null,
+    via: viaOf(kind, env),
     polledAt: saved.get(kind)?.polledAt.toISOString() ?? null,
-    error: kind === FlagSourceKind.Benchdog ? benchdogError : null,
+    error: kind === FlagSourceKind.Benchdog ? error : null,
   }))
   return {
     environment,
-    environments: part?.environments ?? [environment],
-    flags: [...(part?.flags ?? []), ...readOnly],
-    audit: part?.audit ?? [],
+    environments,
+    flags: [...flags, ...readOnly],
+    audit,
     sources,
     filed: await filedIssues(deps.db),
   }
@@ -229,7 +259,7 @@ async function filedIssues(db: KilnDatabase): Promise<OperateFiled[]> {
         category: state.category.value,
         priority: row.priority,
         kind: typeof kind === 'string' ? kind : null,
-        points: row.estimate_median,
+        likelyDays: row.estimate_median,
         at: row.created_at.toISOString(),
       },
     ]
@@ -249,10 +279,20 @@ export class ControlError extends Error {
   }
 }
 
+/** The share of a control that writes the flag, and the reason that names the owner. */
+function stepOf(flag: Flag, key: string, control: FlagControl, login: string) {
+  if (control === FlagControl.Restart)
+    return { percent: 5, reason: `${login} started ${key} again at 5% in Kiln` }
+  const percent = nextStep(Math.round(exposureOfFlag(flag) * 100))
+  if (percent === null) throw new ControlError(`The rollout of ${key} is at 100%`, 409)
+  return { percent, reason: `${login} stepped ${key} to ${percent}% in Kiln` }
+}
+
 /**
  * Steps a rollout to its next step, halts it with the kill of Benchdog, or starts it again at
  * 5%. Benchdog writes the audit entry with the actor of the token, so the reason names the owner.
  */
+// skillsaw-exempt CQ-PARAM: an exported function; this polish round keeps its parameters
 export async function runControl(
   deps: OperateDeps,
   environment: string,
@@ -266,19 +306,9 @@ export async function runControl(
     if (control === FlagControl.Halt)
       return await benchdog.kill(environment, key, `${login} halted ${key} in Kiln`)
     const { flag, etag } = await benchdog.flag(environment, key)
-    const percent =
-      control === FlagControl.Restart ? 5 : nextStep(Math.round(exposureOfFlag(flag) * 100))
-    if (percent === null) throw new ControlError(`The rollout of ${key} is at 100%`, 409)
-    const reason =
-      control === FlagControl.Restart
-        ? `${login} started ${key} again at 5% in Kiln`
-        : `${login} stepped ${key} to ${percent}% in Kiln`
-    const next: Flag = {
-      ...flag,
-      enabled: true,
-      gates: { ...flag.gates, percentageOfActors: percent },
-    }
-    await benchdog.put(environment, next, etag, reason)
+    const { percent, reason } = stepOf(flag, key, control, login)
+    const gates = { ...flag.gates, percentageOfActors: percent }
+    await benchdog.put(environment, { ...flag, enabled: true, gates }, etag, reason)
   } catch (error) {
     if (error instanceof BenchdogError)
       throw new ControlError(error.message, error.status === 404 ? 404 : 502)
@@ -297,10 +327,13 @@ export async function kilnFlags(deps: OperateDeps, login: string | null): Promis
   if (!benchdog) return empty
   try {
     const set = await benchdog.flags(deps.flagEnv.KILN_FLAGS_ENVIRONMENT)
-    return clientPayload(set, login ? { actor: { id: login } } : {}, {
+    const payload = clientPayload(set, login ? { actor: { id: login } } : {}, {
       groups: { owners: actor => deps.owners.includes(actor.id) },
       clock: deps.now,
     })
+    // Benchdog Observe: the variation of each flag goes on the span of the request.
+    for (const [key, { variation }] of Object.entries(payload.flags)) flagChecked(key, variation)
+    return payload
   } catch {
     return empty
   }

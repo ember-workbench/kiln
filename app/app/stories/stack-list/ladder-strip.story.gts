@@ -16,7 +16,7 @@ export const story = {
     const cards = new StackListHarness(env).cards
     await step('An up-to-date ladder has a bar for each round and "Open the ladder"', async () => {
       await cards.ladder(144).should.eql({
-        rounds: '3 rounds',
+        rounds: '3 rounds · level medium',
         status: 'Up to date at a1c9e02',
         bars: ['52 Round 1 3 open', '89 Round 2 1 open', '100 Round 3 None open'],
         health: 'Health 36 → 100 +64',
@@ -26,7 +26,7 @@ export const story = {
     })
     await step('A stale ladder says Stale, has a due round and "Run round 2"', async () => {
       await cards.ladder(142).should.eql({
-        rounds: '1 round',
+        rounds: '1 round · level medium',
         status: 'Stale: 2 commits after round 1',
         bars: ['84 Round 1 1 open', '? Round 2 Due'],
         health: 'Health 79 → 84 +5',

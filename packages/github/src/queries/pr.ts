@@ -76,6 +76,9 @@ export const PR_QUERY = /* GraphQL */ `
         headRefOid
         isCrossRepository
         reviewDecision
+        viewerLatestReview {
+          state
+        }
         mergeable
         mergeStateStatus
         additions

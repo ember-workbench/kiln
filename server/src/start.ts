@@ -5,15 +5,16 @@ import { pgListener, PostgresDocPersistence, PostgresServerBus } from '@dovetail
 import type { DovetailServer } from '@dovetail-ts/server'
 import type { Hono } from 'hono'
 import pg from 'pg'
-import { pgAuthzStore } from '@benchdog-ts/authz-drizzle'
-import { drizzle } from 'drizzle-orm/node-postgres'
 import { databaseConfig, databaseOn, poolConfig, type KilnDatabase } from '@kiln/db'
 import { readFlagEnv } from '@kiln/flags'
 import { createApp } from './app.ts'
 import { readServerEnv, type ServerEnv } from './config.ts'
+import { installationTokens } from './github-app.ts'
 import { migrateServer } from './migrate.ts'
+import { orgRoles, type OrgRoles } from './org-roles.ts'
 import { createRooms } from './rooms.ts'
 import type { KilnUser } from './sessions.ts'
+import { logError, logLine } from './telemetry.ts'
 import { Tracker } from './tracker.ts'
 import { deliverWebhooks } from './webhooks.ts'
 
@@ -25,6 +26,8 @@ interface Database {
   pool: pg.Pool
   /** The config of a session of its own: the migrations and the LISTEN. */
   direct: pg.PoolConfig
+  /** The roles from the teams of the GitHub org, with one cache for each instance. */
+  grants: OrgRoles
 }
 
 /** Runs `start` once. A start that fails runs again at the next call. */
@@ -37,8 +40,30 @@ export function once<T>(start: (source: Source) => Promise<T>): (source?: Source
     }))
 }
 
-/** Drizzle runs only the store of Benchdog Authz, on the same pool as Kysely (plan D3). */
-const grantsOn = (pool: pg.Pool) => pgAuthzStore(drizzle({ client: pool }))
+/**
+ * The roles from the teams of the GitHub org (ADR "Kiln takes roles from GitHub org teams"), with
+ * an installation token of the Kiln GitHub App (Members: read). With no App ID or no key, each
+ * lookup fails, so nobody has a role (fail closed).
+ */
+export function orgRolesOf(env: ServerEnv, fetch: typeof globalThis.fetch): OrgRoles {
+  const now = () => Date.now()
+  return orgRoles({
+    org: env.KILN_GITHUB_ORG,
+    kilnPrefix: env.KILN_TEAM_PREFIX,
+    benchdogPrefix: env.KILN_BENCHDOG_TEAM_PREFIX,
+    apiUrl: env.KILN_GITHUB_API_URL,
+    fetch,
+    now,
+    token: installationTokens({
+      appId: env.KILN_APP_ID,
+      privateKey: env.KILN_PRIVATE_KEY,
+      org: env.KILN_GITHUB_ORG,
+      apiUrl: env.KILN_GITHUB_API_URL,
+      fetch,
+      now,
+    }),
+  })
+}
 
 const startDatabase = once(async (source): Promise<Database> => {
   const env = readServerEnv(source)
@@ -53,15 +78,14 @@ const startDatabase = once(async (source): Promise<Database> => {
     await migrations.end()
   }
   const pool = new pg.Pool(poolConfig(config))
-  pool.on('error', error =>
-    console.error(`kiln server: an idle connection failed: ${error.message}`),
-  )
-  return { env, db: databaseOn(pool), pool, direct }
+  pool.on('error', error => logError(`kiln server: an idle connection failed: ${error.message}`))
+  const grants = orgRolesOf(env, (input, init) => globalThis.fetch(input, init))
+  return { env, db: databaseOn(pool), pool, direct, grants }
 })
 
 /** The HTTP routes of this instance: GET /health, POST /session, the flags and Operate. */
 export const startServer = once(async (source): Promise<Hono> => {
-  const { env, db, pool } = await startDatabase(source)
+  const { env, db, pool, grants } = await startDatabase(source)
   const flagEnv = readFlagEnv(source)
   // Waffle by SQL: a read-only role on the database of the Django app (the guide, Flag sources).
   const waffle = flagEnv.KILN_WAFFLE_DATABASE_URL
@@ -72,11 +96,11 @@ export const startServer = once(async (source): Promise<Hono> => {
     env,
     flagEnv,
     ...(waffle ? { waffleQuery: async (sql: string) => (await waffle.query(sql)).rows } : {}),
-    grants: grantsOn(pool),
+    grants,
     fetch: (input, init) => globalThis.fetch(input, init),
-    tracker: await publishingTracker(env, db, pool),
+    tracker: await publishingTracker(env, db, pool, grants),
     now: () => Date.now(),
-    log: line => console.log(line),
+    log: logLine,
   })
 })
 
@@ -90,13 +114,14 @@ const webhooksOf = (env: ServerEnv, db: KilnDatabase) =>
     db,
     fetch: (input, init) => globalThis.fetch(input, init),
     key: env.KILN_WEBHOOK_KEY,
-    log: line => console.log(line),
+    log: logLine,
   })
 
 async function publishingTracker(
   env: ServerEnv,
   db: KilnDatabase,
   pool: pg.Pool,
+  grants: OrgRoles,
 ): Promise<Tracker> {
   const bus = await PostgresServerBus.open({
     db: pool,
@@ -107,15 +132,15 @@ async function publishingTracker(
     docs: new PostgresDocPersistence(pool),
     bus,
     now: () => Date.now(),
-    log: line => console.log(line),
+    log: logLine,
     afterPass: webhooksOf(env, db),
-    grants: grantsOn(pool),
+    grants,
   })
 }
 
 /** The Dovetail rooms of this instance, with the Postgres bus. */
 export const startRooms = once(async (source): Promise<DovetailServer<KilnUser>> => {
-  const { env, db, pool, direct } = await startDatabase(source)
+  const { env, db, pool, direct, grants } = await startDatabase(source)
   const listener = pgListener(async () => {
     const client = new pg.Client(direct)
     await client.connect()
@@ -126,9 +151,9 @@ export const startRooms = once(async (source): Promise<DovetailServer<KilnUser>>
     stores: pool,
     listener,
     now: () => Date.now(),
-    log: line => console.log(line),
+    log: logLine,
     afterPass: webhooksOf(env, db),
-    grants: grantsOn(pool),
+    grants,
   })
   return rooms.server
 })

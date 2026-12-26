@@ -1,5 +1,5 @@
-// The insights of the estimates (Kiln Tracker WI-23, FR-25 and FR-26): the range check, the
-// build time and the ship time of each size, the progress of the projects and the cycles, and
+// The insights of the estimates (Kiln Tracker WI-23, FR-25 and FR-26): the range check, the bias
+// of the team, the days to Live of each likely time, the progress of the projects and cycles, and
 // the issues in each state. Pure reads of a team document. The app gives the words.
 import {
   percentilesOf,
@@ -10,20 +10,16 @@ import {
 } from '@kiln/tracker'
 import { cycles, projects } from './planning.ts'
 import type { TeamDoc } from './team-doc.ts'
-import { buildDays, inScope, issueRows, liveRecords, overMax, type StickScope } from './views.ts'
+import { inScope, issueRows, liveDays, liveRecords, overMax, type StickScope } from './views.ts'
 
-const DAY = 86_400_000
-
-/** The Live issues of one median. Times are in days, to the half day. */
+/** The Live issues of one likely time. Times are in days, to the half day. */
 export interface SizeInsight {
   median: number
   count: number
   inside: number
   over: number
-  /** From the start to the merge. */
-  build: Percentiles
-  /** From the merge to Live. */
-  ship: Percentiles
+  /** The real days from the start to Live. */
+  live: Percentiles
 }
 
 export interface EstimateInsights {
@@ -33,8 +29,8 @@ export interface EstimateInsights {
   rate: number
   /** The median of the maximum divided by the minimum. */
   width: number
-  /** The median build time of one point of the whole team: the range check uses it. */
-  daysPerPoint: number
+  /** The median bias of the whole team: the real days to Live over the likely days. */
+  bias: number
   sizes: SizeInsight[]
 }
 
@@ -45,31 +41,29 @@ const daysOf = (values: number[]): Percentiles => {
 }
 
 /**
- * The range check and the times of each size of the Live issues of a scope (FR-25, FR-26). The
- * build time of a point comes from the whole team, so a project gets the same check as its team.
+ * The range check and the times of each likely time of the Live issues of a scope (FR-25,
+ * FR-26). The bias comes from the whole team, so a project gets the same bias as its team.
  */
 export function estimateInsights(doc: TeamDoc, scope: StickScope): EstimateInsights {
   const team = liveRecords(doc)
   const records = liveRecords(doc, scope)
-  const daysPerPoint = team.length === 0 ? 0 : teamHistory(team).perPoint.median
-  if (records.length === 0)
-    return { live: 0, inside: 0, rate: 0, width: 0, daysPerPoint, sizes: [] }
-  const check = rangeCheck(records, daysPerPoint)
+  const bias = team.length === 0 ? 0 : teamHistory(team).bias.median
+  if (records.length === 0) return { live: 0, inside: 0, rate: 0, width: 0, bias, sizes: [] }
+  const check = rangeCheck(records)
   return {
     live: check.count,
     inside: check.inside,
     rate: check.rate,
     width: check.width,
-    daysPerPoint,
+    bias,
     sizes: check.sizes.map(size => {
       const same = records.filter(record => record.estimate.median === size.median)
       return {
         median: size.median,
         count: size.count,
         inside: size.inside,
-        over: overMax(same, daysPerPoint),
-        build: daysOf(same.map(buildDays)),
-        ship: daysOf(same.map(record => (record.liveAt - record.mergedAt) / DAY)),
+        over: overMax(same),
+        live: daysOf(same.map(liveDays)),
       }
     }),
   }

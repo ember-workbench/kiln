@@ -51,11 +51,22 @@ export class SignInHarness extends ComponentHarness {
   }
 }
 
-/** The account menu of the PWA (FR-3): its trigger shows the login. */
-@Harness({ host: testId('kiln-account-menu') })
-export class AccountMenuHarness extends ComponentHarness {
-  /** The login on the trigger. */
-  async login(): Promise<string> {
-    return joined(await this.elementBy(testId('kiln-account-login')).text())
+/** The open account menu: the note of the demo of the site and its links (the boards have no banner). */
+@Harness({ host: testId('kiln-account-content') })
+export class AccountMenuContentHarness extends ComponentHarness {
+  /** The note of the demo of the site, or an empty text in the app. */
+  async demoNote(): Promise<string> {
+    const note = this.elementBy(testId('kiln-demo-note'))
+    return (await note.count()) === 0 ? '' : joined(await note.text())
+  }
+
+  /** Selects an item of the open menu, for example "Connections". */
+  async choose(name: string): Promise<void> {
+    await this.elementBy(role('menuitem', { name })).click()
+  }
+
+  /** The URL of a link item of the open menu, for example "About Kiln". */
+  async linkUrl(name: string): Promise<string> {
+    return (await this.elementBy(role('menuitem', { name })).attribute('href')) ?? ''
   }
 }

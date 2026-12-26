@@ -22,6 +22,7 @@ const node: ListNode = {
   additions: 188,
   deletions: 4,
   reviewDecision: 'APPROVED',
+  viewerLatestReview: { state: 'APPROVED' },
   mergeable: 'MERGEABLE',
   mergeStateStatus: 'CLEAN',
   stack: { number: 12, size: 4, baseRefName: 'main' },
@@ -69,6 +70,7 @@ describe('fromListNodes', () => {
       headOid: 'c0ffee1',
       isCrossRepository: false,
       reviewDecision: ReviewDecision.Approved,
+      viewerApproved: true,
       checks: StatusState.Failure,
       checkCounts: { total: 13, failing: 3 },
       additions: 188,
@@ -89,6 +91,7 @@ describe('fromListNodes', () => {
       new Map(),
     )
     expect(inNoStack!.stack).toBeNull()
+    expect(fromListNodes([{ ...node, stackEntry: null }], new Map())[0]!.stack).toBeNull()
     expect(noData!.stack).toBeUndefined()
     expect('stack' in noData!).toBe(false)
     expect(noData!.behindBy).toBeNull()
@@ -96,6 +99,33 @@ describe('fromListNodes', () => {
 
   it('leaves out the search results that are not pull requests, and the closed ones', () => {
     expect(fromListNodes([{}, { ...node, state: 'MERGED' }], new Map())).toEqual([])
+  })
+
+  it('reads a value that GitHub adds later as no value, or as unknown', () => {
+    const [pr] = fromListNodes(
+      [
+        {
+          ...node,
+          reviewDecision: 'LATER' as never,
+          mergeable: 'LATER' as never,
+          mergeStateStatus: 'LATER' as never,
+          statusCheckRollup: { ...node.statusCheckRollup!, state: 'LATER' as never },
+          viewerLatestReview: null,
+        },
+      ],
+      new Map(),
+    )
+
+    expect(pr).toMatchObject({
+      reviewDecision: null,
+      checks: null,
+      viewerApproved: false,
+      mergeable: MergeableState.Unknown,
+      mergeStateStatus: MergeStateStatus.Unknown,
+    })
+    expect(
+      fromListNodes([{ ...node, reviewDecision: null }], new Map())[0]!.reviewDecision,
+    ).toBeNull()
   })
 
   it('gives null checks and a null author when GitHub has none', () => {

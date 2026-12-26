@@ -18,10 +18,35 @@ export class Tab extends Enum {
   static Commits = Tab.of('commits')
   static Checks = Tab.of('checks')
   static Files = Tab.of('files')
+  /** The pages of the pull request: its changed pages, the pages of its links and its reports. */
+  static Documents = Tab.of('documents')
   static Polish = Tab.of('polish')
 
   override get label(): string {
     return this === Tab.Files ? 'Files changed' : super.label
+  }
+}
+
+/** The kinds of an interview with Foreman (K-5). Each kind starts the Skillsaw skill of its name. */
+export class InterviewKind extends Enum {
+  static Idea = InterviewKind.of('idea')
+  static Prd = InterviewKind.of('prd')
+  /** One decision: the interview writes only an ADR. */
+  static Adr = InterviewKind.of('adr')
+
+  override get label(): string {
+    return this === InterviewKind.Idea ? super.label : this.value.toUpperCase()
+  }
+
+  /** The kind of a page of the knowledge base, from its folder: `docs/adr/`, `docs/prd/`, or an idea. */
+  static ofPath(path: string): InterviewKind {
+    if (/(^|\/)adr\//.test(path)) return InterviewKind.Adr
+    return /(^|\/)prd\//.test(path) ? InterviewKind.Prd : InterviewKind.Idea
+  }
+
+  /** The command that starts the interview, before the line of the user. */
+  get command(): string {
+    return `/skillsaw:${this.value}`
   }
 }
 
@@ -33,8 +58,8 @@ export class Layout extends Enum {
 
 /**
  * The layout of the PR frame. `Phone`: one column (FR-24). `Panes`: two panes, from 600 to 1,023
- * CSS px, as on the inner screen of the iPhone Duo (FR-25). `Desktop`: the rail, the page and the
- * plan panel. FW-7 checks the limits on the device.
+ * CSS px, as on the inner screen of the iPhone Duo (FR-25). `Desktop`: the page and the inspector
+ * (board Main). FW-7 checks the limits on the device.
  */
 export class FrameLayout extends Enum {
   static Phone = FrameLayout.of('phone')
@@ -47,6 +72,11 @@ export class FrameLayout extends Enum {
  * flag. The value is the flag key in Benchdog.
  */
 export class Flag extends Enum {
+  /**
+   * The switch of the whole tracker. When Benchdog gives it as off, each `tracker.*` flag is off.
+   * A payload that does not have it changes nothing.
+   */
+  static Tracker = Flag.of('tracker')
   /** The story stick of a plan (FR-7, release step 2). */
   static StoryStick = Flag.of('tracker.story-stick')
   /** The Operate area of the owners (FR-3, release step 1). */
@@ -71,6 +101,13 @@ export class Flag extends Enum {
   static Linear = Flag.of('tracker.linear')
   /** Issue types, custom fields, templates and rules of the team (FR-29, step 10). */
   static Parity = Flag.of('tracker.parity')
+}
+
+/** The views of one stack on the stack page (board Main). Ladders is the first. */
+export class StackView extends Enum {
+  static Ladders = StackView.of('ladders')
+  static Graph = StackView.of('graph')
+  static Tree = StackView.of('tree')
 }
 
 /** What the story stick shows (FR-7): the whole plan, or only what is left. */

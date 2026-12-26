@@ -78,31 +78,61 @@ const refused = (data: Record<string, unknown>) =>
     `GitHub refused the sign-in: ${String(data.error_description ?? data.error)}`,
   )
 
+/** The answer of POST /login/device/code. */
+interface DeviceCodeAnswer {
+  device_code: string
+  user_code: string
+  verification_uri: string
+  expires_in: number
+  interval: number
+}
+
+const isDeviceCode = (data: object): data is DeviceCodeAnswer => {
+  const { device_code, user_code, verification_uri, expires_in, interval } =
+    data as Partial<DeviceCodeAnswer>
+  return (
+    [device_code, user_code, verification_uri].every(field => typeof field === 'string') &&
+    [expires_in, interval].every(field => typeof field === 'number')
+  )
+}
+
 /** Asks GitHub for a device code and the user code that the page shows. */
 export async function requestDeviceCode(deps: DeviceFlowDeps): Promise<PendingCode> {
   const data = await oauth(deps, '/login/device/code', { client_id: deps.clientId })
   if (typeof data.error === 'string') throw refused(data)
-  const { device_code, user_code, verification_uri, expires_in, interval } = data
-  if (
-    typeof device_code !== 'string' ||
-    typeof user_code !== 'string' ||
-    typeof verification_uri !== 'string' ||
-    typeof expires_in !== 'number' ||
-    typeof interval !== 'number'
-  )
+  if (!isDeviceCode(data))
     throw new GitHubError(GitHubErrorKind.Http, 'GitHub sent a device code with missing fields')
   // The page opens this URL in the browser of the system, so it must be a page of GitHub.
-  if (!verification_uri.startsWith(`${GITHUB_URL}/`))
+  if (!data.verification_uri.startsWith(`${GITHUB_URL}/`))
     throw new GitHubError(
       GitHubErrorKind.Http,
       'GitHub sent a verification page that is not on github.com',
     )
   return {
-    userCode: user_code,
-    verificationUri: verification_uri,
-    expiresAt: expiry(deps.now(), expires_in)!,
-    deviceCode: device_code,
-    interval,
+    userCode: data.user_code,
+    verificationUri: data.verification_uri,
+    expiresAt: expiry(deps.now(), data.expires_in)!,
+    deviceCode: data.device_code,
+    interval: data.interval,
+  }
+}
+
+const expired = () =>
+  new GitHubError(GitHubErrorKind.Auth, 'The code expired. Start the sign-in again.')
+
+/** The tokens of an answer with no `authorization_pending` and no `slow_down`. */
+function tokenOf(data: Record<string, unknown>, now: number): AppToken {
+  if (data.error === 'access_denied')
+    throw new GitHubError(GitHubErrorKind.Auth, 'You did not approve Kiln on GitHub.')
+  if (data.error === 'expired_token') throw expired()
+  if (typeof data.error === 'string') throw refused(data)
+  if (typeof data.access_token !== 'string')
+    throw new GitHubError(GitHubErrorKind.Http, 'GitHub sent no token')
+  return {
+    token: data.access_token,
+    refreshToken: typeof data.refresh_token === 'string' ? data.refresh_token : null,
+    expiresAt: expiry(now, data.expires_in),
+    refreshTokenExpiresAt: expiry(now, data.refresh_token_expires_in),
   }
 }
 
@@ -119,33 +149,15 @@ export async function pollForToken(
   const expiresAt = Date.parse(code.expiresAt)
   for (;;) {
     await deps.sleep(interval * 1000, signal)
-    if (deps.now() >= expiresAt)
-      throw new GitHubError(GitHubErrorKind.Auth, 'The code expired. Start the sign-in again.')
+    if (deps.now() >= expiresAt) throw expired()
     const data = await oauth(deps, '/login/oauth/access_token', {
       client_id: deps.clientId,
       device_code: code.deviceCode,
       grant_type: GRANT_TYPE,
     })
     if (signal.aborted) throw signal.reason
-    if (data.error === 'authorization_pending') continue
-    if (data.error === 'slow_down') {
-      interval += 7
-      continue
-    }
-    if (data.error === 'access_denied')
-      throw new GitHubError(GitHubErrorKind.Auth, 'You did not approve Kiln on GitHub.')
-    if (data.error === 'expired_token')
-      throw new GitHubError(GitHubErrorKind.Auth, 'The code expired. Start the sign-in again.')
-    if (typeof data.error === 'string') throw refused(data)
-    if (typeof data.access_token !== 'string')
-      throw new GitHubError(GitHubErrorKind.Http, 'GitHub sent no token')
-    const now = deps.now()
-    return {
-      token: data.access_token,
-      refreshToken: typeof data.refresh_token === 'string' ? data.refresh_token : null,
-      expiresAt: expiry(now, data.expires_in),
-      refreshTokenExpiresAt: expiry(now, data.refresh_token_expires_in),
-    }
+    if (data.error === 'slow_down') interval += 7
+    else if (data.error !== 'authorization_pending') return tokenOf(data, deps.now())
   }
 }
 

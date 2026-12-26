@@ -29,6 +29,18 @@ describe('FakeHost', () => {
     ])
   })
 
+  // The demo of the site: each GraphQL call spends a point, as GitHub counts them (NFR-6).
+  it('counts the points down from a start, one for each GraphQL call', async () => {
+    const host = new FakeHost({ accounts: [{ login: 'joegaudet', source: 'gh' }] })
+      .respond('KilnList', { data: {}, rateLimit: RATE })
+      .countPoints(4990)
+    const remaining = async () =>
+      (await host.github.graphql(LIST, {}, 'joegaudet')).rateLimit?.remaining
+
+    expect(await remaining()).toBe(4989)
+    expect(await remaining()).toBe(4988)
+  })
+
   it('answers by account, so a test can switch accounts (FR-2)', async () => {
     const host = new FakeHost({
       accounts: [
@@ -268,10 +280,58 @@ describe('FakeHost: the Kiln server of the tracker', () => {
     expect(host.serverCalls).toEqual(['GET /flags', 'POST /operate/flags/a/halt'])
   })
 
+  it('answers from a function of the body, so a demo store can keep a write (TP-9)', async () => {
+    let saved: unknown = null
+    const host = new FakeHost()
+      .serve('PUT', '/team/livery', body => {
+        saved = body
+        return { status: 200, body }
+      })
+      .serve('GET', '/team/livery', () =>
+        saved === null ? { status: 404, body: {} } : { status: 200, body: saved },
+      )
+    expect((await host.kilnServer!.request('GET', '/team/livery')).status).toBe(404)
+    await host.kilnServer!.request('PUT', '/team/livery', { name: 'Acme' })
+    expect(await host.kilnServer!.request('GET', '/team/livery')).toEqual({
+      status: 200,
+      body: { name: 'Acme' },
+    })
+  })
+
   it('fails a request with no recorded answer, so a test never reaches a server', async () => {
     const host = new FakeHost().serve('GET', '/flags', 200, {})
     await expect(host.kilnServer!.request('GET', '/operate')).rejects.toThrow(
       'FakeHost has no answer for GET /operate',
     )
+  })
+
+  // The loading state (board Loading A): a test holds the Kiln server and the team room too, so
+  // it sees the page while they load.
+  it('holds a request to the Kiln server until the test releases it', async () => {
+    const host = new FakeHost().serve('GET', '/operate', 200, { flags: [] })
+    const release = host.hold('GET /operate')
+    let answered = false
+    const request = host.kilnServer!.request('GET', '/operate').then(answer => {
+      answered = true
+      return answer
+    })
+    await new Promise(resolve => setTimeout(resolve, 5))
+    expect(answered).toBe(false)
+    release()
+    await expect(request).resolves.toEqual({ status: 200, body: { flags: [] } })
+  })
+
+  it('holds the open of the team room until the test releases it', async () => {
+    const host = new FakeHost().withTeam(null)
+    const release = host.hold('openTeam')
+    let opened = false
+    const open = host.tracker!.openTeam().then(team => {
+      opened = true
+      return team
+    })
+    await new Promise(resolve => setTimeout(resolve, 5))
+    expect(opened).toBe(false)
+    release()
+    await expect(open).resolves.toBe(null)
   })
 })

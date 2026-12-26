@@ -78,7 +78,7 @@ module(
       const { page } = await openPlanning(this.owner)
 
       await page.projects.should.eql([
-        'Browsers Playwright driver Started · Lead joegaudet · 5 issues · medians 18 points On track HAR-60 is ready to merge. HAR-61 and HAR-62 wait for review.',
+        'Browsers Playwright driver Started · Lead joegaudet · 5 issues · likely 18 days On track HAR-60 is ready to merge. HAR-61 and HAR-62 wait for review.',
         'No initiative Reporter Planned · Lead dokafor · No issues No update yet',
       ])
       await page.openProject('Playwright driver')
@@ -118,14 +118,14 @@ module(
 
       await page.chooseTab('Cycles')
       await page.cycles.should.eql([
-        'Cycle 3 2026-11-17 to 2026-11-30 · 5 issues · medians 21 of 24 points',
-        'Cycle 4 2026-12-01 to 2026-12-14 · 5 issues · medians 18 of 24 points',
-        'Cycle 5 2026-12-15 to 2026-12-28 · No issues · medians 0 of 24 points',
+        'Cycle 3 2026-11-17 to 2026-11-30 · 5 issues · likely 21 of 24 days',
+        'Cycle 4 2026-12-01 to 2026-12-14 · 5 issues · likely 18 of 24 days',
+        'Cycle 5 2026-12-15 to 2026-12-28 · No issues · likely 0 of 24 days',
       ])
       await a11yAuditChecked()
     })
 
-    test('a cycle of 30 points with medians of 34 points shows 4 points over (FR-23)', async function () {
+    test('a cycle of 30 days with likely days of 34 shows 4 days over (FR-23)', async function () {
       const { page } = await openPlanning(this.owner, {
         change: doc => {
           doc.createCycle(
@@ -144,7 +144,7 @@ module(
 
       await page.chooseTab('Cycles')
       await page.cycles.should.contain(
-        'Cycle 6 2026-12-29 to 2027-01-11 · 4 issues · medians 34 of 30 points · 4 points over',
+        'Cycle 6 2026-12-29 to 2027-01-11 · 4 issues · likely 34 of 30 days · 4 days over',
       )
       await a11yAuditChecked()
     })
@@ -157,7 +157,7 @@ module(
       await page.error.should.equal('Kiln cannot read this value.')
       await page.newCycle('Cycle 6', '2026-12-29', '2027-01-11', '30')
       await page.cycles.should.contain(
-        'Cycle 6 2026-12-29 to 2027-01-11 · No issues · medians 0 of 30 points',
+        'Cycle 6 2026-12-29 to 2027-01-11 · No issues · likely 0 of 30 days',
       )
       await a11yAuditChecked()
     })
@@ -170,7 +170,7 @@ module(
       await panel.fields.should.contain('Cycle: No cycle')
       await page.chooseTab('Inbox')
       await page.openIssue('HAR-60')
-      await panel.fields.should.contain('Cycle: Cycle 4 · medians 18 of 24 points')
+      await panel.fields.should.contain('Cycle: Cycle 4')
       await a11yAuditChecked()
     })
 
@@ -193,12 +193,12 @@ module(
       await page.openIssue('HAR-67')
       await panel.accept()
       await panel.error.should.equal(
-        'Give all three numbers on the scale of the team before the issue leaves Triage.',
+        'Give all three times (optimistic, likely and pessimistic) before the issue leaves Triage.',
       )
       await panel.startEstimate()
-      await panel.setEstimate('Minimum', 1)
-      await panel.setEstimate('Median', 2)
-      await panel.setEstimate('Maximum', 5)
+      await panel.setEstimate('Optimistic', 1)
+      await panel.setEstimate('Likely', 2)
+      await panel.setEstimate('Pessimistic', 5)
       await panel.accept()
       await value(field(team, 'issues', `${harId(67)}/state`)).should.equal('backlog')
       await a11yAuditChecked()
@@ -253,7 +253,7 @@ module(
       const tracker = this.owner.lookup('service:tracker') as TrackerService
       await value(() => tracker.move(harId(67), 'todo', 'a move of the page')).should.equal(false)
       await page.error.should.equal(
-        'Give all three numbers on the scale of the team before the issue leaves Triage.',
+        'Give all three times (optimistic, likely and pessimistic) before the issue leaves Triage.',
       )
       await panel.error.should.equal('')
       await a11yAuditChecked()

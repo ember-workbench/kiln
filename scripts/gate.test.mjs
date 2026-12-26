@@ -13,6 +13,9 @@ test('the gate runs each step in the order of CI', () => {
       'pwa',
       'guide',
       'site',
+      'controls',
+      'screens',
+      'interviews',
       'lint',
       'typecheck',
       'unit',
@@ -61,6 +64,27 @@ test('the site step builds and checks the site, before the ember step builds the
   assert.deepEqual(
     STEPS.find(([name]) => name === 'site'),
     ['site', 'pnpm site'],
+  )
+})
+
+test('the controls step clicks each control of the demo that the site step built', () => {
+  assert.deepEqual(
+    STEPS.find(([name]) => name === 'controls'),
+    ['controls', 'node scripts/demo-controls.mjs'],
+  )
+})
+
+test('the screens step checks the screens of the demo after the click test', () => {
+  assert.deepEqual(
+    STEPS.find(([name]) => name === 'screens'),
+    ['screens', 'node scripts/demo-screens.mjs'],
+  )
+})
+
+test('the interviews step drives the interview flow of the demo in a browser', () => {
+  assert.deepEqual(
+    STEPS.find(([name]) => name === 'interviews'),
+    ['interviews', 'node scripts/demo-interviews.mjs'],
   )
 })
 

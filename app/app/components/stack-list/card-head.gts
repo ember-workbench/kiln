@@ -56,6 +56,8 @@ export default class CardHead extends Component<{ Args: { member: Member } }> {
   get byline(): string {
     const { pr } = this.args.member
     const age = ago(pr.updatedAt, this.clock.clock.now())
+    // Board Main: a pull request that the reader approved says so.
+    if (pr.viewerApproved) return `You approved · ${age}`
     return pr.author ? `${pr.author} · ${age}` : age
   }
 

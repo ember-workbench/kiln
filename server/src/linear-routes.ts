@@ -11,8 +11,7 @@
 import type { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { anyJson, defineValue, list, readValue, text, UnreadableAnswer } from '@kiln/github'
-import { PREFIX } from '@kiln/tracker'
-import { FIELDS, Priority, readEstimate, type ImportSource } from '@kiln/tracker-docs'
+import { DocRefused, FIELDS, Priority, type ImportSource } from '@kiln/tracker-docs'
 import type { ServerDeps } from './app.ts'
 import { importedIssues } from './imports.ts'
 import {
@@ -27,6 +26,7 @@ import {
   sealToken,
   type LinearEdit,
 } from './linear.ts'
+import { teamParam } from './members.ts'
 import { WORKSPACE, type Tracker } from './tracker.ts'
 import type { Need } from './access.ts'
 import { Permission } from './policy.ts'
@@ -65,10 +65,15 @@ async function bodyOf<W>(req: Request, cls: Parameters<typeof readValue<W>>[0], 
   }
 }
 
-/** The team of the path, or a 404. */
-const teamOf = (team: string) => {
-  if (!PREFIX.test(team)) throw new HTTPException(404, { message: 'No such team' })
-  return team
+type Hook = NonNullable<ReturnType<typeof hookOf>>
+
+/** The issue event of a verified delivery, or null for an event of another shape. */
+function hookOf(body: string) {
+  try {
+    return readValue(LinearHookValue, JSON.parse(body)).value
+  } catch {
+    return null
+  }
 }
 
 /** The edit of Linear for one field of Kiln, or null when Linear does not take it from Kiln. */
@@ -81,13 +86,6 @@ function editOf(field: string, value: unknown): LinearEdit | null {
     case 'priority': {
       const priority = typeof value === 'string' ? Priority.valueFor(value) : undefined
       return priority ? { priority: linearPriority(priority) } : null
-    }
-    case 'estimate': {
-      // Linear keeps one Int estimate: the median of Kiln, rounded.
-      const estimate = FIELDS.estimate(value) ? readEstimate(value) : undefined
-      return estimate
-        ? { estimate: estimate.median === null ? null : Math.round(estimate.median) }
-        : null
     }
     default:
       return null
@@ -123,7 +121,7 @@ export function linearRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
 
   app.post('/teams/:team/linear', async c => {
     const by = await guards.need(c, Permission.LinearLink, 'Owners only', c.req.param('team'))
-    const team = teamOf(c.req.param('team'))
+    const team = teamParam(c.req.param('team'))
     const key = sealKey()
     // A team of Kiln has keys of the ledger: two sources for one team lose edits (DEC-5).
     const kilnTeam = await deps.db
@@ -160,7 +158,7 @@ export function linearRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
   app.post('/teams/:team/linear/issues/:id', async c => {
     const login = await guards.loginOf(c.req.header('authorization'))
     if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
-    const team = teamOf(c.req.param('team'))
+    const team = teamParam(c.req.param('team'))
     // A guest only reads (FR-29): it edits no issue of Linear.
     await guards.need(c, Permission.LinearEdit, 'Owners, admins and members of the team only', team)
     const link = await linkOf('team', team)
@@ -177,64 +175,71 @@ export function linearRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     const body = await bodyOf<{ field: string; value: unknown }>(
       c.req.raw,
       EditValue,
-      'Send { "field": "<title, state, priority or estimate>", "value": <the value> }',
+      'Send { "field": "<title, state or priority>", "value": <the value> }',
     )
     const edit = editOf(body.field, body.value)
     if (!edit)
       throw new HTTPException(400, {
-        message: 'Kiln sends only the title, the state, the priority and the estimate to Linear',
+        message: 'Kiln sends only the title, the state and the priority to Linear',
       })
     const key = sealKey()
     const issue = await linear(() => client(openToken(link.token, key)).update(id, edit))
-    const kiln = body.field === 'estimate' ? readEstimate(body.value) : undefined
-    const keyNow = await tracker().mirrorLinear(team, issue, kiln)
+    const keyNow = await tracker().mirrorLinear(team, issue)
     deps.log(`linear: ${login} sent ${body.field} of ${keyNow}`)
     return c.json({ key: keyNow })
   })
+
+  /**
+   * An issue that moved to another Linear team leaves the Kiln team that mirrors it. Else a
+   * member of the old team can still send edits to it. Gives the ID of an issue that left.
+   */
+  const leaveOldTeam = async ({ data }: Hook): Promise<string[]> => {
+    const old = await deps.db
+      .selectFrom('tracker_issues as i')
+      .innerJoin('kiln_linear_links as l', 'l.team', 'i.team')
+      .select(['i.team', 'l.linear_team'])
+      .where('i.workspace', '=', WORKSPACE)
+      .where('i.issue', '=', data.id)
+      .executeTakeFirst()
+    if (!old || old.linear_team === data.teamId) return []
+    await tracker().removeLinear(old.team, data.id)
+    return [data.id]
+  }
+
+  /** Writes the issue of the event into the team that Linear backs. Gives what it wrote. */
+  const mirror = async (hook: Hook, link: { team: string; token: string }): Promise<string[]> => {
+    const { id } = hook.data
+    if (hook.action === 'remove') {
+      await tracker().removeLinear(link.team, id)
+      return [id]
+    }
+    // The payload is not the GraphQL answer: read the issue again, with the fields of Kiln.
+    const linearClient = client(openToken(link.token, sealKey()))
+    const issue = await linear(() => linearClient.issue(id))
+    if (issue.id !== id) return []
+    const key = await tracker().mirrorLinear(link.team, issue)
+    deps.log(`linear hook: ${hook.action} ${key}`)
+    return [key]
+  }
 
   app.post('/hooks/linear', async c => {
     const body = await c.req.text()
     if (!linearHookOk(body, c.req.header('linear-signature'), deps.env.KILN_LINEAR_WEBHOOK_SECRET))
       return c.json({ error: 'The signature of Linear is wrong' }, 401)
-    let hook
-    try {
-      hook = readValue(LinearHookValue, JSON.parse(body)).value
-    } catch {
-      // A verified event of another kind (a comment, a project) has another data shape.
-      return c.json({ mirrored: [] })
-    }
+    const hook = hookOf(body)
+    // A verified event of another kind (a comment, a project) has another data shape.
+    if (!hook) return c.json({ mirrored: [] })
     if (Math.abs(deps.now() - hook.webhookTimestamp) > LINEAR_HOOK_WINDOW_MS)
       return c.json({ error: 'The delivery of Linear is too old' }, 401)
     if (hook.type !== 'Issue') return c.json({ mirrored: [] })
-    // An issue that moved to another Linear team leaves the Kiln team that mirrors it. Else a
-    // member of the old team can still send edits to it.
-    const mirror = await deps.db
-      .selectFrom('tracker_issues as i')
-      .innerJoin('kiln_linear_links as l', 'l.team', 'i.team')
-      .select(['i.team', 'l.linear_team'])
-      .where('i.workspace', '=', WORKSPACE)
-      .where('i.issue', '=', hook.data.id)
-      .executeTakeFirst()
-    const left = mirror && mirror.linear_team !== hook.data.teamId ? [hook.data.id] : []
-    if (mirror && left.length > 0) await tracker().removeLinear(mirror.team, hook.data.id)
+    const left = await leaveOldTeam(hook)
     const link = hook.data.teamId ? await linkOf('linear_team', hook.data.teamId) : undefined
-    if (!link) return c.json({ mirrored: left })
-    if (hook.action === 'remove') {
-      await tracker().removeLinear(link.team, hook.data.id)
-      return c.json({ mirrored: [hook.data.id] })
-    }
-    // The payload is not the GraphQL answer: read the issue again, with the fields of Kiln.
-    const linearClient = client(openToken(link.token, sealKey()))
-    const issue = await linear(() => linearClient.issue(hook.data.id))
-    if (issue.id !== hook.data.id) return c.json({ mirrored: [] })
-    const key = await tracker().mirrorLinear(link.team, issue)
-    deps.log(`linear hook: ${hook.action} ${key}`)
-    return c.json({ mirrored: [key] })
+    return c.json({ mirrored: link ? await mirror(hook, link) : left })
   })
 
   app.post('/teams/:team/import', async c => {
     const by = await guards.need(c, Permission.TeamImport, 'Owners only', c.req.param('team'))
-    const team = teamOf(c.req.param('team'))
+    const team = teamParam(c.req.param('team'))
     const body = await bodyOf<{ source: string; pages: unknown[] }>(
       c.req.raw,
       ImportValue,
@@ -244,13 +249,20 @@ export function linearRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     if (!source) throw new HTTPException(400, { message: 'The source is linear, jira or github' })
     if (await tracker().linearBacked(team))
       throw new HTTPException(409, { message: 'Linear backs this team: import into another team' })
+    const unreadable = () =>
+      new HTTPException(400, { message: `Kiln cannot read a page of ${source}` })
     let issues
     try {
       issues = importedIssues(source, body.pages)
     } catch {
-      throw new HTTPException(400, { message: `Kiln cannot read a page of ${source}` })
+      throw unreadable()
     }
-    const report = await tracker().importIssues(team, source, issues)
+    const report = await tracker()
+      .importIssues(team, source, issues)
+      // An issue with no title, or with a time that is no time: the import wrote nothing.
+      .catch((error: unknown) => {
+        throw error instanceof DocRefused ? unreadable() : error
+      })
     await deps.db
       .insertInto('kiln_team_members')
       .values({ team, login: by })

@@ -3,6 +3,7 @@ import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
 import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
+import { GridHarness } from '@ember-lattice/test-support'
 import {
   laddersAnswer,
   latticeDocs,
@@ -19,8 +20,10 @@ import {
   AccountSwitchHarness,
   PlanPageHarness,
   ShellHarness,
+  StickInspectorHarness,
   StickPlansHarness,
   StoryStickHarness,
+  SidebarHarness,
 } from '@kiln/test-support'
 import {
   atWidth,
@@ -58,28 +61,24 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
   module('the Plan page', function (hooks) {
     setupApplicationTest(hooks)
 
-    test('the bar has the link Plans, with no flag (FR-19)', async function () {
+    // DEC-5 of the three-pane plan: the sidebar has the links of board Sidebar only. The stack
+    // page and the inspector open the plans.
+    test('the sidebar has no link Plans (DEC-5)', async function () {
       await startKiln(this.owner)
       await visit('/')
       const shell = new ShellHarness(ember())
 
-      await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights'])
+      await shell.nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
       await shell.navCurrent.should.equal('Stacks')
       await a11yAuditChecked()
     })
 
-    test('a PRD with 5 work items, opened from Plans, shows 5 work items, each with its pull requests and ladders (FR-19)', async function () {
+    test('a PRD with 5 work items, opened from the plans, shows 5 work items, each with its pull requests and ladders (FR-19)', async function () {
       await startKiln(this.owner, notebookHost())
-      await visit('/')
-      const shell = new ShellHarness(ember())
-
-      await shell.openNav('Plans')
-      await value(currentURL).should.equal('/plans')
-      await shell.navCurrent.should.equal('Plans')
+      await visit('/plans')
       await new StickPlansHarness(ember()).open('Notebook export jobs')
 
       await value(currentURL).should.equal(NOTEBOOK)
-      await shell.navCurrent.should.equal('Plans')
       const page = new PlanPageHarness(ember())
       await page.title.should.equal('Notebook export jobs')
       await page.items.should.eql([
@@ -175,6 +174,7 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await startKiln(this.owner, host)
       await visit(LATTICE)
 
+      await new SidebarHarness(ember()).openAccount()
       await new AccountSwitchHarness(ember()).select('jg-review')
 
       await value(() => callsOf(host)).should.contain('KilnPage jg-review')
@@ -220,18 +220,18 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       ])
       await page.forecast.should.equal('What is left lands in 1 to 3 weeks, most likely 1.5.')
       await page.forecastNotes.should.eql([
-        '2,000 seeded runs of the ranges, by blockers only. Build time 0.4 to 1.6 days for each point, most likely 0.8, from 28 Live issues of HAR. Ship time from merge to Live 1.1 to 4 days.',
+        '2,000 seeded runs of the ranges, by blockers only. HAR takes 0.6 to 1.8 times its likely time to Live, most likely 1.2, from 28 Live issues.',
         '22 of 28 Live issues of HAR landed inside their range (79%). The target is 80%, so the range hints get wider.',
       ])
       await page.chances.should.eql([
-        'Within 1 week 10%',
-        'Within 2 weeks 67%',
-        'Within 3 weeks 90%',
+        'Within 1 week 20%',
+        'Within 2 weeks 75%',
+        'Within 3 weeks 92%',
       ])
-      await page.runMarks.should.eql(['P10 13', 'Median 18', 'P90 28'])
+      await page.runMarks.should.eql(['P10 13 d', 'Median 18 d', 'P90 28 d'])
       await page.runBins.should.equal(15)
       await page.driver.should.equal(
-        'WI-3 sets the span in 100% of the runs: its range is 3 to 13 points. A smaller range for WI-3 makes the forecast shorter.',
+        'WI-3 sets the span in 100% of the runs: its range is 3 to 13 days. A smaller range for WI-3 makes the forecast shorter.',
       )
       await a11yAuditChecked()
     })
@@ -243,40 +243,36 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
 
       await page.forecast.should.equal('')
       await page.forecastNotes.should.eql([
-        'Kiln has no history of HAR, so it gives no forecast. The story stick shows the points.',
+        'Kiln has no history of HAR, so it gives no forecast. The story stick shows the estimated days.',
       ])
       await page.chances.should.eql([])
       await a11yAuditChecked()
     })
 
-    test('each work item card gives its points from the three estimates (FR-19)', async function () {
+    test('each work item card gives its days from the three estimates (FR-19)', async function () {
       withHarHistory(this.owner)
       await startKiln(this.owner, stack5Host())
       await visit(HAR_PLAN)
 
       await new PlanPageHarness(ember()).points.should.eql([
-        '2 to 5 points, median 3',
-        '3 to 8 points, median 5',
-        '3 to 13 points, median 5',
-        '2 to 8 points, median 3',
-        '1 to 5 points, median 2',
+        '2 to 5 days, likely 3',
+        '3 to 8 days, likely 5',
+        '3 to 13 days, likely 5',
+        '2 to 8 days, likely 3',
+        '1 to 5 days, likely 2',
       ])
       await a11yAuditChecked()
     })
 
-    test('the story stick of the plan shows the selected bar with its estimates and the link to its issue, and clears it (FR-19, Kiln Tracker FR-7)', async function () {
+    test('the story stick of the plan shows the selected bar with its estimates and the link to its issue (FR-19, Kiln Tracker FR-7)', async function () {
       withHarHistory(this.owner)
       await startKiln(this.owner, stack5Host())
       await visit(`${HAR_PLAN}?item=WI-3`)
-      const stick = new StoryStickHarness(ember())
+      const panel = new StickInspectorHarness(ember())
 
-      await stick.estimates.should.eql(['Minimum 3', 'Median 5', 'Maximum 13'])
-      await stick.issueLink.should.equal('Open HAR-62')
-      await stick.reasons.should.contain('WI-3 The Playwright driver')
-      await stick.clearSelection()
-
-      await value(currentURL).should.equal(HAR_PLAN)
-      await stick.issueLink.should.equal('')
+      await panel.estimates.should.eql(['3 optimistic', '5 likely', '13 pessimistic'])
+      await panel.issueLink.should.equal('Open HAR-62')
+      await panel.name.should.equal('The Playwright driver')
       await a11yAuditChecked()
     })
 
@@ -312,6 +308,25 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
         'NFR-2 No two tests share a browser context. WI-3 #144 To review 100 · none open',
         'NFR-3 The fixtures add no runtime dependency to the harness. WI-4 #145 Draft No rounds',
       ])
+      await GridHarness.named(ember(), 'Requirements').rowCount().should.equal(12)
+      await a11yAuditChecked()
+    })
+
+    // The joined design: the crumbs end in the plan, the overline has the status of the PRD page,
+    // its owner and its last update, and a paragraph says what the page shows.
+    test('the head of the plan of Stack #5 has the crumbs, the status of the PRD and the intro (board Plan)', async function () {
+      withHarHistory(this.owner)
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+      const page = new PlanPageHarness(ember())
+
+      await page.crumbs.should.equal('Plans › joegaudet/harnessed › Playwright driver')
+      await page.overline.should.equal(
+        'Product requirements Approved Joe Gaudet · updated 2026-12-03',
+      )
+      await page.intro.should.equal(
+        'The plan of Stack #5: when what is left lands, how the work items line up, and the pull request and polish ladder of each work item.',
+      )
       await a11yAuditChecked()
     })
 
@@ -344,6 +359,23 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await a11yAuditChecked()
     })
 
+    // The address of the app is in the hash, so a plain link to `#kiln-plan-decisions` left the plan.
+    test('a link of the list "On this page" goes to its heading, and stays on the plan', async function () {
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+      const hash = window.location.hash
+      const page = new PlanPageHarness(ember())
+
+      await page.openSection('Decisions')
+
+      await value(() => document.activeElement?.id).should.equal('kiln-plan-decisions')
+      await value(() => window.location.hash).should.equal(hash)
+      await value(currentURL).should.equal(HAR_PLAN)
+      await page.openSection('Story stick')
+      await value(() => document.activeElement?.id).should.equal('kiln-stick-title')
+      await a11yAuditChecked()
+    })
+
     test('"Polish ladders of the plan" gives one row for each pull request of the plan (board Plan)', async function () {
       withHarHistory(this.owner)
       await startKiln(this.owner, stack5Host())
@@ -361,17 +393,17 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await page.polishLadders.should.eql([
         {
           name: 'WI-1 The runner, on its own',
-          about: '#141 · Up to date at 7d20b1e',
+          about: '#141 · level low · Up to date at 7d20b1e',
           health: '71 → 86 +15 None open',
         },
         {
           name: 'WI-2 The driver interface',
-          about: '#142 · Stale: 2 commits after round 1',
+          about: '#142 · level medium · Stale: 2 commits after round 1',
           health: '79 → 84 +5 Stale · 1 open',
         },
         {
           name: 'WI-3 The Playwright driver',
-          about: '#144 · Up to date at a1c9e02',
+          about: '#144 · level medium · Up to date at a1c9e02',
           health: '36 → 100 +64 None open',
         },
         { name: 'WI-4 The fixtures', about: '#145 · Draft', health: 'Not polished yet No rounds' },
@@ -405,9 +437,9 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
 
       await page.forecast.should.equal('What is left lands in 1 to 3 weeks, most likely 1.5.')
       await page.chances.should.eql([
-        'Within 1 week 10%',
-        'Within 2 weeks 67%',
-        'Within 3 weeks 90%',
+        'Within 1 week 20%',
+        'Within 2 weeks 75%',
+        'Within 3 weeks 92%',
       ])
       await a11yAuditChecked()
     })

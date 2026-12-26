@@ -11,6 +11,15 @@ export default defineConfig({
   // rootURL of config/environment.js uses the same variable.
   // https://vite.dev/config/shared-options.html#base
   base: basePath(process.env.KILN_BASE),
+  // Joinery and Lattice have no `sideEffects` field, so Rollup kept each module of them in the entry (NFR-1, DEC-6).
+  build: {
+    rollupOptions: {
+      treeshake: {
+        moduleSideEffects: id =>
+          !/node_modules\/.*@ember-(joinery|lattice)\/.*\.(js|ts|gts)$/.test(id),
+      },
+    },
+  },
   plugins: [
     // The stories page: `pnpm start` serves it at /jig/, `pnpm build:jig` builds it to dist-jig.
     jig(),

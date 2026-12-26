@@ -20,7 +20,7 @@ const ready = (prediction: Prediction) => {
 const predict = (name: CurrentName) => ready(predictFeature(currentOf(name), history, options))
 
 describe('the signals of a feature (Kiln Tracker FR-33)', () => {
-  it('sums the points, and gives the spread, the issues and the teams', () => {
+  it('sums the likely days, and gives the spread, the issues and the teams', () => {
     const signals = signalsOf(
       [
         { estimate: { min: 2, median: 3, max: 5 }, team: 'Kiln' },
@@ -30,7 +30,7 @@ describe('the signals of a feature (Kiln Tracker FR-33)', () => {
     )
 
     expect(signals).toEqual({
-      points: 8,
+      likelyDays: 8,
       spread: 18 / 5,
       issues: 2,
       teams: 2,
@@ -40,9 +40,9 @@ describe('the signals of a feature (Kiln Tracker FR-33)', () => {
     })
   })
 
-  it('gives a feature with no issue 0 points and a spread of 1', () => {
+  it('gives a feature with no issue 0 likely days and a spread of 1', () => {
     expect(signalsOf([])).toEqual({
-      points: 0,
+      likelyDays: 0,
       spread: 1,
       issues: 0,
       teams: 0,
@@ -138,6 +138,28 @@ describe('the prediction of a feature (FR-34 and FR-35)', () => {
     expect(never.stages.wait).toEqual({ p10: 0, p50: 0, p90: 0 })
   })
 
+  it('says that no past feature took as long, and gives the stage no more time', () => {
+    const current = currentOf('rolloutHalted')
+    const now = (current.cycle.stageAt ?? 0) + 10_000 * 86_400_000
+    const prediction = predictFeature({ ...current, now }, history)
+
+    expect(prediction.ready && prediction.beyond).toBe(true)
+    expect(prediction.ready && prediction.stages.rollout).toEqual({ p10: 0, p50: 0, p90: 0 })
+    expect(prediction.ready && prediction.stages.bake.p50).toBeGreaterThan(0)
+  })
+
+  it('draws a build of 0 from a past feature with no likely days', () => {
+    const empty = history.map(past => ({
+      ...past,
+      signals: { ...past.signals, likelyDays: 0 },
+    }))
+    const prediction = predictFeature(currentOf('planned'), empty, { neighbours: 3, runs: 50 })
+
+    expect(prediction.ready && prediction.stages.build).toEqual({ p10: 0, p50: 0, p90: 0 })
+    expect(prediction.ready && prediction.neighbours).toHaveLength(3)
+    expect(prediction.ready && prediction.runs).toHaveLength(50)
+  })
+
   it('gives 0 days to a Live feature', () => {
     const rollout = currentOf('rollout')
     const live = { ...rollout, cycle: featureCycle([]), now: rollout.now }
@@ -153,5 +175,9 @@ describe('the check of the predictions (FR-35)', () => {
 
     expect(tally).toEqual(cycles.expected.backtest)
     expect(tally.count).toBeGreaterThan(20)
+  })
+
+  it('counts nothing when no feature has enough features before it', () => {
+    expect(backtest(history.slice(0, 5))).toEqual({ count: 0, inside: 0, rate: 0 })
   })
 })

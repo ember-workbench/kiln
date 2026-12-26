@@ -2,19 +2,30 @@ import { module, test } from 'qunit'
 import { setupRenderingTest } from 'ember-qunit'
 import { render } from '@ember/test-helpers'
 import { on } from '@ember/modifier'
+import { Button, DropdownMenu } from '@ember-joinery/ember'
+import { LatticeGrid } from '@ember-lattice/ember'
 import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
+import ListSkeleton from 'kiln/components/stack-list/skeleton'
+import InspectorSkeleton from 'kiln/components/shell/inspector-skeleton'
+import RowsSkeleton from 'kiln/components/shell/rows-skeleton'
 import {
+  AccountMenuContentHarness,
+  InspectorSkeletonHarness,
+  ListSkeletonHarness,
+  ListStateHarness,
+  RowsSkeletonHarness,
   CoderInsightsHarness,
-  DemoNoticeHarness,
+  ConnectionConfirmHarness,
+  ConnectionsHarness,
   LadderStripHarness,
   PolishHarness,
   PolishReportHarness,
   PolishTabHarness,
   FilesHarness,
   PlanPageHarness,
-  NavSheetHarness,
   IssuePanelHarness,
+  FlagInspectorHarness,
   IssuesHarness,
   IssueStickHarness,
   CyclesHarness,
@@ -22,22 +33,30 @@ import {
   EstimatesHarness,
   PlanningHarness,
   PrFrameHarness,
+  PrInspectorHarness,
+  StackInspectorHarness,
+  SearchHarness,
   ShellHarness,
+  SidebarHarness,
   StackListHarness,
   StackPageHarness,
   StickPlansHarness,
   PlanImportHarness,
+  StickInspectorHarness,
   StoryStickHarness,
   TeamSettingsHarness,
   TreeHarness,
-  WorkbenchFooterHarness,
 } from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
+/** One row of the requirements grid of the Plan page fixture. */
+const REQS = [{ id: 'FR-1', title: 'The job', items: 'WI-1', prs: '#401' }]
+
 // The reads of the Kiln harnesses that the other tests cannot show alone (rebuild WI-4). Each test
 // renders the markup that the harness reads, so a change of the markup breaks it here first. The
 // markup has no Kiln styles, so it gives its own colours to the contrast check of axe.
+
 module('Integration | the Kiln harnesses', function (hooks) {
   setupRenderingTest(hooks)
 
@@ -102,64 +121,6 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('DemoNoticeHarness reads the title, the text and the two links of the notice', async function () {
-    await render(
-      <template>
-        <div data-test-kiln-demo style='color: #111; background: #fff'>
-          <p data-test-kiln-demo-title>This is a demo</p>
-          <p data-test-kiln-demo-description>It shows recorded data.</p>
-          <a href='../app/'>Open Kiln</a>
-          <a href='../'>About Kiln</a>
-        </div>
-      </template>,
-    )
-    const notice = new DemoNoticeHarness(ember())
-
-    await notice.title.should.equal('This is a demo')
-    await notice.description.should.equal('It shows recorded data.')
-    await notice.appUrl.should.equal('../app/')
-    await notice.siteUrl.should.equal('../')
-    await a11yAuditChecked()
-  })
-
-  test('ShellHarness reads the links that show and the menu, and NavSheetHarness reads the sheet (FR-24)', async function () {
-    let opened = 0
-    const open = () => opened++
-    await render(
-      <template>
-        <div data-test-kiln-shell style='color: #111; background: #fff'>
-          <button
-            type='button'
-            aria-expanded='true'
-            data-test-kiln-nav-menu
-            {{on 'click' open}}
-          >Open menu</button>
-          <nav aria-label='Kiln'>
-            <a href='#/' hidden data-test-kiln-nav-link>Stacks</a>
-            <a href='#/plans' data-test-kiln-nav-link>Plans</a>
-          </nav>
-          <div data-test-kiln-nav-sheet>
-            <nav aria-label='Kiln pages'>
-              <a href='#/' aria-current='page' data-test-kiln-nav-sheet-link>Stacks</a>
-              <a href='#/plans' data-test-kiln-nav-sheet-link>Plans</a>
-            </nav>
-          </div>
-        </div>
-      </template>,
-    )
-    const shell = new ShellHarness(ember())
-    await shell.navShown.should.eql(['Plans'])
-    await shell.menuShown.should.equal(true)
-    await shell.menuOpen.should.equal(true)
-    await shell.openMenu()
-    await value(() => opened).should.equal(1)
-
-    const sheet = new NavSheetHarness(ember())
-    await sheet.links.should.eql(['Stacks', 'Plans'])
-    await sheet.current.should.equal('Stacks')
-    await a11yAuditChecked()
-  })
-
   test('ShellHarness reads no current link when no link of the nav marks the page', async function () {
     await render(
       <template>
@@ -175,6 +136,157 @@ module('Integration | the Kiln harnesses', function (hooks) {
 
     await shell.nav.should.eql(['Stacks', 'Story stick'])
     await shell.navCurrent.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('ShellHarness reads the text of the search field of the sidebar', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-shell style='color: #111; background: #fff'>
+          <button type='button' data-test-kiln-search>Search pull requests <kbd>⌘K</kbd></button>
+        </div>
+      </template>,
+    )
+
+    await new ShellHarness(ember()).searchLabel.should.equal('Search pull requests ⌘K')
+    await a11yAuditChecked()
+  })
+
+  test('SidebarHarness reads the logo of the brand, or no logo when the mark shows a letter', async function () {
+    await render(
+      <template>
+        <nav aria-label='Kiln' data-test-kiln-sidebar style='color: #111; background: #fff'>
+          <img data-test-kiln-logo alt='' src='data:image/png;base64,iVBORw0KGgo=' />
+          <span>Acme Review</span>
+          <p data-test-kiln-built-on>Built on Kiln</p>
+        </nav>
+      </template>,
+    )
+    const sidebar = new SidebarHarness(ember())
+
+    await sidebar.logo.should.equal('data:image/png;base64,iVBORw0KGgo=')
+    await sidebar.builtOn.should.equal('Built on Kiln')
+    await a11yAuditChecked()
+  })
+
+  test('SidebarHarness reads no logo when the head has none', async function () {
+    await render(
+      <template>
+        <nav aria-label='Kiln' data-test-kiln-sidebar style='color: #111; background: #fff'>
+          <span data-test-kiln-mark>K</span>
+        </nav>
+      </template>,
+    )
+
+    await new SidebarHarness(ember()).logo.should.equal('')
+    await new SidebarHarness(ember()).builtOn.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('SidebarHarness reads the head, the Tracker group, the tree and the foot, and uses their controls', async function () {
+    const pressed: string[] = []
+    const press = (what: string) => () => pressed.push(what)
+    await render(
+      <template>
+        <nav aria-label='Kiln' data-test-kiln-sidebar style='color: #111; background: #fff'>
+          <button type='button' data-test-kiln-account-trigger {{on 'click' (press 'account')}}>
+            <span data-test-kiln-mark>K</span>
+            <span data-test-kiln-account-login>joegaudet</span>
+          </button>
+          <button
+            type='button'
+            data-test-kiln-search
+            {{on 'click' (press 'search')}}
+          >Search</button>
+          <span data-test-kiln-tracker-state>HAR · Synced</span>
+          <button
+            type='button'
+            data-test-kiln-tree-line
+            data-test-kiln-tree-repo='a/b'
+            {{on 'click' (press 'repo')}}
+          >a/b 1 stack</button>
+          <a
+            href='#/stack/a/b/3'
+            data-test-kiln-tree-line
+            data-test-kiln-tree-stack='a/b Stack #3'
+            style='color: #111'
+            {{on 'click' (press 'stack')}}
+          >Stack #3 2 into main</a>
+          <a
+            href='#/pr/a/b/18/conversation'
+            aria-current='page'
+            data-test-kiln-tree-line
+            data-test-kiln-tree-pr
+            style='color: #111'
+            {{on 'click' (press 'pr')}}
+          >2/2 #18 Show the plan ◌</a>
+          <span hidden data-test-kiln-tree-line>hidden line</span>
+          <div data-test-kiln-sidebar-foot>J joegaudet Updated 9:02 AM · 4,988 points
+            <a
+              href='#/settings/white-label'
+              style='color: #111'
+              {{on 'click' (press 'settings')}}
+            >Settings</a>
+            <button
+              type='button'
+              aria-label='Use the dark theme'
+              data-test-kiln-theme
+              {{on 'click' (press 'theme')}}
+            >T</button>
+          </div>
+        </nav>
+      </template>,
+    )
+    const sidebar = new SidebarHarness(ember())
+
+    await sidebar.mark.should.equal('K')
+    await sidebar.account.should.equal('joegaudet')
+    await sidebar.trackerState.should.equal('HAR · Synced')
+    await sidebar.tree.should.eql([
+      'a/b 1 stack',
+      'Stack #3 2 into main',
+      '2/2 #18 Show the plan ◌',
+    ])
+    await sidebar.currentPr.should.equal('2/2 #18 Show the plan ◌')
+    await sidebar.foot.should.equal('J joegaudet Updated 9:02 AM · 4,988 points Settings T')
+    await sidebar.themeLabel.should.equal('Use the dark theme')
+    await a11yAuditChecked()
+    await sidebar.openAccount()
+    await sidebar.openSearch()
+    await sidebar.toggleRepo('a/b')
+    await sidebar.openStack('a/b', 'Stack #3')
+    await sidebar.openPr(18)
+    await sidebar.openSettings()
+    await sidebar.toggleTheme()
+    await value(() => pressed).should.eql([
+      'account',
+      'search',
+      'repo',
+      'stack',
+      'pr',
+      'settings',
+      'theme',
+    ])
+  })
+  test('SearchHarness types the words, reads the results and the empty text', async function () {
+    let words = ''
+    const typed = (event: Event) => (words = (event.target as HTMLInputElement).value)
+    await render(
+      <template>
+        <div data-test-kiln-search-dialog style='color: #111; background: #fff'>
+          <label for='q'>Search</label>
+          <input id='q' {{on 'input' typed}} />
+          <a href='#/pr/a/b/1/conversation' data-test-kiln-search-result>#1 One a/b</a>
+          <p data-test-kiln-search-empty>No pull request or plan matches.</p>
+        </div>
+      </template>,
+    )
+    const search = new SearchHarness(ember())
+
+    await search.search('one')
+    await value(() => words).should.equal('one')
+    await search.results.should.eql(['#1 One a/b'])
+    await search.empty.should.equal('No pull request or plan matches.')
     await a11yAuditChecked()
   })
 
@@ -386,7 +498,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
             <span data-test-kiln-stack-chip>HAR-58</span>
             <p><span data-test-kiln-stack-tile-name>Plan</span>
               <b data-test-kiln-stack-tile-value>1 to 3 weeks</b>
-              <span data-test-kiln-stack-tile-note>15 of 18 points are left.</span></p>
+              <span data-test-kiln-stack-tile-note>15 of 18 days are left.</span></p>
             <span data-test-kiln-pr-number>#141</span>
             <p data-test-kiln-pr-head><span>Ready to merge</span>
               <span>11 checks</span></p>
@@ -410,7 +522,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.overline.should.equal('Stack #5 · 4 pull requests')
     await page.chips.should.eql(['HAR-58'])
     await page.tiles.should.eql(['Plan 1 to 3 weeks'])
-    await page.notes.should.eql(['15 of 18 points are left.'])
+    await page.notes.should.eql(['15 of 18 days are left.'])
     await page.prs.should.eql(['#141'])
     await page.heads.should.eql(['Ready to merge 11 checks'])
     await page.railFoot.should.equal('main at 3e9f0c2 · no restack')
@@ -449,16 +561,12 @@ module('Integration | the Kiln harnesses', function (hooks) {
             </li>
           </ul>
           <p data-test-kiln-plan-page-prd-message>The PRD page is too large to read.</p>
-          <table>
-            <tbody>
-              <tr data-test-kiln-plan-page-req>
-                <th scope='row'>FR-1</th>
-                <td>The job</td>
-                <td>WI-1</td>
-                <td>#401</td>
-              </tr>
-            </tbody>
-          </table>
+          <LatticeGrid @data={{REQS}} @label='Requirements' @rowHeight='auto' as |g|>
+            <g.Column @id='id' @label='ID' @size={{80}} />
+            <g.Column @id='title' @label='Requirement' @size={{160}} />
+            <g.Column @id='items' @label='Work item' @size={{100}} />
+            <g.Column @id='prs' @label='Pull request' @size={{100}} />
+          </LatticeGrid>
           <ul>
             <li data-test-kiln-plan-page-polish-row>
               <p data-test-kiln-plan-page-polish-name>WI-1 The export job</p>
@@ -499,7 +607,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('PlanPageHarness reads the meta line, the sections, the points, the forecast, the runs, the chances and the driver (FR-19)', async function () {
+  test('PlanPageHarness reads the meta line, the sections, the estimates, the forecast, the runs, the chances and the driver (FR-19)', async function () {
     await render(
       <template>
         <article data-test-kiln-plan-page style='color: #111; background: #fff'>
@@ -516,7 +624,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
           <span data-test-kiln-plan-runs-bin></span>
           <p data-test-kiln-plan-chance>Within 1 week 9%</p>
           <p data-test-kiln-plan-driver>WI-3 sets the span.</p>
-          <p data-test-kiln-plan-page-item-points>3 to 13 points, median 5</p>
+          <p data-test-kiln-plan-page-item-points>3 to 13 days, likely 5</p>
         </article>
       </template>,
     )
@@ -530,7 +638,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.runBins.should.equal(2)
     await page.chances.should.eql(['Within 1 week 9%'])
     await page.driver.should.equal('WI-3 sets the span.')
-    await page.points.should.eql(['3 to 13 points, median 5'])
+    await page.points.should.eql(['3 to 13 days, likely 5'])
     await a11yAuditChecked()
   })
 
@@ -550,38 +658,47 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('StoryStickHarness reads the estimates and the issue link of the selected bar, and clears it', async function () {
-    let cleared = 0
-    const clear = () => cleared++
+  test('StickInspectorHarness reads the head, the estimates, the lines, the blockers and the plan end of the selected bar', async function () {
     await render(
       <template>
-        <div data-test-kiln-stick style='color: #111; background: #fff'>
-          <span data-test-kiln-stick-estimate>Minimum 3</span>
-          <span data-test-kiln-stick-estimate>Median 5</span>
+        <div data-test-kiln-stick-why style='color: #111; background: #fff'>
+          <span data-test-kiln-stick-place>WI-7 · Data and UI</span>
+          <h2 data-test-kiln-stick-name>Grid API for the chrome</h2>
+          <span data-test-kiln-stick-state>To do</span>
+          <span data-test-kiln-stick-estimate><b>3</b> optimistic</span>
+          <span data-test-kiln-stick-estimate><b>5</b> likely</span>
+          <p data-test-kiln-stick-line>It starts at 8 days, after WI-4 (Engine options).</p>
+          <span data-test-kiln-stick-blocked-by>WI-4</span>
+          <span data-test-kiln-stick-blocks>WI-9, WI-10</span>
+          <p data-test-kiln-stick-plan-ends>Between 30 and 53 days, median 38.</p>
           <a href='https://linear.app/workbench/issue/HAR-62' data-test-kiln-stick-issue>Open HAR-62</a>
-          <button type='button' {{on 'click' clear}}>Clear the selection</button>
         </div>
       </template>,
     )
 
-    const stick = new StoryStickHarness(ember())
-    await stick.estimates.should.eql(['Minimum 3', 'Median 5'])
-    await stick.issueLink.should.equal('Open HAR-62')
-    await stick.clearSelection()
-    await value(() => cleared).should.equal(1)
+    const panel = new StickInspectorHarness(ember())
+    await panel.place.should.equal('WI-7 · Data and UI')
+    await panel.name.should.equal('Grid API for the chrome')
+    await panel.state.should.equal('To do')
+    await panel.estimates.should.eql(['3 optimistic', '5 likely'])
+    await panel.lines.should.eql(['It starts at 8 days, after WI-4 (Engine options).'])
+    await panel.blockedBy.should.equal('WI-4')
+    await panel.blocks.should.equal('WI-9, WI-10')
+    await panel.planEnds.should.equal('Between 30 and 53 days, median 38.')
+    await panel.issueLink.should.equal('Open HAR-62')
     await a11yAuditChecked()
   })
 
-  test('StoryStickHarness reads an empty issue link when the panel has none', async function () {
+  test('StickInspectorHarness reads an empty issue link when the panel has none', async function () {
     await render(
       <template>
-        <div data-test-kiln-stick style='color: #111; background: #fff'>
+        <div data-test-kiln-stick-why style='color: #111; background: #fff'>
           <p>Select a bar</p>
         </div>
       </template>,
     )
 
-    await new StoryStickHarness(ember()).issueLink.should.equal('')
+    await new StickInspectorHarness(ember()).issueLink.should.equal('')
     await a11yAuditChecked()
   })
 
@@ -683,69 +800,127 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('PrFrameHarness reads the signals of the header and the polish of the rail apart (FR-14)', async function () {
+  test('TreeHarness reads the rows and the selected row, and StackInspectorHarness the summary (board Stacks)', async function () {
+    let clicked = ''
+    const click = (event: Event) => {
+      clicked = (event.currentTarget as HTMLElement).textContent?.trim() ?? ''
+    }
     await render(
       <template>
-        <div data-test-kiln-pr-frame style='color: #111; background: #fff'>
-          <span data-test-kiln-pr-frame-signals>
-            <span data-test-kiln-signal>Ready</span>
-            <span data-test-kiln-signal data-test-kiln-polish data-value='ok'><span
-                data-test-kiln-polish-word
-              >Polish 81</span>, 2 rounds</span>
-          </span>
-          <ol>
-            <li data-test-kiln-rail-item>
-              <a href='#226' data-test-kiln-rail-pr>2/4 #226 Port</a>
-              <span data-test-kiln-rail-ladder><span aria-hidden='true'><span
-                    data-test-kiln-rail-bar
-                  ></span><span data-test-kiln-rail-bar></span></span>
-                81 · 2 rounds</span>
-            </li>
-          </ol>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <div data-test-kiln-tree>
+            <button
+              type='button'
+              data-test-kiln-tree-cell
+              data-selected='true'
+              {{on 'click' click}}
+            >Stack #12 · 4</button>
+            <button type='button' data-test-kiln-tree-cell {{on 'click' click}}>4/4 Add pinning</button>
+          </div>
         </div>
+        <aside
+          aria-label='Inspector'
+          data-test-kiln-stack-inspector
+          style='color: #111; background: #fff'
+        >
+          <h2 data-test-kiln-stack-inspector-title>Stack #12</h2>
+          <p data-test-kiln-stack-inspector-number><b>1</b> ready</p>
+          <p data-test-kiln-stack-inspector-next>Merge #224.</p>
+          <p data-test-kiln-stack-inspector-plan><a
+              href='#/plan'
+              data-test-kiln-stack-inspector-plan-link
+            >Lattice plan</a>
+            · WI-7</p>
+        </aside>
+      </template>,
+    )
+
+    const tree = new TreeHarness(ember())
+    await tree.rows.should.eql(['Stack #12 · 4', '4/4 Add pinning'])
+    await tree.selectedRow.should.equal('Stack #12 · 4')
+    await tree.select('4/4')
+    await value(() => clicked).should.equal('4/4 Add pinning')
+    await new StackListHarness(ember()).hasViewSwitch.should.equal(false)
+    const inspector = new StackInspectorHarness(ember())
+    await inspector.title.should.equal('Stack #12')
+    await inspector.numbers.should.eql(['1 ready'])
+    await inspector.nextStep.should.equal('Merge #224.')
+    await inspector.plan.should.equal('Lattice plan · WI-7')
+    await a11yAuditChecked()
+  })
+
+  test('PrFrameHarness reads the signal pills of the header and the crumbs of the toolbar (board Main)', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-pr-frame style='color: #111; background: #fff'>
+          <nav aria-label='Breadcrumb'>
+            <ol>
+              <li data-test-kiln-pr-crumb><a href='#/'>harnessed</a></li>
+              <li data-test-kiln-pr-crumb><a href='#/stack/o/r/5'>Stack #5</a></li>
+              <li data-test-kiln-pr-crumb><span aria-current='page'>#144 Add</span></li>
+            </ol>
+            <span data-test-kiln-pr-frame-position>3 of 4</span>
+          </nav>
+          <ul data-test-kiln-pr-frame-signals>
+            <li data-test-kiln-signal>Ready</li>
+            <li data-test-kiln-signal data-test-kiln-polish data-value='ok'><span
+                data-test-kiln-polish-word
+              >Polish 81</span>, 2 rounds</li>
+          </ul>
+        </section>
       </template>,
     )
 
     const frame = new PrFrameHarness(ember())
+    await frame.crumbs.should.eql(['harnessed', 'Stack #5', '#144 Add'])
+    await frame.position.should.equal('3 of 4')
     await frame.signals.should.eql(['Ready', 'Polish 81, 2 rounds'])
     await frame.polish.word.should.equal('Polish 81')
-    await frame.railLadder(226).should.eql(['81 · 2 rounds', 2])
     await a11yAuditChecked()
   })
 
-  test('PrFrameHarness reads the stack link and the acceptance criteria of the plan panel (board PullRequest)', async function () {
+  test('PrInspectorHarness reads the tabs, the plan rows, the merge line and the details', async function () {
     await render(
       <template>
-        <section data-test-kiln-pr-frame style='color: #111; background: #fff'>
-          <a href='#/stack/o/r/5' data-test-kiln-pr-frame-stack>Stack #5 · Playwright driver</a>
-          <aside data-test-kiln-plan-panel>
-            <ul aria-label='Acceptance criteria'>
-              <li data-test-kiln-plan-criterion><b>FR-3</b> Given a suite When it runs</li>
-              <li data-test-kiln-plan-criterion><b>FR-4</b> Given a failed test</li>
-            </ul>
-          </aside>
-        </section>
+        <aside
+          aria-label='Inspector'
+          data-test-kiln-pr-inspector
+          style='color: #111; background: #fff'
+        >
+          <div role='tablist' aria-label='Inspector'>
+            <button
+              type='button'
+              role='tab'
+              aria-selected='true'
+              data-test-kiln-pr-inspector-tab
+            >Plan</button>
+            <button
+              type='button'
+              role='tab'
+              aria-selected='false'
+              data-test-kiln-pr-inspector-tab
+            >Review</button>
+          </div>
+          <dl>
+            <dt data-test-kiln-links-term>Covers</dt>
+            <dd data-test-kiln-links-value>FR-3, NFR-1</dd>
+            <dt data-test-kiln-pr-detail-term>Labels</dt>
+            <dd data-test-kiln-pr-detail-value><span data-test-kiln-pr-label>virtual</span></dd>
+          </dl>
+          <p data-test-kiln-pr-inspector-merge><b>Ready to merge: #224.</b>
+            1 to do: review #229.</p>
+        </aside>
       </template>,
     )
 
-    const frame = new PrFrameHarness(ember())
-    await frame.stackLink.should.equal('Stack #5 · Playwright driver')
-    await frame.criteria.should.eql(['FR-3 Given a suite When it runs', 'FR-4 Given a failed test'])
-    await a11yAuditChecked()
-  })
-
-  test('PrFrameHarness reads no stack link and no criteria when the frame has none', async function () {
-    await render(
-      <template>
-        <section data-test-kiln-pr-frame style='color: #111; background: #fff'>
-          <h1>#226</h1>
-        </section>
-      </template>,
-    )
-
-    const frame = new PrFrameHarness(ember())
-    await frame.stackLink.should.equal('')
-    await frame.criteria.should.eql([])
+    const inspector = new PrInspectorHarness(ember())
+    await inspector.tabs.should.eql(['Plan', 'Review'])
+    await inspector.selectedTab.should.equal('Plan')
+    await inspector.plan.should.eql([['Covers', 'FR-3, NFR-1']])
+    await inspector.details.should.eql([['Labels', 'virtual']])
+    await inspector.labels.should.eql(['virtual'])
+    await inspector.mergeLine.should.equal('Ready to merge: #224. 1 to do: review #229.')
+    await inspector.gap.should.equal('')
     await a11yAuditChecked()
   })
 
@@ -797,6 +972,116 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('PrFrameHarness reads the eyebrow of the head and the documents', async function () {
+    let opened = ''
+    const open = (event: Event) => {
+      event.preventDefault()
+      opened = (event.target as HTMLElement).textContent ?? ''
+    }
+    await render(
+      <template>
+        <section data-test-kiln-pr-frame style='color: #111; background: #fff'>
+          <p data-test-kiln-pr-frame-overline>Pull request · a/b</p>
+          <ul>
+            <li data-test-kiln-document><span>Polish reports</span>
+              <a href='#/pr/a/b/1/polish/1' data-test-kiln-document-link {{on 'click' open}}>Round 1</a>
+              <code>docs/quality/x/index.html</code></li>
+          </ul>
+        </section>
+      </template>,
+    )
+    const frame = new PrFrameHarness(ember())
+
+    await frame.overline.should.equal('Pull request · a/b')
+    await frame.documents.should.eql(['Polish reports Round 1 docs/quality/x/index.html'])
+    await frame.openDocument('Round 1')
+    await value(() => opened).should.equal('Round 1')
+    await a11yAuditChecked()
+  })
+
+  test('StackPageHarness reads the actions, the mark of the rail, the PRD status and the view switch', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-page style='color: #111; background: #fff'>
+          <button type='button' data-test-kiln-stack-action>Refresh</button>
+          <button type='button' data-test-kiln-stack-action data-test-kiln-stack-merge>Merge #1</button>
+          <span data-test-kiln-pos>2/2</span>
+          <span data-test-kiln-pos data-current='true'>1/2</span>
+          {{! The plan is in the inspector (TP-10): the harness finds it outside the page. }}
+          <div data-test-kiln-stack-plan>
+            <span data-test-kiln-stack-prd-status>Approved</span>
+            <p data-test-kiln-stack-prd-source>From
+              <code>a.html</code>. Joe · updated 2026-12-03.</p>
+          </div>
+          <div role='radiogroup' aria-label='View'>
+            <button type='button' role='radio' aria-checked='true'>Ladders</button>
+            <button type='button' role='radio' aria-checked='false'>Tree</button>
+          </div>
+          <section data-test-kiln-stack-main data-view='ladders'></section>
+        </div>
+      </template>,
+    )
+    const page = new StackPageHarness(ember())
+
+    await page.actions.should.eql(['Refresh', 'Merge #1'])
+    await page.mergeUrl.should.equal('')
+    await page.current.should.equal('1/2')
+    await page.prdStatus.should.equal('Approved')
+    await page.prdSource.should.equal('From a.html. Joe · updated 2026-12-03.')
+    await page.views.should.eql(['Ladders', 'Tree'])
+    await page.view.should.equal('Ladders')
+    await page.shown.should.equal('ladders')
+    await a11yAuditChecked()
+  })
+
+  test('PlanPageHarness reads the crumbs, the overline and the intro of the head', async function () {
+    await render(
+      <template>
+        <article data-test-kiln-plan-page style='color: #111; background: #fff'>
+          <nav aria-label='Breadcrumb'>
+            <ol>
+              <li data-test-kiln-plan-page-crumb><a href='#/plans'>Plans</a></li>
+              <li data-test-kiln-plan-page-crumb>a/b</li>
+              <li data-test-kiln-plan-page-crumb>Plan</li>
+            </ol>
+          </nav>
+          <p data-test-kiln-plan-page-overline>Product requirements
+            <span>Approved</span>
+            Joe Gaudet · updated 2026-12-03</p>
+          <p data-test-kiln-plan-page-intro>The plan of Stack #5.</p>
+        </article>
+      </template>,
+    )
+    const page = new PlanPageHarness(ember())
+
+    await page.crumbs.should.equal('Plans › a/b › Plan')
+    await page.overline.should.equal(
+      'Product requirements Approved Joe Gaudet · updated 2026-12-03',
+    )
+    await page.intro.should.equal('The plan of Stack #5.')
+    await a11yAuditChecked()
+  })
+
+  test('CyclesHarness reads the tabs of the Insights area and the tab of the page', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-cycles style='color: #111; background: #fff'>
+          <nav aria-label='Insights'>
+            <a href='#/insights/cycles' aria-current='page' data-test-kiln-insights-tab>Feature
+              cycles</a>
+            <a href='#/repo/a/b/insights' data-test-kiln-insights-tab>Coder insights
+              <span>4</span></a>
+          </nav>
+        </section>
+      </template>,
+    )
+    const page = new CyclesHarness(ember())
+
+    await page.tabs.should.eql(['Feature cycles', 'Coder insights 4'])
+    await page.currentTab.should.equal('Feature cycles')
+    await a11yAuditChecked()
+  })
+
   test('CyclesHarness reads the summary of each chart, and empty texts', async function () {
     await render(
       <template>
@@ -818,16 +1103,51 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('OperateHarness reads the state of each step, the links and an empty eyebrow', async function () {
+  test('FlagInspectorHarness reads the head, the steps, the controls, the note and the link', async function () {
     await render(
       <template>
-        <section data-test-kiln-operate style='color: #111; background: #fff'>
+        <div data-test-kiln-operate-inspector style='color: #111; background: #fff'>
+          <span data-test-kiln-operate-inspector-head>Benchdog · production</span>
+          <h2 data-test-kiln-operate-flag-name>driver.playwright</h2>
+          <span data-test-kiln-operate-flag-state>Rolling out</span>
+          <span data-test-kiln-operate-who>25% of actors</span>
+          <span data-test-kiln-operate-issue>HAR-62 The Playwright driver</span>
           <ol aria-label='The rollout'>
             <li data-test-kiln-operate-step data-state='done'>5%</li>
             <li data-test-kiln-operate-step data-state='halted'>Halted at 25%</li>
           </ol>
+          <p data-test-kiln-operate-guards>The guards halt the rollout.</p>
+          <button type='button' data-test-kiln-operate-restart>Start again at 5%</button>
+          <p data-test-kiln-operate-note>Waffle keeps no history.</p>
           <a href='https://example.com/admin/waffle/flag/' data-test-kiln-operate-provider-link>Open
             in Django admin</a>
+        </div>
+      </template>,
+    )
+    const inspector = new FlagInspectorHarness(ember())
+
+    await inspector.head.should.equal('Benchdog · production')
+    await inspector.flag.should.equal('driver.playwright')
+    await inspector.state.should.equal('Rolling out')
+    await inspector.who.should.equal('25% of actors')
+    await inspector.issue.should.equal('HAR-62 The Playwright driver')
+    await inspector.steps.should.eql(['5% (done)', 'Halted at 25% (halted)'])
+    await inspector.guards.should.equal('The guards halt the rollout.')
+    await inspector.controls.should.eql(['Start again at 5%'])
+    await inspector.note.should.equal('Waffle keeps no history.')
+    await inspector.providerLink.should.equal(
+      'Open in Django admin https://example.com/admin/waffle/flag/',
+    )
+    await inspector.notProduction.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('OperateHarness reads the flags, the selected flag, the counts and an empty eyebrow', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-operate style='color: #111; background: #fff'>
+          <span data-test-kiln-operate-flag-key data-selected='true'>driver.playwright</span>
+          <span data-test-kiln-operate-flag-key data-selected='false'>runner.split</span>
           <span data-test-kiln-operate-filed-count>1 open</span>
           <ul aria-label='Filed'>
             <li data-test-kiln-operate-filed><span>OPS-4</span>
@@ -838,10 +1158,9 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
     const page = new OperateHarness(ember())
 
-    await page.steps.should.eql(['5% (done)', 'Halted at 25% (halted)'])
-    await page.providerLinks.should.eql(['https://example.com/admin/waffle/flag/'])
+    await page.flags.should.eql(['driver.playwright', 'runner.split'])
+    await page.selectedFlag.should.equal('driver.playwright')
     await page.eyebrow.should.equal('')
-    await page.controls.should.eql([])
     await page.filedCount.should.equal('1 open')
     await page.filed.should.eql(['OPS-4 Remove the flag'])
     await a11yAuditChecked()
@@ -851,8 +1170,8 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await render(
       <template>
         <section data-test-kiln-issues style='color: #111; background: #fff'>
-          <p data-test-kiln-issues-eyebrow>TEAM HAR · 1 ISSUE · 0 IN TRIAGE</p>
-          <h2 data-test-kiln-issues-group>Todo <span>1 · median 2 points</span></h2>
+          <span data-test-kiln-issues-title>HAR · Harnessed</span>
+          <h2 data-test-kiln-issues-group>Todo <span>1 · likely 2 days</span></h2>
           <div data-test-kiln-issue-row>
             <span>!</span>
             <span>Medium</span>
@@ -863,8 +1182,8 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
 
     const page = new IssuesHarness(ember())
-    await page.eyebrow.should.equal('TEAM HAR · 1 ISSUE · 0 IN TRIAGE')
-    await page.groups.should.eql(['Todo 1 · median 2 points'])
+    await page.title.should.equal('HAR · Harnessed')
+    await page.groups.should.eql(['Todo 1 · likely 2 days'])
     await page.rows.should.eql(['! Medium HAR-64 The guide'])
     await page.offline.should.equal('')
     await page.error.should.equal('')
@@ -923,7 +1242,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('IssuesHarness finds the button of the palette, clicks it and presses Mod+K (WI-21)', async function () {
+  test('IssuesHarness finds the palette in the menu More, opens it and presses Mod+K (WI-21)', async function () {
     const keys: string[] = []
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'k') keys.push(`${event.metaKey || event.ctrlKey}+k`)
@@ -933,20 +1252,29 @@ module('Integration | the Kiln harnesses', function (hooks) {
       <template>
         {{! template-lint-disable no-invalid-interactive }}
         <section data-test-kiln-issues style='color: #111; background: #fff' {{on 'keydown' onKey}}>
-          <button type='button' {{on 'click' onClick}}>Search or run a command ⌘K</button>
+          <DropdownMenu @name='issues-more' as |m|>
+            <Button aria-label='More' {{m.trigger}}>More</Button>
+            <m.Content data-test-kiln-issues-menu>
+              <m.Item @onSelect={{onClick}}>Search or run a command
+                <m.Shortcut>⌘K</m.Shortcut></m.Item>
+              <m.Item @onSelect={{onClick}}>Insights</m.Item>
+            </m.Content>
+          </DropdownMenu>
         </section>
       </template>,
     )
 
     const page = new IssuesHarness(ember())
     await page.hasPaletteButton.should.equal(true)
+    await page.hasInsightsLink.should.equal(true)
+    await page.hasPlanningLink.should.equal(false)
     await page.openPalette()
     await page.pressPaletteKey()
     await value(() => keys).should.eql(['click', 'true+k'])
     await a11yAuditChecked()
   })
 
-  test('IssuesHarness says when the page has no button of the palette (WI-21)', async function () {
+  test('IssuesHarness says when the page has no menu More (WI-21)', async function () {
     await render(
       <template>
         <section data-test-kiln-issues></section>
@@ -1038,12 +1366,12 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await render(
       <template>
         <section data-test-kiln-issue-panel style='color: #111; background: #fff'>
-          <label for='min'>Minimum</label>
-          <select id='min'><option value='' selected>–</option><option value='2'>2</option></select>
-          <label for='med'>Median</label>
-          <select id='med'><option value=''>–</option><option value='3' selected>3</option></select>
-          <label for='max'>Maximum</label>
-          <select id='max'><option value=''>–</option><option value='8' selected>8</option></select>
+          <label for='min'>Optimistic</label>
+          <input id='min' value='' />
+          <label for='med'>Likely</label>
+          <input id='med' value='3' />
+          <label for='max'>Pessimistic</label>
+          <input id='max' value='8' />
           <span data-test-kiln-issue-stage data-state='now'>In review
             <span>2 days so far</span></span>
           <dl>
@@ -1067,18 +1395,16 @@ module('Integration | the Kiln harnesses', function (hooks) {
 
   test('IssuesHarness finds and opens the Insights link, or says it has none (WI-23)', async function () {
     const clicks: string[] = []
-    const click = (event: Event) => {
-      event.preventDefault()
-      clicks.push('insights')
-    }
+    const click = () => clicks.push('insights')
     await render(
       <template>
         <section data-test-kiln-issues style='color: #111; background: #fff'>
-          <a
-            href='#/insights/estimates'
-            data-test-kiln-issues-insights
-            {{on 'click' click}}
-          >Insights</a>
+          <DropdownMenu @name='issues-more' as |m|>
+            <Button aria-label='More' {{m.trigger}}>More</Button>
+            <m.Content data-test-kiln-issues-menu>
+              <m.Item @onSelect={{click}}>Insights</m.Item>
+            </m.Content>
+          </DropdownMenu>
         </section>
       </template>,
     )
@@ -1189,47 +1515,214 @@ module('Integration | the Kiln harnesses', function (hooks) {
       configure({ defaultTimeout })
     }
   })
-  test('ShellHarness reads the gem and the colours of the bar, the canvas and the primary button', async function () {
+  test('ShellHarness reads the frame of the desktop window: the controls and the drag region', async function () {
     await render(
       <template>
-        <div data-test-kiln-shell style='background: rgb(246, 244, 241); color: #111'>
-          <div data-test-kiln-bar style='background: rgb(11, 11, 20); color: #fff'>
-            <img data-test-kiln-gem src='/icons/kiln-gem.svg' alt='' width='16' height='16' />
-            <span data-test-kiln-brand>Kiln</span>
-          </div>
-          <button
-            type='button'
-            class='jn-button-variant-default'
-            style='background: rgb(180, 83, 9); color: #fff'
-          >Go</button>
+        <div data-test-kiln-shell data-controls='start' style='color: #111; background: #fff'>
+          <div
+            class='kiln-sidebar-head'
+            style='padding-inline-start: 78px; -webkit-app-region: drag'
+          >K</div>
+          <div data-test-kiln-toolbar style='-webkit-app-region: drag'>Stacks</div>
+        </div>
+      </template>,
+    )
+
+    await value(() => new ShellHarness(ember()).windowFrame()).should.eql({
+      controls: 'start',
+      toolbarDrags: true,
+      headDrags: true,
+      headStart: 78,
+    })
+    await a11yAuditChecked()
+  })
+
+  test('AccountMenuContentHarness reads the note of the demo and the URLs of its links', async function () {
+    await render(
+      <template>
+        <div role='menu' data-test-kiln-account-content style='color: #111; background: #fff'>
+          <div role='group' data-test-kiln-demo-note>This is a demo.</div>
+          <a href='../' role='menuitem' style='color: #111'>About Kiln</a>
+        </div>
+      </template>,
+    )
+    const content = new AccountMenuContentHarness(ember())
+
+    await content.demoNote.should.equal('This is a demo.')
+    await content.linkUrl('About Kiln').should.equal('../')
+    await a11yAuditChecked()
+  })
+
+  test('ShellHarness reads the separator of a side bar, and presses, drags and double clicks it (TP-13)', async function () {
+    const keys: string[] = []
+    const pointer: string[] = []
+    let restored = 0
+    const key = (event: KeyboardEvent) => keys.push(event.key)
+    const point = (event: PointerEvent) => pointer.push(event.type)
+    const restore = () => restored++
+    await render(
+      <template>
+        <div data-test-kiln-shell style='display: flex; color: #111; background: #fff'>
+          <nav aria-label='Kiln' data-test-kiln-sidebar style='width: 314px'>Kiln</nav>
+          {{! template-lint-disable no-invalid-interactive }}
+          <div
+            role='separator'
+            aria-label='Resize the sidebar'
+            aria-orientation='vertical'
+            aria-valuenow='314'
+            aria-valuemin='240'
+            aria-valuemax='480'
+            tabindex='0'
+            style='width: 8px; height: 40px'
+            {{on 'keydown' key}}
+            {{on 'pointerdown' point}}
+            {{on 'pointermove' point}}
+            {{on 'pointerup' point}}
+            {{on 'dblclick' restore}}
+          ></div>
+          <main data-test-kiln-main style='width: 300px'>Stacks</main>
         </div>
       </template>,
     )
     const shell = new ShellHarness(ember())
 
-    await shell.gem.should.equal('/icons/kiln-gem.svg')
-    await value(() => shell.colors()).should.eql({
-      bar: 'rgb(11, 11, 20)',
-      canvas: 'rgb(246, 244, 241)',
-      primary: 'rgb(180, 83, 9)',
+    await shell.separator('sidebar').should.eql({
+      label: 'Resize the sidebar',
+      value: 314,
+      min: 240,
+      max: 480,
     })
+    await shell.separator('inspector').should.equal(null)
+    await shell.pressSeparator('sidebar', 'ArrowRight')
+    await value(() => keys).should.eql(['ArrowRight'])
+    await shell.dragSeparator('sidebar', 40)
+    await value(() => pointer).should.eql([
+      'pointerdown',
+      'pointermove',
+      'pointermove',
+      'pointerup',
+    ])
+    await shell.restoreSeparator('sidebar')
+    await value(() => restored).should.equal(1)
     await a11yAuditChecked()
   })
 
-  test('WorkbenchFooterHarness reads the entry and the links of the footer', async function () {
+  test('ShellHarness reads the panes, their colours, the toolbar and the buttons of the panes', async function () {
+    let hidden = 0
+    let pressed = 0
+    const hide = () => hidden++
+    const press = () => pressed++
     await render(
       <template>
-        <footer style='background: #fff; color: #111'>
-          <a href='https://joegaudet.com/kiln/' style='color: #111'>Kiln</a>
-          <a href='https://joegaudet.com/kiln/guide/' style='color: #111'>Guide</a>
-        </footer>
+        <div data-test-kiln-shell style='display: flex; color: #111; background: #fff'>
+          <nav
+            aria-label='Kiln'
+            data-test-kiln-sidebar
+            style='width: 314px; background: rgb(245, 244, 241)'
+          >
+            <button type='button' aria-label='Hide the sidebar (⌘B)' {{on 'click' hide}}>H</button>
+          </nav>
+          <main data-test-kiln-main style='width: 300px; background: rgb(255, 255, 255)'>
+            <div data-test-kiln-toolbar>
+              <h1 data-test-kiln-title>Stacks</h1>
+              <button
+                type='button'
+                aria-label='Show the sidebar (⌘B)'
+                {{on 'click' hide}}
+              >S</button>
+              <button
+                type='button'
+                aria-pressed='true'
+                data-test-kiln-inspector-toggle
+                {{on 'click' press}}
+              >I</button>
+              <button
+                type='button'
+                class='jn-button-variant-default'
+                style='background: rgb(180, 83, 9); color: #fff'
+              >Go</button>
+            </div>
+          </main>
+          <aside aria-label='Inspector' data-test-kiln-inspector style='width: 320px'>X</aside>
+        </div>
       </template>,
     )
-    // Not named `footer`: a template reads a JS name in scope before the HTML tag of that name.
-    const workbench = new WorkbenchFooterHarness(ember())
+    const shell = new ShellHarness(ember())
 
-    await workbench.entry.should.equal('Kiln')
-    await workbench.links.should.eql(['Kiln', 'Guide'])
+    await shell.hasTopBar.should.equal(false)
+    await shell.hasFooter.should.equal(false)
+    await shell.sidebarShown.should.equal(true)
+    await shell.inspectorShown.should.equal(true)
+    await shell.inspectorLabel.should.equal('Inspector')
+    await shell.inspectorPressed.should.equal('true')
+    await shell.toolbar.should.equal('Stacks S I Go')
+    await value(async () => (await shell.panes()).sidebar.width).should.equal(314)
+    await value(async () => (await shell.panes()).inspector.width).should.equal(320)
+    await value(() => shell.colors()).should.eql({
+      sidebar: 'rgb(245, 244, 241)',
+      main: 'rgb(255, 255, 255)',
+      primary: 'rgb(180, 83, 9)',
+    })
+    await shell.hideSidebar()
+    await shell.showSidebar()
+    await value(() => hidden).should.equal(2)
+    await shell.toggleInspector()
+    await value(() => pressed).should.equal(1)
+    await a11yAuditChecked()
+  })
+  test('ShellHarness reads the colours of the parts that take the livery', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-shell style='color: #111; background: #fff'>
+          <nav
+            aria-label='Kiln'
+            data-test-kiln-sidebar
+            style='background: rgb(242, 244, 248); border-inline-end: 1px solid rgb(1, 2, 3)'
+          >
+            <span class='kiln-mark' style='background: rgb(47, 91, 211); color: #fff'>A</span>
+            <a
+              href='#'
+              class='kiln-nav-link'
+              aria-current='page'
+              style='background: rgb(230, 236, 250); color: rgb(20, 40, 120)'
+            >Stacks
+              <span
+                class='kiln-nav-count'
+                style='background: rgb(4, 5, 6); color: #fff'
+              >3</span></a>
+          </nav>
+          <main data-test-kiln-main>
+            <a href='#' style='color: rgb(7, 8, 9)'>A link</a>
+            <button
+              type='button'
+              class='jn-button-variant-default'
+              style='background: rgb(10, 11, 12); color: #fff'
+            >Go</button>
+            <div role='listbox' aria-label='Rows'>
+              <div
+                role='option'
+                class='lt-list-item'
+                aria-selected='true'
+                style='background: rgb(13, 14, 15); color: #fff'
+              >Row</div>
+            </div>
+          </main>
+        </div>
+      </template>,
+    )
+    const shell = new ShellHarness(ember())
+
+    await value(() => shell.liveryColors()).should.eql({
+      mark: 'rgb(47, 91, 211)',
+      navCurrent: 'rgb(230, 236, 250)',
+      navCurrentText: 'rgb(20, 40, 120)',
+      navCount: 'rgb(4, 5, 6)',
+      sidebar: 'rgb(242, 244, 248)',
+      sidebarLine: 'rgb(1, 2, 3)',
+      primary: 'rgb(10, 11, 12)',
+      link: 'rgb(7, 8, 9)',
+      selectedRow: 'rgb(13, 14, 15)',
+    })
     await a11yAuditChecked()
   })
 
@@ -1250,7 +1743,10 @@ module('Integration | the Kiln harnesses', function (hooks) {
           <button type='button' data-test-kiln-insights-run>Run Coder insights</button>
           <code data-test-kiln-insights-run-arg>days=60</code>
           <p data-test-kiln-coder-insights-run-note>Run Coder insights in the Kiln desktop app</p>
-          <strong data-test-kiln-insights-step>Find the group.</strong>
+          {{! The steps are in the inspector (TP-10): the harness finds them outside the page. }}
+          <aside aria-label='How a group becomes a fix' data-test-kiln-insights-how>
+            <strong data-test-kiln-insights-step>Find the group.</strong>
+          </aside>
           <ul>
             <li data-test-kiln-insight-row>
               <h2><span data-test-kiln-insight-title>A console.log stays in src</span></h2>
@@ -1385,6 +1881,249 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await list.insightLinksInTabOrder.should.eql([true, false])
     await list.openInsights()
     await value(() => opened).should.equal(1)
+    await a11yAuditChecked()
+  })
+
+  test('StackListHarness reads the nodes, the trunk, the second line and the key of the Graph view (TP-12)', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <section data-test-kiln-stack-lane>
+            <ol>
+              <li data-test-kiln-pr>
+                <span aria-hidden='true' data-test-kiln-lane-node data-node='fail'></span>
+                <span data-test-kiln-pr-number>#229</span>
+                <div data-test-kiln-pr-meta><code>virtual/measure</code>
+                  <span>· LAT-42</span></div>
+              </li>
+              <li data-test-kiln-pr>
+                <span aria-hidden='true' data-test-kiln-lane-node data-node='ready'></span>
+                <span data-test-kiln-pr-number>#224</span>
+              </li>
+            </ol>
+            <p data-test-kiln-lane-trunk><code>main</code></p>
+          </section>
+          <ul>
+            <li data-test-kiln-graph-key-item>Ready to merge</li>
+            <li data-test-kiln-graph-key-item>Checks fail</li>
+          </ul>
+        </div>
+      </template>,
+    )
+
+    const list = new StackListHarness(ember())
+    await list.lanes.nodes.should.eql(['fail', 'ready'])
+    await list.lanes.trunk.should.equal('main')
+    await list.lanes.meta(229).should.equal('virtual/measure · LAT-42')
+    await list.graphKey.should.eql(['Ready to merge', 'Checks fail'])
+    await a11yAuditChecked()
+  })
+
+  test('StackListHarness reads the header of each repo of the Cards and the Graph views (TP-11)', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <div data-test-kiln-repo-head><code>joegaudet/harnessed</code>
+            <span>5 pull requests</span></div>
+          <div data-test-kiln-repo-head><code>joegaudet/kiln</code>
+            <span>2 pull requests</span></div>
+        </div>
+      </template>,
+    )
+
+    await new StackListHarness(ember()).repoHeads.should.eql([
+      'joegaudet/harnessed 5 pull requests',
+      'joegaudet/kiln 2 pull requests',
+    ])
+    await a11yAuditChecked()
+  })
+
+  // The loading state (boards Loading A and Loading B).
+  test('ListSkeletonHarness reads the columns, the rows of each group, the status and the shimmer', async function () {
+    await render(
+      <template>
+        <div style='color: #111; background: #fff'><ListSkeleton /></div>
+      </template>,
+    )
+    const skeleton = new ListSkeletonHarness(ember())
+
+    await skeleton.columns.should.eql(['Pull request', 'Review', 'Checks', 'Restack', 'State'])
+    await skeleton.rows.should.eql([4, 2])
+    await skeleton.status.should.equal('Kiln reads your pull requests from GitHub.')
+    await skeleton.shimmers.should.equal(true)
+    await a11yAuditChecked()
+  })
+
+  test('InspectorSkeletonHarness counts the cards, and RowsSkeletonHarness reads the status', async function () {
+    await render(
+      <template>
+        <InspectorSkeleton />
+        <RowsSkeleton @status='Kiln reads the flags.' />
+      </template>,
+    )
+
+    await new InspectorSkeletonHarness(ember()).cards.should.equal(3)
+    await new RowsSkeletonHarness(ember()).status.should.equal('Kiln reads the flags.')
+  })
+
+  test('ListStateHarness reads the status and the spinner, and StackListHarness the busy parts', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <button type='button' disabled>Refresh</button>
+          <span data-test-kiln-list-state><span role='status'><span
+                data-test-kiln-list-spinner
+              ></span>From 9:02 AM · Kiln updates the list</span></span>
+          <div data-test-kiln-list-progress></div>
+          <section data-test-kiln-list-section aria-busy='true'></section>
+        </div>
+      </template>,
+    )
+    const list = new StackListHarness(ember())
+
+    await list.state.status.should.equal('From 9:02 AM · Kiln updates the list')
+    await list.state.running.should.equal(true)
+    await list.refreshDisabled.should.equal(true)
+    await list.progress.should.equal(true)
+    await list.busy.should.equal(true)
+    await new ListStateHarness(ember()).status.should.equal('From 9:02 AM · Kiln updates the list')
+  })
+
+  test('SidebarHarness counts the bars of the tree skeleton, and StickPlansHarness sees its skeleton', async function () {
+    await render(
+      <template>
+        <nav data-test-kiln-sidebar aria-label='Kiln' style='color: #111; background: #fff'>
+          <div data-test-kiln-tree-skeleton></div>
+          <div data-test-kiln-tree-skeleton></div>
+        </nav>
+        <section data-test-kiln-stick-plans style='color: #111; background: #fff'>
+          <ul data-test-kiln-stick-plans-skeleton><li>plan</li></ul>
+        </section>
+      </template>,
+    )
+
+    await new SidebarHarness(ember()).treeSkeleton.should.equal(2)
+    await new StickPlansHarness(ember()).loading.should.equal(true)
+  })
+
+  test('ConnectionsHarness reads the list, the links and the notes, and clicks the actions', async function () {
+    const clicks: string[] = []
+    const click = (name: string) => () => clicks.push(name)
+    await render(
+      <template>
+        <div data-test-kiln-connections style='color: #111; background: #fff'>
+          <a href='https://github.com/apps/kiln-github/installations/new'>Add a connection ↗</a>
+          <h2 data-test-kiln-connections-count>2 connections</h2>
+          <p data-test-kiln-connections-note>No key.</p>
+          <ul>
+            <li data-test-kiln-connection data-login='joegaudet'><span
+                data-test-kiln-connection-text
+              >joegaudet</span>
+              <a href='https://github.com/settings/installations/61001'>Change repositories on
+                GitHub</a>
+              <button type='button' {{on 'click' (click 'remove joegaudet')}}>Remove</button></li>
+            <li data-test-kiln-connection data-login='acme'><span
+                data-test-kiln-connection-text
+              >acme</span>
+              <a href='https://github.com/organizations/acme/settings/installations/2'>Change
+                repositories on GitHub</a></li>
+          </ul>
+          <p role='status' data-test-kiln-connections-notice>Removed the connection to x.</p>
+          <button type='button' {{on 'click' (click 'disconnect')}}>Disconnect Kiln</button>
+        </div>
+      </template>,
+    )
+    const page = new ConnectionsHarness(ember())
+
+    await page.heading.should.equal('2 connections')
+    await page.connections.should.eql(['joegaudet', 'acme'])
+    await page.addUrl.should.equal('https://github.com/apps/kiln-github/installations/new')
+    await page
+      .settingsUrl('acme')
+      .should.equal('https://github.com/organizations/acme/settings/installations/2')
+    await page.canRemove('joegaudet').should.equal(true)
+    await page.canRemove('acme').should.equal(false)
+    await page.note.should.equal('No key.')
+    await page.notice.should.equal('Removed the connection to x.')
+    await page.error.should.equal('')
+    await page.loading.should.equal(false)
+    await page.canDisconnect.should.equal(true)
+    await page.remove('joegaudet')
+    await page.disconnect()
+    await value(() => clicks).should.eql(['remove joegaudet', 'disconnect'])
+    await a11yAuditChecked()
+  })
+
+  test('ConnectionsHarness reads a failed read, and clicks Try again', async function () {
+    let tries = 0
+    const again = () => tries++
+    await render(
+      <template>
+        <div data-test-kiln-connections style='color: #111; background: #fff'>
+          <p data-test-kiln-connections-error>Kiln cannot read the connections.</p>
+          <button type='button' {{on 'click' again}}>Try again</button>
+        </div>
+      </template>,
+    )
+    const page = new ConnectionsHarness(ember())
+
+    await page.error.should.equal('Kiln cannot read the connections.')
+    await page.connections.should.eql([])
+    await page.canDisconnect.should.equal(false)
+    await page.tryAgain()
+    await value(() => tries).should.equal(1)
+    await a11yAuditChecked()
+  })
+
+  test('ConnectionConfirmHarness reads the confirm, and confirms or cancels', async function () {
+    const clicks: string[] = []
+    const click = (name: string) => () => clicks.push(name)
+    await render(
+      <template>
+        <div
+          role='alertdialog'
+          aria-labelledby='c-title'
+          data-test-kiln-connection-confirm
+          style='color: #111; background: #fff'
+        >
+          <h2 id='c-title'>Remove the connection to acme?</h2>
+          <p data-test-kiln-connection-confirm-text>Kiln can no longer read acme.</p>
+          <p data-test-kiln-connection-confirm-error>The server failed.</p>
+          <button type='button' {{on 'click' (click 'cancel')}}>Cancel</button>
+          <button
+            type='button'
+            aria-busy='true'
+            data-test-kiln-connection-confirm-action
+            {{on 'click' (click 'confirm')}}
+          >Try again</button>
+        </div>
+      </template>,
+    )
+    const confirm = new ConnectionConfirmHarness(ember())
+
+    await confirm.title.should.equal('Remove the connection to acme?')
+    await confirm.description.should.equal('Kiln can no longer read acme.')
+    await confirm.error.should.equal('The server failed.')
+    await confirm.action.should.equal('Try again')
+    await confirm.busy.should.equal(true)
+    await confirm.confirm()
+    await confirm.cancel()
+    await value(() => clicks).should.eql(['confirm', 'cancel'])
+    await a11yAuditChecked()
+  })
+
+  test('AccountMenuContentHarness chooses an item of the open menu', async function () {
+    const chosen: string[] = []
+    const choose = () => chosen.push('Connections')
+    await render(
+      <template>
+        <div role='menu' data-test-kiln-account-content style='color: #111; background: #fff'>
+          <div role='menuitem' tabindex='-1' {{on 'click' choose}}>Connections</div>
+        </div>
+      </template>,
+    )
+    await new AccountMenuContentHarness(ember()).choose('Connections')
+    await value(() => chosen).should.eql(['Connections'])
     await a11yAuditChecked()
   })
 })

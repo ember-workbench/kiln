@@ -1,6 +1,6 @@
 {
   "name": "@kiln/desktop",
-  "version": "0.1.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "The Electron main process of Kiln: the window, the IPC router, the gh accounts and kiln://app.",
@@ -12,6 +12,8 @@
     "package": "electron-builder --mac --arm64 --publish never"
   },
   "devDependencies": {
+    "@foreman-ts/agent-acp": "0.2.0",
+    "@foreman-ts/core": "0.2.0",
     "@kiln/github": "workspace:*",
     "@kiln/host": "workspace:*",
     "electron": "45.6.1",

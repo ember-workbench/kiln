@@ -4,12 +4,12 @@
 // and the tokens of the sources never leave the server.
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { FlagSourceKind, SnapshotHistory } from '@kiln/flags'
+import { FlagSourceKind, SnapshotHistory, type OperateAnswer } from '@kiln/flags'
 import { DEFAULT_WORKFLOW, workflowWire, type OpsIssue, type ReleaseStep } from '@kiln/tracker-docs'
 import type { KilnDatabase } from '@kiln/db'
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
-import { ENV, json, migratedDatabase, ORIGIN, serverDeps, T0 } from './support.ts'
+import { addOwners, ENV, json, migratedDatabase, ORIGIN, serverDeps, T0 } from './support.ts'
 
 const answer = (name: string) =>
   JSON.parse(readFileSync(new URL(`./answers/${name}`, import.meta.url), 'utf8')) as unknown
@@ -21,7 +21,6 @@ const CRON_SECRET = 'cron_0123456789abcdef'
 
 export const FLAG_ENV = {
   ...ENV,
-  KILN_OWNERS: 'joegaudet, monalisa',
   KILN_BENCHDOG_URL: BENCHDOG,
   KILN_BENCHDOG_TOKEN: BENCHDOG_TOKEN,
   KILN_WAFFLE_URL: 'https://harnessed.example.com/kiln/waffle',
@@ -97,6 +96,7 @@ describe('Operate on the Kiln server', () => {
   let member: string
   beforeEach(async () => {
     db = (await migratedDatabase()).db
+    await addOwners('joegaudet', 'monalisa')
     owner = (await createSession(db, { login: 'joegaudet', node_id: 'U_1' }, T0)).session
     member = (await createSession(db, { login: 'octocat', node_id: 'U_2' }, T0)).session
   }, 30_000)
@@ -266,7 +266,6 @@ describe('Operate on the Kiln server', () => {
         team: 'OPS',
         key: 'OPS',
         name: 'Operations',
-        scale: JSON.stringify([1, 2, 3]),
         workflow: JSON.stringify(workflowWire(DEFAULT_WORKFLOW)),
         projected_at: new Date(T0),
       })
@@ -290,7 +289,7 @@ describe('Operate on the Kiln server', () => {
         category: 'triage',
         priority: 'urgent',
         kind: 'rollout-halted',
-        points: null,
+        likelyDays: null,
         at: new Date(T0).toISOString(),
       },
       {
@@ -301,7 +300,7 @@ describe('Operate on the Kiln server', () => {
         category: 'backlog',
         priority: 'low',
         kind: 'stale-flag',
-        points: 1,
+        likelyDays: 1,
         at: new Date(T0 - 9e6).toISOString(),
       },
     ])
@@ -314,6 +313,29 @@ describe('Operate on the Kiln server', () => {
     const body = (await res.json()) as { environment: string; flags: { source: string }[] }
     expect(body.environment).toBe('development')
     expect(body.flags.filter(f => f.source === 'waffle')).toEqual([])
+  })
+
+  it('shows the sources of the settings: Waffle by SQL with no admin page, and no Benchdog', async () => {
+    await savedWaffle(T0)
+    const { deps } = serverDeps(db, [], {
+      ...ENV,
+      KILN_WAFFLE_DATABASE_URL: 'postgres://reader@django.example.com/app',
+    })
+    const app = createApp(deps)
+    const body = (await (await app.fetch(get('/operate', owner))).json()) as OperateAnswer
+    expect(body.environments).toEqual(['production'])
+    expect(body.audit).toEqual([])
+    expect(body.flags.map(flag => [flag.key, flag.link])).toEqual([
+      ['flag:checkout.v2', null],
+      ['sample:log.sample', null],
+      ['switch:maintenance', null],
+    ])
+    expect(body.sources.map(({ kind, via, error }) => [kind, via, error])).toEqual([
+      ['waffle', 'database', null],
+      ['deployments', null, null],
+    ])
+    const step = await app.fetch(post('/operate/flags/kiln.x/step', owner))
+    expect([step.status, await step.json()]).toEqual([404, { error: 'The server has no Benchdog' }])
   })
 
   it('still shows the other sources when Benchdog does not answer', async () => {
@@ -458,6 +480,7 @@ describe('the flags of Kiln for the app (FR-2)', () => {
   let db: KilnDatabase
   beforeEach(async () => {
     db = (await migratedDatabase()).db
+    await addOwners('joegaudet', 'monalisa')
   }, 30_000)
 
   it('gives the client payload of Benchdog for the login of the session', async () => {
@@ -495,6 +518,7 @@ describe('the poll of the flag sources (a Vercel cron job)', () => {
   let db: KilnDatabase
   beforeEach(async () => {
     db = (await migratedDatabase()).db
+    await addOwners('joegaudet', 'monalisa')
   }, 30_000)
 
   const cron = (secret?: string) =>
@@ -557,8 +581,8 @@ describe('the poll of the flag sources (a Vercel cron job)', () => {
           calls.push(['release', flag, step.value, at])
           return { moved: [`KLN-${calls.length}`] }
         },
-        fileOps: async (issue: OpsIssue, at: number, owners: readonly string[]) => {
-          calls.push(['file', issue.kind.value, issue.flag, issue.title, issue.dedupe, at, owners])
+        fileOps: async (issue: OpsIssue, at: number) => {
+          calls.push(['file', issue.kind.value, issue.flag, issue.title, issue.dedupe, at])
           return 'OPS-1'
         },
       },
@@ -580,7 +604,6 @@ describe('the poll of the flag sources (a Vercel cron job)', () => {
         'Remove the flag pr.claude-panel',
         'stale/benchdog/pr.claude-panel',
         T0,
-        ['joegaudet', 'monalisa'],
       ],
     ])
     expect(await res.json()).toEqual(expect.objectContaining({ filed: ['OPS-1'] }))

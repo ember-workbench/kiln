@@ -1,24 +1,34 @@
 export { AccountSwitchHarness } from './harnesses/account-switch'
-export { DemoNoticeHarness } from './harnesses/demo'
+export { SidebarHarness } from './harnesses/sidebar'
 export { GhSignInHarness } from './harnesses/gh-sign-in'
-export { AccountMenuHarness, SignInHarness } from './harnesses/sign-in'
+export { AccountMenuContentHarness, SignInHarness } from './harnesses/sign-in'
 export { OfflineHarness, UpdatePromptHarness } from './harnesses/pwa'
 export {
-  NavSheetHarness,
+  SearchHarness,
   ShellHarness,
-  WorkbenchFooterHarness,
-  type BrandColors,
+  type Bar,
+  type BarSeparator,
+  type LiveryColors,
+  type PaneBoxes,
+  type PaneColors,
 } from './harnesses/shell'
 export {
   LinksDialogHarness,
   PrItemHarness,
   StackCardHarness,
   StackLaneHarness,
+  StackInspectorHarness,
   StackListHarness,
   TreeHarness,
   type ViewName,
 } from './harnesses/stack-list'
-export { PrFrameHarness } from './harnesses/pr-frame'
+export {
+  InspectorSkeletonHarness,
+  ListSkeletonHarness,
+  ListStateHarness,
+  RowsSkeletonHarness,
+} from './harnesses/loading'
+export { PrFrameHarness, PrInspectorHarness } from './harnesses/pr-frame'
 export { PolishHarness } from './harnesses/polish'
 export { PolishTabHarness } from './harnesses/polish-tab'
 export { PolishReportHarness } from './harnesses/polish-report'
@@ -52,14 +62,33 @@ export { Fw7Harness } from './harnesses/fw7'
 export {
   IssueStickHarness,
   PlanImportHarness,
+  StickInspectorHarness,
   StickPlansHarness,
   StoryStickHarness,
 } from './harnesses/stick'
 export { RecordedHarness } from './harnesses/recorded'
 export { GuideBarHarness, GuideNavHarness, GuidePageHarness } from './harnesses/guide'
 export { CyclesHarness } from './harnesses/cycles'
-export { OperateHarness } from './harnesses/operate'
-export { IssuePanelHarness, IssuesHarness } from './harnesses/issues'
+export { FlagInspectorHarness, OperateHarness } from './harnesses/operate'
+export {
+  IssuePanelHarness,
+  IssuesHarness,
+  IssuesMenuHarness,
+  NewIssueHarness,
+} from './harnesses/issues'
 export { PlanningHarness } from './harnesses/planning'
 export { EstimatesHarness } from './harnesses/estimates'
 export { TeamSettingsHarness } from './harnesses/settings'
+export { WhiteLabelHarness, WhiteLabelPreviewHarness } from './harnesses/white-label'
+export {
+  ConnectionConfirmHarness,
+  ConnectionRowHarness,
+  ConnectionsHarness,
+} from './harnesses/connections'
+export {
+  FeatureDocumentsHarness,
+  FeatureHarness,
+  InterviewDraftHarness,
+  InterviewQuestionHarness,
+  InterviewsHarness,
+} from './harnesses/interviews'

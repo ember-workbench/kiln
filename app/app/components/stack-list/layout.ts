@@ -8,7 +8,7 @@ export const PHONE_MAX = 600
 /** The layout of the list for a width of the shell. */
 export const layoutFor = (width: number): Layout => (width < PHONE_MAX ? Layout.Phone : Layout.Wide)
 
-/** From this width in CSS px, the PR frame has the desktop layout: rail, page and plan (FR-9). */
+/** From this width in CSS px, the PR frame has the desktop layout: the page and the inspector. */
 export const PANES_MAX = 1024
 
 /** The layout of the PR frame for a width of the shell (FrameLayout). */

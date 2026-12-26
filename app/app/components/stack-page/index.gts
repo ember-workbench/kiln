@@ -1,10 +1,12 @@
+import ShellToolbar from 'kiln/components/shell/toolbar'
+import ShellInspector from 'kiln/components/shell/inspector'
 import Component from '@glimmer/component'
 import { cached } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
-import { on } from '@ember/modifier'
 import { htmlSafe } from '@ember/template'
-import { asBadge, asButton, Breadcrumb, Button, Card } from '@ember-joinery/ember'
+import { Breadcrumb } from '@ember-joinery/ember'
+import { ago } from '@kiln/pr'
 import {
   cardStateOf,
   CardState,
@@ -15,25 +17,29 @@ import {
   type Member,
   type PlanLine,
   type PlanWorkItem,
+  type PrLinks,
   type RepoDocs,
 } from '@kiln/stacks'
 import {
   describeDuration,
   forecast,
-  formatPoints,
+  formatDays,
   mainTeamOf,
   PlaceMode,
   planItems,
   TEAM_DEFAULT_ESTIMATE,
 } from '@kiln/tracker'
-import PrItem from 'kiln/components/stack-list/pr-item'
-import LinkOut from 'kiln/components/stack-list/link-out'
-import RailFoot from 'kiln/components/stack-list/rail-foot'
+import LinksDialog from 'kiln/components/stack-list/links-dialog'
+import { reviewSteps } from 'kiln/components/stack-page/review-todo'
+import { StackActions, StackHead, StackTiles } from './head.gts'
+import { StackMain } from './main.gts'
+import { DecisionsCard, PrdCard, RequirementsCard } from './plan-cards.gts'
+import type { DecisionRow, ItemRow, PlanProgress, Progress, ReqChip, Tile } from './rows.ts'
+import { StackView } from 'kiln/enums'
+import type ClockService from 'kiln/services/clock'
+import type HostService from 'kiln/services/host'
 import type StackListService from 'kiln/services/stack-list'
 import type TeamHistoryService from 'kiln/services/team-history'
-
-/** How far the pull request of a work item is: the colour of its chips. */
-type Progress = 'ready' | 'review' | 'draft' | 'none'
 
 const RANK: Record<Progress, number> = { none: 0, draft: 1, review: 2, ready: 3 }
 const WORD: Record<Progress, string> = {
@@ -43,42 +49,6 @@ const WORD: Record<Progress, string> = {
   none: 'No PR',
 }
 
-interface Tile {
-  name: string
-  value: string
-  /** The small words after the value, for example "most likely 1.5". */
-  accent: string
-  /** The colour of the accent: ok (green) for the mean health, as on board Main. */
-  tone?: 'ok'
-  note: string
-  /** The words of the link to the Plan page, or an empty text. */
-  link: string
-  alert: boolean
-}
-
-interface ItemRow {
-  id: string
-  title: string
-  pr: string
-  state: Progress
-  word: string
-}
-
-interface ReqChip {
-  id: string
-  state: Progress
-  note: string
-}
-
-interface DecisionRow {
-  id: string
-  text: string
-  prs: string
-}
-
-const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
-const timeOf = (ms: number) => TIME.format(ms)
-
 const progressOf = (member: Member | undefined): Progress =>
   member === undefined ? 'none' : member.pr.isDraft ? 'draft' : member.green ? 'ready' : 'review'
 
@@ -87,6 +57,49 @@ const numbers = (members: Member[]) =>
     .sort((a, b) => a - b)
     .map(n => `#${n}`)
     .join(', ')
+
+interface Linked {
+  member: Member
+  links: PrLinks
+}
+
+/** A row for each ADR that the pull requests link. */
+function adrRows(linked: Linked[]): DecisionRow[] {
+  const adrs = new Map<string, { title: string; members: Member[] }>()
+  for (const { member, links } of linked)
+    for (const adr of links.adrs) {
+      const entry = adrs.get(adr.label) ?? { title: adr.title, members: [] }
+      entry.members.push(member)
+      adrs.set(adr.label, entry)
+    }
+  return [...adrs].map(([id, adr]) => ({ id, text: `${adr.title}.`, prs: numbers(adr.members) }))
+}
+
+/** The pull requests of each decision that the work items of one plan link. */
+function decisionMembers(linked: Linked[], prd: string): Map<string, Member[]> {
+  const decisions = new Map<string, Member[]>()
+  for (const { member, links } of linked)
+    // Two plans can have a decision with the same ID: the panel shows the plan of the stack.
+    for (const item of links.items.filter(item => item.prd.key === prd))
+      for (const id of item.decisions) decisions.set(id, [...(decisions.get(id) ?? []), member])
+  return decisions
+}
+
+type Estimated = ReturnType<typeof planItems>[number]
+
+/** "2 days of 5 days are left. 3 of 4 work items have a pull request." */
+function planNote(items: Estimated[], withPr: number): string {
+  const estimated = items.filter(item => item.estimate !== null)
+  const days = (some: Estimated[]) =>
+    formatDays(some.reduce((sum, item) => sum + item.estimate!.median, 0))
+  const left = estimated.filter(item => !item.state.finished)
+  return [
+    estimated.length ? `${days(left)} of ${days(estimated)} are left.` : '',
+    `${withPr} of ${count(items.length, 'work item has', 'work items have')} a pull request.`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
 
 const AND = new Intl.ListFormat('en', { type: 'conjunction' })
 
@@ -100,9 +113,69 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
  * else the work items. The plan panel shows each work item of the plan, the requirements with the
  * state of the pull request that covers them, and the decisions of the stack (DEC-12).
  */
-export default class StackPage extends Component<{ Args: { repo: string; number: number } }> {
+export default class StackPage extends Component<{
+  Args: {
+    repo: string
+    number: number
+    view?: StackView
+    onView?: (view: StackView) => void
+  }
+}> {
   @service('stack-list') declare stackList: StackListService
+  @service declare host: HostService
   @service('team-history') declare teamHistory: TeamHistoryService
+  @service declare clock: ClockService
+
+  get view(): StackView {
+    return this.args.view ?? StackView.Ladders
+  }
+
+  /** A click on the selected item gives no value. The page always shows one view. */
+  changeView = (value: string | string[]): void => {
+    const view = typeof value === 'string' ? StackView.valueFor(value) : undefined
+    if (view !== undefined) this.args.onView?.(view)
+  }
+
+  /** The group of the stack, for the Graph and the Tree, which take a list of groups. */
+  get groups(): Group[] {
+    return this.group ? [this.group] : []
+  }
+
+  /** "Updated 20 s ago": the last read of the list (board Main). */
+  get updated(): string {
+    const at = this.stackList.updatedAt
+    return at === null ? '' : `Updated ${ago(new Date(at).toISOString(), this.clock.clock.now())}`
+  }
+
+  /**
+   * The pull request to review next: bottom first, the first that waits for its first review of
+   * the reader. The rail marks it in amber (board Main).
+   */
+  get nextReview(): Member | null {
+    const members = [...(this.group?.members ?? [])].reverse()
+    return members.find(m => !m.pr.isDraft && m.signals.review === ReviewSignal.Required) ?? null
+  }
+
+  /** True while the demo merges: a second click sends no second merge. */
+  get mergeBusy(): boolean {
+    return this.stackList.merging !== null
+  }
+
+  /** The bottom pull request, when it is ready to merge: the header offers "Merge #n". */
+  get mergeable(): Member | null {
+    const bottom = this.group?.members.at(-1)
+    return bottom && cardStateOf(bottom) === CardState.ReadyToMerge ? bottom : null
+  }
+
+  /** The status, the owner and the last update of the PRD page, or null with no page. */
+  get prdMeta(): { status: string; byline: string } | null {
+    const meta = this.line
+      ? this.stackList.prdPageOf(this.args.repo, this.line.prd.key)?.cards?.meta
+      : null
+    if (!meta) return null
+    const byline = [meta.owner, meta.updated ? `updated ${meta.updated}` : ''].filter(Boolean)
+    return { status: meta.status, byline: byline.length ? `${byline.join(' · ')}.` : '' }
+  }
 
   get group(): Group | null {
     return this.stackList.stackOf(this.args.repo, this.args.number)
@@ -199,7 +272,7 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
   }
 
   /** The parts of the progress bar of the PRD card, with their counts. */
-  get progress() {
+  get progress(): PlanProgress {
     const of = (state: Progress) => this.rows.filter(row => row.state === state).length
     const parts = [
       { state: 'ready', count: of('ready'), word: 'ready', legend: 'ready' },
@@ -281,21 +354,13 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
     const line = this.line
     if (!line) return []
     const cards = this.stackList.prdPageOf(this.args.repo, line.prd.key)?.cards
-    const adrs = new Map<string, { title: string; members: Member[] }>()
-    const decisions = new Map<string, Member[]>()
-    for (const member of this.group?.members ?? []) {
+    const linked = (this.group?.members ?? []).flatMap(member => {
       const links = this.stackList.linksOf(member.pr)
-      for (const adr of links?.adrs ?? []) {
-        const entry = adrs.get(adr.label) ?? { title: adr.title, members: [] }
-        entry.members.push(member)
-        adrs.set(adr.label, entry)
-      }
-      for (const item of links?.items ?? [])
-        for (const id of item.decisions) decisions.set(id, [...(decisions.get(id) ?? []), member])
-    }
+      return links ? [{ member, links }] : []
+    })
     return [
-      ...[...adrs].map(([id, adr]) => ({ id, text: `${adr.title}.`, prs: numbers(adr.members) })),
-      ...[...decisions].map(([id, members]) => {
+      ...adrRows(linked),
+      ...[...decisionMembers(linked, line.prd.key)].map(([id, members]) => {
         const card = cards?.decisions.get(id)
         return { id, text: card?.text || card?.title || '', prs: numbers(members) }
       }),
@@ -310,22 +375,11 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
     if (!this.line || items.length === 0)
       return { ...tile, value: 'No plan', note: 'The pull requests of this stack link no plan.' }
     const engine = planItems(items)
-    const estimated = engine.filter(item => item.estimate !== null)
-    const total = estimated.reduce((sum, item) => sum + item.estimate!.median, 0)
-    const left = estimated
-      .filter(item => !item.state.finished)
-      .reduce((sum, item) => sum + item.estimate!.median, 0)
-    const withPr = this.rows.filter(row => row.pr).length
-    const note = [
-      estimated.length ? `${formatPoints(left)} of ${formatPoints(total)} points are left.` : '',
-      `${withPr} of ${count(items.length, 'work item has', 'work items have')} a pull request.`,
-    ]
-      .filter(Boolean)
-      .join(' ')
+    const note = planNote(engine, this.rows.filter(row => row.pr).length)
     const team = mainTeamOf(items)
     const history = team === null ? null : this.teamHistory.of(team)
     const result =
-      history && estimated.length
+      history && engine.some(item => item.estimate !== null)
         ? forecast(engine, history, {
             mode: PlaceMode.Blockers,
             defaultEstimate: TEAM_DEFAULT_ESTIMATE,
@@ -373,18 +427,8 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
   }
 
   get reviewTile(): Tile {
-    // The members are top first: the reviews go bottom first, in merge order. A pull request
-    // with a change request waits for a re-review.
-    const todo = [...(this.group?.members ?? [])]
-      .reverse()
-      .filter(
-        m =>
-          !m.pr.isDraft &&
-          (m.signals.review === ReviewSignal.Required || m.signals.review === ReviewSignal.Changes),
-      )
-    const step = (m: Member) =>
-      `${m.signals.review === ReviewSignal.Changes ? 're-review' : 'review'} #${m.pr.number}`
-    const text = todo.map(step).join(', then ')
+    const todo = reviewSteps(this.group?.members ?? [])
+    const text = todo.join(', then ')
     return {
       name: 'Review',
       value: todo.length ? `${todo.length} to do` : 'None to do',
@@ -402,11 +446,18 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
     const failing = [...members].reverse().filter(m => m.signals.checks === ChecksSignal.Fail)
     const pass = members.filter(m => m.signals.checks === ChecksSignal.Pass).length
     const tile = { name: 'Checks', accent: '', link: '' }
+    // The names of the failed checks, when Kiln read them all: "#142: e2e (webkit)." (board Main).
+    const named = failing.map(m => {
+      const names = this.stackList.failedChecks.get(m.pr.id)
+      return names?.length ? `#${m.pr.number}: ${names.join(', ')}` : null
+    })
     if (failing.length)
       return {
         ...tile,
         value: `${failing.length} failing`,
-        note: `Checks fail on ${failing.map(m => `#${m.pr.number}`).join(', ')}.`,
+        note: named.every(Boolean)
+          ? `${named.join('; ')}.`
+          : `Checks fail on ${failing.map(m => `#${m.pr.number}`).join(', ')}.`,
         alert: true,
       }
     return { ...tile, value: `${pass} of ${members.length} pass`, note: '', alert: false }
@@ -433,212 +484,84 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
   }
 
   <template>
-    <div class='kiln-stack-page' data-test-kiln-stack-page>
-      <Breadcrumb class='kiln-stack-crumbs' as |b|>
-        <b.List>
-          <b.Item data-test-kiln-stack-crumb>
-            <LinkTo @route='index' {{b.link}}>Stacks</LinkTo>
-          </b.Item>
-          <b.Separator />
-          <b.Item data-test-kiln-stack-crumb>{{@repo}}</b.Item>
-          <b.Separator />
-          <b.Item data-test-kiln-stack-crumb><b.Page>Stack #{{@number}}</b.Page></b.Item>
-        </b.List>
-      </Breadcrumb>
+    <div class='kiln-page' data-test-kiln-stack-page>
+      <ShellToolbar><:default><Breadcrumb class='kiln-crumbs' as |b|>
+            <b.List>
+              <b.Item data-test-kiln-stack-crumb>
+                <LinkTo @route='index' {{b.link}}>Stacks</LinkTo>
+              </b.Item>
+              <b.Separator>/</b.Separator>
+              <b.Item data-test-kiln-stack-crumb>{{@repo}}</b.Item>
+              <b.Separator>/</b.Separator>
+              <b.Item data-test-kiln-stack-crumb><b.Page>Stack #{{@number}}</b.Page></b.Item>
+            </b.List>
+          </Breadcrumb></:default><:actions>
+          <StackActions
+            @refresh={{this.stackList.refreshNow}}
+            @topUrl={{this.topUrl}}
+            @mergeable={{this.mergeable}}
+            @merges={{this.host.merges}}
+            @busy={{this.mergeBusy}}
+            @merge={{this.stackList.merge}}
+          /></:actions></ShellToolbar>
+      <div class='kiln-stack-page'>
 
-      <header class='kiln-stack-head'>
-        <div class='kiln-stack-name'>
-          <p class='kiln-stack-overline' data-test-kiln-stack-overline>
-            <span class='kiln-stack-overline-words'>{{this.overline}}</span>
-            {{#if this.group}}<code>{{this.group.base}}</code>{{/if}}
-          </p>
-          <h1 class='kiln-stack-title' data-test-kiln-stack-title>{{this.title}}</h1>
-          <div class='kiln-stack-chips'>
-            {{#if this.planModels}}
-              <LinkTo
-                @route='plan'
-                @models={{this.planModels}}
-                class='kiln-stack-prd-chip'
-                data-test-kiln-stack-chip
-                {{asBadge variant='secondary'}}
-              >PRD · {{this.line.prd.title}}</LinkTo>
-            {{/if}}
-            {{#if this.issue}}
-              <span
-                class='kiln-stack-issue'
-                data-test-kiln-stack-chip
-                {{asBadge variant='outline'}}
-              >{{this.issue}}</span>
-            {{/if}}
-            {{#if this.planModels}}
-              <span>The name of the stack comes from its plan.</span>
-            {{/if}}
-            {{#if this.stackList.updatedAt}}
-              <span aria-hidden='true'>·</span>
-              <span>Updated at {{timeOf this.stackList.updatedAt}}</span>
-            {{/if}}
-          </div>
+        <StackHead
+          @overline={{this.overline}}
+          @base={{this.group.base}}
+          @title={{this.title}}
+          @models={{this.planModels}}
+          @prd={{this.line.prd.title}}
+          @issue={{this.issue}}
+          @updated={{this.updated}}
+        />
+
+        <StackTiles @tiles={{this.tiles}} @models={{this.planModels}} />
+
+        <div class='kiln-stack-body'>
+          <StackMain
+            @group={{this.group}}
+            @groups={{this.groups}}
+            @title={{this.title}}
+            @view={{this.view}}
+            @onView={{this.changeView}}
+            @next={{this.nextReview}}
+          />
+
         </div>
-        <div class='kiln-stack-actions'>
-          <Button @variant='outline' {{on 'click' this.stackList.refreshNow}}>Refresh</Button>
-          {{#if this.topUrl}}
-            <LinkOut @url={{this.topUrl}} @text='Open on GitHub' {{asButton variant='outline'}} />
-          {{/if}}
-        </div>
-      </header>
-
-      {{! The board draws four plain tiles: a Joinery Card has a header and a body, too much here. }}
-      <ul class='kiln-stack-tiles' aria-label='The stack at a glance'>
-        {{#each this.tiles as |tile|}}
-          <li class='kiln-stack-tile' data-test-kiln-stack-tile>
-            <span class='kiln-stack-tile-name' data-test-kiln-stack-tile-name>{{tile.name}}</span>
-            <span
-              class='kiln-stack-tile-value {{if tile.alert "kiln-stack-tile-alert"}}'
-              data-test-kiln-stack-tile-value
-            >{{tile.value}}
-              {{#if tile.accent}}<span
-                  class='kiln-stack-tile-accent'
-                  data-tone={{tile.tone}}
-                >{{tile.accent}}</span>{{/if}}</span>
-            <span class='kiln-stack-tile-note'>
-              <span data-test-kiln-stack-tile-note>{{tile.note}}</span>
-              {{#if this.planModels}}
-                {{#if tile.link}}
-                  <LinkTo
-                    @route='plan'
-                    @models={{this.planModels}}
-                    data-test-kiln-stack-tile-link
-                  >{{tile.link}}</LinkTo>
-                {{/if}}
-              {{/if}}
-            </span>
-          </li>
-        {{/each}}
-      </ul>
-
-      <div class='kiln-stack-body'>
-        <section class='kiln-stack-main' aria-labelledby='kiln-stack-prs' data-test-kiln-stack-main>
-          <h2 id='kiln-stack-prs' class='kiln-stack-h2'>The stack, top first</h2>
-          {{#if this.group}}
-            <ol class='kiln-prs'>
-              {{#each this.group.members key='pr.id' as |member|}}
-                <PrItem @member={{member}} @group={{this.group}} />
-              {{/each}}
-            </ol>
-            <RailFoot @group={{this.group}} />
-          {{/if}}
-        </section>
-
-        <aside class='kiln-stack-plan' aria-label='The plan of the stack' data-test-kiln-stack-plan>
+      </div>
+      {{! The three panes (TP-10): the plan column of the ladders board is the inspector. }}
+      <ShellInspector @label='Plan' data-test-kiln-stack-plan-inspector>
+        <div class='kiln-inspector-head'><h2>Plan</h2></div>
+        <div class='kiln-inspector-body kiln-stack-plan' data-test-kiln-stack-plan>
           {{#if this.message}}
             <p class='kiln-muted' data-test-kiln-stack-plan-message>{{this.message}}</p>
           {{/if}}
           {{#if this.planModels}}
-            <Card class='kiln-card kiln-stack-prd' as |c|>
-              <c.Header>
-                <span class='kiln-stack-tile-name'>PRD</span>
-                <c.Title>
-                  <h2 class='kiln-stack-prd-title'>
-                    <LinkTo
-                      @route='plan'
-                      @models={{this.planModels}}
-                    >{{this.line.prd.title}}</LinkTo>
-                  </h2>
-                </c.Title>
-                {{#if this.pagePath}}
-                  <c.Description>From
-                    <code>{{this.pagePath}}</code>
-                    at the head of the default branch.</c.Description>
-                {{/if}}
-              </c.Header>
-              <c.Content class='kiln-stack-prd-body'>
-                {{! A segmented bar: the Joinery Progress shows one value, and the board shows four. }}
-                <div
-                  class='kiln-stack-progress'
-                  role='img'
-                  aria-label={{this.progress.label}}
-                  data-test-kiln-stack-progress
-                >
-                  {{#each this.progress.parts as |part|}}
-                    <span data-state={{part.state}} style={{part.style}}></span>
-                  {{/each}}
-                </div>
-                <ul class='kiln-stack-legend' aria-hidden='true'>
-                  {{#each this.progress.parts as |part|}}
-                    <li data-state={{part.state}}>{{part.count}} {{part.legend}}</li>
-                  {{/each}}
-                </ul>
-                <ol class='kiln-stack-items'>
-                  {{#each this.rows as |row|}}
-                    <li class='kiln-stack-item' data-test-kiln-plan-item>
-                      <span class='kiln-stack-item-id'>{{row.id}}</span>
-                      <span class='kiln-stack-item-title'>{{row.title}}</span>
-                      <span class='kiln-stack-item-pr'>{{row.pr}}</span>
-                      <span class='kiln-stack-state' data-state={{row.state}}>{{row.word}}</span>
-                    </li>
-                  {{/each}}
-                </ol>
-                <div class='kiln-stack-actions'>
-                  <LinkTo
-                    @route='plan'
-                    @models={{this.planModels}}
-                    data-test-kiln-stack-open-plan
-                    {{asButton}}
-                  >Open the plan</LinkTo>
-                  {{#if this.docs.pagesUrl}}
-                    <LinkOut
-                      @url={{this.docs.pagesUrl}}
-                      @text='Knowledge base'
-                      {{asButton variant='outline'}}
-                    />
-                  {{/if}}
-                </div>
-              </c.Content>
-            </Card>
+            <PrdCard
+              @title={{this.line.prd.title}}
+              @models={{this.planModels}}
+              @meta={{this.prdMeta}}
+              @pagePath={{this.pagePath}}
+              @pagesUrl={{this.docs.pagesUrl}}
+              @progress={{this.progress}}
+              @rows={{this.rows}}
+            />
 
-            <Card class='kiln-card' as |c|>
-              <c.Header class='kiln-stack-card-head'>
-                <c.Title><h2 class='kiln-stack-h3'>Requirements</h2></c.Title>
-                <span class='kiln-muted' data-test-kiln-plan-coverage>{{this.coverage}}</span>
-              </c.Header>
-              <c.Content>
-                <ul class='kiln-stack-reqs'>
-                  {{#each this.requirements as |req|}}
-                    <li
-                      class='kiln-stack-req'
-                      data-state={{req.state}}
-                      title={{req.note}}
-                      data-test-kiln-plan-req
-                    >{{req.id}}</li>
-                  {{/each}}
-                </ul>
-                <p class='kiln-stack-small'>The colour of each requirement is the state of the
-                  furthest pull request that covers it.
-                  {{#if this.waiting}}<span
-                      data-test-kiln-plan-req-wait
-                    >{{this.waiting}}</span>{{/if}}</p>
-              </c.Content>
-            </Card>
+            <RequirementsCard
+              @coverage={{this.coverage}}
+              @requirements={{this.requirements}}
+              @waiting={{this.waiting}}
+            />
 
             {{#if this.decisions.length}}
-              <Card class='kiln-card' as |c|>
-                <c.Header><c.Title><h2 class='kiln-stack-h3'>Decisions</h2></c.Title></c.Header>
-                <c.Content>
-                  <ul class='kiln-stack-decisions'>
-                    {{#each this.decisions as |decision|}}
-                      <li data-test-kiln-plan-decision>
-                        <span class='kiln-stack-decision-id'>{{decision.id}}</span>
-                        <span>{{decision.text}}
-                          <span class='kiln-muted'>{{decision.prs}}</span></span>
-                      </li>
-                    {{/each}}
-                  </ul>
-                </c.Content>
-              </Card>
+              <DecisionsCard @decisions={{this.decisions}} />
             {{/if}}
           {{/if}}
-        </aside>
-      </div>
+        </div>
+      </ShellInspector>
+      {{! The link chips of the pull requests open the links dialog (FR-7). }}
+      <LinksDialog />
     </div>
   </template>
 }

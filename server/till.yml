@@ -49,10 +49,26 @@ keys:
     kind: server
     type: string
     production: env:KILN_ALLOWED_ORIGINS
-  KILN_OWNERS:
+  KILN_GITHUB_ORG:
     kind: server
     type: string
-    default: ''
+    default: 'Ember-Workbench'
+  KILN_TEAM_PREFIX:
+    kind: server
+    type: string
+    default: 'kiln-'
+  KILN_BENCHDOG_TEAM_PREFIX:
+    kind: server
+    type: string
+    default: 'benchdog-'
+  KILN_APP_ID:
+    kind: server
+    type: string
+    optional: true
+  KILN_PRIVATE_KEY:
+    kind: secret
+    type: string
+    optional: true
   CRON_SECRET:
     kind: secret
     type: string
@@ -97,7 +113,12 @@ keys:
     kind: server
     type: url
     default: 'https://api.linear.app/graphql'
-  # The port and the host of a server of your own (src/main.ts). Vercel does not read them.
+  KILN_OBSERVE_CLICKHOUSE_URL:
+    kind: secret
+    type: string
+    optional: true
+  # The port, the host and the Collector of a server of your own (src/main.ts). Vercel does not
+  # read them.
   PORT:
     kind: server
     type: int
@@ -106,6 +127,10 @@ keys:
     kind: server
     type: string
     default: '0.0.0.0'
+  KILN_OTLP_ENDPOINT:
+    kind: server
+    type: url
+    optional: true
   # The keys of the flag sources.
   KILN_FLAGS_ENVIRONMENT:
     kind: server

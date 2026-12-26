@@ -5,14 +5,22 @@ import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
 import { TimelineHarness } from '@ember-lattice/test-support'
 import {
+  harnessedDocs,
   latticeDocs,
   latticeLinks,
-  latticeLinksV2,
-  latticeLinksV2With,
+  latticeLinksV3,
+  latticeLinksV3With,
   linksAnswer,
+  stack12Nodes,
+  stack5Nodes,
   type FakeHost,
 } from '@kiln/host'
-import { ShellHarness, StickPlansHarness, StoryStickHarness } from '@kiln/test-support'
+import {
+  ShellHarness,
+  StickInspectorHarness,
+  StickPlansHarness,
+  StoryStickHarness,
+} from '@kiln/test-support'
 import { Flag } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
 import { callsOf, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
@@ -24,7 +32,7 @@ const stick = () =>
   TimelineHarness.named(ember(), 'The story stick of The template is the configuration')
 
 /** The list of stack #12, and ember-lattice with this links.json. */
-function stickHost(links: object = latticeLinksV2()): FakeHost {
+function stickHost(links: object = latticeLinksV3()): FakeHost {
   return fakeHost().respond(
     'KilnLinks',
     linksAnswer({ 'joegaudet/ember-lattice': latticeDocs(links) }),
@@ -46,25 +54,19 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     await visit('/stick')
 
     await value(currentURL).should.equal('/')
-    await new ShellHarness(ember()).nav.should.eql([
-      'Stacks',
-      'Review requests',
-      'Plans',
-      'Insights',
-    ])
+    await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
     await visit(TEMPLATE)
     await value(currentURL).should.equal('/')
     await a11yAuditChecked()
   })
 
-  test('with the flag on, the bar links to the plans of the repos of the list', async function () {
+  // Board Sidebar: the Tracker group has Story stick.
+  test('with the flag on, #/stick lists the plans of the repos of the list, and the sidebar marks Story stick', async function () {
     const { host } = await startStick(this.owner)
-    await visit('/')
+    await visit('/stick')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights', 'Story stick'])
-    await shell.navCurrent.should.equal('Stacks')
-
-    await shell.openNav('Story stick')
+    // The link opens the newest plan with estimates, and counts the median of its plan end.
+    await shell.nav.should.eql(['Stacks', 'Inbox', 'Review requests', 'Story stick 38 d'])
 
     await value(currentURL).should.equal('/stick')
     await shell.navCurrent.should.equal('Story stick')
@@ -86,6 +88,56 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
 
     await value(currentURL).should.equal(TEMPLATE)
     await new StoryStickHarness(ember()).plan.should.equal('The template is the configuration')
+  })
+
+  test('with no plan with estimates, the link of the sidebar opens the list of the plans', async function () {
+    await startStick(this.owner, stickHost(latticeLinks()))
+    await visit('/')
+
+    await new ShellHarness(ember()).openNav('Story stick')
+
+    await value(currentURL).should.equal('/stick')
+  })
+
+  test('with the plans of two repos, the link of the sidebar opens the newest one', async function () {
+    const host = fakeHost([...stack12Nodes(), ...stack5Nodes()]).respond(
+      'KilnLinks',
+      linksAnswer({
+        'joegaudet/ember-lattice': latticeDocs(latticeLinksV3()),
+        'joegaudet/harnessed': harnessedDocs(),
+      }),
+    )
+    await startStick(this.owner, host)
+    await visit('/')
+
+    await new ShellHarness(ember()).openNav('Story stick')
+
+    await value(currentURL).should.equal(TEMPLATE)
+  })
+
+  // Board Stick shows one plan: the link of the sidebar opens it, and the breadcrumb goes back to the list.
+  test('the link of the sidebar opens the newest plan with estimates, and the breadcrumb opens the list of the plans', async function () {
+    await startStick(this.owner)
+    await visit('/')
+    const shell = new ShellHarness(ember())
+
+    await shell.openNav('Story stick')
+
+    await value(currentURL).should.equal(TEMPLATE)
+    await shell.navCurrent.should.equal('Story stick')
+    const page = new StoryStickHarness(ember())
+    await page.plan.should.equal('The template is the configuration')
+    await page.stats.should.eql([
+      'Span 30 to 53 days, median 38',
+      'The medians alone 34 days',
+      'Work 55 days · done 18 · left 37',
+    ])
+    await a11yAuditChecked()
+
+    await page.openPlans()
+
+    await value(currentURL).should.equal('/stick')
+    await new StickPlansHarness(ember()).plans.should.have.length(2)
   })
 
   test('#/stick reads the list first when the page opens there', async function () {
@@ -143,7 +195,7 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     await bars
       .barText('WI-10')
       .should.equal(
-        'WI-10: Test fixtures in the template form, 5, 8 and 13 points, starts at 18, To do',
+        'WI-10: Test fixtures in the template form, 5, 8 and 13 days, starts at 18, To do',
       )
     await bars.tone('WI-1').should.equal('done')
     await bars.tone('WI-8').should.equal('review')
@@ -155,9 +207,9 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     await bars.range('WI-1').should.equal(null)
     // The simulation runs in the Web Worker. The stats and the band wait for its range.
     await page.stats.should.eql([
-      'Span 30 to 53 points, median 38',
-      'The medians alone 34 points',
-      'Work 55 points · done 18 · left 37',
+      'Span 30 to 53 days, median 38',
+      'The medians alone 34 days',
+      'Work 55 days · done 18 · left 37',
     ])
     await bars.band.should.eql({
       label: 'The plan ends',
@@ -176,9 +228,7 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
       'Started',
       'To do',
       'Critical path',
-      'Range: minimum to maximum',
-      'The plan ends: minimum to maximum, with the median',
-      'No estimate: the team default',
+      'Range: optimistic to pessimistic',
     ])
     await page.loop.should.equal('')
     await a11yAuditChecked()
@@ -187,37 +237,45 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
   test('a selected bar gives its reasons in the panel, and the URL keeps it', async function () {
     await startStick(this.owner)
     await visit(TEMPLATE)
-    const page = new StoryStickHarness(ember())
-    await page.reasons.should.eql([
-      'Select a bar',
-      'Click a bar, or move to it with the arrow keys and press Enter. The panel gives its three estimates, why it starts there, and how often it sets the span.',
-    ])
+    const panel = new StickInspectorHarness(ember())
+    // Board Stick: at the start the panel shows the next bar to do, WI-7.
+    await stick().selectedBarId.should.equal('WI-7')
+    await value(currentURL).should.equal(TEMPLATE)
 
     await stick().select('WI-7')
 
     await stick().selectedBarId.should.equal('WI-7')
-    await page.reasons.should.eql([
-      'WI-7 Grid API for the chrome, the state host and the server row model',
-      'Data and UI · To do',
-      'Minimum 3, median 5, maximum 8 points. With the median it ends at 13, and with the range between 11 and 16.',
-      'It starts at 8 points, after WI-4 (Engine options and features as grid args), which ends at 8.',
-      'Slack 5 points with the medians. It sets the span in 7% of the runs.',
-      'Blocked by: WI-4. Blocks: WI-9 and WI-10.',
+    await panel.place.should.equal('WI-7 · Data and UI')
+    await panel.name.should.equal(
+      'Grid API for the chrome, the state host and the server row model',
+    )
+    await panel.state.should.equal('To do')
+    await panel.estimates.should.eql(['3 optimistic', '5 likely', '8 pessimistic'])
+    await panel.lines.should.eql([
+      'With the median it ends at 13, and with the range between 11 and 16.',
+      'It starts at 8 days, after WI-4 (Engine options and features as grid args).',
+      'Slack 5 days with the medians. It sets the span in 7% of the runs.',
     ])
+    await panel.blockedBy.should.equal('WI-4')
+    await panel.blocks.should.equal('WI-9, WI-10')
+    await panel.planEnds.should.equal(
+      'Between 30 and 53 days, median 38, in 2,000 runs of the ranges.',
+    )
     await value(currentURL).should.equal(`${TEMPLATE}?item=WI-7`)
     await a11yAuditChecked()
 
     await visit(`${TEMPLATE}?item=WI-1`)
 
     await stick().selectedBarId.should.equal('WI-1')
-    await page.reasons.should.eql([
-      'WI-1 Column registry and g.Column',
-      'Render · Done',
-      'Done at 5 points.',
+    await panel.place.should.equal('WI-1 · Render')
+    await panel.state.should.equal('Done')
+    await panel.lines.should.eql([
+      'Done at 5 days.',
       'It starts at 0: it has no blocker.',
-      'Slack 0 points with the medians. It sets the span in 100% of the runs.',
-      'Blocked by: none. Blocks: WI-2, WI-3 and WI-4.',
+      'Slack 0 days with the medians. It sets the span in 100% of the runs.',
     ])
+    await panel.blockedBy.should.equal('None')
+    await panel.blocks.should.equal('WI-2, WI-3, WI-4')
   })
 
   test('in the lane mode, the main team gets 1 to 3 lanes, and each lane does one bar at a time', async function () {
@@ -256,9 +314,9 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
       'WI-11',
     ])
     await page.stats.should.eql([
-      'Span 32 to 54 points, median 39',
-      'The medians alone 34 points',
-      'Work 55 points · done 18 · left 37',
+      'Span 32 to 54 days, median 39',
+      'The medians alone 34 days',
+      'Work 55 days · done 18 · left 37',
     ])
     await a11yAuditChecked()
   })
@@ -282,9 +340,9 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
       'WI-11',
     ])
     await page.stats.should.eql([
-      'Span 20 to 42 points, median 28',
-      'The medians alone 24 points',
-      'Work 55 points · done 18 · left 37',
+      'Span 20 to 42 days, median 28',
+      'The medians alone 24 days',
+      'Work 55 days · done 18 · left 37',
     ])
     await a11yAuditChecked()
   })
@@ -292,7 +350,7 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
   test('an item with no estimate uses the team default, and the stats count it', async function () {
     await startStick(
       this.owner,
-      stickHost(latticeLinksV2With({ 'WI-9': { min: null, median: 0, max: null } })),
+      stickHost(latticeLinksV3With({ 'WI-9': { min: null, median: 0, max: null } })),
     )
 
     await visit(TEMPLATE)
@@ -303,7 +361,7 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
   })
 
   test('a loop of blockers places no bar of the loop, and the page names it', async function () {
-    await startStick(this.owner, stickHost(latticeLinksV2With({ 'WI-1': { depends: ['WI-11'] } })))
+    await startStick(this.owner, stickHost(latticeLinksV3With({ 'WI-1': { depends: ['WI-11'] } })))
 
     await visit(TEMPLATE)
 
@@ -324,7 +382,7 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     const page = new StoryStickHarness(ember())
     await page.plan.should.equal('Lattice plan')
     await page.notice.should.equal(
-      'This plan has no estimates The links.json of joegaudet/ember-lattice is version 1. Build the knowledge base with a skillsaw that writes version 2: it gives each work item its three estimates, its team and its state.',
+      'This plan has no estimates The links.json of joegaudet/ember-lattice is version 1. Build the knowledge base with a skillsaw that writes version 3: it gives each work item its three estimates in days, its team and its state.',
     )
     await stick().should.be.absent()
     await a11yAuditChecked()

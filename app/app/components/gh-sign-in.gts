@@ -1,3 +1,4 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import type Owner from '@ember/owner'
@@ -31,6 +32,81 @@ const STEPS = {
   signedIn: 'You signed in.',
   failed: 'The sign-in stopped.',
 }
+
+/** The code of the device flow, which the user enters on GitHub (DEC-25). */
+const DeviceCode: TOC<{
+  Args: {
+    code: NonNullable<DeviceSignIn['code']>
+    status: string
+    onCopy: () => Promise<void>
+    onCancel: () => void
+  }
+}> = <template>
+  <div class='kiln-device' data-test-kiln-device>
+    <p class='kiln-muted'>Enter this code on GitHub:</p>
+    {{! The user types the code on GitHub, so it is keyboard input: a Joinery Kbd. }}
+    <Kbd class='kiln-device-code kiln-mono' data-test-kiln-device-code>
+      {{@code.userCode}}
+    </Kbd>
+    <div class='kiln-device-actions'>
+      <Button @as='a' href={{@code.verificationUri}} target='_blank' rel='noopener noreferrer'>Open
+        GitHub to enter the code</Button>
+      <Button @variant='outline' {{on 'click' @onCopy}}>Copy the code</Button>
+      <Button @variant='ghost' {{on 'click' @onCancel}}>Cancel</Button>
+    </div>
+    <div class='kiln-device-wait'>
+      <Spinner @label='Kiln waits for GitHub' />
+      <p role='status' class='kiln-muted' data-test-kiln-device-status>
+        {{@status}}
+      </p>
+    </div>
+  </div>
+</template>
+
+/** The command that adds an account to gh, and Check again (FR-2). */
+const GhCommand: TOC<{
+  Args: { checking: boolean; status: string; onCopy: () => Promise<void>; onCheck: () => void }
+}> = <template>
+  <InputGroup class='kiln-gh-command' as |g|>
+    <g.Input
+      @value={{GH_LOGIN}}
+      readonly
+      spellcheck='false'
+      aria-label='The command to sign in to gh'
+      class='kiln-mono'
+    />
+    <g.Addon @align='inline-end'>
+      <g.Button aria-label='Copy the command' {{on 'click' @onCopy}}>Copy</g.Button>
+    </g.Addon>
+  </InputGroup>
+  <Button
+    @variant='outline'
+    disabled={{@checking}}
+    aria-busy={{if @checking 'true' 'false'}}
+    {{on 'click' @onCheck}}
+  >
+    {{#if @checking}}
+      <Spinner @label='Kiln lists the accounts of gh' />
+    {{/if}}
+    Check again
+  </Button>
+  <p role='status' class='kiln-muted' data-test-kiln-gh-sign-in-status>{{@status}}</p>
+</template>
+
+const AppSignIn: TOC<{ Args: { starting: boolean; label: string; onSignIn: () => void } }> =
+  <template>
+    <FieldSeparator>or</FieldSeparator>
+    <Button
+      disabled={{@starting}}
+      aria-busy={{if @starting 'true' 'false'}}
+      {{on 'click' @onSignIn}}
+    >
+      {{#if @starting}}
+        <Spinner @label='Kiln asks GitHub for a code' />
+      {{/if}}
+      {{@label}}
+    </Button>
+  </template>
 
 /**
  * The desktop app with no account (FR-2). The user runs `gh auth login` in a terminal, then
@@ -163,66 +239,25 @@ export default class GhSignIn extends Component {
             </Alert>
           {{/if}}
           {{#if this.code}}
-            <div class='kiln-device' data-test-kiln-device>
-              <p class='kiln-muted'>Enter this code on GitHub:</p>
-              {{! The user types the code on GitHub, so it is keyboard input: a Joinery Kbd. }}
-              <Kbd class='kiln-device-code kiln-mono' data-test-kiln-device-code>
-                {{this.code.userCode}}
-              </Kbd>
-              <div class='kiln-device-actions'>
-                <Button
-                  @as='a'
-                  href={{this.code.verificationUri}}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                >Open GitHub to enter the code</Button>
-                <Button @variant='outline' {{on 'click' this.copyCode}}>Copy the code</Button>
-                <Button @variant='ghost' {{on 'click' this.cancel}}>Cancel</Button>
-              </div>
-              <div class='kiln-device-wait'>
-                <Spinner @label='Kiln waits for GitHub' />
-                <p role='status' class='kiln-muted' data-test-kiln-device-status>
-                  {{this.deviceStatus}}
-                </p>
-              </div>
-            </div>
+            <DeviceCode
+              @code={{this.code}}
+              @status={{this.deviceStatus}}
+              @onCopy={{this.copyCode}}
+              @onCancel={{this.cancel}}
+            />
           {{else}}
-            <InputGroup class='kiln-gh-command' as |g|>
-              <g.Input
-                @value={{GH_LOGIN}}
-                readonly
-                spellcheck='false'
-                aria-label='The command to sign in to gh'
-                class='kiln-mono'
-              />
-              <g.Addon @align='inline-end'>
-                <g.Button aria-label='Copy the command' {{on 'click' this.copy}}>Copy</g.Button>
-              </g.Addon>
-            </InputGroup>
-            <Button
-              @variant='outline'
-              disabled={{this.checking}}
-              aria-busy={{if this.checking 'true' 'false'}}
-              {{on 'click' this.checkAgain}}
-            >
-              {{#if this.checking}}
-                <Spinner @label='Kiln lists the accounts of gh' />
-              {{/if}}
-              Check again
-            </Button>
-            <p role='status' class='kiln-muted' data-test-kiln-gh-sign-in-status>{{this.status}}</p>
+            <GhCommand
+              @checking={{this.checking}}
+              @status={{this.status}}
+              @onCopy={{this.copy}}
+              @onCheck={{this.checkAgain}}
+            />
             {{#if this.host.deviceSignIn}}
-              <FieldSeparator>or</FieldSeparator>
-              <Button
-                disabled={{this.starting}}
-                aria-busy={{if this.starting 'true' 'false'}}
-                {{on 'click' this.signInWithApp}}
-              >
-                {{#if this.starting}}
-                  <Spinner @label='Kiln asks GitHub for a code' />
-                {{/if}}
-                {{this.appLabel}}
-              </Button>
+              <AppSignIn
+                @starting={{this.starting}}
+                @label={{this.appLabel}}
+                @onSignIn={{this.signInWithApp}}
+              />
             {{/if}}
           {{/if}}
         </e.Content>

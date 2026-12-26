@@ -48,8 +48,8 @@ import { APP, DEMO, DOCS, REPO } from 'docs-app/pages'
         keys such as KLN-23.
       </li>
       <li>
-        <LinkTo @route='story-stick'>Estimates and the story stick</LinkTo>: three estimates for
-        each item, and the plan in points.
+        <LinkTo @route='story-stick'>Estimates and the story stick</LinkTo>: three estimates in days
+        for each item, and the plan in estimated days.
       </li>
       <li>
         <LinkTo @route='forecasts'>Forecasts and the range check</LinkTo>: the plan in weeks, from

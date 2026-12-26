@@ -1,20 +1,62 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
-import { Badge } from '@ember-joinery/ember'
+import { LinkTo } from '@ember/routing'
+import { Tab } from 'kiln/enums'
+import { prModels } from 'kiln/components/stack-list/text'
 import { TimelineKind, ago, type PrFrame, type TimelineItem } from '@kiln/pr'
 import type ClockService from 'kiln/services/clock'
 import { safeHtmlOf } from 'kiln/modifiers/safe-html'
 
 /** The text after the name of the person, as one sentence: "joegaudet restacked onto #224". */
-function lineOf(item: TimelineItem): string {
-  if (item.kind === TimelineKind.Commit) return `pushed ${item.short ?? ''} ${item.text}`
-  return item.text.charAt(0).toLowerCase() + item.text.slice(1)
-}
+const lineOf = (item: TimelineItem): string =>
+  item.text.charAt(0).toLowerCase() + item.text.slice(1)
+const isCommit = (item: TimelineItem) => item.kind === TimelineKind.Commit
+const isCheck = (item: TimelineItem) => item.kind === TimelineKind.Check
+const checksOf = (frame: PrFrame) => prModels(frame.pr, Tab.Checks)
 
 const actorOf = (item: TimelineItem) => item.actor ?? 'ghost'
 
+/** An event of the timeline: a commit, a failed check, or the words of a person. */
+const TimelineRow: TOC<{
+  Args: { item: TimelineItem; ago: string; checks: ReturnType<typeof prModels> }
+}> = <template>
+  <li class='kiln-timeline-item' data-kind={{@item.kind.value}} data-test-kiln-timeline-item>
+    <p class='kiln-timeline-line'>
+      {{#if (isCheck @item)}}
+        {{! Board Main: "✕ test (chrome) failed on 2290000 6 h ago · See the log". }}
+        <span data-test-kiln-timeline-line><span class='kiln-timeline-fail'><span
+              aria-hidden='true'
+            >✕</span>
+            {{@item.text}}</span>
+          failed on
+          <code>{{@item.short}}</code></span>
+      {{else}}
+        <span data-test-kiln-timeline-line><b>{{actorOf @item}}</b>
+          {{#if (isCommit @item)}}pushed
+            <code>{{@item.short}}</code>
+            {{@item.text}}{{else}}{{lineOf @item}}{{/if}}</span>
+      {{/if}}
+      <time class='kiln-muted' datetime={{@item.at}} data-test-kiln-timeline-time>{{@ago}}</time>
+      {{#if (isCheck @item)}}
+        <span aria-hidden='true'>·</span>
+        <LinkTo @route='pr' @models={{@checks}} class='kiln-timeline-log'>See the log</LinkTo>
+      {{/if}}
+    </p>
+    {{#if @item.html}}
+      <div
+        class='kiln-prose kiln-timeline-body'
+        data-test-kiln-timeline-body
+        data-test-kiln-html
+        {{safeHtmlOf @item.html}}
+      ></div>
+    {{/if}}
+  </li>
+</template>
+
 /**
- * The Conversation tab (FR-10): the description, the timeline, and the labels and assignees.
+ * The Conversation tab (FR-10): the description and the timeline. The labels and the assignees
+ * are in the Details tab of the inspector (board Main).
  * The description and the bodies are GitHub HTML, so they go through the filter of `safeHtml`.
  */
 export default class Conversation extends Component<{ Args: { frame: PrFrame } }> {
@@ -48,49 +90,10 @@ export default class Conversation extends Component<{ Args: { frame: PrFrame } }
             <p class='kiln-muted' data-test-kiln-pr-description>No description.</p>
           {{/if}}
         </section>
-        <dl class='kiln-pr-facts'>
-          <dt>Labels</dt>
-          <dd>
-            {{#each @frame.labels as |label|}}
-              <Badge @variant='outline' data-test-kiln-pr-label>{{label.name}}</Badge>
-            {{else}}
-              <span class='kiln-muted'>None</span>
-            {{/each}}
-          </dd>
-          <dt>Assignees</dt>
-          <dd>
-            {{#each @frame.assignees as |login|}}
-              <span class='kiln-assignee' data-test-kiln-pr-assignee>{{login}}</span>
-            {{else}}
-              <span class='kiln-muted'>None</span>
-            {{/each}}
-          </dd>
-        </dl>
         <h2 class='kiln-section-title'>Timeline</h2>
         <ol class='kiln-timeline'>
           {{#each @frame.timeline as |item|}}
-            <li
-              class='kiln-timeline-item'
-              data-kind={{item.kind.value}}
-              data-test-kiln-timeline-item
-            >
-              <p class='kiln-timeline-line'>
-                <span data-test-kiln-timeline-line><b>{{actorOf item}}</b> {{lineOf item}}</span>
-                <time
-                  class='kiln-muted'
-                  datetime={{item.at}}
-                  data-test-kiln-timeline-time
-                >{{this.agoOf item.at}}</time>
-              </p>
-              {{#if item.html}}
-                <div
-                  class='kiln-prose kiln-timeline-body'
-                  data-test-kiln-timeline-body
-                  data-test-kiln-html
-                  {{safeHtmlOf item.html}}
-                ></div>
-              {{/if}}
-            </li>
+            <TimelineRow @item={{item}} @ago={{this.agoOf item.at}} @checks={{checksOf @frame}} />
           {{/each}}
         </ol>
       </div>

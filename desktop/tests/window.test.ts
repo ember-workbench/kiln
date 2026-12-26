@@ -17,7 +17,7 @@ describe('the window of the desktop app (NFR-1)', () => {
     })
   })
 
-  it('hides the title bar, and keeps the controls of the system for the Joinery TitleBar', () => {
+  it('hides the title bar, and keeps the controls of the system over the toolbar of the panes', () => {
     expect(windowOptions('/p.cjs', 'darwin')).toMatchObject({ titleBarStyle: 'hidden' })
     expect(windowOptions('/p.cjs', 'darwin')).not.toHaveProperty('titleBarOverlay')
     expect(windowOptions('/p.cjs', 'win32')).toMatchObject({
@@ -26,11 +26,11 @@ describe('the window of the desktop app (NFR-1)', () => {
     })
   })
 
-  it('paints the controls of the system on the dark Workbench bar, over the warm canvas (FR-20)', () => {
+  it('paints the controls of the system on the white toolbar of the panes, with the ink of the page (D2)', () => {
     expect(windowOptions('/p.cjs', 'darwin')).toMatchObject({ backgroundColor: '#f6f4f1' })
     expect(windowOptions('/p.cjs', 'win32')).toMatchObject({
       backgroundColor: '#f6f4f1',
-      titleBarOverlay: { color: '#0b0b14', symbolColor: '#f8fafc' },
+      titleBarOverlay: { color: '#ffffff', symbolColor: '#1c1917' },
     })
   })
 })

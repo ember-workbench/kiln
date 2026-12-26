@@ -6,7 +6,7 @@ import { ember } from '@harnessed-ts/ember'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import {
   latticeDocs,
-  latticeLinksV2,
+  latticeLinksV3,
   linksAnswer,
   MemoryTeamSource,
   type FakeHost,
@@ -30,7 +30,7 @@ function emptyTeam(): MemoryTeamSource {
   return new MemoryTeamSource(doc.doc, 'joegaudet')
 }
 
-function importHost(links: object = latticeLinksV2()): { host: FakeHost; team: MemoryTeamSource } {
+function importHost(links: object = latticeLinksV3()): { host: FakeHost; team: MemoryTeamSource } {
   const team = emptyTeam()
   const host = fakeHost()
     .respond('KilnLinks', linksAnswer({ 'joegaudet/ember-lattice': latticeDocs(links) }))
@@ -72,7 +72,7 @@ module('Acceptance | import a plan into the team (Kiln Tracker WI-14)', function
   test('the owner imports the plan: each work item is an issue, and a second import makes no copy', async function () {
     const { host, team } = importHost()
     const page = await start(this.owner, host)
-    await page.button.should.equal('Import into KLN')
+    await page.button.should.equal('Import into the team')
 
     await page.import()
     await page.report.should.eql([
@@ -123,6 +123,19 @@ module('Acceptance | import a plan into the team (Kiln Tracker WI-14)', function
     await a11yAuditChecked()
   })
 
+  test('the report of an import does not show on another plan', async function () {
+    const { host } = importHost()
+    const page = await start(this.owner, host)
+    await page.import()
+    await page.report.should.have.length(3)
+
+    await visit('/stick/joegaudet/ember-lattice/2026-12-01-lattice-plan')
+
+    await page.present.should.equal(true)
+    await page.report.should.eql([])
+    await a11yAuditChecked()
+  })
+
   // Two peers that import the same plan offline write two times of creation, and the server
   // refuses the update of one of them. So the import waits for the network.
   test('offline, the owner cannot import the plan', async function () {
@@ -143,7 +156,7 @@ module('Acceptance | import a plan into the team (Kiln Tracker WI-14)', function
   })
 
   test('a plan that files its issues in another Kiln team cannot go into this team', async function () {
-    const links = latticeLinksV2()
+    const links = latticeLinksV3()
     const { host, team } = importHost({
       ...links,
       tracker: { kind: 'kiln', space: 'LAT', issueUrl: 'https://kiln.example/#/issues/{id}' },

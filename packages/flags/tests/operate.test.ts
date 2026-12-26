@@ -46,7 +46,7 @@ const answer = {
       category: 'triage',
       priority: 'urgent',
       kind: 'rollout-halted',
-      points: null,
+      likelyDays: null,
       at: '2026-12-06T20:50:00Z',
     },
   ],
