@@ -2,7 +2,7 @@ import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
-import { Check, CircleDashed, RefreshCw, X, type IconNode } from 'lucide'
+import { Check, Circle, RefreshCw, X, type IconNode } from 'lucide'
 import { Icon } from '@ember-joinery/ember'
 import type RouterService from '@ember/routing/router-service'
 import {
@@ -26,7 +26,7 @@ interface Signal {
 
 const FAIL: Signal = { icon: X, label: 'Checks fail', kind: 'fail' }
 const RESTACK: Signal = { icon: RefreshCw, label: 'Needs restack', kind: 'restack' }
-const RUN: Signal = { icon: CircleDashed, label: 'Checks run', kind: 'run' }
+const RUN: Signal = { icon: Circle, label: 'Checks run', kind: 'run' }
 const PASS: Signal = { icon: Check, label: 'Checks pass', kind: 'pass' }
 
 export function signalOf({ signals }: Member): Signal | null {
