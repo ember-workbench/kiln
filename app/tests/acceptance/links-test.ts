@@ -178,7 +178,7 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
       .text.should.match(/^Lattice plan\s+ember-lattice, stack #12 into main$/)
     await tree()
       .cell(3, 'pr')
-      .text.should.match(/#226, LAT-42\s*$/)
+      .text.should.match(/#226, LAT-42,\s+2 of 4\s*$/)
     await a11yAuditChecked()
   })
 

@@ -7,6 +7,8 @@
  */
 .kiln-drawer.kiln-sidebar {
   position: fixed;
+  /* The sheet of Joinery, over its scrim: the sidebar of a wide window has 31. */
+  z-index: 50;
   gap: 0;
   inline-size: min(320px, calc(100vw - 48px));
   block-size: 100dvh;

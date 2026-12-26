@@ -100,14 +100,18 @@ export class SidebarHarness extends ComponentHarness {
       )
     )
       scroller = scroller.parentElement
-    scroller.scrollTop = scroll
+    // The test container can scroll past the end of the page, and a window cannot: `most` is the end.
+    const shell = sidebar.parentElement!
+    const zoom = sidebar.getBoundingClientRect().width / sidebar.offsetWidth || 1
+    const most = (shell.offsetHeight - globalThis.innerHeight) * zoom
+    if (scroll > 0 && most <= 0) throw new Error('The page is not longer than the window')
+    scroller.scrollTop = Math.min(scroll, most)
     await new Promise(resolve => globalThis.requestAnimationFrame(() => resolve(undefined)))
-    const scale = sidebar.getBoundingClientRect().width / sidebar.offsetWidth || 1
     // The page starts inside the border of its scroller.
     const start = scroller.parentElement
       ? scroller.getBoundingClientRect().top + scroller.clientTop
       : 0
-    const px = (at: number) => Math.round((at - start) / scale)
+    const px = (at: number) => Math.round((at - start) / zoom)
     const box = [px(sidebar.getBoundingClientRect().top), px(foot.getBoundingClientRect().bottom)]
     scroller.scrollTop = 0
     return [box[0]!, box[1]!, globalThis.innerHeight]
