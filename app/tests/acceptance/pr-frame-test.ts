@@ -92,7 +92,7 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     ])
     await frame.selectedTab.should.equal('Conversation 2')
     await new SidebarHarness(ember()).currentPr.should.equal(
-      '2/4 #226 Port the virtualizer test file ↻',
+      '#226 Port the virtualizer test file, Needs restack',
     )
     // The inspector of board Main: the Plan tab has the links of the pull request (FR-7).
     const inspector = new PrInspectorHarness(ember())
