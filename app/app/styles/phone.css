@@ -1,0 +1,539 @@
+/*
+ * The phone (FR-24): under 600 CSS px of the frame. app.ts imports this file after app.css, so its
+ * rules win over the rules of the wide window with the same weight.
+ *
+ * The page shows first, and its inspector is under it. The sidebar is a drawer: a Joinery Sheet
+ * that the button of the toolbar opens. The sides are 16 px.
+ */
+.kiln-drawer.kiln-sidebar {
+  position: fixed;
+  gap: 0;
+  inline-size: min(320px, calc(100vw - 48px));
+  block-size: 100dvh;
+  max-width: none;
+  color: var(--foreground);
+}
+
+@container kiln-frame (width < 600px) {
+  .kiln-bar-separator {
+    display: none;
+  }
+
+  .kiln-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'main' 'aside';
+  }
+
+  .kiln-inspector {
+    inline-size: auto;
+    border-inline: 0;
+    border-block: 1px solid var(--kiln-line);
+  }
+
+  .kiln-drawer .kiln-sidebar-inner {
+    min-height: 0;
+  }
+
+  .kiln-drawer .kiln-sidebar-top {
+    flex: 1;
+    max-height: none;
+  }
+
+  /* Each control of the drawer is 44 px high or more. */
+  .kiln-drawer :is(.kiln-nav-link, .kiln-search-field, .kiln-side-tree-repo-head, .kiln-brand) {
+    min-height: 44px;
+  }
+
+  .kiln-drawer .kiln-side-tree-pr {
+    box-sizing: border-box;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .kiln-drawer .kiln-side-tree-stack-head {
+    top: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+    align-items: center;
+  }
+
+  .kiln-drawer :is(.kiln-sidebar-collapse, .kiln-sidebar-icon) {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+
+  :is(.kiln-main, .kiln-page) > :not(.kiln-toolbar) {
+    margin-inline: 16px;
+  }
+
+  .kiln-main > .kiln-page {
+    margin: 0;
+  }
+
+  /*
+   * The title row of 56 px stays at the top, so the button of the drawer is always there. The
+   * actions of the page are the next row, and they scroll with the page.
+   */
+  .kiln-toolbar {
+    display: contents;
+  }
+
+  .kiln-toolbar-row {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 6px 6px 6px 16px;
+    border-block-end: 1px solid var(--kiln-line);
+    background: var(--kiln-surface);
+  }
+
+  .kiln-toolbar .kiln-menu {
+    flex: none;
+    inline-size: 44px;
+    block-size: 44px;
+    color: var(--foreground);
+  }
+
+  .kiln-toolbar-actions {
+    position: relative;
+    gap: 8px;
+    padding: 8px 16px;
+    border-block-end: 1px solid var(--kiln-line);
+    background: var(--kiln-surface);
+  }
+
+  .kiln-toolbar-actions:not(:has(*)) {
+    display: none;
+  }
+
+  /* Each control of a page is 44 px or more. A link in a line of text keeps its size. */
+  .kiln-shell
+    :is(
+      .jn-button,
+      .jn-toggle,
+      .jn-toggle-group-item,
+      .jn-tabs-trigger,
+      .jn-native-select,
+      select,
+      input:not([type='checkbox'], [type='radio'], [type='color']),
+      .kiln-inspector-action
+    ) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+
+  .kiln-shell .jn-toggle-group {
+    block-size: auto;
+  }
+
+  .kiln-shell .kiln-prose summary {
+    min-height: 44px;
+    line-height: 44px;
+  }
+
+  .kiln-menu :is(svg, .jn-icon) {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  .kiln-shell
+    :is(
+      .kiln-files-tree-toggle,
+      .kiln-check-job-toggle,
+      .kiln-plan-page-ladder-line,
+      .kiln-plan-page-toc a,
+      [data-jn-app-shell-skip-link]
+    ) {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  /* A small link of a row or a card keeps its look, and its target is 44 px high. */
+  .kiln-shell
+    :is(
+      .kiln-commit-sha,
+      .kiln-ladder-link,
+      .kiln-insights-link,
+      .kiln-insight-pr,
+      .kiln-insight-finding-round,
+      .kiln-stack-prd-chip,
+      .kiln-pr-title,
+      .kiln-plan-line a,
+      .kiln-check-details > a,
+      .kiln-polish-tab a:not(.jn-button)
+    ) {
+    position: relative;
+  }
+
+  .kiln-shell
+    :is(
+      .kiln-commit-sha,
+      .kiln-ladder-link,
+      .kiln-insights-link,
+      .kiln-insight-pr,
+      .kiln-insight-finding-round,
+      .kiln-stack-prd-chip,
+      .kiln-pr-title,
+      .kiln-plan-line a,
+      .kiln-check-details > a,
+      .kiln-polish-tab a:not(.jn-button)
+    )::before {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    block-size: 44px;
+    transform: translateY(-50%);
+  }
+
+  /*
+   * The crumbs are one line, so the title row stays 56 px. The last three crumbs show, and a long
+   * one ends in an ellipsis.
+   */
+  .kiln-shell .kiln-toolbar-title,
+  .kiln-toolbar-title .jn-breadcrumb-list {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .kiln-toolbar-title > *,
+  .kiln-toolbar-title .jn-breadcrumb-list > li,
+  .kiln-toolbar-title .jn-breadcrumb-list > li > :not(a),
+  .kiln-toolbar-title .jn-breadcrumb-page,
+  .kiln-toolbar-title h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kiln-toolbar-title .jn-breadcrumb-list > li {
+    display: block;
+    flex: 0 1 auto;
+    line-height: 44px;
+  }
+
+  .kiln-toolbar-title .jn-breadcrumb-list > li:last-child {
+    flex-shrink: 0.5;
+  }
+
+  .kiln-toolbar-title .jn-breadcrumb-page {
+    display: block;
+  }
+
+  .kiln-toolbar-title .kiln-stick-repo {
+    display: none !important;
+  }
+
+  .kiln-toolbar-title .jn-breadcrumb-list > li:nth-last-child(n + 6) {
+    display: none;
+  }
+
+  .kiln-toolbar-title .jn-breadcrumb-list li > a {
+    display: inline-block;
+    min-inline-size: 44px;
+    max-inline-size: 100%;
+    overflow: hidden;
+    vertical-align: top;
+    text-overflow: ellipsis;
+  }
+
+  /* The table of the flags scrolls to the side in its frame, not with the page. */
+  .kiln-operate-grid {
+    min-inline-size: 0;
+    overflow-x: auto;
+  }
+
+  .kiln-operate-grid > * {
+    min-inline-size: 640px;
+  }
+
+  .kiln-toolbar-actions .kiln-plan-import .jn-button {
+    min-height: 44px;
+  }
+
+  /* The boards of the tracker have 24 px around their parts: the page has its 16 px. */
+  .kiln-stick-page :is(.kiln-stick-tools, .kiln-stick-body) {
+    padding-inline: 0;
+  }
+}
+
+/* A phone (FR-24), from the approved board of the phone: the sides of 16 px, and flat parts. */
+@container kiln-frame (width < 600px) {
+  /* The pull request fills the window, so the bar with its actions is at the bottom. */
+  .kiln-page.kiln-pr-frame {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  .kiln-page > .kiln-pr-article {
+    flex: 1;
+    gap: 0;
+    margin: 0;
+    padding: 18px 16px 24px;
+  }
+
+  .kiln-pr-article .kiln-pr-head {
+    gap: 6px;
+  }
+
+  .kiln-pr-article .kiln-pr-heading {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+  }
+
+  .kiln-pr-article .kiln-pr-heading .kiln-pr-number {
+    font-weight: 400;
+  }
+
+  .kiln-pr-article .kiln-pr-sub {
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--muted-foreground);
+  }
+
+  .kiln-pr-article .kiln-pr-sub code {
+    padding: 0;
+    background: none;
+  }
+
+  /* The signals of a phone are words with an icon, not pills. */
+  .kiln-pr-article .kiln-pr-pills {
+    gap: 4px 16px;
+    margin-block-start: 6px;
+  }
+
+  .kiln-pr-article .kiln-pr-pills .kiln-signal[data-value] {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  .kiln-pr-article .kiln-pr-pills .kiln-signal :is(svg, .jn-icon) {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  /* The links of the pull request (FR-7) are words of 44 px on a phone, in one row. */
+  .kiln-pr-article .kiln-pr-head .kiln-links {
+    flex-wrap: nowrap;
+    gap: 16px;
+    margin-block: 0 -8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .kiln-pr-article .kiln-pr-head .kiln-chip {
+    flex: none;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 13px;
+    color: var(--kiln-ink);
+  }
+
+  .kiln-pr-article .kiln-pr-head .kiln-covers {
+    display: none;
+  }
+
+  /* The tabs are one row that scrolls to the side, from edge to edge. */
+  .kiln-pr-tabs.jn-tabs-list {
+    flex-wrap: nowrap;
+    gap: 22px;
+    inline-size: auto;
+    margin: 8px -16px 0;
+    padding-inline: 16px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  .kiln-pr-tabs .jn-tabs-trigger {
+    gap: 4px;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    margin-block-end: 0;
+    padding: 0;
+  }
+
+  .kiln-pr-tabs .jn-tabs-trigger[aria-selected='true'] {
+    font-weight: 500;
+  }
+
+  .kiln-pr-tabs .jn-tabs-trigger .kiln-count {
+    padding: 0;
+    background: none;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+
+  .kiln-pr-tabset {
+    gap: 14px;
+  }
+
+  /* The conversation: the description on the paper, then a line for each event. */
+  .kiln-conversation-main {
+    gap: 8px;
+  }
+
+  .kiln-conversation-main > .kiln-section-title,
+  .kiln-conversation .kiln-box-title {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .kiln-conversation .kiln-box {
+    padding: 12px 14px;
+    border: 0;
+    background: var(--kiln-paper);
+  }
+
+  .kiln-conversation .kiln-box-head {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 14px;
+  }
+
+  .kiln-conversation .kiln-box > :is(.kiln-prose, p) {
+    padding: 0;
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  .kiln-timeline {
+    gap: 0;
+    padding: 0;
+    border: 0;
+    line-height: 22px;
+  }
+
+  .kiln-timeline-item {
+    padding-block: 9px;
+  }
+
+  .kiln-timeline-line {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .kiln-timeline-line > [data-test-kiln-timeline-line] {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .kiln-timeline-line b {
+    font-weight: 500;
+  }
+
+  .kiln-timeline-line > time {
+    flex: none;
+  }
+
+  .kiln-timeline-item[data-kind='commit'] .kiln-timeline-line code {
+    display: none;
+  }
+
+  /* The words of a person are a card: the name and the time are its first line. */
+  .kiln-timeline-item:has(.kiln-timeline-body) {
+    margin-block: 6px;
+    padding: 12px 14px;
+    border: 1px solid var(--kiln-line);
+    border-radius: 10px;
+  }
+
+  .kiln-timeline-item:has(.kiln-timeline-body) .kiln-timeline-line {
+    color: var(--muted-foreground);
+  }
+
+  .kiln-timeline-item:has(.kiln-timeline-body) b {
+    font-weight: 400;
+  }
+
+  .kiln-timeline-item .kiln-timeline-body {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .kiln-timeline-body :is(h1, h2, h3, h4) {
+    margin-block: 0;
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+/* The title row of a pull request on a phone (FR-24): the way back, and the place in the stack. */
+.kiln-pr-back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-inline-start: -8px;
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.kiln-pr-back :is(svg, .jn-icon) {
+  flex: none;
+}
+
+.kiln-pr-back > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kiln-pr-place {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+/* The bar at the bottom of a pull request on a phone: the actions of the toolbar. */
+.kiln-page > .kiln-pr-bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--kiln-line);
+  background: var(--kiln-surface);
+}
+
+.kiln-pr-bottom > * {
+  block-size: 48px;
+  border-color: var(--kiln-line2);
+  border-radius: 10px;
+  background: var(--kiln-surface);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.kiln-pr-bottom-main {
+  flex: 1;
+}
+
+.kiln-pr-bottom-refresh {
+  flex: none;
+  inline-size: 48px;
+}

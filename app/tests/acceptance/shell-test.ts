@@ -1,8 +1,8 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { visit } from '@ember/test-helpers'
+import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
-import { ShellHarness } from '@kiln/test-support'
+import { ShellHarness, SidebarHarness } from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { atWidth, resetWidth, startKiln } from 'kiln/tests/helpers/kiln'
 import { value } from 'kiln/tests/helpers/value'
@@ -150,17 +150,92 @@ module('Acceptance | the shell', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('under 600 px the panes stack, one above the other, and nothing scrolls to the side (FR-24)', async function () {
+  // Finding 1 of the app polish (FR-24): on a phone the page shows first. The sidebar is a drawer.
+  test('under 600 px the page shows first, and the sidebar is not in the page (FR-24)', async function () {
     await startKiln(this.owner)
     await visit('/')
     await atWidth(390)
     const shell = new ShellHarness(ember())
 
+    await shell.sidebarShown.should.be.false()
+    await shell.menuLabel.should.equal('Menu')
+    await shell.menuOpen.should.be.false()
     const panes = await shell.panes()
-    await value(() => panes.main.x).should.equal(panes.sidebar.x)
-    await value(() => panes.main.y).should.be.above(panes.sidebar.y)
-    await value(() => panes.sidebar.width).should.equal(panes.main.width)
+    await value(() => panes.main.y).should.equal(0)
+    await value(() => panes.main.width).should.equal(390)
+    await value(() => shell.headingTop()).should.be.below(56)
     await shell.scrollsSideways.should.be.false()
+    await value(() => shell.smallControls('toolbar')).should.eql([])
     await a11yAuditChecked()
+  })
+
+  test('on a phone the button opens the drawer; Escape, the scrim and the button of its head close it, and the focus goes back (FR-24)', async function () {
+    await startKiln(this.owner)
+    await visit('/')
+    await atWidth(390)
+    const shell = new ShellHarness(ember())
+    const closed = async () => {
+      await shell.sidebarShown.should.be.false()
+      await shell.menuOpen.should.be.false()
+      await shell.menuFocused.should.be.true()
+    }
+
+    await shell.openMenu()
+    await shell.sidebarShown.should.be.true()
+    await shell.brand.should.equal('Kiln')
+    await shell.nav.should.contain('Stacks')
+    await value(() => shell.smallControls('sidebar')).should.eql([])
+    await a11yAuditChecked('[data-test-kiln-sidebar]')
+    await shell.escapeMenu()
+    await closed()
+
+    await shell.openMenu()
+    await shell.pressScrim()
+    await closed()
+
+    await shell.openMenu()
+    await shell.closeMenu()
+    await closed()
+  })
+
+  test('a choice in the drawer closes it, and the focus goes back to the button of the new page (FR-24)', async function () {
+    await startKiln(this.owner)
+    await visit('/')
+    await atWidth(390)
+    const shell = new ShellHarness(ember())
+
+    await shell.openMenu()
+    await shell.openNav('Inbox')
+    await value(currentURL).should.equal('/?list=inbox')
+    await shell.sidebarShown.should.be.false()
+    await shell.menuFocused.should.be.true()
+
+    // The link of the page that shows now changes no route, and it closes the drawer too.
+    await shell.openMenu()
+    await shell.openNav('Inbox')
+    await shell.sidebarShown.should.be.false()
+
+    // Another page has another toolbar, with its own button.
+    await shell.openMenu()
+    await new SidebarHarness(ember()).openSettings()
+    await value(currentURL).should.equal('/settings/white-label')
+    await shell.sidebarShown.should.be.false()
+    await shell.menuFocused.should.be.true()
+    await a11yAuditChecked()
+  })
+
+  test('⌘B opens and closes the drawer on a phone, and a wide window shows the sidebar again (FR-24)', async function () {
+    await startKiln(this.owner)
+    await visit('/')
+    await atWidth(390)
+    const shell = new ShellHarness(ember())
+
+    await shell.press('ControlOrMeta+b')
+    await shell.sidebarShown.should.be.true()
+    await atWidth(1440)
+    await shell.sidebarShown.should.be.true()
+    await shell.menuLabel.should.equal('')
+    await atWidth(390)
+    await shell.sidebarShown.should.be.false()
   })
 })

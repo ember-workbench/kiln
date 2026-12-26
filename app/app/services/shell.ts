@@ -6,6 +6,7 @@ import { waitForPromise } from '@ember/test-waiters'
 import type { ComponentLike } from '@glint/template'
 import { machine } from '@switchyard-ts/ember'
 import { BarState, INSPECTOR, ShellBars } from '@kiln/host'
+import { PHONE_MAX } from 'kiln/components/stack-list/layout'
 
 /** The search dialog of the pull requests. It loads on the first open (NFR-1). */
 type SearchPanel = ComponentLike<{
@@ -88,6 +89,8 @@ export default class ShellService extends Service {
       (async () => {
         this.SearchPanel ??= (await import('kiln/components/bar-search-panel')).default
         this.searchOpen = true
+        // The dialog of the search takes the place of the drawer on a phone.
+        this.closeMenu()
       })(),
     )
 
@@ -95,8 +98,61 @@ export default class ShellService extends Service {
     this.searchOpen = open
   }
 
+  // ---- The drawer of a phone (FR-24) ----
+
+  /** True under 600 CSS px of the frame. The first guess is the window, until the frame reports. */
+  @tracked phone: boolean = window.innerWidth < PHONE_MAX
+
+  /** True while the drawer of the sidebar is open. Only a phone has the drawer. */
+  @tracked menuOpen = false
+
+  /** The button of the toolbar that opens the drawer. */
+  #menuButton: HTMLElement | null = null
+  /** A choice in the drawer opens a page with another toolbar: its button takes the focus. */
+  #focusNext = false
+
+  setWidth = (width: number): void => {
+    const phone = width < PHONE_MAX
+    if (phone === this.phone) return
+    this.phone = phone
+    this.menuOpen = false
+  }
+
+  /** The toolbar gives its button, and takes it back when the page goes. */
+  registerMenu(button: HTMLElement): () => void {
+    this.#menuButton = button
+    // The browser gives the focus to the body when the last toolbar goes with its button.
+    const { activeElement, body } = button.ownerDocument
+    if (this.#focusNext && (activeElement === null || activeElement === body)) button.focus()
+    this.#focusNext = false
+    return () => {
+      if (this.#menuButton === button) this.#menuButton = null
+    }
+  }
+
+  setMenuOpen = (open: boolean): void => {
+    this.menuOpen = open
+  }
+
+  closeMenu = (): void => this.setMenuOpen(false)
+
+  /** A link in the drawer closes it, also the link of the page that shows now. */
+  choose = (event: Event): void => {
+    if (!(event.target as Element).closest('a[href]')) return
+    this.#focusNext = true
+    this.closeMenu()
+  }
+
+  /** The focus goes back to the button. The search of the drawer keeps its own focus. */
+  returnFocus = (event: Event): void => {
+    event.preventDefault()
+    if (!this.searchOpen) this.#menuButton?.focus()
+  }
+
+  /** ⌘B, and the buttons of the head and of the toolbar: the drawer on a phone, else the sidebar. */
   toggleSidebar = (): void => {
-    this.bars.toggleSidebar()
+    if (this.phone) this.setMenuOpen(!this.menuOpen)
+    else this.bars.toggleSidebar()
   }
 
   toggleInspector = (): void => {

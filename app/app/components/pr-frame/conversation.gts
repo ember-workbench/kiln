@@ -59,7 +59,9 @@ const TimelineRow: TOC<{
  * are in the Details tab of the inspector (board Main).
  * The description and the bodies are GitHub HTML, so they go through the filter of `safeHtml`.
  */
-export default class Conversation extends Component<{ Args: { frame: PrFrame } }> {
+export default class Conversation extends Component<{
+  Args: { frame: PrFrame; phone?: boolean }
+}> {
   @service declare clock: ClockService
 
   /** The time of the page when the tab renders. A refresh of the frame renders it again. */
@@ -69,6 +71,10 @@ export default class Conversation extends Component<{ Args: { frame: PrFrame } }
 
   agoOf = (iso: string): string => ago(iso, this.now)
 
+  /** The time of a row. On a phone it is at the end of the line, so it is short: "1 d" (FR-24). */
+  timeOf = (iso: string): string =>
+    this.args.phone ? this.agoOf(iso).replace(/ ago$/, '') : this.agoOf(iso)
+
   <template>
     <div class='kiln-conversation' data-test-kiln-conversation>
       <div class='kiln-conversation-main'>
@@ -76,7 +82,7 @@ export default class Conversation extends Component<{ Args: { frame: PrFrame } }
           <header class='kiln-box-head'>
             <h2 id='kiln-description-title' class='kiln-box-title'>Description</h2>
             <span class='kiln-muted'>{{@frame.pr.author}}
-              opened
+              opened it
               <time datetime={{@frame.createdAt}}>{{this.agoOf @frame.createdAt}}</time></span>
           </header>
           {{#if @frame.bodyHtml}}
@@ -93,7 +99,7 @@ export default class Conversation extends Component<{ Args: { frame: PrFrame } }
         <h2 class='kiln-section-title'>Timeline</h2>
         <ol class='kiln-timeline'>
           {{#each @frame.timeline as |item|}}
-            <TimelineRow @item={{item}} @ago={{this.agoOf item.at}} @checks={{checksOf @frame}} />
+            <TimelineRow @item={{item}} @ago={{this.timeOf item.at}} @checks={{checksOf @frame}} />
           {{/each}}
         </ol>
       </div>

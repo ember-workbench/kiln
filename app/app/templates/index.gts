@@ -1,11 +1,26 @@
+import Component from '@glimmer/component'
 import type { TOC } from '@ember/component/template-only'
+import { service } from '@ember/service'
 import { Empty } from '@ember-joinery/ember'
 import GhSignIn from 'kiln/components/gh-sign-in'
 import Offline from 'kiln/components/offline'
 import SignInScreen from 'kiln/components/sign-in'
+import ShellToolbar from 'kiln/components/shell/toolbar'
 import StackList from 'kiln/components/stack-list/index'
 import type IndexController from 'kiln/controllers/index'
+import type ShellService from 'kiln/services/shell'
 import type StackListService from 'kiln/services/stack-list'
+
+/** A page with no account has no toolbar. On a phone it needs the row with the drawer (FR-24). */
+class PhoneBar extends Component {
+  @service declare shell: ShellService
+
+  <template>
+    {{#if this.shell.phone}}
+      <ShellToolbar>Kiln</ShellToolbar>
+    {{/if}}
+  </template>
+}
 
 /**
  * The Created list. With no account, the PWA shows its sign-in screen, and the desktop shows the
@@ -15,6 +30,9 @@ import type StackListService from 'kiln/services/stack-list'
 const IndexTemplate: TOC<{
   Args: { model: StackListService | null; controller: IndexController }
 }> = <template>
+  {{#unless @controller.host.ready}}
+    <PhoneBar />
+  {{/unless}}
   {{#if @controller.host.ready}}
     {{#if @model}}
       <StackList

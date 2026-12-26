@@ -35,7 +35,10 @@ import { Badge } from '@ember-joinery/ember'
       <li><strong>Cards</strong>: one card for each group, with its pull requests top first.</li>
       <li><strong>Graph</strong>: each group as a lane, on the trunk of its base branch.</li>
     </ul>
-    <p>On a screen less than 600 px wide, the list uses the phone layout.</p>
+    <p>
+      On a screen less than 600 px wide, the list uses the phone layout. The sidebar is then behind
+      <strong>Menu</strong>, at the top of the page.
+    </p>
 
     <h2>The signals</h2>
     <p>Each pull request has four signals. Each signal has an icon and a word.</p>

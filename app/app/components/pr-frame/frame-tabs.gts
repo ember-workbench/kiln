@@ -1,8 +1,9 @@
 import type { TOC } from '@ember/component/template-only'
 import { LinkTo } from '@ember/routing'
+import { modifier } from 'ember-modifier'
 import { Badge, Tabs } from '@ember-joinery/ember'
 import type { Place, PrFrame } from '@kiln/pr'
-import { Tab, type FrameLayout } from 'kiln/enums'
+import { FrameLayout, Tab } from 'kiln/enums'
 import Checks from './checks.gts'
 import Commits from './commits.gts'
 import Conversation from './conversation.gts'
@@ -10,10 +11,12 @@ import Documents from './documents.gts'
 import Files from './files.gts'
 import PolishTab from './polish.gts'
 
-const is = (a: Tab, b: Tab) => a === b
+const is = <T,>(a: T, b: T) => a === b
 
 export interface TabItem {
   tab: Tab
+  /** The words of the tab: a phone has the short name of Files. */
+  label: string
   /** The value of the tab: the key of each item, and the value of the Tabs component. */
   id: string
   count: number
@@ -32,7 +35,7 @@ interface PanelArgs {
 /** The content of a tab of the PR frame. */
 const TabPanel: TOC<{ Args: PanelArgs & { tab: Tab } }> = <template>
   {{#if (is @tab Tab.Conversation)}}
-    <Conversation @frame={{@frame}} />
+    <Conversation @frame={{@frame}} @phone={{is @layout FrameLayout.Phone}} />
   {{else if (is @tab Tab.Commits)}}
     <Commits @frame={{@frame}} />
   {{else if (is @tab Tab.Checks)}}
@@ -53,13 +56,28 @@ const TabPanel: TOC<{ Args: PanelArgs & { tab: Tab } }> = <template>
   {{/if}}
 </template>
 
+/**
+ * The tabs are one row that scrolls on a phone (FR-24): a link to the last tab scrolls the row to
+ * it. It moves the row only, never the page.
+ */
+const showSelected = modifier((row: HTMLElement, [_selected]: [string]) => {
+  const tab = row.querySelector<HTMLElement>('[aria-selected="true"]')
+  if (tab === null || row.scrollWidth <= row.clientWidth) return
+  row.scrollLeft = tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2
+})
+
 /** The tabs of the PR frame: each tab is a link of the route. */
 const FrameTabs: TOC<{ Args: PanelArgs & { tabs: TabItem[]; selected: string } }> = <template>
   <Tabs @value={{@selected}} @activationMode='manual' @name='pr' class='kiln-pr-tabset' as |t|>
-    <div {{t.list variant='line'}} class='kiln-pr-tabs' aria-label='Pull request'>
+    <div
+      {{t.list variant='line'}}
+      class='kiln-pr-tabs'
+      aria-label='Pull request'
+      {{showSelected @selected}}
+    >
       {{#each @tabs key='id' as |tab|}}
         <LinkTo @route='pr' @models={{tab.models}} data-test-kiln-pr-tab {{t.trigger value=tab.id}}>
-          {{tab.tab.label}}
+          {{tab.label}}
           <Badge @variant='secondary' class='kiln-count'>{{tab.count}}</Badge>
         </LinkTo>
       {{/each}}

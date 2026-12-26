@@ -635,6 +635,15 @@ export default class StackListService extends Service {
       })(),
     )
 
+  /**
+   * The name of a stack: the title of its plan when it has one plan, else its label, for example
+   * "Stack #12" (DEC-8 of the ladders and insights PRD).
+   */
+  nameOf = (group: Group): string => {
+    const [line, ...more] = this.planOf(group)
+    return line && more.length === 0 ? line.prd.title : group.label
+  }
+
   /** The plan line of a group. */
   planOf = (group: Group): PlanLine[] =>
     planLines(group.members.map(member => this.linksOf(member.pr)))

@@ -45,7 +45,9 @@ the demo go to `DemoStore` of `@kiln/host` (`siteDemo()` in `app/app/stories/see
 the controls of Operate and the team livery change the answers until a reload.
 
 The gate step `screens` (`scripts/demo-screens.mjs`, three-pane plan TP-11) opens each screen of
-`SCREENS` and the page of each pull request of the demo (`DEMO_PRS`) at 1440 and 2560 px. It fails
+`SCREENS` and the page of each pull request of the demo (`DEMO_PRS`) at 1440 and 2560 px, and on a
+phone of 390 by 844 px. On the phone it fails on a side scroll, and on a main heading (`h1`) that is
+not in the first window (`phoneProblems`). At each width it fails
 on an empty main section, an empty state, a PR page with an empty description, a tab bar with
 each count at 0, no commit, check or changed file, or a plan that names no issue. It also fails
 when the content uses less than 85% of the width of the centre pane, or leaves an empty block
@@ -713,6 +715,14 @@ of `FakeHost`.
   function passes, and it passes the axe audit in the light and in the dark theme.
 
 ## The phone layout
+
+Under 600 CSS px of the shell, the page shows first (FR-24). `ShellService.phone` holds it, from the
+width of the frame. `ShellFrame` then puts the sidebar into a Joinery Sheet, the drawer. The title
+row of `ShellToolbar` stays at the top and has the button **Menu**. Escape, the scrim, the button of
+its head and each link of the drawer close it, and the focus goes back to the button. The drawer is
+closed at first, so the frame asks `SidebarService.read` for the list and the team. Each control is
+44 px high or more. The PR frame has the way back to its stack in the title row and its actions in
+a bar at the bottom (`components/pr-frame/phone.gts`).
 
 Under 600 CSS px of the shell, the list has the phone layout (FR-24): `data-layout='phone'` on
 the list. `app/app/components/stack-list/layout.ts` has the limit and the width observer. The
