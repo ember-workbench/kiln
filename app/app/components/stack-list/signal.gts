@@ -1,17 +1,7 @@
 import type { TOC } from '@ember/component/template-only'
 import { Badge, Icon } from '@ember-joinery/ember'
 import type { BadgeVariant } from '@ember-joinery/ember'
-import {
-  Check,
-  Circle,
-  CircleAlert,
-  CircleDashed,
-  CircleHelp,
-  Minus,
-  RefreshCw,
-  Sparkles,
-  X,
-} from 'lucide'
+import { Check, Circle, CircleAlert, CircleHelp, Minus, RefreshCw, Sparkles, X } from 'lucide'
 import type { IconNode } from 'lucide'
 import {
   ChecksSignal,
@@ -27,8 +17,8 @@ export type SignalKind = keyof Signals
 type SignalValue = Signals[SignalKind]
 
 /**
- * The icon of each value. The word next to it carries the meaning (NFR-7). Checks run is the
- * dashed circle (◌) of the boards.
+ * The icon of each value. The word next to it carries the meaning (NFR-7). A dashed circle is the
+ * mark of a restack on the rail, so Checks run is a plain circle.
  */
 const ICONS = new Map<SignalValue, IconNode>([
   [ReviewSignal.Approved, Check],
@@ -37,7 +27,7 @@ const ICONS = new Map<SignalValue, IconNode>([
   [ReviewSignal.None, Circle],
   [ChecksSignal.Pass, Check],
   [ChecksSignal.Fail, X],
-  [ChecksSignal.Running, CircleDashed],
+  [ChecksSignal.Running, Circle],
   [ChecksSignal.None, Circle],
   [RestackSignal.Ok, Minus],
   [RestackSignal.Needed, RefreshCw],
@@ -46,6 +36,9 @@ const ICONS = new Map<SignalValue, IconNode>([
   [StateSignal.Draft, Circle],
   [StateSignal.Conflict, X],
 ])
+
+/** A branch that is up to date asks for nothing, so it has the word only. */
+const hasIcon = (value: SignalValue) => value !== RestackSignal.Ok
 
 /** The icon of each value of the polish signal (FR-14). */
 const POLISH_ICONS = { none: Minus, ok: Sparkles, stale: CircleAlert, restacked: Sparkles } as const
@@ -124,7 +117,11 @@ const Signal: TOC<{ Args: { member: Member; kind: SignalKind; inTable?: boolean 
         data-value={{signal.value}}
         data-quiet={{if (isQuiet @member @kind) 'true'}}
         data-test-kiln-signal
-      ><Icon @icon={{iconOf signal}} @size={{14}} />{{signal.word}}</span>
+      >{{#if (hasIcon signal)}}<Icon
+            @icon={{iconOf signal}}
+            @size={{14}}
+            @strokeWidth={{1.75}}
+          />{{/if}}{{signal.word}}</span>
     {{/if}}
   {{/let}}
 </template>

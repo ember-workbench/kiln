@@ -251,7 +251,7 @@
       }
       .kb-body {
         flex: 1;
-        padding: 24px;
+        padding: 0 24px 24px;
         overflow: hidden;
       }
       .kb-sr {
@@ -267,26 +267,15 @@
         border-collapse: collapse;
         font-size: 13.5px;
       }
-      .kb-table th {
-        padding: 8px 12px;
-        text-align: left;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--kb-muted);
-        border-bottom: 1px solid var(--kb-line);
-      }
       .kb-table td {
-        padding: 12px;
-        border-bottom: 1px solid var(--kb-row);
-      }
-      .kb-table :is(th, td) {
-        box-sizing: content-box;
+        height: 53px;
+        padding: 0 12px 0 0;
+        border-top: 1px solid var(--kb-row);
       }
       .kb-band td {
-        background: var(--kb-paper2);
-        border-bottom-color: var(--kb-line);
+        height: 46px;
+        padding: 18px 0 0 4px;
+        border: 0;
       }
       .kb-pr {
         display: flex;
@@ -372,7 +361,7 @@
         .kb-body {
           padding: 16px;
         }
-        .kb-table thead,
+        .kb-table colgroup,
         .kb-table td + td {
           display: none;
         }
@@ -523,23 +512,29 @@
         <div class="kb-body">
           <p class="kb-sr" role="status">Kiln reads your pull requests from GitHub.</p>
           <table class="kb-table" aria-hidden="true">
-            <thead>
-              <tr>
-                <th>Pull request</th>
-                <th style="width: 150px">Review</th>
-                <th style="width: 130px">Checks</th>
-                <th style="width: 140px">Restack</th>
-                <th style="width: 90px">State</th>
-              </tr>
-            </thead>
+            <colgroup>
+              <col />
+              <col style="width: 158px" />
+              <col style="width: 120px" />
+              <col style="width: 128px" />
+            </colgroup>
             <tbody>
               <tr class="kb-band">
-                <td colspan="5"><div class="kb-sk" style="width: 46%; height: 13px"></div></td>
+                <td colspan="4"><div class="kb-sk" style="width: 46%; height: 13px"></div></td>
               </tr>
               <tr>
                 <td>
                   <div class="kb-pr">
-                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div
+                      class="kb-sk"
+                      style="
+                        width: 12px;
+                        height: 12px;
+                        margin: 4px 10px;
+                        border-radius: 6px;
+                        flex: none;
+                      "
+                    ></div>
                     <div class="kb-lines">
                       <div class="kb-sk" style="width: 58%; height: 13px"></div>
                       <div class="kb-sk" style="width: 34%; height: 10px"></div>
@@ -549,14 +544,20 @@
                 <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
-                <td>
-                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
-                </td>
               </tr>
               <tr>
                 <td>
                   <div class="kb-pr">
-                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div
+                      class="kb-sk"
+                      style="
+                        width: 12px;
+                        height: 12px;
+                        margin: 4px 10px;
+                        border-radius: 6px;
+                        flex: none;
+                      "
+                    ></div>
                     <div class="kb-lines">
                       <div class="kb-sk" style="width: 64%; height: 13px"></div>
                       <div class="kb-sk" style="width: 30%; height: 10px"></div>
@@ -566,14 +567,20 @@
                 <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
-                <td>
-                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
-                </td>
               </tr>
               <tr>
                 <td>
                   <div class="kb-pr">
-                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div
+                      class="kb-sk"
+                      style="
+                        width: 12px;
+                        height: 12px;
+                        margin: 4px 10px;
+                        border-radius: 6px;
+                        flex: none;
+                      "
+                    ></div>
                     <div class="kb-lines">
                       <div class="kb-sk" style="width: 48%; height: 13px"></div>
                       <div class="kb-sk" style="width: 36%; height: 10px"></div>
@@ -583,14 +590,20 @@
                 <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
-                <td>
-                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
-                </td>
               </tr>
               <tr>
                 <td>
                   <div class="kb-pr">
-                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div
+                      class="kb-sk"
+                      style="
+                        width: 12px;
+                        height: 12px;
+                        margin: 4px 10px;
+                        border-radius: 6px;
+                        flex: none;
+                      "
+                    ></div>
                     <div class="kb-lines">
                       <div class="kb-sk" style="width: 54%; height: 13px"></div>
                       <div class="kb-sk" style="width: 28%; height: 10px"></div>
@@ -600,19 +613,25 @@
                 <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
-                <td>
-                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
-                </td>
               </tr>
             </tbody>
             <tbody>
               <tr class="kb-band">
-                <td colspan="5"><div class="kb-sk" style="width: 38%; height: 13px"></div></td>
+                <td colspan="4"><div class="kb-sk" style="width: 38%; height: 13px"></div></td>
               </tr>
               <tr>
                 <td>
                   <div class="kb-pr">
-                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div
+                      class="kb-sk"
+                      style="
+                        width: 12px;
+                        height: 12px;
+                        margin: 4px 10px;
+                        border-radius: 6px;
+                        flex: none;
+                      "
+                    ></div>
                     <div class="kb-lines">
                       <div class="kb-sk" style="width: 62%; height: 13px"></div>
                       <div class="kb-sk" style="width: 32%; height: 10px"></div>
@@ -622,14 +641,20 @@
                 <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
-                <td>
-                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
-                </td>
               </tr>
               <tr>
                 <td>
                   <div class="kb-pr">
-                    <div class="kb-sk" style="width: 30px; height: 18px; flex: none"></div>
+                    <div
+                      class="kb-sk"
+                      style="
+                        width: 12px;
+                        height: 12px;
+                        margin: 4px 10px;
+                        border-radius: 6px;
+                        flex: none;
+                      "
+                    ></div>
                     <div class="kb-lines">
                       <div class="kb-sk" style="width: 44%; height: 13px"></div>
                       <div class="kb-sk" style="width: 26%; height: 10px"></div>
@@ -639,9 +664,6 @@
                 <td><div class="kb-sk" style="width: 104px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 86px; height: 12px"></div></td>
                 <td><div class="kb-sk" style="width: 92px; height: 12px"></div></td>
-                <td>
-                  <div class="kb-sk" style="width: 52px; height: 20px; border-radius: 999px"></div>
-                </td>
               </tr>
             </tbody>
           </table>

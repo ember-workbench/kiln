@@ -110,7 +110,7 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     await list.refresh()
 
     await list.error.should.equal('The list did not refresh: GitHub did not answer')
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
     await a11yAuditChecked()
   })
 
@@ -130,7 +130,7 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
 
     await list.refresh()
 
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
   })
 
   // The approved board of the app polish has only the time at the foot: the points are in the menu.

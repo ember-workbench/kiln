@@ -10,8 +10,8 @@ const variantOf = (chip: Chip) => (chip.kind === 'gap' ? 'ghost' : 'outline')
 
 /**
  * The link chips of a pull request (FR-7): its issue, its work items and their ADRs, or a gap
- * mark. Each chip opens the links dialog. The Tree writes the issue and the work items as plain
- * text (board Stacks): the Cards and the PR frame have the chips.
+ * mark. Each chip opens the links dialog. The Tree and the Graph write the issue as plain text: the
+ * Cards and the PR frame have the chips.
  */
 export default class LinksChips extends Component<{
   Args: { member: Member; group: Group; inGrid?: boolean }
@@ -34,9 +34,11 @@ export default class LinksChips extends Component<{
     return reqs.length ? `covers ${[...new Set(reqs)].join(', ')}` : ''
   }
 
-  /** Board Stacks: the Tree writes the issue and the work items (or the gap) as plain text. */
+  /** The Tree writes the issue, or the gap: the panel has the work items of the stack. */
   get words(): string[] {
-    return this.chips.filter(chip => chip.kind !== 'adr').map(chip => chip.text)
+    return this.chips
+      .filter(chip => chip.kind === 'issue' || chip.kind === 'gap')
+      .map(chip => chip.text)
   }
 
   open = (): void => {
@@ -46,7 +48,7 @@ export default class LinksChips extends Component<{
   <template>
     {{#if @inGrid}}
       {{#each this.words as |word|}}
-        <span class='kiln-meta-word' data-test-kiln-link-word>· {{word}}</span>
+        <span class='kiln-meta-word' data-test-kiln-link-word>, {{word}}</span>
       {{/each}}
     {{else if this.chips.length}}
       <span class='kiln-links' data-test-kiln-links>

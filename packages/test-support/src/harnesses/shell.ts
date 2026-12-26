@@ -418,6 +418,19 @@ export class ShellHarness extends ComponentHarness {
     }
   }
 
+  /**
+   * The text of each filled button of the shell that shows: a page has one main action. In-page
+   * driver only.
+   */
+  async filledButtons(): Promise<string[]> {
+    const found = globalThis.document?.querySelectorAll<HTMLElement>(
+      '[data-test-kiln-shell] .jn-button-variant-default',
+    )
+    return [...(found ?? [])]
+      .filter(button => button.checkVisibility())
+      .map(button => flat(button.textContent ?? ''))
+  }
+
   /** The title of the page. */
   async title(): Promise<string> {
     return (await this.elementBy(testId('kiln-title')).text()).trim()

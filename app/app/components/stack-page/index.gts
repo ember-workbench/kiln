@@ -30,6 +30,7 @@ import {
   TEAM_DEFAULT_ESTIMATE,
 } from '@kiln/tracker'
 import LinksDialog from 'kiln/components/stack-list/links-dialog'
+import { mergeableOf } from 'kiln/components/stack-list/merge-action'
 import { reviewSteps } from 'kiln/components/stack-page/review-todo'
 import { StackActions, StackHead, StackTiles } from './head.gts'
 import { StackMain } from './main.gts'
@@ -163,8 +164,7 @@ export default class StackPage extends Component<{
 
   /** The bottom pull request, when it is ready to merge: the header offers "Merge #n". */
   get mergeable(): Member | null {
-    const bottom = this.group?.members.at(-1)
-    return bottom && cardStateOf(bottom) === CardState.ReadyToMerge ? bottom : null
+    return mergeableOf(this.group)
   }
 
   /** The status, the owner and the last update of the PRD page, or null with no page. */

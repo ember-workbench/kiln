@@ -20,7 +20,7 @@ const tree = () => GridHarness.named(ember(), 'Created pull requests', [], 'tree
 module('Acceptance | the stack list', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('the Tree view shows stack #12 top first, with its merge line (FR-5, FR-6)', async function () {
+  test('the Tree view shows stack #12 top first, with the name of its plan (FR-5, FR-6)', async function () {
     const fake = await useHost(this.owner)
 
     await visit('/')
@@ -30,8 +30,8 @@ module('Acceptance | the stack list', function (hooks) {
     await list.selectedView.should.equal('Tree')
     // Board Stacks: the group, then the pull requests top first. The sidebar names the repo.
     await tree().rowCount.should.equal(5)
-    await tree().cell(0, 'pr').text.should.contain('Stack #12')
-    await tree().cell(0, 'pr').text.should.contain('Ready to merge: #224')
+    await tree().cell(0, 'pr').text.should.contain('Lattice plan')
+    await tree().cell(0, 'pr').text.should.contain('ember-lattice, stack #12 into main')
     await tree().cell(1, 'pr').text.should.contain('#231')
     await tree().cell(4, 'pr').text.should.contain('#224')
     await tree().cell(1, 'pr').level.should.equal(2)
@@ -39,8 +39,9 @@ module('Acceptance | the stack list', function (hooks) {
     await tree().cell(2, 'review').text.should.contain('Review required')
     await tree().cell(2, 'checks').text.should.contain('Checks fail')
     await tree().cell(3, 'restack').text.should.contain('Needs restack')
-    await tree().cell(1, 'state').text.should.contain('Draft')
-    await tree().cell(4, 'state').text.should.contain('Ready')
+    // The state is after the title, and Ready is the normal state: it has no word.
+    await tree().cell(1, 'pr').text.should.contain('Draft')
+    await tree().cell(4, 'pr').text.should.not.contain('Ready')
     await a11yAuditChecked()
     // One account, four queries: the list, the restack need, the links and the ladders. This reads
     // the fake.
@@ -63,7 +64,8 @@ module('Acceptance | the stack list', function (hooks) {
     await list.selectedView.should.equal('Cards')
     await list.focusedView.should.equal('Cards')
     await list.cards.count.should.equal(1)
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
+    await list.cards.place.should.equal('ember-lattice, stack #12 into main')
     await list.cards.mergeLine.should.equal('Ready to merge: #224')
     await list.cards.numbers.should.eql(['#231', '#229', '#226', '#224'])
     await list.cards.head(229).should.equal('To review 1 failing +10 −2 joegaudet · 4 h ago')
@@ -92,7 +94,7 @@ module('Acceptance | the stack list', function (hooks) {
     const list = new StackListHarness(ember())
     await list.shownView.should.equal('graph')
     await list.selectedView.should.equal('Graph')
-    await list.lanes.label.should.equal('Stack #12')
+    await list.lanes.label.should.equal('Lattice plan')
     await list.lanes.numbers.should.eql(['#231', '#229', '#226', '#224'])
     await list.lanes.nodeCount.should.equal(4)
     await list.lanes.signals(226).should.eql(['Approved', 'Checks pass', 'Needs restack', 'Ready'])
@@ -109,12 +111,12 @@ module('Acceptance | the stack list', function (hooks) {
     await list.lanes.trunk.should.equal('main')
     await list.graphKey.should.eql([
       'Ready to merge',
-      'Checks fail',
-      'Needs restack',
-      'Waits for a review or checks',
+      'Waiting for review',
+      'Blocked',
+      'Needs a restack',
     ])
-    // The line under the title is the branch and the link words, as in board Stacks: no chips.
-    await list.lanes.meta(229).should.equal('virtual/measure · LAT-42 · WI-8')
+    // The line under the title is the branch and the issue, as in the Tree: no chips.
+    await list.lanes.meta(229).should.equal('virtual/measure, LAT-42')
     await list.lanes.chips(229).should.eql([])
     await a11yAuditChecked()
   })
@@ -139,7 +141,7 @@ module('Acceptance | the stack list', function (hooks) {
 
     const list = new StackListHarness(ember())
     await list.notice.should.equal('Kiln could not read 1 pull request of this list.')
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
     await a11yAuditChecked()
   })
 

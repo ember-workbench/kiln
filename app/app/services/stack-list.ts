@@ -524,16 +524,11 @@ export default class StackListService extends Service {
     return links?.state === 'ok' ? (links.docs.links.pages[prd]?.path ?? null) : null
   }
 
-  /** The last pull request that the user opened, as `owner/repo#number`, or null. */
-  @tracked openedPr: string | null = null
-
   /**
-   * The current pull request (board Stacks tints its row): the last one that the user opened, or
-   * the first one of the demo.
+   * The last pull request that the user opened, as `owner/repo#number`, or null: the Stacks page
+   * tints its row.
    */
-  get currentPr(): string | null {
-    return this.openedPr ?? this.host.demo?.currentPr ?? null
-  }
+  @tracked openedPr: string | null = null
 
   /** The names of the failed checks of each pull request that the stack page read, by id. */
   @tracked failedChecks: Map<string, string[]> = new Map()

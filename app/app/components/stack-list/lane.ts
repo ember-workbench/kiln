@@ -1,9 +1,10 @@
 import { Enum } from '@real-enums/core'
-import { ChecksSignal, RestackSignal, type Member } from '@kiln/stacks'
+import { ChecksSignal, RestackSignal, ReviewSignal, StateSignal, type Member } from '@kiln/stacks'
 
 /**
- * The node of a pull request on a Graph lane (board Graph A, TP-12): its colour is the next step
- * of the pull request. The key under the lanes names each one, in this order.
+ * The node of a pull request on the rail of the Tree and on a Graph lane (TP-12, and the approved
+ * board of the app polish): its look is the next step of the pull request. The key under the lanes
+ * names each one, in this order.
  */
 export class LaneNode extends Enum {
   readonly word: string
@@ -15,15 +16,21 @@ export class LaneNode extends Enum {
   }
 
   static Ready = LaneNode.of('ready', 'Ready to merge')
-  static Fail = LaneNode.of('fail', 'Checks fail')
-  static Restack = LaneNode.of('restack', 'Needs restack')
-  static Wait = LaneNode.of('wait', 'Waits for a review or checks')
+  static Wait = LaneNode.of('wait', 'Waiting for review')
+  static Fail = LaneNode.of('fail', 'Blocked')
+  static Restack = LaneNode.of('restack', 'Needs a restack')
 }
 
-/** The node of one pull request: ready to merge, checks fail, needs restack, or waits. */
+/** True when someone must fix the pull request: failed checks, requested changes or conflicts. */
+const isBlocked = ({ signals }: Member) =>
+  signals.checks === ChecksSignal.Fail ||
+  signals.review === ReviewSignal.Changes ||
+  signals.state === StateSignal.Conflict
+
+/** The node of one pull request: ready to merge, blocked, needs a restack, or waits. */
 export function laneNodeOf(member: Member): LaneNode {
   if (member.green) return LaneNode.Ready
-  if (member.signals.checks === ChecksSignal.Fail) return LaneNode.Fail
+  if (isBlocked(member)) return LaneNode.Fail
   if (member.signals.restack === RestackSignal.Needed) return LaneNode.Restack
   return LaneNode.Wait
 }

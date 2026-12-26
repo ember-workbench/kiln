@@ -49,42 +49,36 @@
   font-size: 13.5px;
 }
 
+/* The columns of the Tree, with no head: the list has none to the eye. */
 .kiln-skeleton-table th {
-  padding: 8px 12px;
-  text-align: start;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--muted-foreground);
-  border-block-end: 1px solid var(--kiln-line);
+  height: 0;
+  padding: 0;
+  font-size: 0;
 }
 
 .kiln-skeleton-table th:nth-child(2) {
-  width: 150px;
+  width: 158px;
 }
 
 .kiln-skeleton-table th:nth-child(3) {
-  width: 130px;
+  width: 120px;
 }
 
 .kiln-skeleton-table th:nth-child(4) {
-  width: 140px;
-}
-
-.kiln-skeleton-table th:nth-child(5) {
-  width: 90px;
+  width: 128px;
 }
 
 .kiln-skeleton-table td {
-  padding: 12px;
-  border-block-end: 1px solid var(--kiln-hair);
+  box-sizing: border-box;
+  height: 53px;
+  padding: 0 12px 0 0;
+  border-block-start: 1px solid var(--kiln-hair);
 }
 
 .kiln-skeleton-band td {
-  background: var(--kiln-paper2);
-  border-block-end-color: var(--kiln-line);
+  height: 46px;
+  padding: 18px 0 0 4px;
+  border: 0;
 }
 
 .kiln-skeleton-pr {

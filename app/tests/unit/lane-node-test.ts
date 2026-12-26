@@ -24,14 +24,14 @@ module('Unit | the nodes of a Graph lane (TP-12, board Graph A)', function () {
     ])
   })
 
-  test('the key names each node in the order of board Graph A', function (assert) {
+  test('the key names each node in the words of the approved rail', function (assert) {
     assert.deepEqual(
       (LaneNode.values as LaneNode[]).map(node => [node.value, node.word]),
       [
         ['ready', 'Ready to merge'],
-        ['fail', 'Checks fail'],
-        ['restack', 'Needs restack'],
-        ['wait', 'Waits for a review or checks'],
+        ['wait', 'Waiting for review'],
+        ['fail', 'Blocked'],
+        ['restack', 'Needs a restack'],
       ],
     )
   })

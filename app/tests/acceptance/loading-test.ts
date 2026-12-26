@@ -49,13 +49,7 @@ module(
       await value(listAsked(host)).should.be.true()
       const list = new StackListHarness(ember())
 
-      await list.skeleton.columns.should.eql([
-        'Pull request',
-        'Review',
-        'Checks',
-        'Restack',
-        'State',
-      ])
+      await list.skeleton.columns.should.eql(['Pull request', 'Review', 'Checks', 'Restack'])
       await list.skeleton.rows.should.eql([4, 2])
       await list.skeleton.status.should.equal('Kiln reads your pull requests from GitHub.')
       await list.busy.should.be.true()
@@ -363,7 +357,7 @@ module('Acceptance | a repeat visit: the last list first (board Loading B)', fun
     const list = new StackListHarness(ember())
 
     await list.error.should.equal('The list did not refresh: GitHub did not answer')
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
     await list.state.should.be.absent()
     await a11yAuditChecked()
   })
