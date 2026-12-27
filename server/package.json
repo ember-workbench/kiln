@@ -46,6 +46,7 @@
     "vitest": "^5.1.2"
   },
   "scripts": {
-    "bundle": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/main.mjs --external:pg-native \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\""
+    "bundle": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/main.mjs --external:pg-native \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "migrate": "esbuild src/migrate-main.ts --bundle --platform=node --format=esm --target=node24 --outfile=dist/migrate.mjs --external:pg-native \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" && node dist/migrate.mjs"
   }
 }

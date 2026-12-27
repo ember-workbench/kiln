@@ -21,7 +21,8 @@
     "smoke:desktop": "pnpm --filter @kiln/desktop smoke",
     "package:desktop": "pnpm build && pnpm --filter @kiln/desktop package",
     "changeset": "changeset",
-    "site": "pnpm --filter kiln build:demo && pnpm --filter kiln build:jig && node scripts/site.mjs build && node scripts/site.mjs check"
+    "site": "pnpm --filter kiln build:demo && pnpm --filter kiln build:jig && node scripts/site.mjs build && node scripts/site.mjs check",
+    "ship": "node scripts/ship.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "3.1.0",

@@ -7,7 +7,8 @@
         "adr/0002-host-interface",
         "adr/0003-pwa-sign-in",
         "adr/0004-auth-worker-on-vercel",
-        "adr/0005-desktop-device-flow"
+        "adr/0005-desktop-device-flow",
+        "adr/0010-change-ladder-and-rollout"
       ],
       "decisions": [
         "DEC-1",
@@ -21,7 +22,8 @@
         "DEC-15",
         "DEC-18",
         "DEC-19",
-        "DEC-25"
+        "DEC-25",
+        "DEC-26"
       ],
       "depends": [],
       "issue": null,
@@ -1563,6 +1565,13 @@
       "onePager": null,
       "path": "docs/adr/0009-benchdog-authz/index.html",
       "title": "Kiln checks access with Benchdog Authz",
+      "tracker": null
+    },
+    "adr/0010-change-ladder-and-rollout": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0010-change-ladder-and-rollout/index.html",
+      "title": "A change ladder and a checked rollout",
       "tracker": null
     },
     "adr/0012-livery-source-order": {
