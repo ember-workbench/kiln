@@ -5,8 +5,8 @@ import ListStage from './list-stage.gts'
 import { View } from 'kiln/enums'
 
 /**
- * Board Stacks: the Tree is the grouped table, and the inspector has the summary of the selected
- * stack (Stack #12): the three numbers, the next step and the plan.
+ * The Stacks page: the Tree has a row for each group and each pull request, and the panel has the
+ * drawing of the selected stack, its next step with the Merge button, and its plan.
  */
 export const story = {
   name: 'Kiln/StackList/Inspector',
@@ -16,12 +16,18 @@ export const story = {
     await step('The toolbar has the view switch of Stacks', () =>
       new StackListHarness(env).hasViewSwitch.should.equal(true),
     )
-    await step('The first stack is selected', () =>
-      new TreeHarness(env).selectedRow.should.match(/^Stack #12 /),
+    await step('The pull request to merge is selected', () =>
+      new TreeHarness(env).selectedRow.should.match(/^Add the virtual package #224/),
     )
-    await step('The inspector names the stack and counts its pull requests', async () => {
-      await inspector.title.should.equal('Stack #12')
-      await inspector.numbers.should.eql(['1 ready', '1 failing', '1 to restack'])
+    await step('The panel names the stack, draws it, and has the Merge button', async () => {
+      await inspector.title.should.equal('Lattice plan')
+      await inspector.drawing.should.eql([
+        '#231 Draft',
+        '#229 Checks fail',
+        '#226 Restack next',
+        '#224 Ready to merge',
+      ])
+      await inspector.mergeLabel.should.equal('Merge #224')
     })
   },
 }

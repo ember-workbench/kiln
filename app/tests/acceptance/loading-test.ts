@@ -49,13 +49,7 @@ module(
       await value(listAsked(host)).should.be.true()
       const list = new StackListHarness(ember())
 
-      await list.skeleton.columns.should.eql([
-        'Pull request',
-        'Review',
-        'Checks',
-        'Restack',
-        'State',
-      ])
+      await list.skeleton.columns.should.eql(['Pull request', 'Review', 'Checks', 'Restack'])
       await list.skeleton.rows.should.eql([4, 2])
       await list.skeleton.status.should.equal('Kiln reads your pull requests from GitHub.')
       await list.busy.should.be.true()
@@ -256,24 +250,39 @@ module('Acceptance | a repeat visit: the last list first (board Loading B)', fun
     await list.state.running.should.be.false()
     await list.progress.should.be.false()
     await list.cards.count.should.equal(2)
-    await sidebar.foot.should.match(/^J joegaudet Updated just now · [\d,]+ points$/)
+    await sidebar.foot.should.equal('J joegaudet Updated just now')
     // The cache has the new list now, with the time of the clock.
     await value(async () => (await cache.get('joegaudet', 'created', START))?.at).should.equal(
       START,
     )
   })
 
-  test('"Updated just now" ends at the next refresh, and the foot shows the time again', async function () {
+  test('"Updated just now" ends at the next read of the timer, and the foot shows the time again', async function () {
     await cacheWithLastList(this.owner)
-    await startKiln(this.owner)
+    const { clock } = await startKiln(this.owner)
     await visit('/')
     const list = new StackListHarness(ember())
     await list.state.status.should.equal('Updated just now')
 
-    await list.refresh()
+    clock.tick(60_000)
+    await settled()
 
     await list.state.should.be.absent()
     await new SidebarHarness(ember()).foot.should.match(/^J joegaudet Updated \d{1,2}:\d{2}/)
+  })
+
+  // The foot has no points now, so Refresh needs its own answer: the words of a new list.
+  test('Refresh says "Updated just now" in the toolbar and in the foot', async function () {
+    await startKiln(this.owner)
+    await visit('/')
+    const list = new StackListHarness(ember())
+    await new SidebarHarness(ember()).foot.should.match(/^J joegaudet Updated \d{1,2}:\d{2}/)
+
+    await list.refresh()
+
+    await list.state.status.should.equal('Updated just now')
+    await new SidebarHarness(ember()).foot.should.equal('J joegaudet Updated just now')
+    await a11yAuditChecked()
   })
 
   test('GitHub refuses the token: the last lists of the account leave the device', async function () {
@@ -332,7 +341,9 @@ module('Acceptance | a repeat visit: the last list first (board Loading B)', fun
     await visit('/')
 
     await new StackListHarness(ember()).state.should.be.absent()
-    await new ShellHarness(ember()).toolbar.should.equal('Stacks Tree Cards Graph Refresh')
+    await new ShellHarness(ember()).toolbar.should.equal(
+      'Stacks 4 pull requests Tree Cards Graph Refresh',
+    )
   })
 
   test('a cached list of another account does not show', async function () {
@@ -363,7 +374,7 @@ module('Acceptance | a repeat visit: the last list first (board Loading B)', fun
     const list = new StackListHarness(ember())
 
     await list.error.should.equal('The list did not refresh: GitHub did not answer')
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
     await list.state.should.be.absent()
     await a11yAuditChecked()
   })

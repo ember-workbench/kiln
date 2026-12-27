@@ -18,6 +18,7 @@ import { FrameLayout, Tab } from 'kiln/enums'
 import { prModels } from 'kiln/components/stack-list/text'
 import { stackModels } from 'kiln/components/stack-list/group-head'
 import { documentsOf } from './documents.gts'
+import { BackLink, BottomBar } from './phone.gts'
 import { Crumbs, FrameHead, Problem } from './head.gts'
 import PrInspector from './inspector.gts'
 import FrameTabs, { type TabItem } from './frame-tabs.gts'
@@ -40,7 +41,7 @@ const countOf = (counts: PrFrame['counts'], pages: number, rounds: number, tab: 
  * The PR frame (FR-9) in the three panes (board Main). The toolbar has the breadcrumb (repo,
  * stack, pull request), the place in the stack, Refresh, Open on GitHub and the inspector button.
  * The sidebar tree takes the place of the stack rail and of Back. The centre has the title, the
- * branches, the signals and the tabs Conversation, Commits, Checks, Files changed, Documents and
+ * branches, the signals and the tabs Conversation, Files changed, Checks, Commits, Documents and
  * Polish (FR-16 of the ladders and insights PRD): each tab is a link of the route. The inspector
  * has the tabs Plan, Review and Details. Only the desktop layout has room for the inspector: in two
  * panes (FR-25) and on a phone (FR-24), link chips take its place.
@@ -133,6 +134,21 @@ export default class PrFrameView extends Component<{
     return this.layout === FrameLayout.Desktop
   }
 
+  get phone(): boolean {
+    return this.layout === FrameLayout.Phone
+  }
+
+  /**
+   * The way back on a phone: the stack by the name of its plan, or the lists for a pull request in
+   * no stack.
+   */
+  get back(): { text: string; models: [string, string, string] } | null {
+    const frame = this.frame
+    const group = frame ? this.stackList.memberOf(frame.pr.repo, frame.pr.number)?.group : null
+    const models = group ? stackModels(group) : null
+    return group && models ? { text: this.stackList.nameOf(group), models } : null
+  }
+
   /** The group of the link chips, which take the place of the inspector in the other layouts. */
   get chipsGroup(): Group | null {
     return this.showInspector ? null : this.group
@@ -151,6 +167,7 @@ export default class PrFrameView extends Component<{
     const pages = documentsOf(frame, this.stackList).length
     return Tab.values.map(tab => ({
       tab,
+      label: this.phone ? tab.shortLabel : tab.label,
       id: tab.value,
       count: countOf(frame.counts, pages, rounds, tab),
       models: prModels(frame.pr, tab),
@@ -210,15 +227,24 @@ export default class PrFrameView extends Component<{
     >
       <ShellToolbar @inspector={{this.showInspector}}>
         <:default>
-          {{#if this.frame}}
+          {{#if this.phone}}
+            <BackLink @stack={{this.back}} @position={{this.position}} />
+          {{else if this.frame}}
             <Crumbs @pr={{this.frame.pr}} @stack={{this.stack}} @position={{this.position}} />
           {{/if}}
         </:default>
         <:actions>
-          <Button @variant='outline' {{on 'click' this.refresh}}>Refresh</Button>
-          {{#if this.frame}}
-            <LinkOut @url={{this.frame.pr.url}} @text='Open on GitHub' class='kiln-toolbar-link' />
-          {{/if}}
+          {{! A phone has the actions in the bar at its bottom. }}
+          {{#unless this.phone}}
+            <Button @variant='outline' {{on 'click' this.refresh}}>Refresh</Button>
+            {{#if this.frame}}
+              <LinkOut
+                @url={{this.frame.pr.url}}
+                @text='Open on GitHub'
+                class='kiln-toolbar-link'
+              />
+            {{/if}}
+          {{/unless}}
         </:actions>
       </ShellToolbar>
       {{#if this.problemText}}
@@ -230,7 +256,12 @@ export default class PrFrameView extends Component<{
         />
       {{else if this.frame}}
         <article class='kiln-pr-article'>
-          <FrameHead @frame={{this.frame}} @member={{this.member}} @group={{this.chipsGroup}} />
+          <FrameHead
+            @frame={{this.frame}}
+            @member={{this.member}}
+            @group={{this.chipsGroup}}
+            @phone={{this.phone}}
+          />
           <FrameTabs
             @tabs={{this.tabs}}
             @selected={{@model.tab.value}}
@@ -242,6 +273,9 @@ export default class PrFrameView extends Component<{
             @onPlace={{this.setPlace}}
           />
         </article>
+        {{#if this.phone}}
+          <BottomBar @url={{this.frame.pr.url}} @onRefresh={{this.refresh}} />
+        {{/if}}
         {{#if this.showInspector}}
           <ShellInspector @label='Inspector' @hideable={{true}} data-test-kiln-pr-inspector>
             <PrInspector @frame={{this.frame}} @member={{this.member}} @group={{this.group}} />

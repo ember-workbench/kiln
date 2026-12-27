@@ -38,11 +38,11 @@ export function buildSite(root, out) {
 
 /** The parts of the Workbench brand (ember-workbench/BRAND.md) that the page must have. */
 const BRAND = [
-  [/<nav class="site-nav"/, 'no bar (nav.site-nav)'],
-  [/<header class="hero-band"/, 'no hero band (header.hero-band)'],
-  [/class="wood"/, 'no wood grain (.wood) in the hero'],
-  [/<h1>[^]*?class="gradient-text"[^]*?<\/h1>/, 'no gradient text in the headline'],
-  [/class="hero-art"/, 'no hero picture (.hero-art)'],
+  [/<!-- workbench-header/, 'no Workbench header'],
+  [/<link rel="stylesheet" href="workbench-landing\.css"/, 'no workbench-landing.css'],
+  [/<div class="wb-page"/, 'no page of the Workbench design (.wb-page)'],
+  [/<h1[ >]/, 'no headline'],
+  [/class="stage"/, 'no drawn example app (.stage)'],
   [/<!-- workbench-footer/, 'no Workbench footer'],
 ]
 

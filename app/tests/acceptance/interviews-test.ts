@@ -32,14 +32,14 @@ module('Acceptance | Interviews (K-5)', function (hooks) {
     await visit('/interviews')
 
     await value(currentURL).should.equal('/')
-    await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
+    await new ShellHarness(ember()).nav.should.eql(['Stacks 1', 'Inbox', 'Review requests'])
   })
 
   test('the user starts an interview with a kind, one line and a repo folder', async function () {
     await startKiln(this.owner, foremanHost())
     await visit('/')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Interviews', 'Stacks', 'Inbox', 'Review requests'])
+    await shell.nav.should.eql(['Interviews', 'Stacks 1', 'Inbox', 'Review requests'])
 
     await shell.openNav('Interviews')
     const page = new InterviewsHarness(ember())

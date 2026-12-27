@@ -71,3 +71,9 @@ overrides:
   '@switchyard-ts/core': 0.8.0
   '@switchyard-ts/ember': 0.8.0
   '@switchyard-ts/graph': 0.8.0
+  # One copy of Joinery. Foreman 0.2.0, Scribe 1.0.0, Dovetail 1.1, Marquetry 1.0 and
+  # @ember-joinery/formwright 1.1.0 ask for Joinery 1. Two copies make two sets of styles and of
+  # page state. The changelog of Joinery 2.0 to 2.4 lists no major change. The overrides stay
+  # until each tool accepts Joinery 2.
+  '@ember-joinery/ember': 2.4.0
+  '@ember-joinery/primitives': 2.4.0

@@ -1,10 +1,10 @@
-import { ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
+import { ComponentHarness, Harness, role, testId, type Query } from '@harnessed-ts/core'
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 /**
- * The sidebar of the three panes (board Sidebar): the head with the brand and the account, the
- * search, the nav, the Tracker group, the tree of repos, stacks and pull requests, and the foot.
+ * The sidebar of the three panes: the head with the brand and the account, the search, the nav, the
+ * Tracker group, a line for each open stack (with its pull requests on the page of one), and the foot.
  * `ShellHarness` reads the links of the nav.
  */
 @Harness({ host: testId('kiln-sidebar') })
@@ -51,10 +51,64 @@ export class SidebarHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-tracker-state')).text())
   }
 
-  /** The lines of the tree that show, in order: each repo head, stack head and pull request. */
+  /**
+   * The lines of the open stacks that show, in order: "Lattice plan ember-lattice #12, 1 failing, 1
+   * ready", and "#229 Measure rows with ResizeObserver, Checks fail" for a pull request.
+   */
   async tree(): Promise<string[]> {
     const shown = await this.elementBy(testId('kiln-tree-line')).filter(line => line.isVisible())
-    return Promise.all(shown.map(async line => flat(await line.text())))
+    return Promise.all(shown.map(line => this.#lineOf(line)))
+  }
+
+  /** The text of a line, and the name of its signal icon after a comma. */
+  async #lineOf(line: Query): Promise<string> {
+    const signal = await line.attribute('data-signal')
+    return flat(await line.text()) + (signal ? `, ${signal}` : '')
+  }
+
+  /**
+   * The size and the stroke of each icon of the nav, as [width, height, stroke width]: the icons
+   * are one set of line icons, not typed characters. In-page driver only.
+   */
+  async navIcons(): Promise<[number, number, string][]> {
+    const links = globalThis.document?.querySelectorAll('[data-test-kiln-nav-link]') ?? []
+    return [...links].map(link => {
+      const icon = link.querySelector<SVGElement>('svg')
+      if (!icon) return [0, 0, '']
+      const { width, height, strokeWidth } = globalThis.getComputedStyle(icon)
+      return [parseFloat(width), parseFloat(height), strokeWidth.replace('px', '')]
+    })
+  }
+
+  /**
+   * Where the sidebar and its foot are in the window, in CSS px: `[top of the sidebar, bottom of the
+   * foot, height of the window]`. `scroll` scrolls the page first, as far as a window can. The test
+   * page shows the app at half size, where a sticky box moves too little, so this measures at full
+   * size. In-page driver only.
+   */
+  async footInWindow(scroll = 0): Promise<[number, number, number]> {
+    const doc = globalThis.document
+    const sidebar = doc?.querySelector<HTMLElement>('[data-test-kiln-sidebar]')
+    const foot = sidebar?.querySelector<HTMLElement>('[data-test-kiln-sidebar-foot]')
+    const page = doc?.getElementById('ember-testing-container')
+    if (!sidebar?.parentElement || !foot || !page) throw new Error('The page has no sidebar')
+    page.classList.add('ember-testing-container-full-screen')
+    try {
+      const most = sidebar.parentElement.offsetHeight - globalThis.innerHeight
+      if (scroll > 0 && most <= 0) throw new Error('The page is not longer than the window')
+      page.scrollTop = Math.min(scroll, most)
+      await new Promise(resolve => globalThis.requestAnimationFrame(() => resolve(undefined)))
+      const start = page.getBoundingClientRect().top + page.clientTop
+      const px = (at: number) => Math.round(at - start)
+      return [
+        px(sidebar.getBoundingClientRect().top),
+        px(foot.getBoundingClientRect().bottom),
+        globalThis.innerHeight,
+      ]
+    } finally {
+      page.scrollTop = 0
+      page.classList.remove('ember-testing-container-full-screen')
+    }
   }
 
   /** The number of skeleton bars in the place of the tree: the first read of the list runs. */
@@ -67,7 +121,7 @@ export class SidebarHarness extends ComponentHarness {
     const current = await this.elementBy(testId('kiln-tree-pr')).filter(
       async pr => (await pr.attribute('aria-current')) === 'page',
     )
-    return current.length === 1 ? flat(await current[0]!.text()) : ''
+    return current.length === 1 ? this.#lineOf(current[0]!) : ''
   }
 
   /** Opens a pull request of the tree by its number, for example 229. */
@@ -79,7 +133,15 @@ export class SidebarHarness extends ComponentHarness {
     await prs[0]!.click()
   }
 
-  /** Opens the page of a stack of the tree by the name of its head, for example "Stack #12". */
+  /** The stack that the sidebar marks: the stack of the page, or of its pull request. */
+  async currentStack(): Promise<string> {
+    const current = await this.elementBy(testId('kiln-tree-stack')).filter(async stack =>
+      ['page', 'true'].includes((await stack.attribute('aria-current')) ?? ''),
+    )
+    return current.length === 1 ? this.#lineOf(current[0]!) : ''
+  }
+
+  /** Opens the page of a stack by its repo and its label, for example "Stack #12". */
   async openStack(repo: string, name: string): Promise<void> {
     const heads = await this.elementBy(testId('kiln-tree-stack')).filter(
       async head => (await head.attribute('data-test-kiln-tree-stack')) === `${repo} ${name}`,
@@ -89,16 +151,7 @@ export class SidebarHarness extends ComponentHarness {
     await heads[0]!.click()
   }
 
-  /** Hides or shows the stacks of a repo of the tree. */
-  async toggleRepo(repo: string): Promise<void> {
-    const heads = await this.elementBy(testId('kiln-tree-repo')).filter(
-      async head => (await head.attribute('data-test-kiln-tree-repo')) === repo,
-    )
-    if (heads.length !== 1) throw new Error(`The tree has ${heads.length} repo heads ${repo}`)
-    await heads[0]!.click()
-  }
-
-  /** The text of the foot: the login, the time of the list and the points. */
+  /** The text of the foot: the login and the time of the list. */
   async foot(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-sidebar-foot')).text())
   }

@@ -552,7 +552,7 @@ export default class IssuesPage extends Component {
             <b.List>
               <b.Item>Issues</b.Item>
               <b.Separator>/</b.Separator>
-              <b.Item><b.Page data-test-kiln-issues-title>{{this.title}}</b.Page></b.Item>
+              <b.Item><h1><b.Page data-test-kiln-issues-title>{{this.title}}</b.Page></h1></b.Item>
             </b.List>
           </Breadcrumb></:default>
         <:actions>

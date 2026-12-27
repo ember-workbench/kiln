@@ -188,30 +188,32 @@ export const WorkItems: TOC<{ Args: { cards: PlanCard[]; note: string } }> = <te
 </template>
 
 const RequirementsGrid: TOC<{ Args: { rows: ReqRow[] } }> = <template>
-  <LatticeGrid @data={{@rows}} @getRowId={{reqId}} @label='Requirements' @rowHeight='auto' as |g|>
-    <g.Column @id='id' @label='ID' @size={{80}} />
-    <g.Column @id='title' @label='Requirement' @size={{280}} @flex={{1}} />
-    <g.Column @id='items' @label='Work item' @size={{100}}>
-      <:cell as |c|><code>{{c.data.items}}</code></:cell>
-    </g.Column>
-    <g.Column @id='prs' @label='Pull request' @size={{160}} @value={{prsText}}>
-      <:cell as |c|><div class='kiln-plan-page-req-list'>
-          {{#each c.data.prs key='key' as |pr|}}
-            <span class='kiln-plan-page-req-pr'>
-              {{#if pr.number}}<code>{{pr.number}}</code>{{/if}}
-              <span class='kiln-stack-state' data-state={{pr.tone}}>{{pr.word}}</span>
-            </span>
-          {{/each}}
-        </div></:cell>
-    </g.Column>
-    <g.Column @id='health' @label='Health' @size={{180}} @value={{healthText}}>
-      <:cell as |c|><div class='kiln-plan-page-req-list'>
-          {{#each c.data.prs key='key' as |pr|}}
-            <span class='kiln-plan-page-req-health'>{{pr.health}}</span>
-          {{/each}}
-        </div></:cell>
-    </g.Column>
-  </LatticeGrid>
+  <div class='kiln-plan-page-table'>
+    <LatticeGrid @data={{@rows}} @getRowId={{reqId}} @label='Requirements' @rowHeight='auto' as |g|>
+      <g.Column @id='id' @label='ID' @size={{80}} />
+      <g.Column @id='title' @label='Requirement' @size={{280}} @flex={{1}} />
+      <g.Column @id='items' @label='Work item' @size={{100}}>
+        <:cell as |c|><code>{{c.data.items}}</code></:cell>
+      </g.Column>
+      <g.Column @id='prs' @label='Pull request' @size={{160}} @value={{prsText}}>
+        <:cell as |c|><div class='kiln-plan-page-req-list'>
+            {{#each c.data.prs key='key' as |pr|}}
+              <span class='kiln-plan-page-req-pr'>
+                {{#if pr.number}}<code>{{pr.number}}</code>{{/if}}
+                <span class='kiln-stack-state' data-state={{pr.tone}}>{{pr.word}}</span>
+              </span>
+            {{/each}}
+          </div></:cell>
+      </g.Column>
+      <g.Column @id='health' @label='Health' @size={{180}} @value={{healthText}}>
+        <:cell as |c|><div class='kiln-plan-page-req-list'>
+            {{#each c.data.prs key='key' as |pr|}}
+              <span class='kiln-plan-page-req-health'>{{pr.health}}</span>
+            {{/each}}
+          </div></:cell>
+      </g.Column>
+    </LatticeGrid>
+  </div>
 </template>
 
 /** The requirements of the PRD page, and the pull requests that cover them. */

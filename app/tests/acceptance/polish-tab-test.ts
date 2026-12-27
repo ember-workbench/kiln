@@ -64,9 +64,9 @@ module('Acceptance | the Polish tab of the PR frame (FR-16, FR-24, NFR-8)', func
 
     await frame.tabs.should.eql([
       'Conversation 2',
-      'Commits 4',
-      'Checks 4',
       'Files changed 7',
+      'Checks 4',
+      'Commits 4',
       'Documents 2',
       'Polish 2',
     ])

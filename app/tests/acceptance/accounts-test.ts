@@ -25,7 +25,7 @@ module('Acceptance | the account switch (FR-2)', function (hooks) {
     await sidebar.openAccount()
     await accounts.accounts.should.eql(['joegaudet', 'jg-review'])
     await accounts.selected.should.equal('joegaudet')
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
 
     await accounts.select('jg-review')
 

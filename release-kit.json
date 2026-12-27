@@ -1,5 +1,5 @@
 {
-  "repo": "joegaudet/kiln",
+  "repo": "ember-workbench/kiln",
   "node": "24.11.1",
   "pages": true,
   "app": {

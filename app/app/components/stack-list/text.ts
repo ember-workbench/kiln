@@ -1,14 +1,18 @@
 // The text of a group in each view: its summary and its merge line (FR-5).
-import {
-  ChecksSignal,
-  GroupKind,
-  RestackSignal,
-  isGreen,
-  type Group,
-  type Member,
-} from '@kiln/stacks'
+import { ChecksSignal, GroupKind, RestackSignal, type Group, type Member } from '@kiln/stacks'
 import { reviewSteps } from 'kiln/components/stack-page/review-todo'
 import { Tab } from 'kiln/enums'
+
+/**
+ * The words after the name of a group (finding 10 of the app polish): "ember-lattice, stack #12 into
+ * main" when the name is the plan, else "ember-lattice, 4 pull requests into main".
+ */
+export function groupPlace(group: Group, name: string): string {
+  const repo = group.repo.split('/').at(-1) ?? group.repo
+  return name !== group.label && group.kind === GroupKind.Stack
+    ? `${repo}, ${group.label.toLowerCase()} into ${group.base}`
+    : `${repo}, ${groupSummary(group)}`
+}
 
 /** For example "4 pull requests into main". */
 export function groupSummary(group: Group): string {
@@ -58,15 +62,6 @@ function restackText(group: Group): string {
   return [...onto].map(([target, members]) => `${numbers(members)} on ${target}`).join(' and ')
 }
 
-/** The three numbers of the inspector of board Stacks: ready to merge, failing, to restack. */
-export function stackNumbers(group: Group): { count: number; word: string; tone: string }[] {
-  return [
-    { count: group.members.filter(m => isGreen(m.pr)).length, word: 'ready', tone: 'pass' },
-    { count: failing(group).length, word: 'failing', tone: 'fail' },
-    { count: restacks(group).length, word: 'to restack', tone: 'wait' },
-  ]
-}
-
 /** A part of the next step: plain text, a pull request number, or the name of a check. */
 export interface StepPart {
   kind: 'text' | 'pr' | 'check'
@@ -91,8 +86,11 @@ function checkParts(names: string[]): StepPart[] {
 /** "Merge #224, then restack #226 on main.", else the reviews to do, else no part. */
 function actionParts(group: Group): StepPart[] {
   const restack = restackText(group)
+  const line = group.members.findIndex(member => member.pr.number === group.mergeLine)
+  // The base merges first, then each one up to the merge line.
+  const merges = line < 0 ? [] : group.members.slice(line).reverse()
   const steps = [
-    ...(group.mergeLine === null ? [] : [`merge #${group.mergeLine}`]),
+    ...(merges.length ? [`merge ${numbers(merges).replace(/, (?=[^,]*$)/, ' and ')}`] : []),
     ...(restack ? [`restack ${restack}`] : []),
   ]
   const first = (steps.length ? steps : reviewSteps(group.members)).join(', then ')

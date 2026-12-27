@@ -22,7 +22,7 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     const { channels, host } = await startDesktop(this.owner)
     await visit('/?view=cards')
 
-    await new StackListHarness(ember()).cards.label.should.equal('Stack #12')
+    await new StackListHarness(ember()).cards.label.should.equal('Lattice plan')
     await value(() => channels).should.eql([
       'accounts:list',
       'github:graphql',

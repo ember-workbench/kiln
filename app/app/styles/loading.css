@@ -40,51 +40,45 @@
 
 /* The list (board Loading A): the table of the board, with its column widths. */
 .kiln-list-skeleton {
-  padding-block: 24px;
+  padding-block-end: 24px;
 }
 
 .kiln-skeleton-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: var(--kiln-text-base);
 }
 
+/* The columns of the Tree, with no head: the list has none to the eye. */
 .kiln-skeleton-table th {
-  padding: 8px 12px;
-  text-align: start;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--muted-foreground);
-  border-block-end: 1px solid var(--kiln-line);
+  height: 0;
+  padding: 0;
+  font-size: 0;
 }
 
 .kiln-skeleton-table th:nth-child(2) {
-  width: 150px;
+  width: 158px;
 }
 
 .kiln-skeleton-table th:nth-child(3) {
-  width: 130px;
+  width: 120px;
 }
 
 .kiln-skeleton-table th:nth-child(4) {
-  width: 140px;
-}
-
-.kiln-skeleton-table th:nth-child(5) {
-  width: 90px;
+  width: 128px;
 }
 
 .kiln-skeleton-table td {
-  padding: 12px;
-  border-block-end: 1px solid var(--kiln-hair);
+  box-sizing: border-box;
+  height: 53px;
+  padding: 0 12px 0 0;
+  border-block-start: 1px solid var(--kiln-hair);
 }
 
 .kiln-skeleton-band td {
-  background: var(--kiln-paper2);
-  border-block-end-color: var(--kiln-line);
+  height: 46px;
+  padding: 18px 0 0 4px;
+  border: 0;
 }
 
 .kiln-skeleton-pr {
@@ -121,43 +115,28 @@
   border-block-end: 1px solid var(--kiln-line);
 }
 
-.kiln-inspector-skeleton-cards {
-  padding: 16px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .kiln-inspector-skeleton-card {
-  background: var(--kiln-surface);
-  border: 1px solid var(--kiln-line);
-  border-radius: 10px;
-  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 25px 20px 20px;
+  border-block-end: 1px solid var(--kiln-line);
 }
 
-.kiln-inspector-skeleton-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  justify-items: center;
+.kiln-inspector-skeleton-card + .kiln-inspector-skeleton-card {
+  padding-block-start: 20px;
 }
 
-.kiln-inspector-skeleton-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: center;
+.kiln-inspector-skeleton-card:last-child {
+  border-block-end: 0;
 }
 
-/* The sidebar (board Sidebar, the loading mode): seven bars in the place of the tree. */
+/* The sidebar (board Loading A): seven bars in the place of the open stacks. */
 .kiln-side-tree-skeleton {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px 16px 12px;
+  padding: 28px 22px 12px;
 }
 
 /* The plans of the Story stick: three items of bars while Kiln reads the list. */
@@ -195,7 +174,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--kiln-text-sm);
   color: var(--muted-foreground);
 }
 
@@ -253,10 +232,6 @@
 
 /* Under 600 CSS px (FR-24) the skeleton has one column: the pull requests, as the phone list. */
 @container kiln-frame (width < 600px) {
-  .kiln-list-skeleton {
-    padding: 16px 0;
-  }
-
   .kiln-skeleton-table thead,
   .kiln-skeleton-table td + td {
     display: none;

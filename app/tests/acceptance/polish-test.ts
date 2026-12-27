@@ -28,8 +28,8 @@ module('Acceptance | the polish ladder strip and signal (FR-14, FR-15, NFR-8)', 
 
     await visit('/')
 
-    // The ladder is on the card of the pull request, not in a fifth column of the Tree.
-    await tree().columnIds.should.eql(['pr', 'review', 'checks', 'restack', 'state'])
+    // The ladder is on the card of the pull request, not in a column of the Tree.
+    await tree().columnIds.should.eql(['pr', 'review', 'checks', 'restack'])
     await a11yAuditChecked()
     await value(() => callsOf(host).slice(-3)).should.eql([
       'KilnLadders joegaudet',

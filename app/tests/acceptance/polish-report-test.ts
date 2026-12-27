@@ -92,9 +92,9 @@ module(
       ])
       await frame.tabs.should.eql([
         'Conversation 6',
-        'Commits 7',
-        'Checks 12',
         'Files changed 9',
+        'Checks 12',
+        'Commits 7',
         'Documents 5',
         'Polish 3',
       ])

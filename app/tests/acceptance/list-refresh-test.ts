@@ -2,6 +2,7 @@ import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { settled, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
+import { DropdownMenuHarness } from '@ember-joinery/test-support'
 import { GitHubError, type ListNode, GitHubErrorKind } from '@kiln/github'
 import {
   laddersAnswer,
@@ -11,7 +12,12 @@ import {
   stack12Nodes,
   type FakeHost,
 } from '@kiln/host'
-import { ShellHarness, SidebarHarness, StackListHarness } from '@kiln/test-support'
+import {
+  AccountMenuContentHarness,
+  ShellHarness,
+  SidebarHarness,
+  StackListHarness,
+} from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
@@ -66,7 +72,9 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     await visit('/')
 
     await new SidebarHarness(ember()).foot.should.match(/Updated \d{1,2}:\d{2}/)
-    await new ShellHarness(ember()).toolbar.should.equal('Stacks Tree Cards Graph Refresh')
+    await new ShellHarness(ember()).toolbar.should.equal(
+      'Stacks 4 pull requests Tree Cards Graph Refresh',
+    )
   })
 
   test('the focus of the window reads the list again', async function () {
@@ -105,7 +113,7 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     await list.refresh()
 
     await list.error.should.equal('The list did not refresh: GitHub did not answer')
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
     await a11yAuditChecked()
   })
 
@@ -125,24 +133,26 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
 
     await list.refresh()
 
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
   })
 
-  test('the foot of the sidebar shows the GitHub points that remain (NFR-6)', async function () {
+  // The approved board of the app polish has only the time at the foot: the points are in the menu.
+  test('the account menu shows the GitHub points that remain (NFR-6)', async function () {
     await startKiln(this.owner)
 
     await visit('/')
 
     // The ladders query comes after the list and the links: its answer is the last one.
-    await new SidebarHarness(ember()).foot.should.match(/· 4,987 points/)
-    await a11yAuditChecked()
+    await new SidebarHarness(ember()).openAccount()
+    await new AccountMenuContentHarness(ember()).points.should.equal('4,987 GitHub points left')
+    // The menu is modal: the page behind it is inert.
+    await a11yAuditChecked(new DropdownMenuHarness('account').content!)
   })
 
   test('with 100 points or less, the timer does not refresh, and Refresh does (NFR-6)', async function () {
     const { host, clock } = await startKiln(this.owner, lowHost())
     await visit('/?view=cards')
     const list = new StackListHarness(ember())
-    await new SidebarHarness(ember()).foot.should.match(/· 89 points/)
     await list.pointsLow.should.equal('GitHub points are low: refresh by hand')
     await a11yAuditChecked()
 

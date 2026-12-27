@@ -11,6 +11,7 @@ import type StackListService from 'kiln/services/stack-list'
 import { ListActions } from './list-actions.gts'
 import { ListEmpty, ListGroups } from './list-groups.gts'
 import LinksDialog from './links-dialog.gts'
+import { mergeableOf } from './merge-action.gts'
 import { layoutFor, watchWidth } from './layout.ts'
 import { groupOfRow, treeRows } from './tree-rows.ts'
 import { View, type Layout } from 'kiln/enums'
@@ -31,11 +32,16 @@ interface Selected {
   group: Group
 }
 
+/**
+ * The row of the start: the pull request that the panel says to merge, so the row and the Merge
+ * button agree. A group with nothing to merge has its own row.
+ */
 function firstRow(groups: Group[]): Selected | null {
   const [group] = groups
   if (!group) return null
-  const row = group.kind === GroupKind.Single ? `repo:${group.repo}` : `group:${group.key}`
-  return { row, group }
+  if (group.kind === GroupKind.Single) return { row: `repo:${group.repo}`, group }
+  const next = mergeableOf(group)
+  return { row: next ? `pr:${next.pr.id}` : `group:${group.key}`, group }
 }
 
 /** The group with a key: a group of the list, or the group of a repo row of the Tree. */
@@ -73,6 +79,13 @@ export default class StackList extends Component<StackListSignature> {
     return this.reviews ? 'Review requests' : this.inbox ? 'Inbox' : 'Created pull requests'
   }
 
+  /** "11 pull requests", or an empty text before the first list. */
+  get count(): string {
+    const groups = this.args.state.list?.groups ?? []
+    const count = groups.reduce((sum, group) => sum + group.members.length, 0)
+    return count ? `${count} pull ${count === 1 ? 'request' : 'requests'}` : ''
+  }
+
   get layout(): Layout {
     return layoutFor(this.width)
   }
@@ -106,7 +119,7 @@ export default class StackList extends Component<StackListSignature> {
   }
 
   currentRow(groups: Group[]): Selected | null {
-    const current = this.args.state.currentPr
+    const current = this.args.state.openedPr
     for (const group of groups)
       for (const member of group.members)
         if (`${member.pr.repo}#${member.pr.number}` === current)
@@ -130,7 +143,12 @@ export default class StackList extends Component<StackListSignature> {
       data-test-kiln-stack-list
     >
       <ShellToolbar>
-        <:default><h1 data-test-kiln-title>{{this.title}}</h1></:default>
+        <:default>
+          <h1 data-test-kiln-title>{{this.title}}</h1>
+          {{#if this.count}}
+            <span class='kiln-list-count' data-test-kiln-list-count>{{this.count}}</span>
+          {{/if}}
+        </:default>
         <:actions>
           <ListActions
             @state={{@state}}

@@ -10,6 +10,7 @@ import '@ember-joinery/ember/joinery.css'
 import '@ember-lattice/theme/lattice.css'
 import './styles/workbench-footer.css'
 import './styles/app.css'
+import './styles/workbench-guide.css'
 
 export default class App extends Application {
   modulePrefix = config.modulePrefix

@@ -243,6 +243,17 @@ export class StackPageHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-stack-main')).attribute('data-view')) ?? ''
   }
 
+  /**
+   * The number of tiles in each row, for example `[2, 2]`: the four cards go two by two. In-page
+   * driver only.
+   */
+  async tileRows(): Promise<number[]> {
+    const tiles = globalThis.document?.querySelectorAll<HTMLElement>('[data-test-kiln-stack-tile]')
+    const rows = new Map<number, number>()
+    for (const tile of tiles ?? []) rows.set(tile.offsetTop, (rows.get(tile.offsetTop) ?? 0) + 1)
+    return [...rows.values()]
+  }
+
   /** The count of columns: 2 when the plan panel is next to the stack, 1 when it is below. */
   async columns(): Promise<number> {
     const main = await this.elementBy(testId('kiln-stack-main')).boundingBox()

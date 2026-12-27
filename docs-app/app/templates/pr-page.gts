@@ -1,6 +1,6 @@
 import { LinkTo } from '@ember/routing'
 
-/** One pull request in Kiln: the tabs, the stack rail and the plan panel. */
+/** One pull request in Kiln: the tabs, the stack in the sidebar and the plan panel. */
 <template>
   <article class='guide-prose'>
     <h1>The pull request page</h1>
@@ -20,9 +20,9 @@ import { LinkTo } from '@ember/routing'
     <p>Each tab shows a count, as on GitHub.</p>
     <ul>
       <li><strong>Conversation</strong>: the description and the timeline of the pull request.</li>
-      <li><strong>Commits</strong>: the commits of the pull request.</li>
-      <li><strong>Checks</strong>: the checks of the head commit, in groups.</li>
       <li><strong>Files changed</strong>: the changed files and their diff.</li>
+      <li><strong>Checks</strong>: the checks of the head commit, in groups.</li>
+      <li><strong>Commits</strong>: the commits of the pull request.</li>
       <li><strong>Polish</strong>: the polish rounds of the pull request, newest first, with the
         findings of each round. A pull request in a Coder insights group shows a hint.</li>
     </ul>
@@ -50,11 +50,22 @@ import { LinkTo } from '@ember/routing'
       that is a claude.ai link opens in the browser.
     </p>
 
-    <h2>The stack rail</h2>
+    <h2>The stack in the sidebar</h2>
     <p>
-      When the pull request is in a stack or in a chain of branches, the stack rail shows each pull
-      request of it, top first. Click a pull request to open it. Kiln keeps the tab. On a phone, the
-      rail is in a menu.
+      The sidebar has a line for each of your stacks. The stack of the pull request also shows its
+      pull requests, top first. Click a pull request to open it.
+    </p>
+
+    <h2>On a phone</h2>
+    <p>
+      On a screen less than 600 px wide, the pull request shows first. The row at the top has the
+      way back to the stack, the place in the stack, and
+      <strong>Menu</strong>. Click
+      <strong>Menu</strong>
+      to open the sidebar. The bar at the bottom has
+      <strong>Open on GitHub</strong>
+      and
+      <strong>Refresh</strong>.
     </p>
 
     <h2>The plan panel</h2>

@@ -3,12 +3,15 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import type RouterService from '@ember/routing/router-service'
-import { Dialog, DropdownMenu } from '@ember-joinery/ember'
+import { ChevronDown } from 'lucide'
+import { Dialog, DropdownMenu, Icon } from '@ember-joinery/ember'
 import type HostService from 'kiln/services/host'
 import type PwaService from 'kiln/services/pwa'
 import type StackListService from 'kiln/services/stack-list'
 import type LiveryService from 'kiln/services/livery'
 import { logoSrc } from '@kiln/stacks'
+
+const COUNT = new Intl.NumberFormat('en')
 
 const BrandMark: TOC<{ Args: { logo: string | null; mark: string } }> = <template>
   {{! The logo is an image, never markup: an SVG in an image runs no script (FR-7). }}
@@ -74,6 +77,14 @@ export default class SidebarAccount extends Component {
     return this.host.appAccount ?? this.host.account
   }
 
+  /** "4,988 GitHub points left" (NFR-6), or an empty text before the first answer. */
+  get points(): string {
+    const points = this.host.pointsLeft
+    return points === null || points === undefined
+      ? ''
+      : `${COUNT.format(points)} GitHub points left`
+  }
+
   /** The accounts of the desktop to switch between (FR-2). The PWA has one sign-in. */
   get accounts(): string[] {
     if (this.host.host?.capabilities().build !== 'desktop') return []
@@ -112,19 +123,23 @@ export default class SidebarAccount extends Component {
     <DropdownMenu @name='account' as |m|>
       <button type='button' class='kiln-brand' data-test-kiln-account-trigger {{m.trigger}}>
         <BrandMark @logo={{this.logo}} @mark={{this.mark}} />
-        <span class='kiln-brand-words'>
-          <span class='kiln-brand-name' data-test-kiln-brand>{{this.name}}</span>
-          {{#if this.login}}
-            <span class='kiln-brand-account'><span
-                data-test-kiln-account-login
-              >{{this.login}}</span>
-              ▾</span>
-          {{/if}}
-        </span>
+        <span class='kiln-brand-name' data-test-kiln-brand>{{this.name}}</span>
+        {{#if this.login}}
+          <span class='kiln-brand-account'><span
+              data-test-kiln-account-login
+            >{{this.login}}</span><Icon
+              @icon={{ChevronDown}}
+              @size={{14}}
+              @strokeWidth={{1.75}}
+            /></span>
+        {{/if}}
       </button>
       <m.Content data-test-kiln-account-content>
         {{#if this.login}}
           <m.Label>Signed in as {{this.login}}</m.Label>
+        {{/if}}
+        {{#if this.points}}
+          <m.Label class='kiln-account-points' data-test-kiln-points>{{this.points}}</m.Label>
         {{/if}}
         {{#if this.accounts.length}}
           <m.Separator />

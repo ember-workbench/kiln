@@ -4,15 +4,17 @@
 // the gate builds dist-site first.
 //
 // The script serves the site on 127.0.0.1 and opens each screen of the demo in Chromium, at 1440
-// and at 2560 px wide: each screen of SCREENS of the click test, then the page of each pull
-// request of the demo. It fails when:
+// and at 2560 px wide, and on a phone of 390 by 844 px (FR-24): each screen of SCREENS of the
+// click test, then the page of each pull request of the demo. It fails when:
 //
 // - the main section of a screen has no text, or shows an empty state;
 // - a pull request page has an empty description, a tab bar with each count at 0, no commit, no
 //   check or no changed file, or a plan in the inspector that names no issue;
 // - the content of the centre pane uses less than LAYOUT.share of its width, or leaves an empty
 //   block wider than LAYOUT.gap px. So a narrow column in the middle of a wide pane fails;
-// - text of the centre pane is on top of other text, or a box with hidden overflow cuts it.
+// - text of the centre pane is on top of other text, or a box with hidden overflow cuts it;
+// - a text of the page has a size that is not in SIZES, the type scale of the app;
+// - on a phone, the page scrolls to the side, or its main heading is not in the first window.
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,15 +42,28 @@ export const DEMO_PRS = Object.freeze([
 /** The widths of the window: the width of the boards, and a wide screen. */
 export const WIDTHS = Object.freeze([1440, 2560])
 
-/** The width of a phone: the loading screens are checked on a phone too (FR-24). */
-export const PHONE = 390
+/** The window of a phone in CSS px: each screen is checked on a phone too (FR-24). */
+export const PHONE = Object.freeze({ width: 390, height: 844 })
 
 /** True for a loading screen (boards Loading A and Loading B): its read of the list does not end. */
 const isLoading = ({ route }) => route.startsWith('?loading=')
 
-/** The widths of the check of one screen: a loading screen also on a phone. */
-export function widthsOf(route) {
-  return isLoading(route) ? [...WIDTHS, PHONE] : WIDTHS
+/** The widths of the check of each screen: the two wide windows, then the phone. */
+export const CHECKED = Object.freeze([...WIDTHS, PHONE.width])
+
+/**
+ * The problems of a screen on a phone (FR-24): `scrollWidth` is the width of the document, and
+ * `headings` the [top, bottom] of each visible `h1` of the centre pane. The page shows first, so
+ * its main heading is whole in the first window.
+ */
+export function phoneProblems({ scrollWidth, headings }) {
+  const problems = []
+  if (scrollWidth > PHONE.width)
+    problems.push(`the page is ${scrollWidth} px wide and scrolls to the side`)
+  if (headings.length === 0) problems.push('the page has no main heading')
+  else if (!headings.some(([top, bottom]) => top >= 0 && bottom <= PHONE.height))
+    problems.push(`the main heading starts at ${headings[0][0]} px, under the first window`)
+  return problems
 }
 
 /**
@@ -133,6 +148,16 @@ export function layoutProblems({ pane, boxes }) {
 /** The tolerance of the text check, in px: two line boxes can touch. */
 const TOUCH = 2
 
+/** The type scale of the app in px (finding 8 of the app polish). The tokens are in app.css. */
+export const SIZES = Object.freeze([12, 13, 14, 16, 20, 28])
+
+/** The texts with a size that is not in the scale: `sizes` is [px, text] for each size of the page. */
+export function sizeProblems(sizes) {
+  return sizes
+    .filter(([px]) => !SIZES.includes(px))
+    .map(([px, text]) => `the text ${label(text)} is ${px} px, not one of ${SIZES.join(', ')}`)
+}
+
 const label = text => JSON.stringify(text.trim().slice(0, 40))
 
 /**
@@ -193,8 +218,9 @@ function readMain() {
   const { document, getComputedStyle, NodeFilter } = globalThis
   const main = document.querySelector('[data-test-kiln-main]')
   const rect = main.getBoundingClientRect()
-  const toolbar = main.querySelector('.kiln-toolbar')
-  const inToolbar = el => toolbar && toolbar.contains(el)
+  // The toolbar, and the bar at the bottom of a phone, stay over the text that scrolls under them.
+  const bars = [...main.querySelectorAll('.kiln-toolbar, .kiln-pr-bottom')]
+  const inBar = el => bars.some(bar => bar.contains(el))
   // Text and boxes that a screen reader does not hear are not content, except the skeleton bars
   // of the loading state (boards Loading A and Loading B): they take the place of the content.
   const hidden = el => el.closest('[aria-hidden="true"]') !== null
@@ -230,7 +256,7 @@ function readMain() {
   let text = ''
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const el = node.nodeType === 3 ? node.parentElement : node
-    if (!el || inToolbar(el) || !el.checkVisibility()) continue
+    if (!el || inBar(el) || !el.checkVisibility()) continue
     if (node.nodeType === 3) {
       if (node.textContent.trim() === '' || hidden(el)) continue
       text += `${node.textContent} `
@@ -277,7 +303,24 @@ function readMain() {
   const body = main.querySelector('[data-test-kiln-pr-description]')?.textContent.trim() ?? ''
   const description = body === 'No description.' ? '' : body
   const plan = document.querySelector('[data-test-kiln-pr-inspector]')?.textContent ?? ''
+  // The first text of each size in the whole page: the sidebar, the centre and the inspector.
+  const sizes = new Map()
+  const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = all.nextNode(); node; node = all.nextNode()) {
+    const el = node.parentElement
+    if (node.textContent.trim() === '' || !el?.checkVisibility() || el.closest('script, style'))
+      continue
+    const px = Math.round(parseFloat(getComputedStyle(el).fontSize) * 100) / 100
+    if (px > 0 && !sizes.has(px)) sizes.set(px, node.textContent)
+  }
+  const headings = [...main.querySelectorAll('h1')]
+    .filter(el => el.checkVisibility())
+    .map(el => el.getBoundingClientRect())
+    .map(r => [Math.round(r.top), Math.round(r.bottom)])
   return {
+    scrollWidth: document.documentElement.scrollWidth,
+    headings,
+    sizes: [...sizes],
     pane: { left: rect.left, right: rect.right },
     boxes,
     texts,
@@ -290,7 +333,8 @@ function readMain() {
 }
 
 async function check(page, demo, { name, route, pr }, width) {
-  await page.setViewportSize({ width, height: 900 })
+  const phone = width === PHONE.width
+  await page.setViewportSize({ width, height: phone ? PHONE.height : 900 })
   await page.goto('about:blank')
   await page.goto(demoUrl(demo, route))
   await page.waitForSelector('[data-test-kiln-main]', { timeout: 20_000 })
@@ -313,6 +357,8 @@ async function check(page, demo, { name, route, pr }, width) {
     ...(pr ? prProblems(read) : []),
     ...(FORMS.includes(name) ? [] : layoutProblems(read)),
     ...textProblems(read.texts),
+    ...sizeProblems(read.sizes),
+    ...(phone ? phoneProblems(read) : []),
   ]
 }
 
@@ -331,7 +377,7 @@ async function main() {
   try {
     const page = await browser.newPage()
     for (const route of args.routes)
-      for (const width of widthsOf(route)) {
+      for (const width of CHECKED) {
         checked++
         const problems = await check(page, demo, route, width)
         if (problems.length === 0) continue

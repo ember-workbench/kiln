@@ -168,16 +168,17 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
   })
 
   // Board Stacks: the Tree writes the issue and the work items as plain words, with no ADR.
-  test('the Tree shows the links as words and the plan line', async function () {
+  test('the Tree leads with the plan of a group, and each row has its issue as words', async function () {
     await startKiln(this.owner)
     await visit('/')
 
+    // The work items are in the panel: stacks-shell-test.ts reads them there.
     await tree()
       .cell(0, 'pr')
-      .text.should.match(/· Plan:\s+Lattice plan,\s+WI-7, WI-8\s*$/)
+      .text.should.match(/^Lattice plan\s+ember-lattice, stack #12 into main$/)
     await tree()
       .cell(3, 'pr')
-      .text.should.match(/· LAT-42\s+· WI-8\s*$/)
+      .text.should.match(/#226, LAT-42,\s+2 of 4\s*$/)
     await a11yAuditChecked()
   })
 

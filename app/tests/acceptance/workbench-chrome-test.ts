@@ -18,7 +18,7 @@ module('Acceptance | the sidebar tools of Kiln', function (hooks) {
     await startKiln(this.owner, stack5Host())
     await visit('/')
     const shell = new ShellHarness(ember())
-    await shell.searchLabel.should.equal('Search pull requests ⌘K')
+    await shell.searchLabel.should.equal('Search ⌘K')
 
     await shell.openSearch()
     const search = new SearchHarness(ember())
@@ -87,7 +87,7 @@ module('Acceptance | the sidebar tools of Kiln', function (hooks) {
     await visit('/')
     const shell = new ShellHarness(ember())
 
-    await shell.nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
+    await shell.nav.should.eql(['Stacks 1', 'Inbox', 'Review requests'])
     await shell.navCurrent.should.equal('Stacks')
 
     await shell.openNav('Review requests')

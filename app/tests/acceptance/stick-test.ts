@@ -54,7 +54,7 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     await visit('/stick')
 
     await value(currentURL).should.equal('/')
-    await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Inbox', 'Review requests'])
+    await new ShellHarness(ember()).nav.should.eql(['Stacks 1', 'Inbox', 'Review requests'])
     await visit(TEMPLATE)
     await value(currentURL).should.equal('/')
     await a11yAuditChecked()
@@ -66,7 +66,7 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     await visit('/stick')
     const shell = new ShellHarness(ember())
     // The link opens the newest plan with estimates, and counts the median of its plan end.
-    await shell.nav.should.eql(['Stacks', 'Inbox', 'Review requests', 'Story stick 38 d'])
+    await shell.nav.should.eql(['Stacks 1', 'Inbox', 'Review requests', 'Story stick 38 d'])
 
     await value(currentURL).should.equal('/stick')
     await shell.navCurrent.should.equal('Story stick')

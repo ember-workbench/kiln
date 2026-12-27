@@ -1,3 +1,4 @@
+import { codeSample } from 'docs-app/code-sample'
 import { LinkTo } from '@ember/routing'
 import GuideStatus from 'docs-app/components/guide-status'
 
@@ -16,7 +17,7 @@ import GuideStatus from 'docs-app/components/guide-status'
 
     <h2>Start it with Docker Compose</h2>
     <p>You need Docker and a clone of the Kiln repo. From the root of the repo:</p>
-    <pre><code>docker compose -f server/compose.yaml up</code></pre>
+    <pre tabindex='0'>{{codeSample 'shell' 'docker compose -f server/compose.yaml up'}}</pre>
     <ul>
       <li>Postgres starts first. The server waits until Postgres is ready.</li>
       <li>The server runs the migrations, then it listens on port 3000.</li>
@@ -91,7 +92,10 @@ import GuideStatus from 'docs-app/components/guide-status'
     </ul>
 
     <h2>Build the image alone</h2>
-    <pre><code>docker build -f server/Dockerfile -t kiln-server .</code></pre>
+    <pre tabindex='0'>{{codeSample
+        'shell'
+        'docker build -f server/Dockerfile -t kiln-server .'
+      }}</pre>
     <p>
       The image runs
       <code>node main.mjs</code>

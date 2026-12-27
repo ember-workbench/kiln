@@ -79,7 +79,7 @@ module('Acceptance | the PWA installs, and its shell works offline (FR-4)', func
     await settled()
 
     const list = new StackListHarness(ember())
-    await list.cards.label.should.equal('Stack #12')
+    await list.cards.label.should.equal('Lattice plan')
     await new OfflineHarness(ember()).should.be.absent()
     await a11yAuditChecked()
   })
@@ -96,7 +96,7 @@ module('Acceptance | the PWA installs, and its shell works offline (FR-4)', func
     await offline.tryAgain()
     await settled()
 
-    await new StackListHarness(ember()).cards.label.should.equal('Stack #12')
+    await new StackListHarness(ember()).cards.label.should.equal('Lattice plan')
     await offline.should.be.absent()
   })
 

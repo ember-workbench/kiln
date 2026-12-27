@@ -15,10 +15,10 @@ function row(title: number, meta: number) {
   return { title: bar(`${title}%`, 13), meta: bar(`${meta}%`, 10) }
 }
 
-const COLUMNS = ['Pull request', 'Review', 'Checks', 'Restack', 'State']
+const COLUMNS = ['Pull request', 'Review', 'Checks', 'Restack']
 
 /**
- * The skeleton of the list (board Loading A): the head of the table and two groups of bars while
+ * The skeleton of the list (board Loading A): two groups of bars, in the rows of the list, while
  * Kiln reads the list for the first time. The bars are Joinery Skeletons with the shimmer of the
  * board (no shimmer with prefers-reduced-motion). A screen reader hears only the status.
  */
@@ -36,7 +36,7 @@ const ListSkeleton: TOC<{ Element: HTMLElement }> = <template>
       {{#each GROUPS as |group|}}
         <tbody>
           <tr class='kiln-skeleton-band'>
-            <td colspan='5'><Skeleton class='kiln-skeleton' style={{group.band}} /></td>
+            <td colspan='4'><Skeleton class='kiln-skeleton' style={{group.band}} /></td>
           </tr>
           {{#each group.rows as |r|}}
             <tr data-test-kiln-skeleton-row data-group={{group.index}}>
@@ -52,7 +52,6 @@ const ListSkeleton: TOC<{ Element: HTMLElement }> = <template>
               <td><Skeleton class='kiln-skeleton' style={{bar '104px' 12}} /></td>
               <td><Skeleton class='kiln-skeleton' style={{bar '86px' 12}} /></td>
               <td><Skeleton class='kiln-skeleton' style={{bar '92px' 12}} /></td>
-              <td><Skeleton class='kiln-skeleton kiln-skeleton-pill' /></td>
             </tr>
           {{/each}}
         </tbody>

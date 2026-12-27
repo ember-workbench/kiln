@@ -203,6 +203,7 @@ export default class StackListService extends Service {
       if (stale()) return
       const at = this.#now()
       // The last polish signals stay on the rows until the next read of the ladders.
+      this.refreshed = forceLinks
       this.loading.done({ ...list, groups: withPolish(list.groups, this.#polish) }, at)
       await waitForPromise(this.#keep(account, kind, { at, answers }))
     } catch (error) {
@@ -258,9 +259,15 @@ export default class StackListService extends Service {
     return (state === LoadState.Cached || state === LoadState.Loading) && this.list !== null
   }
 
-  /** True when an update replaced a list that showed: "Updated just now" (board Loading B). */
+  /** True when Refresh asked for the last read: the user gets an answer to the click. */
+  @tracked refreshed = false
+
+  /**
+   * True when an update replaced the list of the cache (board Loading B), or when Refresh read the
+   * list: "Updated just now", until the next read of the timer.
+   */
   get justUpdated(): boolean {
-    return this.loadState === LoadState.Loaded && this.replacedAt !== null
+    return this.loadState === LoadState.Loaded && (this.replacedAt !== null || this.refreshed)
   }
 
   #now(): number {
@@ -524,16 +531,11 @@ export default class StackListService extends Service {
     return links?.state === 'ok' ? (links.docs.links.pages[prd]?.path ?? null) : null
   }
 
-  /** The last pull request that the user opened, as `owner/repo#number`, or null. */
-  @tracked openedPr: string | null = null
-
   /**
-   * The current pull request (board Stacks tints its row): the last one that the user opened, or
-   * the first one of the demo.
+   * The last pull request that the user opened, as `owner/repo#number`, or null: the Stacks page
+   * tints its row.
    */
-  get currentPr(): string | null {
-    return this.openedPr ?? this.host.demo?.currentPr ?? null
-  }
+  @tracked openedPr: string | null = null
 
   /** The names of the failed checks of each pull request that the stack page read, by id. */
   @tracked failedChecks: Map<string, string[]> = new Map()
@@ -634,6 +636,15 @@ export default class StackListService extends Service {
         }
       })(),
     )
+
+  /**
+   * The name of a stack: the title of its plan when it has one plan, else its label, for example
+   * "Stack #12" (DEC-8 of the ladders and insights PRD).
+   */
+  nameOf = (group: Group): string => {
+    const [line, ...more] = this.planOf(group)
+    return line && more.length === 0 ? line.prd.title : group.label
+  }
 
   /** The plan line of a group. */
   planOf = (group: Group): PlanLine[] =>

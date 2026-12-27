@@ -21,8 +21,8 @@ export interface BarLimits {
   max: number
 }
 
-/** The sidebar: 314 px, as board Main draws it at 1440 px (owner decision 19). */
-export const SIDEBAR: BarLimits = Object.freeze({ min: 240, start: 314, max: 480 })
+/** The sidebar: 280 px, from the approved board of the app polish (314 px before). */
+export const SIDEBAR: BarLimits = Object.freeze({ min: 240, start: 280, max: 480 })
 
 /** The inspector: a page gives its own width (320, 340 or 360 px). */
 export const INSPECTOR: BarLimits = Object.freeze({ min: 280, start: 320, max: 560 })

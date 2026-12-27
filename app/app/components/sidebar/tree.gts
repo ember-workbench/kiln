@@ -2,24 +2,32 @@ import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
-import { ChevronDown } from 'lucide'
-import { Collapsible, Icon } from '@ember-joinery/ember'
+import { Check, Circle, RefreshCw, X, type IconNode } from 'lucide'
+import { Icon } from '@ember-joinery/ember'
 import type RouterService from '@ember/routing/router-service'
-import { ChecksSignal, GroupKind, RestackSignal, type Group, type Member } from '@kiln/stacks'
+import {
+  ChecksSignal,
+  GroupKind,
+  RestackSignal,
+  isGreen,
+  type Group,
+  type Member,
+} from '@kiln/stacks'
+import { stackModels } from 'kiln/components/stack-list/group-head'
 import { prModels } from 'kiln/components/stack-list/text'
 import type StackListService from 'kiln/services/stack-list'
 
-/** The one signal of a pull request in the tree (board Sidebar): the worst first. */
+/** The one signal of a pull request in the sidebar: the worst first. */
 interface Signal {
-  glyph: string
+  icon: IconNode
   label: string
   kind: string
 }
 
-const FAIL: Signal = { glyph: '✕', label: 'Checks fail', kind: 'fail' }
-const RESTACK: Signal = { glyph: '↻', label: 'Needs restack', kind: 'restack' }
-const RUN: Signal = { glyph: '◌', label: 'Checks run', kind: 'run' }
-const PASS: Signal = { glyph: '✓', label: 'Checks pass', kind: 'pass' }
+const FAIL: Signal = { icon: X, label: 'Checks fail', kind: 'fail' }
+const RESTACK: Signal = { icon: RefreshCw, label: 'Needs restack', kind: 'restack' }
+const RUN: Signal = { icon: Circle, label: 'Checks run', kind: 'run' }
+const PASS: Signal = { icon: Check, label: 'Checks pass', kind: 'pass' }
 
 export function signalOf({ signals }: Member): Signal | null {
   if (signals.checks === ChecksSignal.Fail) return FAIL
@@ -31,157 +39,185 @@ export function signalOf({ signals }: Member): Signal | null {
 
 interface Row {
   member: Member
-  /** "3/4" in a stack, else an empty text. */
-  position: string
   signal: Signal | null
   models: (string | number)[]
+  current: 'page' | 'false'
 }
 
-interface StackRows {
-  /** "Stack #12" for a GitHub stack, else null: the pull requests have no stack head. */
-  name: string | null
-  meta: string
+interface StackLine {
+  key: string
+  /** "joegaudet/ember-lattice Stack #12": the repo and the label of the stack, for a test. */
+  id: string
+  /** The name of the plan, or "Stack #12" with no plan. */
+  name: string
+  /** "ember-lattice #12": the repo and the number. */
+  place: string
+  failing: string
+  ready: string
+  route: 'stack' | 'pr'
   models: (string | number)[]
+  /** `page` on the stack page, `true` on the page of one of its pull requests, else `false`. */
+  current: 'page' | 'true' | 'false'
+  /** The pull requests, top first, on the page of one of them. Else no row. */
   rows: Row[]
 }
 
-interface RepoRows {
-  repo: string
-  meta: string
-  stacks: StackRows[]
-}
+const count = (members: Member[], word: string) =>
+  members.length ? `${members.length} ${word}` : ''
+const repoName = (repo: string) => repo.split('/').at(-1) ?? repo
+const shownOnPr = /^(pr|polish-report)$/
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
-
-/** The owner, the repo and the number of a GitHub stack, for its route. */
-function stackModels(group: Group): (string | number)[] {
-  const number = /#stack-(\d+)$/.exec(group.key)?.[1]
-  return number ? [...group.repo.split('/'), Number(number)] : []
-}
-
-function stackRows(group: Group): StackRows {
-  const isStack = group.kind === GroupKind.Stack
-  return {
-    name: isStack ? group.label : null,
-    meta: isStack ? `${group.size} into ${group.base}` : '',
-    models: isStack ? stackModels(group) : [],
-    rows: group.members.map(member => ({
-      member,
-      position: isStack ? `${member.depth + 1}/${group.size}` : '',
-      signal: signalOf(member),
-      models: prModels(member.pr),
-    })),
-  }
-}
-
-const PrLink: TOC<{ Args: { row: Row; current: boolean } }> = <template>
+const PrLink: TOC<{ Args: { row: Row } }> = <template>
   <LinkTo
     @route='pr'
     @models={{@row.models}}
-    class='kiln-side-tree-pr'
-    aria-current={{if @current 'page' 'false'}}
+    class='kiln-side-pr'
+    aria-current={{@row.current}}
+    title={{@row.member.pr.title}}
+    data-signal={{@row.signal.label}}
     data-test-kiln-tree-line
     data-test-kiln-tree-pr
   >
-    <span class='kiln-side-tree-pos'>{{@row.position}}</span>
-    <span class='kiln-side-tree-title'>#{{@row.member.pr.number}}
+    <span class='kiln-side-pr-title'><span
+        class='kiln-side-pr-number'
+      >#{{@row.member.pr.number}}</span>
       {{@row.member.pr.title}}</span>
     {{#if @row.signal}}
-      <span
-        class='kiln-side-tree-signal'
-        data-signal={{@row.signal.kind}}
-        role='img'
-        aria-label={{@row.signal.label}}
-        title={{@row.signal.label}}
-      >{{@row.signal.glyph}}</span>
+      <Icon
+        @icon={{@row.signal.icon}}
+        @size={{14}}
+        @strokeWidth={{1.75}}
+        @label={{@row.signal.label}}
+        class='kiln-side-signal'
+        data-kind={{@row.signal.kind}}
+      />
     {{/if}}
   </LinkTo>
 </template>
 
-const StackHead: TOC<{ Args: { repo: string; stack: StackRows } }> = <template>
+const StackLink: TOC<{ Args: { stack: StackLine } }> = <template>
   <LinkTo
-    @route='stack'
+    @route={{@stack.route}}
     @models={{@stack.models}}
-    class='kiln-side-tree-stack-head'
-    data-test-kiln-tree-stack='{{@repo}} {{@stack.name}}'
+    class='kiln-side-stack'
+    aria-current={{@stack.current}}
+    data-test-kiln-tree-stack={{@stack.id}}
     data-test-kiln-tree-line
   >
-    <span class='kiln-side-tree-stack-name'>{{@stack.name}}</span>
-    <span class='kiln-side-tree-meta'>{{@stack.meta}}</span>
+    <span class='kiln-side-stack-name'>{{@stack.name}}</span>
+    <span class='kiln-side-stack-meta'>{{@stack.place}}{{#if @stack.failing}},
+        <span class='kiln-side-stack-failing'>{{@stack.failing}}</span>{{/if}}{{#if @stack.ready}},
+        {{@stack.ready}}{{/if}}</span>
   </LinkTo>
 </template>
 
 /**
- * The tree of the sidebar (board Sidebar): each repo of the list, its stacks and their pull
- * requests, with the position, the title and one signal. The heads of the repos and the stacks
- * stay at the top while the tree scrolls. A repo head hides and shows its stacks. A pull request
- * opens its page, and the tree marks the pull request of the page.
+ * The open stacks of the sidebar (finding 4 of the app polish): one line for each stack, with the
+ * name of its plan, its place, and how many of its pull requests fail and are ready. The Stacks
+ * page lists the pull requests, so the sidebar does not list them again. On the page of a pull
+ * request, its stack also shows its pull requests, top first, and marks the one of the page.
  *
- * It is plain links in a Joinery Collapsible for each repo: the rows are links to pages, not the
- * cells of a Lattice grid, and the Joinery Sidebar menu needs SidebarProvider (see the sidebar).
+ * It is plain links: the rows are links to pages, not the cells of a Lattice grid, and the Joinery
+ * Sidebar menu needs SidebarProvider (see the sidebar).
  */
 export default class SidebarTree extends Component {
   @service declare router: RouterService
   @service('stack-list') declare stackList: StackListService
 
-  get repos(): RepoRows[] {
-    const byRepo = new Map<string, StackRows[]>()
-    for (const group of this.stackList.created?.groups ?? []) {
-      const stacks = byRepo.get(group.repo) ?? []
-      stacks.push(stackRows(group))
-      byRepo.set(group.repo, stacks)
-    }
-    return [...byRepo].map(([repo, stacks]) => ({
-      repo,
-      meta: plural(stacks.filter(stack => stack.name !== null).length, 'stack'),
-      stacks,
+  get groups(): Group[] {
+    return this.stackList.created?.groups ?? []
+  }
+
+  /** The pull request of the page, for example "a/b#229", or null on another page. */
+  get currentPr(): string | null {
+    const route = this.router.currentRoute
+    if (!route || !shownOnPr.test(route.name)) return null
+    const { owner, repo, number } = route.params ?? {}
+    return `${owner}/${repo}#${number}`
+  }
+
+  /** The stack of the page, for example "a/b#stack-12", or null on another page. */
+  get currentStack(): string | null {
+    const route = this.router.currentRoute
+    if (route?.name !== 'stack') return null
+    const { owner, repo, number } = route.params ?? {}
+    return `${owner}/${repo}#stack-${number}`
+  }
+
+  holdsCurrent(group: Group): boolean {
+    return group.members.some(({ pr }) => `${pr.repo}#${pr.number}` === this.currentPr)
+  }
+
+  rowsOf(group: Group): Row[] {
+    return group.members.map(member => ({
+      member,
+      signal: signalOf(member),
+      models: prModels(member.pr),
+      current: `${member.pr.repo}#${member.pr.number}` === this.currentPr ? 'page' : 'false',
     }))
   }
 
-  /** The repo and the number of the pull request of the page, for example "a/b#229". */
-  get current(): string | null {
-    const route = this.router.currentRoute
-    const params = route?.params ?? {}
-    if (!route || !/^(pr|polish-report)$/.test(route.name)) return null
-    return `${params['owner']}/${params['repo']}#${params['number']}`
+  get stacks(): StackLine[] {
+    return this.groups.filter(group => group.kind !== GroupKind.Single).map(this.lineOf)
   }
 
-  isCurrent = (row: Row): boolean =>
-    this.current === `${row.member.pr.repo}#${row.member.pr.number}`
+  lineOf = (group: Group): StackLine => {
+    const models = stackModels(group)
+    const open = this.holdsCurrent(group)
+    return {
+      key: group.key,
+      id: `${group.repo} ${group.label}`,
+      name: this.stackList.nameOf(group),
+      place: models ? `${repoName(group.repo)} #${models[2]}` : repoName(group.repo),
+      failing: count(
+        group.members.filter(member => member.signals.checks === ChecksSignal.Fail),
+        'failing',
+      ),
+      ready: count(
+        group.members.filter(member => isGreen(member.pr)),
+        'ready',
+      ),
+      // A chain of branches has no page: its line opens its pull request at the base.
+      route: models ? 'stack' : 'pr',
+      models: models ?? prModels(group.members.at(-1)!.pr),
+      current: group.key === this.currentStack ? 'page' : open ? 'true' : 'false',
+      rows: open ? this.rowsOf(group) : [],
+    }
+  }
+
+  /** The pull request of the page when it is in no stack: the sidebar shows it under the stacks. */
+  get single(): Row | null {
+    const group = this.groups.find(
+      group => group.kind === GroupKind.Single && this.holdsCurrent(group),
+    )
+    return group ? (this.rowsOf(group)[0] ?? null) : null
+  }
 
   <template>
     <div class='kiln-side-tree' data-test-kiln-side-tree>
-      {{#each this.repos key='repo' as |repo|}}
-        <Collapsible @defaultOpen={{true}} class='kiln-side-tree-repo' as |c|>
-          <button
-            type='button'
-            class='kiln-side-tree-repo-head'
-            data-test-kiln-tree-repo={{repo.repo}}
-            data-test-kiln-tree-line
-            {{c.trigger}}
-          >
-            <Icon @icon={{ChevronDown}} @size={{12}} class='kiln-side-tree-chevron' />
-            <span class='kiln-side-tree-repo-name'>{{repo.repo}}</span>
-            <span class='kiln-side-tree-meta'>{{repo.meta}}</span>
-          </button>
-          <c.Content>
-            {{#each repo.stacks as |stack|}}
-              <div class='kiln-side-tree-stack'>
-                {{#if stack.name}}
-                  <StackHead @repo={{repo.repo}} @stack={{stack}} />
-                {{/if}}
-                <ul class='kiln-side-tree-prs'>
+      {{#if this.stacks.length}}
+        <p class='kiln-side-label' id='kiln-side-stacks'>Open stacks</p>
+        <ul class='kiln-side-stacks' aria-labelledby='kiln-side-stacks'>
+          {{#each this.stacks key='key' as |stack|}}
+            <li>
+              <StackLink @stack={{stack}} />
+              {{#if stack.rows.length}}
+                <ul class='kiln-side-prs' aria-label='Pull requests of {{stack.name}}'>
                   {{#each stack.rows key='member.pr.id' as |row|}}
-                    <li>
-                      <PrLink @row={{row}} @current={{this.isCurrent row}} />
-                    </li>
+                    <li><PrLink @row={{row}} /></li>
                   {{/each}}
                 </ul>
-              </div>
-            {{/each}}
-          </c.Content>
-        </Collapsible>
-      {{/each}}
+              {{/if}}
+            </li>
+          {{/each}}
+        </ul>
+      {{/if}}
+      {{#if this.single}}
+        <p class='kiln-side-label' id='kiln-side-single'>Not in a stack</p>
+        <ul class='kiln-side-prs kiln-side-single' aria-labelledby='kiln-side-single'>
+          <li><PrLink @row={{this.single}} /></li>
+        </ul>
+      {{/if}}
     </div>
   </template>
 }
