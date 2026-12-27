@@ -318,25 +318,66 @@ describe('POST /hooks/github', () => {
     expect((await stored()).issue(ID[0]!)!.state).toBe('started')
   })
 
-  it('moves the issue to Done at the merge for each author, with no look-up', async () => {
-    const { app: server, asked } = app(SECRET, ORG, new GitHubOrgError('GitHub failed'))
-    for (const [n, from] of [
-      [1, 'bo/kiln'],
-      [2, null],
+  it('uses the rule of the author at the merge too', async () => {
+    const { app: server, asked } = app(SECRET, ORG, ['ana'])
+    for (const [n, pr, moved] of [
+      [1, { from: 'bo/kiln', author: 'bo', association: 'CONTRIBUTOR' }, []],
+      [1, { from: null, author: 'bo', association: 'NONE' }, []],
+      [1, { from: 'ana/kiln', author: 'ana', association: 'CONTRIBUTOR' }, ['KLN-1']],
+      [2, { from: null, author: 'ana', association: 'NONE' }, ['KLN-2']],
+      [3, { from: 'cy/kiln', author: 'cy', association: 'COLLABORATOR' }, ['KLN-3']],
     ] as const) {
-      const pr = { branch: `kln-${n}-x`, from, author: 'bo', association: 'NONE' }
-      const res = await server.fetch(hook(payload('pull-request-closed', pr)))
-      expect(await res.json()).toEqual({ moved: [`KLN-${n}`], state: 'done' })
+      const body = payload('pull-request-closed', { branch: `kln-${n}-x`, ...pr })
+      const res = await server.fetch(hook(body))
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual(moved.length ? { moved, state: 'done' } : { moved: [] })
     }
+    expect(asked).toEqual(['bo', 'bo', 'ana', 'ana'])
+  })
+
+  it('looks up the author only when the pull request names an issue that exists', async () => {
+    const { app: server, asked } = app(SECRET, ORG, new GitHubOrgError('GitHub failed'))
+    const pr = { from: 'bo/kiln', author: 'bo', association: 'NONE', title: 'Board', body: '' }
+    for (const branch of ['stick-edits', 'kln-99-nothing', 'abc-1-another-tracker'])
+      for (const name of ['pull-request-opened', 'pull-request-closed'] as const) {
+        const res = await server.fetch(hook(payload(name, { ...pr, branch })))
+        expect(res.status).toBe(200)
+        expect(await res.json()).toEqual({ moved: [] })
+      }
     expect(asked).toEqual([])
   })
 
-  it('reads a pull request with no head repo and no user, and moves nothing at open', async () => {
+  it.each(['dependabot[bot]', 'renovate[bot]'])(
+    'reads the branch and the title of a pull request of %s, not the description',
+    async author => {
+      const { app: server } = app()
+      const pr = { author, association: 'CONTRIBUTOR', branch: 'bump-1', title: 'Bump one' }
+      for (const name of ['pull-request-opened', 'pull-request-closed'] as const) {
+        const res = await server.fetch(hook(payload(name, { ...pr, body: 'Fixes KLN-1' })))
+        expect(await res.json()).toEqual({ moved: [] })
+      }
+      const title = payload('pull-request-opened', { ...pr, title: 'KLN-2 Bump one' })
+      expect(await (await server.fetch(hook(title))).json()).toMatchObject({ moved: ['KLN-2'] })
+      const branch = payload('pull-request-opened', { ...pr, branch: 'kln-3-bump' })
+      expect(await (await server.fetch(hook(branch))).json()).toMatchObject({ moved: ['KLN-3'] })
+    },
+  )
+
+  it('reads the description of a pull request of another app of the org', async () => {
+    const pr = { author: 'kiln[bot]', branch: 'stick-edits', title: 'Board', body: 'Fixes KLN-1' }
+    const res = await app().app.fetch(hook(payload('pull-request-opened', pr)))
+    expect(await res.json()).toEqual({ moved: ['KLN-1'], state: 'review' })
+  })
+
+  it('reads a pull request with no head repo and no user, and moves nothing', async () => {
     const { app: server, asked } = app()
-    const body = payload('pull-request-opened', { from: null, author: null, association: 'NONE' })
-    const res = await server.fetch(hook(body))
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ moved: [] })
+    for (const name of ['pull-request-opened', 'pull-request-closed'] as const) {
+      const res = await server.fetch(
+        hook(payload(name, { from: null, author: null, association: 'NONE' })),
+      )
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ moved: [] })
+    }
     expect(asked).toEqual([])
   })
 

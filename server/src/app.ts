@@ -19,7 +19,7 @@ import { exportWorkspace } from './export.ts'
 import { syncFlagIssues } from './flag-issues.ts'
 import { checkTokenApp, githubUser } from './github.ts'
 import { benchdogHook } from './benchdog-hook.ts'
-import { allowedMove, pullRequestMove, signatureOk } from './hooks.ts'
+import { pullRequestMove, signatureOk } from './hooks.ts'
 import { KILN_METRICS, readMetricSamples } from '@kiln/flags/metrics'
 import { BenchdogError } from './benchdog.ts'
 import { benchdogOf, ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
@@ -344,11 +344,13 @@ export function createApp(given: ServerDeps): Hono {
       return c.json({ error: 'Kiln cannot read the pull request event' }, 400)
     }
     const what = `${event} ${move.action} ${move.pr.repo}#${move.pr.number}`
-    const allowed = await allowedMove(move, deps.isMember).catch((error: unknown) => {
-      if (error instanceof GitHubOrgError) deps.log(`roles: ${error.message}`)
-      throw error
-    })
-    return done(what, await deps.tracker.movePullRequest(allowed))
+    const result = await deps.tracker
+      .movePullRequest(move, deps.isMember)
+      .catch((error: unknown) => {
+        if (error instanceof GitHubOrgError) deps.log(`roles: ${error.message}`)
+        throw error
+      })
+    return done(what, result)
   })
 
   // FR-19 and FR-20: the audit sink of Benchdog posts each entry of its audit log.

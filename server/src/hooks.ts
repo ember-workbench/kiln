@@ -113,11 +113,18 @@ const ROLE_ASSOCIATIONS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
  *   https://docs.github.com/pull-requests/how-tos/create-pull-requests/creating-a-pull-request
  * - The branch is in a fork, and `author_association` names a role.
  *
- * A webhook can name a private member of the org CONTRIBUTOR or NONE, so `allowedMove` looks up
+ * A webhook can name a private member of the org CONTRIBUTOR or NONE, so `authorMayMove` looks up
  * each other author in the org.
  */
 const showsRole = ({ pull_request: p, repository }: PullRequestHookWire) =>
   p.head.repo?.full_name === repository.full_name || ROLE_ASSOCIATIONS.has(p.author_association)
+
+/**
+ * The bots that quote the release notes of a package in the description. A key in that text is not
+ * a key of the pull request, so only the branch and the title of these bots count. An agent app
+ * writes its own description, so its description counts.
+ */
+const QUOTING_BOTS = new Set(['dependabot[bot]', 'renovate[bot]'])
 
 /** The step of an event, or null when it moves no issue. */
 function stepOf({ action, pull_request: p, repository }: PullRequestHookWire) {
@@ -136,6 +143,7 @@ export function pullRequestMove(raw: unknown, now: number, org: string): PullReq
   const hook = readValue(PullRequestHookValue, raw).value
   const p = hook.pull_request
   const step = isRepoOf(org, hook.repository.full_name) ? stepOf(hook) : null
+  const login = p.user?.login ?? null
   const mergedAt = p.merged_at === null ? NaN : Date.parse(p.merged_at)
   return {
     action: hook.action,
@@ -145,24 +153,21 @@ export function pullRequestMove(raw: unknown, now: number, org: string): PullReq
       number: p.number,
       head: p.head.ref,
       title: p.title,
-      body: p.body ?? '',
+      body: login !== null && QUOTING_BOTS.has(login) ? '' : (p.body ?? ''),
     },
-    author: { login: p.user?.login ?? null, hasRole: showsRole(hook) },
+    author: { login, hasRole: showsRole(hook) },
     at: step === PullRequestStep.Merge && Number.isFinite(mergedAt) ? mergedAt : now,
   }
 }
 
 /**
- * The move with the rule of the author (FR-15): an open pull request moves an issue when its
- * author has a role in the repo or in the org. When the payload shows none, `isMember` looks up
- * the author in the org. A merge has no rule of the author, because a person with write access to
- * the repo did it. Throws the error of `isMember`.
+ * True when the author of the pull request may move its issue (FR-15): the author has a role in
+ * the repo or in the org. The rule is the same at open and at the merge. When the payload shows no
+ * role, `isMember` looks up the author in the org. Throws the error of `isMember`.
  */
-export async function allowedMove(
-  move: PullRequestMove,
+export async function authorMayMove(
+  { author: { login, hasRole } }: PullRequestMove,
   isMember: (login: string) => Promise<boolean>,
-): Promise<PullRequestMove> {
-  const { login, hasRole } = move.author
-  if (move.step !== PullRequestStep.Open || hasRole) return move
-  return login !== null && (await isMember(login)) ? move : { ...move, step: null }
+): Promise<boolean> {
+  return hasRole || (login !== null && (await isMember(login)))
 }
