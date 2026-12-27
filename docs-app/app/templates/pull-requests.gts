@@ -46,10 +46,14 @@ import GuideStatus from 'docs-app/components/guide-status'
       the stack does not move it either, because the work is not on the trunk yet.
     </p>
     <p>
-      An open pull request moves the issue when its author has a role in the repo or in the GitHub
-      org. An owner, a member and a collaborator can also use a branch of a fork. A pull request of
-      Dependabot or of an app of the org has its branch in the repo, so it moves the issue too. For
-      each other author, the issue moves to Done at the merge.
+      The author of the pull request must have a role in the repo or in the GitHub org, at open and
+      at the merge. An owner, a member and a collaborator can also use a branch of a fork. A pull
+      request of an app of the org has its branch in the repo, so it moves the issue too. A pull
+      request of a person with no role moves no issue. A maintainer moves the issue by hand.
+    </p>
+    <p>
+      The description of a pull request of Dependabot or Renovate quotes release notes. So Kiln
+      reads only its branch and its title.
     </p>
     <p>
       An issue in Triage leaves Triage only with a full estimate. With no estimate, the issue stays,

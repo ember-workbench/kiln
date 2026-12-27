@@ -307,14 +307,19 @@ The Electron binary downloads when it starts for the first time.
     other event answers 200 with no move. `Tracker.movePullRequest` finds the key with
     `findIssue` of `@kiln/stacks` and the prefixes of the ledger. It moves the issue with
     `moveByPullRequest` of `@kiln/tracker-docs`, as GitHub, in the lock of the team, then runs
-    the pass. Open, open again and ready for review give In review, when the author has a role in
-    the repo or the org (`allowedMove`): a branch of the same repo (this includes Dependabot and
-    the apps of the org), or `author_association` OWNER, MEMBER or COLLABORATOR. A webhook can name
-    a private member CONTRIBUTOR or NONE, so `isMember` of `src/org-roles.ts` looks up each other
-    author with the installation token of the roles. When GitHub fails, the hook answers 503, and
-    the owner delivers the event again. A merge has no rule of the author. A merge into the default
+    the pass. Open, open again and ready for review give In review. A merge into the default
     branch gives Done. A move only goes forward. A refused move is logged and answers 200. The
     HTTP functions have a tracker whose bus only publishes: only `startRooms` opens the LISTEN.
+    - The author must have a role in the repo or the org, at open and at the merge
+      (`authorMayMove`): a branch of the same repo (this includes the apps of the org), or
+      `author_association` OWNER, MEMBER or COLLABORATOR. A pull request of a person with no role
+      moves no issue; a maintainer moves the issue by hand.
+    - A webhook can name a private member CONTRIBUTOR or NONE. So `isMember` of `src/org-roles.ts`
+      looks up each other author with the installation token of the roles. It runs only when the
+      pull request names an issue that exists. When GitHub fails, the hook answers 503, and the
+      owner delivers the event again.
+    - For Dependabot and Renovate (`QUOTING_BOTS`), only the branch and the title name the issue:
+      the description quotes release notes.
   - `POST /hooks/benchdog` (`src/benchdog-hook.ts`, Tracker WI-18, FR-19 and FR-20) takes each
     entry of the webhook audit sink of Benchdog. It checks `x-benchdog-signature` with
     `KILN_BENCHDOG_WEBHOOK_SECRET`, and with no secret it refuses each entry. It reads the entry
