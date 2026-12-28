@@ -29,9 +29,11 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
       'github:graphql',
       'github:graphql',
       'github:graphql',
+      'github:graphql',
     ])
     await value(() => callsOf(host)).should.eql([
       'KilnList joegaudet',
+      'KilnFirstList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
       'KilnLadders joegaudet',
@@ -119,6 +121,7 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await new StackListHarness(ember()).shownView.should.equal('tree')
     await value(() => callsOf(host)).should.eql([
       'KilnList joegaudet',
+      'KilnFirstList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
       'KilnLadders joegaudet',
@@ -153,6 +156,7 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await new StackListHarness(ember()).shownView.should.equal('tree')
     await value(() => callsOf(host)).should.eql([
       'KilnList octo-app',
+      'KilnFirstList octo-app',
       'KilnRestack octo-app',
       'KilnLinks octo-app',
       'KilnLadders octo-app',

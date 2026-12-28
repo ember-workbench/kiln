@@ -26,8 +26,9 @@ export function checksText(pr: PullRequest): string {
   return `${counts.total} ${counts.total === 1 ? 'check' : 'checks'}`
 }
 
-/** "+188 −4", with U+2212 for the minus, as the board shows it. */
-export const linesText = (pr: PullRequest): string => `+${pr.additions} −${pr.deletions}`
+/** "+188 −4", with U+2212 for the minus, as the board shows it. Empty for a first row. */
+export const linesText = (pr: PullRequest): string =>
+  pr.partial ? '' : `+${pr.additions} −${pr.deletions}`
 
 /** The foot of the rail: "main at 3e9f0c2 · the stack needs no restack". */
 export interface RailFoot {

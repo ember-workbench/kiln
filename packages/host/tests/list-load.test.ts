@@ -35,6 +35,24 @@ describe('ListLoad: the load of the list (boards Loading A and Loading B)', () =
     expect(load.justUpdated).toBe(false)
   })
 
+  it('Loading, first rows: they show while the read runs, with no time of a list yet', () => {
+    const load = new ListLoad<typeof LIST>()
+    load.read()
+    load.firstRows(LIST)
+    expect(load.state).toBe(LoadState.Loading)
+    expect([load.list, load.at]).toEqual([LIST, null])
+    expect([load.firstRead, load.updating, load.cached]).toEqual([false, true, false])
+    load.done(NEWER, AT)
+    expect([load.list, load.at, load.justUpdated]).toEqual([NEWER, AT, false])
+  })
+
+  it('first rows never replace a list that shows', () => {
+    const load = new ListLoad<typeof LIST>()
+    load.fromCache(LIST, AT)
+    load.read()
+    expect(load.can.firstRows).toBe(false)
+  })
+
   it('Loading → Failed: the first read fails, and the error shows with no list', () => {
     const load = new ListLoad<typeof LIST>()
     load.read()

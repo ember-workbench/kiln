@@ -14,6 +14,8 @@ const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-di
 function stateText(state: StackListService): string {
   if (state.updating && state.updatedAt !== null)
     return `From ${TIME.format(state.updatedAt)} · Kiln updates the list`
+  // The first rows show, and the full list is on its way.
+  if (state.updating) return 'Kiln reads the checks'
   return state.justUpdated ? 'Updated just now' : ''
 }
 

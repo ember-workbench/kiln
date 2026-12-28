@@ -79,6 +79,7 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     // The stick reads the links that the list read: no new query.
     await value(() => callsOf(host)).should.eql([
       'KilnList joegaudet',
+      'KilnFirstList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
       'KilnLadders joegaudet',

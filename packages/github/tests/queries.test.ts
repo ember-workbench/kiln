@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { validate } from '@octokit/graphql-schema'
 import {
+  FIRST_LIST_QUERY,
   LIST_QUERY,
   PR_QUERY,
   PR_HISTORY_QUERY,
@@ -22,6 +23,17 @@ import {
 describe('the queries are valid against the GitHub schema', () => {
   it('the list query', () => {
     expect(validate(LIST_QUERY).map(e => e.message)).toEqual([])
+  })
+
+  // GitHub computes the merge state, the lines, the checks and the counts of the other lists for
+  // each list. For 50 pull requests that is 3 seconds more than the names, the branches and the
+  // stacks (measured on 2026-12-28), so the first visit asks for those first.
+  it('the first list query, with no field that GitHub must compute', () => {
+    expect(validate(FIRST_LIST_QUERY).map(e => e.message)).toEqual([])
+    for (const slow of ['merge', 'additions', 'deletions', 'statusCheckRollup', '$inbox'])
+      expect(FIRST_LIST_QUERY).not.toContain(slow)
+    for (const field of ['title', 'baseRefName', 'headRefName', 'reviewDecision', 'stackEntry'])
+      expect(FIRST_LIST_QUERY).toContain(field)
   })
 
   it('the restack query for three pull requests', () => {
@@ -93,6 +105,7 @@ describe('the queries are valid against the GitHub schema', () => {
 
   it('each query asks for the cost and the rest of the points', () => {
     for (const query of [
+      FIRST_LIST_QUERY,
       LIST_QUERY,
       restackQuery([]).query,
       linksQuery([]).query,
