@@ -9,6 +9,7 @@ import { databaseConfig, databaseOn, poolConfig, type KilnDatabase } from '@kiln
 import { readFlagEnv } from '@kiln/flags'
 import { createApp } from './app.ts'
 import { readServerEnv, type ServerEnv } from './config.ts'
+import { appCredentials } from './github.ts'
 import { installationTokens } from './github-app.ts'
 import { migrateServer } from './migrate.ts'
 import { orgRoles, type OrgRoles } from './org-roles.ts'
@@ -86,6 +87,8 @@ const startDatabase = once(async (source): Promise<Database> => {
 /** The HTTP routes of this instance: GET /health, POST /session, the flags and Operate. */
 export const startServer = once(async (source): Promise<Hono> => {
   const { env, db, pool, grants } = await startDatabase(source)
+  // Each sign-in says it too, but a server with no sign-in yet says nothing.
+  appCredentials({ env, log: logLine }, 'kiln server')
   const flagEnv = readFlagEnv(source)
   // Waffle by SQL: a read-only role on the database of the Django app (the guide, Flag sources).
   const waffle = flagEnv.KILN_WAFFLE_DATABASE_URL
@@ -97,6 +100,7 @@ export const startServer = once(async (source): Promise<Hono> => {
     flagEnv,
     ...(waffle ? { waffleQuery: async (sql: string) => (await waffle.query(sql)).rows } : {}),
     grants,
+    isMember: grants.isMember,
     fetch: (input, init) => globalThis.fetch(input, init),
     tracker: await publishingTracker(env, db, pool, grants),
     now: () => Date.now(),

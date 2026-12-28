@@ -29,6 +29,8 @@ export interface FakeOrg {
   owners?: string[]
   /** The team slug, and the logins with an active membership. */
   teams?: Record<string, string[]>
+  /** The logins with an active membership and no team. */
+  members?: string[]
   /** The logins with a pending invitation to the org. */
   pending?: string[]
   /** The status of each answer while it is set: GitHub fails. */
@@ -67,7 +69,9 @@ export function fakeGitHub(org: FakeOrg = {}) {
       parts[3] === 'memberships'
     ) {
       const login = parts[4]!.toLowerCase()
-      const inTeam = Object.values(org.teams ?? {}).some(team => lower(team).includes(login))
+      const inTeam = [org.members, ...Object.values(org.teams ?? {})].some(team =>
+        lower(team).includes(login),
+      )
       const owner = lower(org.owners).includes(login)
       const pending = lower(org.pending).includes(login)
       if (!owner && !inTeam && !pending) return json({ message: 'Not Found' }, 404)

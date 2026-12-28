@@ -17,8 +17,10 @@
     "head": {
       "label": "joegaudet:kln-1-stick-edits",
       "ref": "kln-1-stick-edits",
-      "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e"
+      "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "repo": { "id": 1296269, "name": "kiln", "full_name": "joegaudet/kiln" }
     },
+    "author_association": "OWNER",
     "base": {
       "label": "joegaudet:main",
       "ref": "main",

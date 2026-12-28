@@ -13,7 +13,7 @@
 //
 // The grants have no tenant, so a role applies in each team and in each environment. When GitHub
 // or the token fails, `grantsFor` throws a `GitHubOrgError`: each caller refuses access.
-import { githubOrgRoles, type Grant, type GrantStore } from '@benchdog-ts/authz'
+import { githubOrgRoles, GitHubOrgError, type Grant, type GrantStore } from '@benchdog-ts/authz'
 import { Role, SERVICE_ID } from './policy.ts'
 
 /** The roles of the Kiln teams, from the lowest to the highest. */
@@ -42,8 +42,43 @@ export interface OrgRolesOptions {
 export type GrantSource = Pick<GrantStore, 'grantsFor'>
 
 export interface OrgRoles extends GrantSource {
+  /**
+   * True when the login is an active member of the org, also when the membership is private and
+   * when the login is in no team. Throws a `GitHubOrgError` when GitHub or the token fails.
+   */
+  isMember(login: string): Promise<boolean>
   /** Removes one login, or each login, from the cache. */
   invalidate(login?: string): void
+}
+
+/**
+ * GET /orgs/{org}/memberships/{username}, the first call of `githubOrgRoles`. That one gives no
+ * role to a member with no team, so it cannot tell the member from another login.
+ * https://docs.github.com/rest/orgs/members#get-organization-membership-for-a-user
+ */
+async function isMember(options: OrgRolesOptions, login: string): Promise<boolean> {
+  const path = `/orgs/${encodeURIComponent(options.org)}/memberships/${encodeURIComponent(login)}`
+  const failed = (reason: unknown, status?: number) =>
+    new GitHubOrgError(`GitHub GET ${path} failed: ${String(reason)}`, status ? { status } : {})
+  let res: Response
+  try {
+    const token = await options.token()
+    const api = (options.apiUrl ?? 'https://api.github.com').replace(/\/+$/, '')
+    res = await (options.fetch ?? globalThis.fetch)(`${api}${path}`, {
+      headers: {
+        accept: 'application/vnd.github+json',
+        authorization: `Bearer ${token}`,
+        'x-github-api-version': '2022-11-28',
+        'user-agent': 'kiln-server',
+      },
+    })
+  } catch (error) {
+    throw failed(error)
+  }
+  if (res.status === 404) return false
+  if (!res.ok) throw failed(res.status, res.status)
+  const membership = (await res.json().catch(() => null)) as { state?: unknown } | null
+  return membership?.state === 'active'
 }
 
 export function orgRoles(options: OrgRolesOptions): OrgRoles {
@@ -83,6 +118,7 @@ export function orgRoles(options: OrgRolesOptions): OrgRoles {
       if (dashboardRole) roles.push(dashboardRole)
       return roles.map((role): Grant => ({ subject: login, role }))
     },
+    isMember: login => isMember(options, login),
     invalidate(login) {
       kiln.invalidate(login)
       dashboard.invalidate(login)

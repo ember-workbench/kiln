@@ -47,7 +47,7 @@ import {
 import { sql } from 'kysely'
 import { randomUUID } from 'node:crypto'
 import { AGENT_COMMENTS, AGENT_THREADS, ToolError } from './agents.ts'
-import type { PullRequestMove } from './hooks.ts'
+import { authorMayMove, type PullRequestMove } from './hooks.ts'
 import type { KilnUser } from './sessions.ts'
 import { GitHubOrgError } from '@benchdog-ts/authz'
 import type { GrantSource } from './org-roles.ts'
@@ -191,11 +191,16 @@ export class Tracker {
 
   /**
    * Moves the issue of a pull request (FR-15): the key in the branch, the title or after a magic
-   * word, of a team of the ledger. The move has the author GitHub, with the pull request as its
-   * ID. The load, the check and the write run in the lock of the team, so two deliveries at one
-   * time write one event. Then the pass projects the move. Gives the keys that moved.
+   * word, of a team of the ledger. The author of the pull request must have a role
+   * (`authorMayMove`): `isMember` runs only for a key of an issue that exists, and its error goes
+   * to the caller. The move has the author GitHub, with the pull request as its ID. The load, the
+   * check and the write run in the lock of the team, so two deliveries at one time write one
+   * event. Then the pass projects the move. Gives the keys that moved.
    */
-  async movePullRequest(move: PullRequestMove): Promise<{ moved: string[]; state?: string }> {
+  async movePullRequest(
+    move: PullRequestMove,
+    isMember: (login: string) => Promise<boolean>,
+  ): Promise<{ moved: string[]; state?: string }> {
     const step = move.step
     if (!step) return { moved: [] }
     const found = findIssue(move.pr, new Set(await this.#ledger.prefixes()))
@@ -207,7 +212,7 @@ export class Tracker {
       .where('workspace', '=', WORKSPACE)
       .where('issue', '=', resolved.issue)
       .executeTakeFirst()
-    if (!row) return { moved: [] }
+    if (!row || !(await authorMayMove(move, isMember))) return { moved: [] }
     const pr = `${move.pr.repo}#${move.pr.number}`
     const author = { actor: { kind: ActorKind.GitHub, id: pr }, at: move.at, origin: SERVER_ORIGIN }
     const state = await this.#change(row.team, doc => {

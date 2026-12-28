@@ -5,7 +5,7 @@
 // https://docs.github.com/rest/apps/oauth-applications#check-a-token
 // (@octokit/openapi 24.0.0, apps/check-token: 200, 404, 422).
 import { HTTPException } from 'hono/http-exception'
-import { defineValue, readValue, text } from '@kiln/github'
+import { defineValue, one, readValue, text, type Read, type ValueClass } from '@kiln/github'
 import type { ServerDeps } from './app.ts'
 
 export interface GitHubUser {
@@ -14,6 +14,23 @@ export interface GitHubUser {
 }
 
 const GitHubUserValue = defineValue<GitHubUser>('github-user', { login: text(), node_id: text() })
+
+/** The part of the answer of `apps/check-token` that Kiln reads. */
+interface AppTokenWire {
+  app: { client_id: string }
+}
+const AppTokenValue = defineValue<AppTokenWire>('github-app-token', {
+  app: one(defineValue<AppTokenWire['app']>('github-app-token-app', { client_id: text() })),
+})
+
+/** The value of an answer. @throws HTTPException 502 when Kiln cannot read it. */
+async function answerOf<W>(value: ValueClass<W>, res: Response): Promise<Read<W>> {
+  try {
+    return readValue(value, await res.json()).value
+  } catch {
+    throw new HTTPException(502, { message: 'The server cannot read the answer of GitHub' })
+  }
+}
 
 /** @throws HTTPException 401 when GitHub refuses the token, 502 when GitHub fails. */
 export async function githubUser(
@@ -35,24 +52,32 @@ export async function githubUser(
   }
   if (res.status === 401) throw new HTTPException(401, { message: 'GitHub refused the token' })
   if (!res.ok) throw new HTTPException(502, { message: `GitHub answered ${res.status}` })
-  try {
-    return readValue(GitHubUserValue, await res.json()).value
-  } catch {
-    throw new HTTPException(502, { message: 'The server cannot read the answer of GitHub' })
-  }
+  return answerOf(GitHubUserValue, res)
+}
+
+/**
+ * The client ID and the client secret of the Kiln GitHub App, or null when one has no value. The
+ * log then names the two settings after `where`. The start of the server calls it one time.
+ */
+export function appCredentials({ env, log }: Pick<ServerDeps, 'env' | 'log'>, where: string) {
+  const { KILN_CLIENT_ID: clientId, KILN_CLIENT_SECRET: secret } = env
+  if (clientId && secret) return { clientId, secret }
+  log(`${where}: set KILN_CLIENT_ID and KILN_CLIENT_SECRET`)
+  return null
 }
 
 /**
  * Checks with GitHub that a token is of the Kiln GitHub App (KILN_CLIENT_ID and
- * KILN_CLIENT_SECRET, basic auth). The log names the two settings when one has no value.
+ * KILN_CLIENT_SECRET, basic auth). With no value for one of the two, there is no check.
  * @throws HTTPException 401 when the token is not of the app, 502 when GitHub fails.
  */
 export async function checkTokenApp(
   { env, fetch, log }: Pick<ServerDeps, 'env' | 'fetch' | 'log'>,
   token: string,
 ): Promise<void> {
-  const { KILN_CLIENT_ID: clientId, KILN_CLIENT_SECRET: secret } = env
-  if (!clientId || !secret) return log('POST /session: set KILN_CLIENT_ID and KILN_CLIENT_SECRET')
+  const credentials = appCredentials({ env, log }, 'POST /session')
+  if (!credentials) return
+  const { clientId, secret } = credentials
   const api = env.KILN_GITHUB_API_URL.replace(/\/$/, '')
   const res = await fetch(`${api}/applications/${encodeURIComponent(clientId)}/token`, {
     method: 'POST',
@@ -68,4 +93,7 @@ export async function checkTokenApp(
   })
   if (res.status === 404) throw new HTTPException(401, { message: 'GitHub refused the token' })
   if (!res.ok) throw new HTTPException(502, { message: `GitHub answered ${res.status}` })
+  const { app } = await answerOf(AppTokenValue, res)
+  if (app.client_id !== clientId)
+    throw new HTTPException(401, { message: 'GitHub refused the token' })
 }

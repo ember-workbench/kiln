@@ -46,6 +46,16 @@ import GuideStatus from 'docs-app/components/guide-status'
       the stack does not move it either, because the work is not on the trunk yet.
     </p>
     <p>
+      The author of the pull request must have a role in the repo or in the GitHub org, at open and
+      at the merge. An owner, a member and a collaborator can also use a branch of a fork. A pull
+      request of an app of the org has its branch in the repo, so it moves the issue too. A pull
+      request of a person with no role moves no issue. A maintainer moves the issue by hand.
+    </p>
+    <p>
+      The description of a pull request of Dependabot or Renovate quotes release notes. So Kiln
+      reads only its branch and its title.
+    </p>
+    <p>
       An issue in Triage leaves Triage only with a full estimate. With no estimate, the issue stays,
       and the server logs the refusal.
     </p>
@@ -66,6 +76,15 @@ import GuideStatus from 'docs-app/components/guide-status'
       <li>
         Install the app on the GitHub org of
         <code>KILN_GITHUB_ORG</code>. Only the pull requests in the repos of this org move issues.
+      </li>
+      <li>
+        Set
+        <code>KILN_APP_ID</code>
+        and
+        <code>KILN_PRIVATE_KEY</code>
+        on the server, and give the app the organization permission Members (read). The server looks
+        up an author in the org with them. When GitHub does not answer, the server answers 503.
+        Deliver the event again in the settings of the app.
       </li>
     </ol>
   </article>

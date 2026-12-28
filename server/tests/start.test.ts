@@ -1,6 +1,6 @@
 // The start of a Vercel instance: each part starts once, and a start that fails runs again at
 // the next request, so one failed cold start does not stop the instance.
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MIGRATIONS } from '@kiln/db'
 import { once, startServer } from '../src/start.ts'
 
@@ -30,10 +30,16 @@ describe('once', () => {
 // Postgres server. CI sets KILN_TEST_DATABASE_URL to its Postgres service.
 const url = process.env.KILN_TEST_DATABASE_URL
 describe.skipIf(!url)('the start on a Postgres server', () => {
+  afterEach(() => void vi.restoreAllMocks())
+
   it('runs the migrations, then GET /health gives the last one', async () => {
+    const log = vi.spyOn(console, 'log').mockReturnValue()
     const app = await startServer({ KILN_DATABASE_URL: url, KILN_ALLOWED_ORIGINS: 'kiln://app' })
     const res = await app.fetch(new Request('https://kiln-server.vercel.app/health'))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ status: 'ok', migration: Object.keys(MIGRATIONS).at(-1) })
+    // One time, at the start: the check of the app of a sign-in is off.
+    const settings = log.mock.calls.flat().filter(line => String(line).includes('KILN_CLIENT_ID'))
+    expect(settings).toEqual(['kiln server: set KILN_CLIENT_ID and KILN_CLIENT_SECRET'])
   }, 30_000)
 })
