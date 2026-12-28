@@ -1,7 +1,8 @@
 // The access of the Kiln server (plan docs/plans/benchdog-iam.md, D3 and D4): who asks, and the
 // checks of Benchdog Authz. Each guard of a route asks `need` for one permission of the policy
 // (`policy.ts`). KILN_ROLES selects the one source of the roles (`org-roles.ts`): the teams of the
-// GitHub org, or the grants of Benchdog behind the org. The server writes no grant.
+// GitHub org, or the grants of Benchdog behind the org. Only the Access pages write a
+// grant (`access-store.ts`).
 //
 // - The principal of a request: the Kiln session of the bearer header, the session cookie of the
 //   dashboard (only on the routes that allow it), or the service token (KILN_BENCHDOG_TOKEN).

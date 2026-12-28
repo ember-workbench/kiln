@@ -7,7 +7,10 @@
 // - `kiln-server` is the role of the service token: the flag routes of the dashboard, and no
 //   `authz.*` permission.
 // - `admin`, `approver`, `editor` and `viewer` are the dashboard roles of Benchdog (ADR 0105 of
-//   Benchdog), with no tenant: each environment. They give no Kiln permission.
+//   Benchdog), with no tenant: each environment. They give no Kiln permission, and only an
+//   `owner` writes a grant.
+// - `lumberyard-owner`, `lumberyard-editor` and `lumberyard-member` have no tenant, and one
+//   permission each.
 //
 // The roles of a person come from the source that KILN_ROLES selects (`org-roles.ts`): the teams
 // of the GitHub org, or the grants of Benchdog behind the org.
@@ -30,11 +33,15 @@ export const Role = {
   TeamMember: 'team-member',
   TeamGuest: 'team-guest',
   Service: 'kiln-server',
-  /** The dashboard roles of Benchdog, from the teams `benchdog-*` of the GitHub org. */
+  /** The dashboard roles of Benchdog. */
   Admin: 'admin',
   Approver: 'approver',
   Editor: 'editor',
   Viewer: 'viewer',
+  /** The roles of Lumberyard. Lumberyard asks this server for the role of a person. */
+  LumberyardOwner: 'lumberyard-owner',
+  LumberyardEditor: 'lumberyard-editor',
+  LumberyardMember: 'lumberyard-member',
 } as const
 export type Role = (typeof Role)[keyof typeof Role]
 
@@ -86,7 +93,7 @@ const TEAM_WRITE: Permission[] = [...TEAM_READ, Permission.LinearEdit]
 export const KILN_POLICY: Policy = {
   roles: {
     [Role.Owner]: {
-      description: 'An owner of Kiln (the team kiln-admins): each permission of Kiln and Benchdog',
+      description: 'An owner of Kiln: each permission of Kiln, Benchdog and Lumberyard',
       permissions: [
         'kiln.*',
         'flag.*',
@@ -95,6 +102,7 @@ export const KILN_POLICY: Policy = {
         'segment.*',
         'authz.*',
         'observe.*',
+        'lumberyard.*',
       ],
     },
     [Role.TeamAdmin]: {
@@ -124,16 +132,34 @@ export const KILN_POLICY: Policy = {
     ...Object.fromEntries(
       (
         [
-          [Role.Admin, 'The dashboard role admin (the team benchdog-admins)'],
-          [Role.Approver, 'The dashboard role approver (the team benchdog-approvers)'],
-          [Role.Editor, 'The dashboard role editor (the team benchdog-editors)'],
-          [Role.Viewer, 'The dashboard role viewer (the team benchdog-viewers)'],
+          [Role.Admin, 'The dashboard role admin: it gives no role to a person'],
+          [Role.Approver, 'The dashboard role approver'],
+          [Role.Editor, 'The dashboard role editor'],
+          [Role.Viewer, 'The dashboard role viewer'],
         ] as const
       ).map(([role, description]) => [
         role,
-        { description, permissions: [...DASHBOARD_ROLES[role]] },
+        {
+          description,
+          // Only an owner writes a grant. If not, an admin can make themselves an owner.
+          permissions: DASHBOARD_ROLES[role].filter(
+            permission => permission !== 'authz.grant.write' && permission !== 'authz.role.write',
+          ),
+        },
       ]),
     ),
+    [Role.LumberyardOwner]: {
+      description: 'An owner of Lumberyard',
+      permissions: ['lumberyard.owner'],
+    },
+    [Role.LumberyardEditor]: {
+      description: 'An editor of Lumberyard',
+      permissions: ['lumberyard.editor'],
+    },
+    [Role.LumberyardMember]: {
+      description: 'A member of Lumberyard: it reads and writes comments',
+      permissions: ['lumberyard.member'],
+    },
   },
   rules: [],
 }

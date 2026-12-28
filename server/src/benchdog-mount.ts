@@ -4,16 +4,16 @@
 // `KyselyMetricStore` on the Postgres of Kiln, and the ClickHouse of Benchdog Observe when
 // KILN_OBSERVE_CLICKHOUSE_URL is set. Benchdog Authz with the policy of Kiln decides each
 // dashboard permission (ADR 0105 of Benchdog), and `authzAdmin()` serves the Access pages. The
-// roles come from the source of KILN_ROLES (`org-roles.ts`): the Access pages read them and refuse
-// each write of a grant or a role.
+// roles come from the source of KILN_ROLES (`org-roles.ts`). With `github`, the Access pages refuse
+// each write. With `benchdog`, an owner gives and removes the roles there (`access-store.ts`).
 //
 // The CSRF rule: on /benchdog/api/* (and the sign-out), a request that signs in by the session cookie with an
 // unsafe method must have `Origin` equal to the origin of KILN_PUBLIC_URL. The hosts of
 // `*.ember-workbench.dev` are the same site, so SameSite=Lax alone does not stop them.
 import { readdirSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
-import type { User } from '@benchdog-ts/admin-api'
-import { authzAdmin } from '@benchdog-ts/admin-api/authz'
+import type { AuthzAdminHandler, User } from '@benchdog-ts/admin-api'
+import { authzAdmin, type AuthzAdminOptions } from '@benchdog-ts/admin-api/authz'
 import {
   withAuditSinks,
   type AuditSink,
@@ -34,6 +34,7 @@ import type { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import type { Kysely } from 'kysely'
 import { cookieSession, githubManagedStore, ROLES_UNAVAILABLE, type Access } from './access.ts'
+import { accessUsers, managedStore } from './access-store.ts'
 import type { ServerDeps } from './app.ts'
 import { benchdogHook } from './benchdog-hook.ts'
 import { signInRoutes } from './benchdog-sign-in.ts'
@@ -151,13 +152,43 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
     return decision.allow
   }
 
-  // The store of the Access pages: the grants of the GitHub org, and no write.
+  // The access that applies now, from the source of KILN_ROLES, and no write.
   const store = githubManagedStore(access.grants, deps.env.KILN_GITHUB_ORG)
   // The grants of the dashboard: the GitHub org, and the claim role of the service token.
   const dashboardGrants = {
     ...store,
     grantsFor: async (subject: string) =>
       subject === SERVICE_ID ? [{ subject, role: Role.Service }] : access.grants.grantsFor(subject),
+  }
+
+  const pagesOn = (pages: Pick<AuthzAdminOptions, 'store' | 'listUsers'>) =>
+    authzAdmin({
+      ...pages,
+      policy: KILN_POLICY,
+      dashboardPolicy: KILN_POLICY,
+      dashboardGrants,
+      // Each authz route needs its own permission. The default of Benchdog maps authz.read to
+      // flag.read, and the service role must not read the grants.
+      can: (user, permission) => allowed(user, permission),
+      principalFor: subject => principalFor({ id: subject }),
+    })
+  /**
+   * The Access pages. Effective and Explain show the access that applies now. With an
+   * `accessStore`, the other routes read and write the stored grants.
+   */
+  const accessPages = (): AuthzAdminHandler => {
+    const now = pagesOn({ store })
+    const given = deps.accessStore
+    if (!given) return now
+    const managed = pagesOn({
+      store: managedStore(given, access.isOwner),
+      listUsers: () => accessUsers(given),
+    })
+    return {
+      ...managed,
+      handle: (request, path, url, context) =>
+        (/^\/(subjects\/|explain$)/.test(path) ? now : managed).handle(request, path, url, context),
+    }
   }
 
   // CSRF: an unsafe request that signs in by the cookie needs the origin of the server. The rule
@@ -168,7 +199,7 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
       cookieSession(c.req.raw) !== null &&
       (own === null || c.req.header('origin') !== own)
     )
-      return c.json({ error: 'Send this request from the dashboard' }, 403)
+      throw new HTTPException(403, { message: 'Send this request from the dashboard' })
     await next()
   })
 
@@ -192,7 +223,7 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
       },
       // The role that GET /me shows. The permissions come from Authz (`authz.allows`).
       async roleFor(user, env) {
-        if (await allowed(user, 'authz.grant.write', env)) return 'admin'
+        if (await allowed(user, 'observe.admin', env)) return 'admin'
         if (await allowed(user, 'approval.approve', env)) return 'approver'
         if (await allowed(user, 'flag.write', env)) return 'editor'
         if (await allowed(user, 'flag.read', env)) return 'viewer'
@@ -205,21 +236,11 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
         groups: [
           {
             key: 'owners',
-            description: `The owners of Kiln: the team ${deps.env.KILN_TEAM_PREFIX}admins and the owners of the GitHub org`,
+            description: 'The owners of Kiln, and the owners of the GitHub org',
           },
         ],
       },
-      authz: authzAdmin({
-        // Each write of a grant or a role gets a 400: the GitHub org gives the roles.
-        store,
-        policy: KILN_POLICY,
-        dashboardPolicy: KILN_POLICY,
-        dashboardGrants,
-        // Each authz route needs its own permission. The default of Benchdog maps authz.read to
-        // flag.read, and the service role must not read the grants.
-        can: (user, permission) => allowed(user, permission),
-        principalFor: subject => principalFor({ id: subject }),
-      }),
+      authz: accessPages(),
     }),
   )
 

@@ -36,6 +36,7 @@ import { createAccess, need, ROLES_UNAVAILABLE, type Need } from './access.ts'
 import { corsAllowHeaders } from '@kiln/telemetry'
 import { observeStoreOf, requestSpans } from './telemetry.ts'
 import type { GrantSource } from './org-roles.ts'
+import type { AccessStore } from './access-store.ts'
 import { hasRole, Permission, TEAM_ROLES } from './policy.ts'
 import { OPS_TEAM, WORKSPACE, type Tracker } from './tracker.ts'
 
@@ -65,9 +66,10 @@ export interface ServerDeps {
   waffleQuery?: (sql: string) => Promise<unknown[]>
   /**
    * The grants of each login for Benchdog Authz, from the source of KILN_ROLES (`rolesSource`).
-   * The server writes no grant.
    */
   grants: GrantSource
+  /** The grants that the Access pages write. Only with KILN_ROLES=benchdog. */
+  accessStore?: AccessStore
   /** True for a member of the GitHub org (`orgRoles`): the rule of the author of FR-15. */
   isMember: (login: string) => Promise<boolean>
   fetch: typeof globalThis.fetch
@@ -176,10 +178,12 @@ function kilnCors(env: ServerEnv): MiddlewareHandler {
 
 /** The answer to an error of a route. It names nothing of an error that Kiln does not know. */
 const answerError: ErrorHandler = (error, c) => {
-  if (error instanceof HTTPException) return c.json({ error: error.message }, error.status)
+  // The dashboard of Benchdog shows the `title` of an error.
+  const body = (error: string) => (isBenchdogPath(c.req.path) ? { error, title: error } : { error })
+  if (error instanceof HTTPException) return c.json(body(error.message), error.status)
   // Fail closed when GitHub does not give the roles. The access logs the error of GitHub.
-  if (error instanceof GitHubOrgError) return c.json({ error: ROLES_UNAVAILABLE }, 503)
-  return c.json({ error: 'The server failed' }, 500)
+  if (error instanceof GitHubOrgError) return c.json(body(ROLES_UNAVAILABLE), 503)
+  return c.json(body('The server failed'), 500)
 }
 
 export function createApp(given: ServerDeps): Hono {

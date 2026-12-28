@@ -387,12 +387,14 @@ The Electron binary downloads when it starts for the first time.
     (`@benchdog-ts/authz`) decides each guard of Kiln and each permission of the Benchdog
     dashboard. `KILN_ROLES` selects the source of the roles (`rolesSource` of
     `src/org-roles.ts`): `github` (the default, the teams of the GitHub org `KILN_GITHUB_ORG`, ADR 0014) or `benchdog` (the grants of Benchdog, only for an active member of the org).
-    - `src/policy.ts` is the one policy. The role `owner` has no tenant: each `kiln.*`
-      permission and each dashboard permission. `team-admin`, `team-member` and `team-guest` take
-      the team key as the tenant, and a grant with no tenant applies in each team. A `team-guest`
-      only reads (FR-29): `kiln.cycle.read` and `kiln.member.read`. `admin`, `approver`, `editor`
-      and `viewer` are the dashboard roles of Benchdog (`DASHBOARD_ROLES`), with no Kiln
-      permission. `kiln-server` is the role of the service token: `flag.read`, `flag.write`,
+    - `src/policy.ts` is the one policy. The role `owner` has no tenant: each `kiln.*` permission
+      and each dashboard permission. `team-admin`, `team-member` and `team-guest` take the team key
+      as the tenant, and a grant with no tenant applies in each team. A `team-guest` only reads
+      (FR-29): `kiln.cycle.read` and `kiln.member.read`. `admin`, `approver`, `editor` and `viewer`
+      are the dashboard roles of Benchdog (`DASHBOARD_ROLES`), with no Kiln permission. `admin` has
+      no `authz.grant.write` and no `authz.role.write`, so an admin cannot make themselves an owner.
+      `lumberyard-owner`, `lumberyard-editor` and `lumberyard-member` have one `lumberyard.*`
+      permission each. `kiln-server` is the role of the service token: `flag.read`, `flag.write`,
       `flag.kill` and `audit.read`, and no `authz.*` permission. A principal with no grant gets
       `NO_MATCH`.
     - Each guard calls `need(c, access, Permission.X, '<message>', team)` of `src/access.ts`. Keep
@@ -411,10 +413,18 @@ The Electron binary downloads when it starts for the first time.
       `benchdog_authz_grants`. A login that is not an active member of the org has no role, also
       with a grant. An org owner has the same roles as with `github`, and the server ignores the
       stored grants of an owner. Another member has the stored grants. The table has each login in
-      lower case. The server keeps a membership for 4 minutes, and it does not keep the grants.
-    - The server writes no grant. `KILN_OWNERS` is gone. With `github`, to give access, add the person to a
-      team of the org. To remove it, remove the person from the team: the role ends within 5 minutes
-      (the cache of `githubOrgRoles`).
+      lower case. The server keeps a membership for 4 minutes, and it does not keep the grants. A
+      grant of `owner` with no tenant also gives `team-admin` in each team.
+    - With `benchdog`, only an `owner` writes a grant, on the Access pages. The rules are in
+      `managedStore` (`src/access-store.ts`): the person is an active member of the org, the role is
+      in the policy, only a `team-*` role has a tenant (the key of the team), and no grant has a
+      resource. Each login goes to the table in lower case. A role definition does not change: the
+      guards use the policy of the code. Effective and Explain show the access behind the org, and
+      the list shows the stored grants, so an owner can revoke the grant of a person who left. Each
+      write asks GitHub again about its author, with no cache.
+    - `KILN_OWNERS` is gone. With `github`, the server writes no grant. To give access, add the
+      person to a team of the org. To remove it, remove the person from the team: the role ends
+      within 5 minutes (the cache of `githubOrgRoles`).
     - The GitHub calls use an installation token of the Kiln GitHub App on the org, with the
       organization permission Members: read only (`installationTokens` of `src/github-app.ts`,
       `KILN_APP_ID` and `KILN_PRIVATE_KEY`). With no ID or no key, nobody has a role.
@@ -427,9 +437,10 @@ The Electron binary downloads when it starts for the first time.
       with no team role does not join). A person writes an issue text only with an effective
       `owner`, `team-admin` or `team-member` role. A deny grant removes its role.
     - The member routes keep their path and their guard. `POST /teams/:team/members` and
-      `.../members/:login/remove` answer 410 with the name of the org. `GET /teams/:team/members`
-      gives the room members with their role now. `GET /teams` gives each team of the server (a
-      room member row or a key of the ledger) where the login has a team role.
+      `.../members/:login/remove` answer 410: the message names the org, or Benchdog with
+      `KILN_ROLES=benchdog`. `GET /teams/:team/members` gives the room members with their role now.
+      `GET /teams` gives each team of the server (a room member row or a key of the ledger) where
+      the login has a team role.
     - The service principal `kiln:server` has no grant: its role comes from the token, and the
       server asks GitHub nothing for it.
     - The principal of a Kiln route is the session of the bearer header, or the service token
@@ -439,7 +450,8 @@ The Electron binary downloads when it starts for the first time.
     `/benchdog/api/*` on `KyselyStore` and `KyselyMetricStore`, and the files of
     `@benchdog-ts/dashboard` at `/benchdog/`. `authzAdmin()` serves the Access pages on
     `githubManagedStore`: they read the roles of the org, and each write of a grant or a role
-    answers 400 with the name of the org.
+    answers 400 with the name of the org. That is with `KILN_ROLES=github`. An error of a request
+    under `/benchdog/` also has a `title`, because the dashboard shows only that.
     - The Benchdog migrations have their own migrator (`kiln_benchdog_migration`): the tables of
       `@benchdog-ts/kysely`, `AUTHZ_TABLES_SQL`, and the copy of `kiln_team_members` into grants.
       `2026_12_28_kiln_revoke_old_grants` revokes each grant of before that date.

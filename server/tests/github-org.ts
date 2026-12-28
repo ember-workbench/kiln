@@ -6,6 +6,8 @@
 // The routes:
 // - GET /orgs/{org}/memberships/{username}
 //   https://docs.github.com/rest/orgs/members#get-organization-membership-for-a-user
+// - GET /orgs/{org}/members?role=&per_page=&page=
+//   https://docs.github.com/rest/orgs/members#list-organization-members
 // - GET /orgs/{org}/teams/{team_slug}/memberships/{username}
 //   https://docs.github.com/rest/teams/members#get-team-membership-for-a-user
 // - GET /orgs/{org}/installation
@@ -80,6 +82,19 @@ export function fakeGitHub(org: FakeOrg = {}) {
         state: pending ? 'pending' : 'active',
         role: owner ? 'admin' : 'member',
       })
+    }
+    // /orgs/{org}/members
+    if (method === 'GET' && parts[1] === 'orgs' && sameOrg(parts[2]) && parts[3] === 'members') {
+      const owners = org.owners ?? []
+      const all = [...(org.members ?? []), ...Object.values(org.teams ?? {}).flat()]
+      const members = [...new Set(all)].filter(
+        login => !lower(owners).includes(login.toLowerCase()),
+      )
+      const size = Number(url.searchParams.get('per_page') ?? 30)
+      const start = (Number(url.searchParams.get('page') ?? 1) - 1) * size
+      const [example] = answer('org-members') as unknown as object[]
+      const logins = url.searchParams.get('role') === 'admin' ? owners : members
+      return json(logins.slice(start, start + size).map(login => ({ ...example, login })))
     }
     // /orgs/{org}/teams/{team_slug}/memberships/{username}
     if (method === 'GET' && parts[1] === 'orgs' && sameOrg(parts[2]) && parts[3] === 'teams') {

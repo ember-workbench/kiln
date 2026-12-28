@@ -17,7 +17,13 @@
 //
 // The grants have no tenant, so a role applies in each team and in each environment. When GitHub
 // or the token fails, `grantsFor` throws a `GitHubOrgError`: each caller refuses access.
-import { githubOrgRoles, GitHubOrgError, type Grant, type GrantStore } from '@benchdog-ts/authz'
+import {
+  effectiveRoles,
+  githubOrgRoles,
+  GitHubOrgError,
+  type Grant,
+  type GrantStore,
+} from '@benchdog-ts/authz'
 import { Role, SERVICE_ID } from './policy.ts'
 
 /** The roles of the Kiln teams, from the lowest to the highest. */
@@ -56,6 +62,8 @@ export interface OrgRoles extends GrantSource {
    * It keeps an answer for 4 minutes. Throws a `GitHubOrgError` when GitHub or the token fails.
    */
   membership(login: string): Promise<Membership>
+  /** The active members of the org, with no cache. Throws a `GitHubOrgError` when GitHub fails. */
+  members(): Promise<{ login: string; role: 'admin' | 'member' }[]>
   /** Removes one login, or each login, from the cache. */
   invalidate(login?: string): void
 }
@@ -73,20 +81,16 @@ const OWNER_ROLES = [Role.Owner, Role.TeamAdmin, Role.Admin] as const
 const grantsOf = (login: string, roles: readonly Role[]) =>
   roles.map((role): Grant => ({ subject: login, role }))
 
-/**
- * GET /orgs/{org}/memberships/{username}, the first call of `githubOrgRoles`. That one gives no
- * role to a member with no team, so it cannot tell the member from another login.
- * https://docs.github.com/rest/orgs/members#get-organization-membership-for-a-user
- */
-async function readMembership(options: OrgRolesOptions, login: string): Promise<Membership> {
-  const path = `/orgs/${encodeURIComponent(options.org)}/memberships/${encodeURIComponent(login)}`
+/** GET /orgs/{org}<path> with the installation token. Throws a `GitHubOrgError` with no answer. */
+async function orgGet(options: OrgRolesOptions, path: string, missing?: 404): Promise<unknown> {
+  const url = `/orgs/${encodeURIComponent(options.org)}${path}`
   const failed = (reason: unknown, status?: number) =>
-    new GitHubOrgError(`GitHub GET ${path} failed: ${String(reason)}`, status ? { status } : {})
+    new GitHubOrgError(`GitHub GET ${url} failed: ${String(reason)}`, status ? { status } : {})
   let res: Response
   try {
     const token = await options.token()
     const api = (options.apiUrl ?? 'https://api.github.com').replace(/\/+$/, '')
-    res = await (options.fetch ?? globalThis.fetch)(`${api}${path}`, {
+    res = await (options.fetch ?? globalThis.fetch)(`${api}${url}`, {
       headers: {
         accept: 'application/vnd.github+json',
         authorization: `Bearer ${token}`,
@@ -97,9 +101,30 @@ async function readMembership(options: OrgRolesOptions, login: string): Promise<
   } catch (error) {
     throw failed(error)
   }
-  if (res.status === 404) return null
+  if (res.status === missing) return null
   if (!res.ok) throw failed(res.status, res.status)
-  const body = (await res.json().catch(() => null)) as { state?: unknown; role?: unknown } | null
+  return res.json().catch(() => null)
+}
+
+/** https://docs.github.com/rest/orgs/members#list-organization-members, each page. */
+async function readMembers(options: OrgRolesOptions, role: 'admin' | 'member') {
+  const members: { login: string; role: 'admin' | 'member' }[] = []
+  for (let page = 1; ; page++) {
+    const found = await orgGet(options, `/members?role=${role}&per_page=100&page=${page}`)
+    if (!Array.isArray(found)) throw new GitHubOrgError('GitHub gave no list of the members')
+    for (const { login } of found as { login: string }[]) members.push({ login, role })
+    if (found.length < 100) return members
+  }
+}
+
+/**
+ * GET /orgs/{org}/memberships/{username}, the first call of `githubOrgRoles`. That one gives no
+ * role to a member with no team, so it cannot tell the member from another login.
+ * https://docs.github.com/rest/orgs/members#get-organization-membership-for-a-user
+ */
+async function readMembership(options: OrgRolesOptions, login: string): Promise<Membership> {
+  const path = `/memberships/${encodeURIComponent(login)}`
+  const body = (await orgGet(options, path, 404)) as { state?: unknown; role?: unknown } | null
   if (body?.state !== 'active') return null
   return body.role === 'admin' ? 'admin' : 'member'
 }
@@ -166,6 +191,8 @@ export function orgRoles(options: OrgRolesOptions): OrgRoles {
       return grantsOf(login, roles)
     },
     membership,
+    members: async () =>
+      (await Promise.all([readMembers(options, 'admin'), readMembers(options, 'member')])).flat(),
     // No cache: the hook asks one time for a pull request, so a new member must count at once.
     isMember: async login => (await readMembership(options, login)) !== null,
     invalidate(login) {
@@ -191,7 +218,12 @@ export function benchdogRoles(org: Pick<OrgRoles, 'membership'>, store: GrantSou
       if (membership === null) return []
       if (membership === 'admin') return grantsOf(login, OWNER_ROLES)
       const grants = await store.grantsFor(login.toLowerCase())
-      return grants.map(grant => ({ ...grant, subject: login }))
+      const held = grants.map((grant): Grant => ({ ...grant, subject: login }))
+      // An owner is an admin of each team, as the team `kiln-admins` of the org gives it: a room
+      // needs a team role.
+      return effectiveRoles({ id: login }, [], held, {}).includes(Role.Owner)
+        ? [...held, { subject: login, role: Role.TeamAdmin }]
+        : held
     },
   }
 }
