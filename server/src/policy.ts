@@ -9,8 +9,8 @@
 // - `admin`, `approver`, `editor` and `viewer` are the dashboard roles of Benchdog (ADR 0105 of
 //   Benchdog), with no tenant: each environment. They give no Kiln permission.
 //
-// The roles of a person come from the teams of the GitHub org (`org-roles.ts`, ADR "Kiln takes
-// roles from GitHub org teams"). The server writes no grant.
+// The roles of a person come from the source that KILN_ROLES selects (`org-roles.ts`): the teams
+// of the GitHub org, or the grants of Benchdog behind the org.
 //
 // A principal with no grant gets NO_MATCH: deny by default. A deny grant wins (SPEC 11.4).
 import { DASHBOARD_ROLES } from '@benchdog-ts/admin-api'
@@ -141,7 +141,7 @@ export const KILN_POLICY: Policy = {
 /** The principal id of the service token (D4). */
 export const SERVICE_ID = 'kiln:server'
 
-/** The principal of a GitHub login. The roles come from the grants of the GitHub org only. */
+/** The principal of a GitHub login. The roles come from the grants only. */
 export const userPrincipal = (login: string): Principal => ({
   id: login,
   kind: 'user',
@@ -195,4 +195,11 @@ export const MIGRATION_AUDIT: StoreAuditInput = {
   actor: { id: 'kiln:migration' },
   source: 'code',
   reason: 'Copy of kiln_team_members',
+}
+
+/** The audit of the removal of the grants of before KILN_ROLES. */
+export const OLD_GRANTS_AUDIT: StoreAuditInput = {
+  actor: { id: 'kiln:migration' },
+  source: 'code',
+  reason: 'A grant of before the GitHub org teams (ADR 0014)',
 }

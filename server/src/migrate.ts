@@ -13,7 +13,7 @@ import { sql, type Kysely } from 'kysely'
 import { Migrator, type Migration } from 'kysely/migration'
 import { migrateToLatest, type KilnDatabase } from '@kiln/db'
 import { kyselyAuthzRows } from './authz-rows.ts'
-import { MIGRATION_AUDIT, teamGrant } from './policy.ts'
+import { MIGRATION_AUDIT, OLD_GRANTS_AUDIT, teamGrant } from './policy.ts'
 
 /** The Benchdog migrations, in name order. */
 export const BENCHDOG_MIGRATIONS: Record<string, Migration> = {
@@ -32,8 +32,8 @@ export const BENCHDOG_MIGRATIONS: Record<string, Migration> = {
         await db.schema.dropTable(table).ifExists().execute()
     },
   },
-  // The copy of the roles of `kiln_team_members` into grants (D3). Since ADR 0014, the teams of the
-  // GitHub org give the roles, and nothing reads these grants. The migration stays for its history.
+  // The copy of the roles of `kiln_team_members` into grants (D3). The migration
+  // `2026_12_28_kiln_revoke_old_grants` revokes them. This one stays for its history.
   '2026_12_11_kiln_team_member_grants': {
     async up(db) {
       const members = await (db as KilnDatabase)
@@ -49,6 +49,16 @@ export const BENCHDOG_MIGRATIONS: Record<string, Migration> = {
         await store.grant(teamGrant(member.team, member.login, member.role), MIGRATION_AUDIT)
     },
     // The grants stay: the down of the authz tables removes them.
+    async down() {},
+  },
+  // KILN_ROLES=benchdog reads the grants again. Each grant of now is older than ADR 0014 (the copy
+  // of the team members, and KILN_OWNERS), so it must not become active.
+  '2026_12_28_kiln_revoke_old_grants': {
+    async up(db) {
+      const store = new DrizzleAuthzStore(kyselyAuthzRows(db))
+      for (const grant of await store.list()) await store.revoke(grant, OLD_GRANTS_AUDIT)
+    },
+    // A revoked grant does not come back: the audit entry has it.
     async down() {},
   },
 }

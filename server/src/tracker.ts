@@ -113,7 +113,7 @@ export interface TrackerOptions {
   log: (line: string) => void
   /** Runs after each pass of a team, for example the webhooks out (FR-29). */
   afterPass?: (team: string) => Promise<unknown>
-  /** The grants of each login, from the teams of the GitHub org: the roles of a member. */
+  /** The grants of each login, from the source of KILN_ROLES: the roles of a member. */
   grants: GrantSource
 }
 

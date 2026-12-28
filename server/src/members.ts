@@ -1,4 +1,5 @@
-// The members of a team and their roles (Kiln Tracker FR-29, WI-26). The teams of the GitHub org
+// The members of a team and their roles (Kiln Tracker FR-29, WI-26). KILN_ROLES selects the source
+// of the roles (`org-roles.ts`). By default, the teams of the GitHub org
 // give the roles (ADR "Kiln takes roles from GitHub org teams"): `kiln-admins` is an admin of
 // each team, and `kiln-members` is a member of each team. To give access, add the person to a
 // team of the org. To remove it, remove the person from the team: the role ends within 5 minutes.

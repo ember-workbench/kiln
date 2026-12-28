@@ -148,5 +148,5 @@ checks of D3 stay.
   `kiln_team_members` stays as the list of room members. No code reads it for access.
 - The GitHub calls use an installation token of the Kiln GitHub App on the org (Members: read):
   `KILN_APP_ID` and `KILN_PRIVATE_KEY`. When GitHub fails, the server refuses access (503).
-- The grants of the store (the bootstrap and the copy of the members) stay in the database.
-  Nothing reads them.
+- The grants of the store (the bootstrap and the copy of the members) stayed in the database.
+  The migration `2026_12_28_kiln_revoke_old_grants` revokes them.

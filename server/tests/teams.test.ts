@@ -53,6 +53,17 @@ describe('GET /teams', () => {
     expect(await (await get('joe')).json()).toEqual({ teams: ['WEB', 'OPS'] })
   })
 
+  it('reads the grants one time, and not when the server has no team', async () => {
+    let reads = 0
+    const grants = { grantsFor: async () => (reads++, []) }
+    await get('ana', grants)
+    expect(reads).toBe(1)
+    await db.deleteFrom('kiln_team_members').execute()
+    await db.deleteFrom('key_teams').execute()
+    expect(await (await get('ana', grants)).json()).toEqual({ teams: [] })
+    expect(reads).toBe(1)
+  })
+
   describe('with the teams of the GitHub org', () => {
     const github = fakeGitHub({
       owners: ['joe'],

@@ -3,6 +3,8 @@
 // of the rooms opens the LISTEN of the bus. Spike FW-1 checks this on Vercel with Neon.
 import { pgListener, PostgresDocPersistence, PostgresServerBus } from '@dovetail-ts/server/postgres'
 import type { DovetailServer } from '@dovetail-ts/server'
+import { pgAuthzStore } from '@benchdog-ts/authz-drizzle'
+import { drizzle } from 'drizzle-orm/node-postgres'
 import type { Hono } from 'hono'
 import pg from 'pg'
 import { databaseConfig, databaseOn, poolConfig, type KilnDatabase } from '@kiln/db'
@@ -12,7 +14,7 @@ import { readServerEnv, type ServerEnv } from './config.ts'
 import { appCredentials } from './github.ts'
 import { installationTokens } from './github-app.ts'
 import { migrateServer } from './migrate.ts'
-import { orgRoles, type OrgRoles } from './org-roles.ts'
+import { orgRoles, rolesSource, type GrantSource, type OrgRoles } from './org-roles.ts'
 import { createRooms } from './rooms.ts'
 import type { KilnUser } from './sessions.ts'
 import { logError, logLine } from './telemetry.ts'
@@ -27,8 +29,10 @@ interface Database {
   pool: pg.Pool
   /** The config of a session of its own: the migrations and the LISTEN. */
   direct: pg.PoolConfig
-  /** The roles from the teams of the GitHub org, with one cache for each instance. */
-  grants: OrgRoles
+  /** The GitHub org: its teams and its members, with one cache for each instance. */
+  org: OrgRoles
+  /** The roles from the source of KILN_ROLES. */
+  grants: GrantSource
 }
 
 /** Runs `start` once. A start that fails runs again at the next call. */
@@ -80,13 +84,14 @@ const startDatabase = once(async (source): Promise<Database> => {
   }
   const pool = new pg.Pool(poolConfig(config))
   pool.on('error', error => logError(`kiln server: an idle connection failed: ${error.message}`))
-  const grants = orgRolesOf(env, (input, init) => globalThis.fetch(input, init))
-  return { env, db: databaseOn(pool), pool, direct, grants }
+  const org = orgRolesOf(env, (input, init) => globalThis.fetch(input, init))
+  const grants = rolesSource(env.KILN_ROLES, org, pgAuthzStore(drizzle({ client: pool })))
+  return { env, db: databaseOn(pool), pool, direct, org, grants }
 })
 
 /** The HTTP routes of this instance: GET /health, POST /session, the flags and Operate. */
 export const startServer = once(async (source): Promise<Hono> => {
-  const { env, db, pool, grants } = await startDatabase(source)
+  const { env, db, pool, org, grants } = await startDatabase(source)
   // Each sign-in says it too, but a server with no sign-in yet says nothing.
   appCredentials({ env, log: logLine }, 'kiln server')
   const flagEnv = readFlagEnv(source)
@@ -100,7 +105,7 @@ export const startServer = once(async (source): Promise<Hono> => {
     flagEnv,
     ...(waffle ? { waffleQuery: async (sql: string) => (await waffle.query(sql)).rows } : {}),
     grants,
-    isMember: grants.isMember,
+    isMember: org.isMember,
     fetch: (input, init) => globalThis.fetch(input, init),
     tracker: await publishingTracker(env, db, pool, grants),
     now: () => Date.now(),
@@ -125,7 +130,7 @@ async function publishingTracker(
   env: ServerEnv,
   db: KilnDatabase,
   pool: pg.Pool,
-  grants: OrgRoles,
+  grants: GrantSource,
 ): Promise<Tracker> {
   const bus = await PostgresServerBus.open({
     db: pool,

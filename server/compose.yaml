@@ -32,6 +32,8 @@ services:
       KILN_DATABASE_TLS: 'off'
       # The origins of your PWA and of the desktop app, with commas.
       KILN_ALLOWED_ORIGINS: ${KILN_ALLOWED_ORIGINS:-http://localhost:4200,kiln://app}
+      # The source of the roles: `github` (the teams) or `benchdog` (the grants of Benchdog).
+      KILN_ROLES: ${KILN_ROLES:-github}
       # The GitHub org whose teams give the roles, and the Kiln GitHub App on it (Members: read).
       # With no App ID or no key, nobody has a role.
       KILN_GITHUB_ORG: ${KILN_GITHUB_ORG:-Ember-Workbench}

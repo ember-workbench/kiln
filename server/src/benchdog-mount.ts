@@ -4,8 +4,8 @@
 // `KyselyMetricStore` on the Postgres of Kiln, and the ClickHouse of Benchdog Observe when
 // KILN_OBSERVE_CLICKHOUSE_URL is set. Benchdog Authz with the policy of Kiln decides each
 // dashboard permission (ADR 0105 of Benchdog), and `authzAdmin()` serves the Access pages. The
-// roles come from the teams of the GitHub org (ADR "Kiln takes roles from GitHub org teams"):
-// the Access pages read them and refuse each write of a grant or a role.
+// roles come from the source of KILN_ROLES (`org-roles.ts`): the Access pages read them and refuse
+// each write of a grant or a role.
 //
 // The CSRF rule: on /benchdog/api/* (and the sign-out), a request that signs in by the session cookie with an
 // unsafe method must have `Origin` equal to the origin of KILN_PUBLIC_URL. The hosts of
