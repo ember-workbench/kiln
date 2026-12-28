@@ -4,7 +4,6 @@ import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import { StateCategory } from '@kiln/tracker'
 import {
   ActorKind,
-  DocRefused,
   moveByPullRequest,
   PullRequestStep,
   TeamDoc,
@@ -108,11 +107,11 @@ describe('moveByPullRequest', () => {
     ).toBeNull()
   })
 
-  it('refuses a move out of Triage with no full estimate, as for a person', () => {
+  it('moves an issue in Triage with no estimate, when its step takes one from there', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
-    expect(() => moveByPullRequest(doc, id, PullRequestStep.Open, github)).toThrow(DocRefused)
-    expect(stateOf(doc, id)).toBe('triage')
+    expect(moveByPullRequest(doc, id, PullRequestStep.Open, github)?.id).toBe('review')
+    expect(stateOf(doc, id)).toBe('review')
   })
 
   it('names the category of each step', () => {

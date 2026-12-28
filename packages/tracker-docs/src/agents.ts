@@ -17,7 +17,7 @@ export class TakeProblem extends Enum {
 
   static NotReady = TakeProblem.of(
     'not-ready',
-    'This issue is not ready: it needs the state Todo, three estimates and no open blocker.',
+    'This issue is not ready: it needs the state Todo and no open blocker.',
   )
   static Taken = TakeProblem.of('taken', 'Another person or agent has this issue.')
 }
@@ -48,15 +48,10 @@ function openBlockers(doc: TeamDoc, id: string): Issue[] {
     })
 }
 
-const fullEstimate = ({ estimate }: Issue) =>
-  estimate.min != null && estimate.median != null && estimate.max != null
-
-/** True when an agent can start the issue: in Todo, three estimates and no open blocker. */
+/** True when an agent can start the issue: in Todo, with no open blocker. */
 function isReady(doc: TeamDoc, issue: Issue): boolean {
   return (
-    categoryIn(doc)(issue.state) === StateCategory.Todo &&
-    fullEstimate(issue) &&
-    openBlockers(doc, issue.id).length === 0
+    categoryIn(doc)(issue.state) === StateCategory.Todo && openBlockers(doc, issue.id).length === 0
   )
 }
 

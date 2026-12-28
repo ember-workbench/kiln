@@ -39,6 +39,8 @@ export interface Project {
   lead: string | null
   status: ProjectStatus
   initiative: string | null
+  /** The repos of GitHub with the code of the project, as owner/name. */
+  repos: string[]
   createdAt: number
   createdBy: string
   /** The milestones, by target date, then by name. A milestone with no date goes last. */
@@ -132,6 +134,7 @@ export function projects(doc: TeamDoc): Project[] {
       return {
         lead: null,
         initiative: null,
+        repos: [] as string[],
         ...e,
         status: ProjectStatus.valueFor((e['status'] as string) ?? '') ?? ProjectStatus.Planned,
         milestones,
@@ -140,6 +143,12 @@ export function projects(doc: TeamDoc): Project[] {
     })
     .sort(byName)
 }
+
+/** The names of the projects that take new issues: each one that is not completed or canceled. */
+export const openProjectNames = (doc: TeamDoc): string[] =>
+  projects(doc)
+    .filter(({ status }) => status !== ProjectStatus.Completed && status !== ProjectStatus.Canceled)
+    .map(project => project.name)
 
 /** The initiatives of the team, by name (FR-23). */
 export const initiatives = (doc: TeamDoc): Initiative[] =>

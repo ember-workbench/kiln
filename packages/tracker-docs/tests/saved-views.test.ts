@@ -196,14 +196,23 @@ describe('the bulk edit of the sheet (WI-20)', () => {
     const report = bulkSet(
       doc,
       [harId(64), harId(65), harId(67)],
+      { field: 'state', value: 'live' },
+      person(ME),
+    )
+    expect(report.changed).toEqual([])
+    // GitHub and Benchdog give the state Live, not a person.
+    expect(report.refused).toEqual(
+      [64, 65, 67].map(n => ({ id: harId(n), problem: DocProblem.ReleaseStage })),
+    )
+    expect(doc.issue(harId(64))!.state).toBe('todo')
+
+    const started = bulkSet(
+      doc,
+      [harId(64), harId(65), harId(67)],
       { field: 'state', value: 'started' },
       person(ME),
     )
-    expect(report.changed).toEqual([harId(64), harId(65)])
-    // HAR-67 waits in triage with no estimate (FR-9).
-    expect(report.refused).toEqual([{ id: harId(67), problem: DocProblem.Estimate }])
-    expect(doc.issue(harId(64))!.state).toBe('started')
-    expect(doc.issue(harId(67))!.state).toBe('triage')
+    expect(started).toEqual({ changed: [harId(64), harId(65), harId(67)], refused: [] })
   })
 
   it('writes no change of state for an issue that is in that state already', () => {

@@ -75,12 +75,11 @@ export function listedIssues(doc: TeamDoc, now: number): IssueRow[] {
   )
 }
 
-/** The work in flight, and the issues that wait in Triage with no full estimate. */
+/** The work in flight, and the issues that wait in Triage. */
 export function inFlight(doc: TeamDoc): {
   count: number
   medians: number
   triage: number
-  unestimated: number
 } {
   const rows = issueRows(doc)
   const flying = rows.filter(row => IN_FLIGHT.includes(row.category))
@@ -89,7 +88,6 @@ export function inFlight(doc: TeamDoc): {
     count: flying.length,
     medians: flying.reduce((sum, row) => sum + (row.estimate.median ?? 0), 0),
     triage: triage.length,
-    unestimated: triage.filter(row => fullEstimate(row.estimate) === null).length,
   }
 }
 

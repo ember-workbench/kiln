@@ -265,8 +265,7 @@ describe('agents take ready work (FR-28)', () => {
       expect(await tool('kiln_take_issue', { key: 'KLN-2' })).toEqual({
         error: true,
         body: {
-          error:
-            'This issue is not ready: it needs the state Todo, three estimates and no open blocker.',
+          error: 'This issue is not ready: it needs the state Todo and no open blocker.',
         },
       })
       expect(doc.issue(blocked!)!.assignee).toBeNull()

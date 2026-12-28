@@ -47,10 +47,14 @@ const PRIORITY_ORDER = [
 /**
  * Each key of the rows for a dimension, with NONE last. A board drops a card whose swimlane is
  * not in its list, so the keys come from the rows. The priorities keep their order; the other
- * keys are in alphabetical order.
+ * keys are in alphabetical order. `more` adds keys that no row has, for example an empty project.
  */
-export function groupKeys(rows: readonly IssueRow[], dimension: IssueDimension): string[] {
-  const keys = new Set(rows.map(row => valueOf(row, dimension)))
+export function groupKeys(
+  rows: readonly IssueRow[],
+  dimension: IssueDimension,
+  more: readonly string[] = [],
+): string[] {
+  const keys = new Set([...rows.map(row => valueOf(row, dimension)), ...more])
   if (dimension === IssueDimension.Priority)
     return PRIORITY_ORDER.map(p => p.value).filter(key => keys.has(key))
   const sorted = [...keys].filter(key => key !== NONE).sort()

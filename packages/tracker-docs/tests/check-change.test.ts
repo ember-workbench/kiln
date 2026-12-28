@@ -140,13 +140,11 @@ describe('the map issues', () => {
     expect(check('issues', `${A}/type`, B)).toBe(DocProblem.BadValue)
   })
 
-  it('needs a full estimate to leave Triage, but not for a decline or for the server', () => {
+  it('takes a move out of Triage with no estimate, and refuses the stages of a machine', () => {
     const state = `${A}/state`
-    const doc = { [`issues/${A}/time`]: { min: 1, median: 2, max: 3 } }
-    expect(check('issues', state, 'todo', { before: 'triage' })).toBe(DocProblem.Estimate)
-    expect(check('issues', state, 'todo', { before: 'lost' })).toBe(DocProblem.Estimate)
-    expect(check('issues', state, 'todo')).toBe(DocProblem.Estimate)
-    expect(check('issues', state, 'todo', { before: 'triage', doc })).toBeNull()
+    expect(check('issues', state, 'todo', { before: 'triage' })).toBeNull()
+    expect(check('issues', state, 'todo', { before: 'lost' })).toBeNull()
+    expect(check('issues', state, 'todo')).toBeNull()
     expect(check('issues', state, 'todo', { before: 'backlog' })).toBeNull()
     expect(check('issues', state, 'canceled', { before: 'triage' })).toBeNull()
     expect(check('issues', state, 'triage')).toBeNull()

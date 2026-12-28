@@ -291,6 +291,7 @@ function planning(doc: TeamDoc, now: number) {
     lead: ME,
     status: ProjectStatus.Started.value,
     initiative,
+    repos: ['joegaudet/harnessed'],
     createdAt: now - 6 * DAY,
     createdBy: ME,
   }))

@@ -45,8 +45,7 @@ export interface MoveStep {
 /**
  * Moves the issue `id` to the first state of the category of `step`, and gives that state. Gives
  * null when the issue is not in the document, the workflow has no such state, or the issue is
- * there or further already. Throws `DocRefused` as `TeamDoc.move` does, for example for an
- * issue in Triage with no full estimate.
+ * there or further already. Throws `DocRefused` as `TeamDoc.move` does.
  */
 export function moveByPullRequest(
   doc: TeamDoc,

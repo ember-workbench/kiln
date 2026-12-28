@@ -8,7 +8,14 @@ import { MemoryServerBus, type BusMessage } from '@dovetail-ts/server'
 import { PostgresDocPersistence } from '@dovetail-ts/server/postgres'
 import { GitHubOrgError } from '@benchdog-ts/authz'
 import { PostgresKeyLedger, type KilnDatabase } from '@kiln/db'
-import { ActorKind, PullRequestStep, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracker-docs'
+import {
+  Backing,
+  ActorKind,
+  PullRequestStep,
+  TeamDoc,
+  TEAM_DOC,
+  type Author,
+} from '@kiln/tracker-docs'
 import { createApp } from '../src/app.ts'
 import { pullRequestMove } from '../src/hooks.ts'
 import { loadDoc, Tracker, WORKSPACE } from '../src/tracker.ts'
@@ -247,12 +254,26 @@ describe('POST /hooks/github', () => {
     expect(await (await app().app.fetch(hook(body))).json()).toEqual({ moved: [] })
   })
 
-  it('logs a refused move with no content, and answers 200: the server did not fail', async () => {
+  it('moves an issue in Triage with no estimate: an estimate is optional', async () => {
     const res = await app().app.fetch(hook(payload('pull-request-opened', { branch: 'kln-4-x' })))
+    expect(await res.json()).toEqual({ moved: ['KLN-4'], state: 'review' })
+    expect((await stored()).issue(ID[3]!)!.state).toBe('review')
+  })
+
+  it('logs a refused move with no content, and answers 200: the server did not fail', async () => {
+    // Linear backs the team, so only Linear moves its issues (FR-27).
+    const handle = await loadDoc(docs, ROOM, TEAM_DOC)
+    const vector = handle.encodeStateVector()
+    new TeamDoc(handle).setTeam('backing', Backing.Linear.value)
+    const update = Buffer.from(handle.encodeUpdate(vector)).toString('base64')
+    await tracker.docs.append(ROOM, TEAM_DOC, update)
+    handle.destroy()
+
+    const res = await app().app.fetch(hook(payload('pull-request-opened')))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ moved: [] })
-    expect(logs).toContain('github hook: KLN-4 stays: estimate')
-    expect((await stored()).issue(ID[3]!)!.state).toBe('triage')
+    expect(logs).toEqual([expect.stringMatching(/^github hook: KLN-1 stays: linear-backed/)])
+    expect((await stored()).issue(ID[0]!)!.state).toBe('started')
   })
 
   it('moves issues only for the repos of the GitHub org of Kiln', async () => {
