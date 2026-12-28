@@ -76,9 +76,41 @@ export class PlanningHarness extends ComponentHarness {
     await this.elementBy(role('button', { name: 'Make the initiative' })).click()
   }
 
-  async newProject(name: string, initiative: string): Promise<void> {
+  /** The repos of the open project, for example ["joegaudet/harnessed"]. */
+  async repos(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-project-repo')).texts()).map(flat)
+  }
+
+  /** Writes the repos of the open project, with a comma between two of them. */
+  async setRepos(text: string): Promise<void> {
+    await this.typeRepos(text)
+    await this.saveRepos()
+  }
+
+  /** Types the repos of the open project, and saves nothing. */
+  async typeRepos(text: string): Promise<void> {
+    const input = this.elementBy(role('textbox', { name: 'Repos' }))
+    if ((await input.count()) === 0)
+      await this.elementBy(role('button', { name: 'Edit the repos' })).click()
+    await input.fill(text)
+  }
+
+  /** The check mark of the repos. */
+  async saveRepos(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Save Repos' })).click()
+  }
+
+  /** Why Kiln did not take the repos, or an empty text. */
+  async reposError(): Promise<string> {
+    const error = this.elementBy(testId('kiln-issue-error'))
+    return (await error.count()) === 0 ? '' : flat(await error.text())
+  }
+
+  /** Makes a project in an initiative, with its repos if given. */
+  async newProject(name: string, initiative: string, repos = ''): Promise<void> {
     await this.elementBy(label('New project')).fill(name)
     await this.elementBy(label('Initiative')).selectOption(initiative)
+    await this.elementBy(label('Repos of the project')).fill(repos)
     await this.elementBy(role('button', { name: 'Make the project' })).click()
   }
 

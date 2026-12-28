@@ -10,6 +10,7 @@ import {
   IssueDimension,
   issueTree,
   NONE,
+  openProjectNames,
   Priority,
   type BulkEdit,
   type IssueRow,
@@ -135,6 +136,15 @@ export default class IssueTable extends Component<Signature> {
     }))
   }
 
+  get projects() {
+    void this.tracker.revision
+    const names = this.tracker.team ? openProjectNames(this.tracker.team) : []
+    return groupKeys(this.args.rows, IssueDimension.Project, [...names, NONE]).map(value => ({
+      value,
+      text: keyLabel(IssueDimension.Project, value, this.args.workflow),
+    }))
+  }
+
   #apply(field: BulkEdit['field'], value: string | null, words: string): void {
     const ids = this.selectedIds
     const keys = new Map(this.args.rows.map(row => [row.id, row.display]))
@@ -153,6 +163,11 @@ export default class IssueTable extends Component<Signature> {
   setAssignee = (value: string) => {
     if (value)
       this.#apply('assignee', value === NONE ? null : value, `the assignee of ${this.selectedText}`)
+  }
+
+  setProject = (value: string) => {
+    if (value)
+      this.#apply('project', value === NONE ? null : value, `the project of ${this.selectedText}`)
   }
 
   <template>
@@ -185,6 +200,15 @@ export default class IssueTable extends Component<Signature> {
           @blank='–'
           @disabled={{this.none}}
           @onChange={{this.setAssignee}}
+        />
+        <SelectField
+          @id='kiln-bulk-project'
+          @label='Set the project'
+          @value=''
+          @choices={{this.projects}}
+          @blank='–'
+          @disabled={{this.none}}
+          @onChange={{this.setProject}}
         />
       </div>
       {{#if this.report}}

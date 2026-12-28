@@ -1,17 +1,28 @@
 import type { TOC } from '@ember/component/template-only'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
-import type { SafeString } from '@ember/template'
+import { htmlSafe, type SafeString } from '@ember/template'
 import { LatticeBoard, LatticeList } from '@ember-lattice/ember'
+import { modifier } from 'ember-modifier'
 import type { IssueRow } from '@kiln/tracker-docs'
-import IssueLine from './issue-line.gts'
+import IssueLine, { IssueCard } from './issue-line.gts'
 
 const eq = (a: unknown, b: unknown) => a === b
 const idOf = (row: IssueRow) => row.id
 const keyOf = (row: IssueRow) => `${row.display} ${row.title}`
 const laneOf = (row: IssueRow) => row.state
+const laneCount = (lanes: readonly string[]) => htmlSafe(`--kiln-board-lane-count: ${lanes.length}`)
 
 type PeersOn = (id: string) => string[]
+
+/**
+ * Tells a screen reader which card is the open issue.
+ * shortcut: the board of Lattice 1.6.0 has no `@selection`, so each option says "not selected". Use
+ * the argument when a release has it.
+ */
+const selectedOption = modifier((card: Element, [isOpen]: [boolean]) => {
+  card.closest('[role="option"]')?.setAttribute('aria-selected', String(isOpen))
+})
 
 /** Enter on a card opens its issue: the board keeps Space for a move. */
 const openOnEnter = (open: (id: string) => void, event: KeyboardEvent) => {
@@ -85,7 +96,15 @@ export type OnMove = (
   ...from: [fromLane?: string, toSwimlane?: string, fromSwimlane?: string]
 ) => Promise<void>
 
-/** The issues by state. A click selects an issue: the board has no selection of its own. */
+/**
+ * The issues by state. A click selects an issue: the board has no selection of its own.
+ *
+ * The look and the motion are those of the board of Inlay (`packages/ember/src/board.css` on its
+ * main branch), in the livery of Kiln: `.kiln-issues-board` in app.css.
+ * shortcut: Kiln has a copy of these styles. The released @inlay-ts/ember (0.13.0) has the old
+ * board, and its card has no place for a priority, a key and an estimate. Use the package when a
+ * release has the new board and a card with those parts.
+ */
 export const IssueBoard: TOC<{
   Args: {
     rows: IssueRow[]
@@ -102,7 +121,11 @@ export const IssueBoard: TOC<{
 }> = <template>
   {{! Enter on a card opens the issue; the board itself keeps Space and the arrows. }}
   {{! template-lint-disable no-invalid-interactive }}
-  <div class='kiln-issues-board' {{on 'keydown' (fn openOnEnter @onSelect)}}>
+  <div
+    class='kiln-issues-board'
+    style={{laneCount @lanes}}
+    {{on 'keydown' (fn openOnEnter @onSelect)}}
+  >
     <LatticeBoard
       @items={{@rows}}
       @label='Board of the issues by state'
@@ -116,16 +139,18 @@ export const IssueBoard: TOC<{
       @cardLabel={{keyOf}}
       @onMove={{@onMove}}
       @headingLevel={{2}}
+      @dropPlace='gap'
+      @estimateSize={{94}}
       as |row|
     >
       {{! A click selects the issue; the board has no selection of its own. }}
-      <div
-        class='kiln-issue-card'
+      <IssueCard
+        @row={{row}}
+        @peers={{@peersOn row.id}}
         data-selected={{if (eq row.id @open) 'true' 'false'}}
+        {{selectedOption (eq row.id @open)}}
         {{on 'click' (fn @onSelect row.id)}}
-      >
-        <IssueLine @row={{row}} @peers={{@peersOn row.id}} />
-      </div>
+      />
     </LatticeBoard>
   </div>
 </template>
