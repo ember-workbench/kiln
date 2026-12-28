@@ -20,16 +20,19 @@ export function basePath(value: string | undefined): string {
 
 /**
  * The origins of `connect-src`: GitHub, the auth server and, when set, the tracker server and
- * the OTel Collector of Benchdog Observe.
+ * the OTel Collector of Benchdog Observe. The tracker server has its `wss` origin too, for the
+ * team room: an `https` source does not match a `wss` URL (https://www.w3.org/TR/CSP3/#match-schemes).
  */
 function connectOrigins(
   server: string,
   trackerServer: string | null,
   otlpEndpoint: string | null,
 ): string[] {
-  const servers = [server, trackerServer, otlpEndpoint].filter(url => url !== null)
-  const origins = servers.map(url => new URL(serverUrl(url)).origin)
-  return [GITHUB_API, ...new Set(origins)]
+  const originOf = (url: string) => new URL(serverUrl(url)).origin
+  const tracker = trackerServer === null ? [] : [originOf(trackerServer)]
+  const collector = otlpEndpoint === null ? [] : [originOf(otlpEndpoint)]
+  const sockets = tracker.map(origin => origin.replace(/^https:/, 'wss:'))
+  return [GITHUB_API, ...new Set([originOf(server), ...tracker, ...sockets, ...collector])]
 }
 
 /**
