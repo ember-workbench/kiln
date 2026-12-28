@@ -78,6 +78,10 @@ export interface PullRequestMove {
 /** The actions that open a pull request for review. A draft counts too (FR-15). */
 const OPEN_ACTIONS = new Set(['opened', 'reopened', 'ready_for_review'])
 
+/** True when the repo `owner/name` is of the GitHub org. GitHub ignores the case of a login. */
+const isRepoOf = (org: string, repo: string) =>
+  repo.toLowerCase().startsWith(`${org.toLowerCase()}/`)
+
 /** The step of an event, or null when it moves no issue. */
 function stepOf({ action, pull_request: p, repository }: PullRequestHookWire) {
   if (OPEN_ACTIONS.has(action)) return PullRequestStep.Open
@@ -88,13 +92,13 @@ function stepOf({ action, pull_request: p, repository }: PullRequestHookWire) {
 }
 
 /**
- * The move of a `pull_request` payload. Throws `UnreadableAnswer` when the payload is not a
- * pull request event.
+ * The move of a `pull_request` payload. Only a repo of `org` (KILN_GITHUB_ORG) moves an issue.
+ * Throws `UnreadableAnswer` when the payload is not a pull request event.
  */
-export function pullRequestMove(raw: unknown, now: number): PullRequestMove {
+export function pullRequestMove(raw: unknown, now: number, org: string): PullRequestMove {
   const hook = readValue(PullRequestHookValue, raw).value
   const p = hook.pull_request
-  const step = stepOf(hook)
+  const step = isRepoOf(org, hook.repository.full_name) ? stepOf(hook) : null
   const mergedAt = p.merged_at === null ? NaN : Date.parse(p.merged_at)
   return {
     action: hook.action,

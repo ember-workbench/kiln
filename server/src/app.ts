@@ -17,7 +17,7 @@ import { API_PATH, benchdogRoutes, benchdogStore, isBenchdogPath } from './bench
 import { cyclesAnswer } from './cycles.ts'
 import { exportWorkspace } from './export.ts'
 import { syncFlagIssues } from './flag-issues.ts'
-import { githubUser } from './github.ts'
+import { checkTokenApp, githubUser } from './github.ts'
 import { benchdogHook } from './benchdog-hook.ts'
 import { pullRequestMove, signatureOk } from './hooks.ts'
 import { KILN_METRICS, readMetricSamples } from '@kiln/flags/metrics'
@@ -226,6 +226,7 @@ export function createApp(given: ServerDeps): Hono {
 
   app.post('/session', async c => {
     const token = tokenOf(await c.req.json().catch(() => null))
+    await checkTokenApp(deps, token)
     const user = await githubUser(deps.fetch, deps.env.KILN_GITHUB_API_URL, token)
     return c.json(await createSession(deps.db, user, deps.now()))
   })
@@ -318,7 +319,8 @@ export function createApp(given: ServerDeps): Hono {
     )
   })
 
-  // FR-15: the `pull_request` webhook of the Kiln GitHub App moves the issues of the team.
+  // FR-15: the `pull_request` webhook of the Kiln GitHub App moves the issues of the team, for
+  // the repos of KILN_GITHUB_ORG. Each other event gets the same answer, with no move.
   app.post('/hooks/github', async c => {
     const body = await c.req.text()
     const secret = deps.env.KILN_GITHUB_WEBHOOK_SECRET
@@ -334,7 +336,7 @@ export function createApp(given: ServerDeps): Hono {
     if (event !== 'pull_request' || !deps.tracker) return done(event, { moved: [] })
     let move
     try {
-      move = pullRequestMove(JSON.parse(body), deps.now())
+      move = pullRequestMove(JSON.parse(body), deps.now(), deps.env.KILN_GITHUB_ORG)
     } catch {
       return c.json({ error: 'Kiln cannot read the pull request event' }, 400)
     }

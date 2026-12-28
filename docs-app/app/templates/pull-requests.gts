@@ -63,6 +63,10 @@ import GuideStatus from 'docs-app/components/guide-status'
         <code>https://&lt;your server&gt;/hooks/github</code>, with the same secret.
       </li>
       <li>Give the app the permission Pull requests (read), and subscribe it to Pull request.</li>
+      <li>
+        Install the app on the GitHub org of
+        <code>KILN_GITHUB_ORG</code>. Only the pull requests in the repos of this org move issues.
+      </li>
     </ol>
   </article>
 </template>
