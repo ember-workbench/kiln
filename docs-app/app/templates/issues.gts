@@ -34,10 +34,16 @@ import GuideStatus from 'docs-app/components/guide-status'
       <strong>Issues</strong>
       in the bar. Kiln shows the issues of your team from the copy on your device. The list groups
       the issues by state. Each row shows the priority, the key, the title, the likely time in days
-      with its range, and the assignee. A Live issue stays in the list for 14 days.
+      with its range, and the assignee. An estimate is optional. A Live issue stays in the list for
+      14 days.
     </p>
     <ul>
-      <li>Select <strong>Board</strong> to see the work after triage, from Todo to Live.</li>
+      <li>Select <strong>Board</strong> to see the work after triage, from Backlog to Live.</li>
+      <li>
+        An issue in triage is not on the board. Open it and select
+        <strong>Accept</strong>. It goes to Backlog. The line over the board counts these issues and
+        opens the first one.
+      </li>
       <li>Drag a card to another lane to change its state. You can also press Space on a card.</li>
       <li>
         In release and Live come from GitHub and Benchdog. Kiln refuses a move there, and the card
@@ -55,14 +61,16 @@ import GuideStatus from 'docs-app/components/guide-status'
     </p>
     <ul>
       <li>
-        Use the filters to keep only the issues of one assignee, one priority or one cycle.
+        Use the filters to keep only the issues of one assignee, one priority, one project or one
+        cycle.
       </li>
       <li>In the list, use <strong>Group by</strong> to group the issues by another field.</li>
       <li>
         On the board, use
         <strong>Swimlanes</strong>
         to show one row for each assignee, priority, project or cycle. Press Space on a card, then
-        move it to another row with the arrow keys, to set that field too.
+        move it to another row with the arrow keys, to set that field too. With the swimlanes by
+        project, each open project has a row, so you can drag the first issue into a new project.
       </li>
       <li>
         The table shows each sub-issue as a row under its parent. Use the column buttons to show or
@@ -71,18 +79,20 @@ import GuideStatus from 'docs-app/components/guide-status'
       <li>
         In the sheet, select rows with the check boxes. Then use
         <strong>Set the state</strong>,
-        <strong>Set the priority</strong>
-        or
+        <strong>Set the priority</strong>,
         <strong>Set the assignee</strong>
+        or
+        <strong>Set the project</strong>
         to change all of them. Kiln tells you which issues it changed and why it refused the others.
       </li>
       <li>
-        Type a name, pick
+        Select
+        <strong>Save view</strong>, type a name, pick
         <strong>Only me</strong>
         or
         <strong>The team</strong>, and select
-        <strong>Save view</strong>. A view keeps the surface, the filters, the groups, the swimlanes
-        and the columns. Open it again from
+        <strong>Save</strong>. A view keeps the surface, the filters, the groups, the swimlanes and
+        the columns. Open it again from
         <strong>Saved view</strong>.
       </li>
       <li>
@@ -109,6 +119,7 @@ import GuideStatus from 'docs-app/components/guide-status'
         the list, because GitHub and Benchdog set them.</li>
       <li><strong>Set the priority of HAR-62</strong>: choose a priority.</li>
       <li><strong>Assign HAR-62</strong>: choose a person of the team, or No assignee.</li>
+      <li><strong>Set the project of HAR-62</strong>: choose an open project, or No project.</li>
     </ul>
     <p>
       Each command is a change of the team document, as an edit in the panel is. Press
@@ -123,11 +134,23 @@ import GuideStatus from 'docs-app/components/guide-status'
     </p>
 
     <h2>The issue panel</h2>
+    <p>
+      Click a value to edit it: the title, the state, the priority, the estimate, the assignee, the
+      project, the flag, the cycle or a custom field. The check mark or Enter saves the value. The
+      cross or Escape keeps the old one. When Kiln refuses a value, the field stays open and says
+      why.
+    </p>
     <ul>
       <li>
-        <strong>Estimate</strong>: type the optimistic, the likely and the pessimistic time, from
-        the start of the work to Live. Type days (2 or 1.5), or 6h, 2d or 1w. Kiln keeps days. Kiln
-        refuses an optimistic time over the likely time, or a likely time over the pessimistic time.
+        <strong>Project</strong>: choose an open project of the team. The panel shows the repos of
+        the project, with links to GitHub. You can also choose the project in
+        <strong>New issue</strong>.
+      </li>
+      <li>
+        <strong>Estimate</strong>: this value is optional. Type the optimistic, the likely and the
+        pessimistic time, from the start of the work to Live. Type days (2 or 1.5), or 6h, 2d or 1w.
+        Kiln keeps days. Kiln refuses an optimistic time over the likely time, or a likely time over
+        the pessimistic time.
       </li>
       <li>
         The hint under the estimate comes from the Live issues of the team with the same likely
@@ -191,7 +214,6 @@ import GuideStatus from 'docs-app/components/guide-status'
     <ul>
       <li>sets or changes a key or an alias,</li>
       <li>changes or deletes a change of state in the history,</li>
-      <li>moves an issue out of Triage with no full estimate,</li>
       <li>moves an issue to In release or Live, as a person or an agent,</li>
       <li>names another person as its author.</li>
     </ul>

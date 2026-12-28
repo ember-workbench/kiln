@@ -56,8 +56,7 @@ import GuideStatus from 'docs-app/components/guide-status'
       reads only its branch and its title.
     </p>
     <p>
-      An issue in Triage leaves Triage only with a full estimate. With no estimate, the issue stays,
-      and the server logs the refusal.
+      An issue in Triage moves too, also with no estimate.
     </p>
 
     <h2>Connect the GitHub App</h2>

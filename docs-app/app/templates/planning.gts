@@ -21,12 +21,14 @@ import GuideStatus from 'docs-app/components/guide-status'
 
     <h2>Projects and initiatives</h2>
     <p>
-      A project has a name, a lead, a status, milestones and updates. An issue is in a project when
-      its project field has the name of the project. So the name of a project does not change after
-      you make it. An initiative groups projects.
+      A project has a name, a lead, a status, repos, milestones and updates. An issue is in a
+      project when its project field has the name of the project. So the name of a project does not
+      change after you make it. An initiative groups projects.
     </p>
     <ul>
       <li>Select the name of a project to see its milestones and its updates.</li>
+      <li>Tie the project to its repos: type each one as owner/name, or paste its address of GitHub.
+        The panel of each issue of the project shows links to them.</li>
       <li>Set the status: Planned, Started, Paused, Completed or Canceled.</li>
       <li>Post an update with a health: On track, At risk or Off track.</li>
       <li>Add a milestone with a target date.</li>
@@ -48,8 +50,7 @@ import GuideStatus from 'docs-app/components/guide-status'
     </p>
     <ul>
       <li><strong>Accept</strong>
-        moves the issue to Backlog. Give all three estimates first: Kiln writes the estimate and the
-        state together, or writes nothing.</li>
+        moves the issue to Backlog. It needs no estimate.</li>
       <li><strong>Decline</strong> moves the issue to Canceled. It needs no estimate.</li>
       <li><strong>Mark as duplicate</strong>
         adds a duplicate relation to the other issue and moves the issue to Canceled.</li>
