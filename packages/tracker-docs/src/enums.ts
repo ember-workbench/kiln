@@ -83,10 +83,6 @@ export class DocProblem extends Enum {
     'created',
     'The author and the time of creation of an issue do not change.',
   )
-  static Estimate = DocProblem.of(
-    'estimate',
-    'Give all three times (optimistic, likely and pessimistic) before the issue leaves Triage.',
-  )
   static LinearBacked = DocProblem.of(
     'linear-backed',
     'Linear backs this team. Kiln sends each edit to Linear, so this team needs the network.',

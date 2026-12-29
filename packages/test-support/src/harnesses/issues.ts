@@ -31,6 +31,11 @@ export class NewIssueHarness extends ComponentHarness {
     await this.elementBy(label('Title')).fill(title)
   }
 
+  /** Picks the project of the new issue. */
+  async chooseProject(name: string): Promise<void> {
+    await this.elementBy(label('Project')).selectOption(name)
+  }
+
   async create(): Promise<void> {
     await this.elementBy(role('button', { name: 'Create' })).click()
   }
@@ -56,11 +61,12 @@ export class IssuesHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-issues-title')).text())
   }
 
-  /** The button "New issue" of the toolbar: makes the issue with this title, in Triage. */
-  async newIssue(title: string): Promise<void> {
+  /** The button "New issue" of the toolbar: makes the issue in Triage, and in a project if given. */
+  async newIssue(title: string, project?: string): Promise<void> {
     await this.elementBy(testId('kiln-new-issue')).click()
     const dialog = new NewIssueHarness(this._env)
     await dialog.fillTitle(title)
+    if (project) await dialog.chooseProject(project)
     await dialog.create()
   }
 
@@ -151,16 +157,28 @@ export class IssuesHarness extends ComponentHarness {
     await this.elementBy(label('Saved view')).selectOption(name)
   }
 
+  /** Opens the form that saves the view now. The form is in a popover. */
+  async openSaveView(): Promise<void> {
+    if ((await this.elementBy(label('Name of the view')).count()) > 0) return
+    await this.elementBy(testId('kiln-save-view-open')).click()
+  }
+
+  /** The button that opens the form of the view: "Save view". */
+  async hasSaveForm(): Promise<boolean> {
+    return (await this.elementBy(label('Name of the view')).count()) > 0
+  }
+
   /** Types the name of a view, and does not save it. */
   async typeViewName(name: string): Promise<void> {
+    await this.openSaveView()
     await this.elementBy(label('Name of the view')).fill(name)
   }
 
   /** Saves the view now with a name, for "Only me" or for "The team". */
   async saveView(name: string, scope: 'Only me' | 'The team'): Promise<void> {
-    await this.elementBy(label('Name of the view')).fill(name)
+    await this.typeViewName(name)
     await this.elementBy(label('Save for')).selectOption(scope)
-    await this.elementBy(role('button', { name: 'Save view' })).click()
+    await this.elementBy(role('button', { name: 'Save' })).click()
   }
 
   /** Deletes the saved view now. */
@@ -169,8 +187,26 @@ export class IssuesHarness extends ComponentHarness {
   }
 
   /** Keeps only the issues with one value of a field, or "Any". */
-  async setFilter(field: 'Assignee' | 'Priority' | 'Cycle', value: string): Promise<void> {
+  async setFilter(
+    field: 'Assignee' | 'Priority' | 'Project' | 'Cycle',
+    value: string,
+  ): Promise<void> {
     await this.elementBy(label(`${field} filter`)).selectOption(value)
+  }
+
+  /** Removes each filter: the button shows only with a filter. */
+  async clearFilters(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Clear filters' })).click()
+  }
+
+  async hasClearFilters(): Promise<boolean> {
+    return (await this.elementBy(role('button', { name: 'Clear filters' })).count()) > 0
+  }
+
+  /** The text in place of the issues when no issue has the filters, or an empty text. */
+  async noMatch(): Promise<string> {
+    const empty = this.elementBy(testId('kiln-issues-no-match'))
+    return (await empty.count()) === 0 ? '' : flat(await empty.text())
   }
 
   /** The groups of the list: State, Assignee, Priority, Project or Cycle. */
@@ -194,7 +230,10 @@ export class IssuesHarness extends ComponentHarness {
   }
 
   /** Sets one field of each selected row of the sheet. */
-  async bulkSet(field: 'State' | 'Priority' | 'Assignee', value: string): Promise<void> {
+  async bulkSet(
+    field: 'State' | 'Priority' | 'Assignee' | 'Project',
+    value: string,
+  ): Promise<void> {
     await this.elementBy(label(`Set the ${field.toLowerCase()}`)).selectOption(value)
   }
 
@@ -232,6 +271,15 @@ export class IssuesHarness extends ComponentHarness {
     await cards[0].press('Enter')
   }
 
+  /** The keys of the issues that the list or the board gives to a screen reader as selected. */
+  async selectedKeys(): Promise<string[]> {
+    const options = await this.elementBy(role('option')).filter(
+      async option => (await option.attribute('aria-selected')) === 'true',
+    )
+    const texts = await Promise.all(options.map(option => option.text()))
+    return texts.map(text => /\b[A-Z]+-\d+\b/.exec(text)?.[0] ?? '')
+  }
+
   /** Why the document refused the last edit, for example a move to Live, or an empty text. */
   async error(): Promise<string> {
     const error = this.elementBy(testId('kiln-issues-error'))
@@ -240,7 +288,13 @@ export class IssuesHarness extends ComponentHarness {
 
   /** The line over the board. */
   async boardNote(): Promise<string> {
-    return flat(await this.elementBy(testId('kiln-issues-board-note')).text())
+    const note = this.elementBy(testId('kiln-issues-board-note'))
+    return (await note.count()) === 0 ? '' : flat(await note.text())
+  }
+
+  /** The button of the line over the board: opens the first issue that waits in triage. */
+  async openTriage(): Promise<void> {
+    await this.elementBy(testId('kiln-issues-open-triage')).click()
   }
 
   /** True when the menu "More" has the link to the projects and the cycles: the flag tracker.planning. */
@@ -307,12 +361,74 @@ export class IssuesHarness extends ComponentHarness {
 /** The issue panel (Kiln Tracker WI-13): the fields, the stages, the effect and the activity. */
 @Harness({ host: testId('kiln-issue-panel') })
 export class IssuePanelHarness extends ComponentHarness {
-  /**
-   * True when the panel has the form of the type and the custom fields (Tracker WI-26). Read the
-   * form with `FormHarness` of `@ember-formwright/test-support`: its name is `issue-fields`.
-   */
+  /** True when the panel has the type and the custom fields of the issue (Tracker WI-26). */
   async hasCustomFields(): Promise<boolean> {
-    return (await this.elementBy(testId('kiln-issue-custom-fields')).count()) > 0
+    return (await this.fields()).some(field => field.startsWith('Type: '))
+  }
+
+  /** True when the top of the panel is in the window of the page. In-page driver only. */
+  async inView(): Promise<boolean> {
+    const panel = globalThis.document?.querySelector('[data-test-kiln-issue-panel]')
+    const page = globalThis.document?.querySelector('#ember-testing-container')
+    if (!panel || !page) throw new Error('The page has no issue panel')
+    const [{ top }, window] = [panel.getBoundingClientRect(), page.getBoundingClientRect()]
+    return top >= window.top - 1 && top < window.bottom
+  }
+
+  /** The name of each field with an open editor, for example ["State"]. */
+  async editing(): Promise<string[]> {
+    return this.elementBy(testId('kiln-edit-form')).map(
+      async form => (await form.attribute('data-field')) ?? '',
+    )
+  }
+
+  /** Opens the editor of a field, for example "State". An editor that is open stays open. */
+  async startEdit(field: string): Promise<void> {
+    if ((await this.editing()).includes(field)) return
+    const buttons = await this.elementBy(testId('kiln-edit-open')).filter(
+      async button => (await button.attribute('data-field')) === field,
+    )
+    if (!buttons[0]) throw new Error(`The panel has no field "${field}" to edit`)
+    await buttons[0].click()
+  }
+
+  /** Sets the control with this label in an open editor: types a text, or picks a choice. */
+  async type(name: string, text: string): Promise<void> {
+    const control = this.elementBy(label(name))
+    if ((await control.attribute('data-control')) === 'select') await control.selectOption(text)
+    else await control.fill(text)
+  }
+
+  /** The words of each choice of the open editors. */
+  async choices(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-edit-choice')).texts()).map(flat)
+  }
+
+  /** The button with the check mark: saves the editor of a field. */
+  async confirmEdit(field: string): Promise<void> {
+    await this.elementBy(role('button', { name: `Save ${field}` })).click()
+  }
+
+  /** The button with the cross: closes the editor of a field and changes nothing. */
+  async rejectEdit(field: string): Promise<void> {
+    await this.elementBy(role('button', { name: `Cancel ${field}` })).click()
+  }
+
+  /** Presses a key in the control with this label, for example Enter or Escape. */
+  async press(name: string, key: string): Promise<void> {
+    await this.elementBy(label(name)).press(key)
+  }
+
+  /** Edits a field with one control: opens it, sets it and confirms. */
+  async edit(field: string, text: string): Promise<void> {
+    await this.startEdit(field)
+    await this.type(field, text)
+    await this.confirmEdit(field)
+  }
+
+  /** The button × of a "Blocked by" or "Blocks" link: removes the relation. */
+  async removeRelated(key: string): Promise<void> {
+    await this.elementBy(role('button', { name: `Remove ${key}` })).click()
   }
 
   async key(): Promise<string> {
@@ -342,27 +458,29 @@ export class IssuePanelHarness extends ComponentHarness {
     return names.map((name, i) => `${flat(name)}: ${flat(values[i] ?? '')}`)
   }
 
-  /** The three estimate fields in days as "3 / 5 / 13", or an empty text with no fields. */
+  /** The three times of the estimate as "3 / 5 / 13", or an empty text with no estimate. */
   async estimate(): Promise<string> {
     const names = ['Optimistic', 'Likely', 'Pessimistic']
-    if ((await this.elementBy(label('Optimistic')).count()) === 0) return ''
-    const values = await Promise.all(names.map(name => this.elementBy(label(name)).inputValue()))
+    const values = (await this.editing()).includes('Estimate')
+      ? await Promise.all(names.map(name => this.elementBy(label(name)).inputValue()))
+      : await this.elementBy(testId('kiln-issue-time')).texts()
+    if (values.length === 0) return ''
     return values.map(value => flat(value) || '–').join(' / ')
   }
 
-  /** Shows the three fields of an issue with no estimate. */
+  /** Opens the three times of the estimate. */
   async startEstimate(): Promise<void> {
-    await this.elementBy(role('button', { name: 'Set an estimate' })).click()
+    await this.startEdit('Estimate')
   }
 
-  /** Types a time in one estimate field, for example 2, "6h", "2d" or "1w", and leaves it. */
+  /** Sets one time of the estimate, for example 2, "6h", "2d" or "1w", and confirms. */
   async setEstimate(
     field: 'Optimistic' | 'Likely' | 'Pessimistic',
     time: number | string,
   ): Promise<void> {
-    const input = this.elementBy(label(field))
-    await input.fill(String(time))
-    await input.blur()
+    await this.startEstimate()
+    await this.elementBy(label(field)).fill(String(time))
+    await this.confirmEdit('Estimate')
   }
 
   /** The hint under the estimate, or an empty text with the flag tracker.forecast off. */
@@ -415,10 +533,11 @@ export class IssuePanelHarness extends ComponentHarness {
    * a key and a title: "HAR-new Second"), and moves it to Canceled.
    */
   async markDuplicate(choice: string): Promise<void> {
+    await this.startEdit('Duplicate')
     const start = new RegExp(`^${choice.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
     const value = await this.elementBy(role('option', { name: start })).attribute('value')
     await this.elementBy(label('Duplicate of')).selectOption(value ?? '')
-    await this.elementBy(role('button', { name: 'Mark as duplicate' })).click()
+    await this.confirmEdit('Duplicate')
   }
 
   /** Who follows the issue, for example "benchdog and joegaudet follow it." */
@@ -443,9 +562,10 @@ export class IssuePanelHarness extends ComponentHarness {
   }
 
   async attach(title: string, url: string): Promise<void> {
-    await this.elementBy(label('Link title')).fill(title)
-    await this.elementBy(label('Link URL')).fill(url)
-    await this.elementBy(role('button', { name: 'Attach the link' })).click()
+    await this.startEdit('Link')
+    await this.type('Link title', title)
+    await this.type('Link URL', url)
+    await this.confirmEdit('Link')
   }
 
   /** Each entry of the activity, newest first, for example "2 d ago Agent … moved …". */

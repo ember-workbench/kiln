@@ -27,10 +27,8 @@ module('Unit | the words of the issues', function () {
 
   test('a sum of days shows at most two decimals', function (assert) {
     assert.strictEqual(groupNote([row(0.1), row(0.2)]), '2 · likely 0.3 days')
-    assert.strictEqual(
-      inFlightNote(SUM, 0),
-      'Likely 0.3 days in total. No issue waits in triage with no estimate.',
-    )
+    assert.strictEqual(inFlightNote(SUM, 0), 'Likely 0.3 days in total. No issue waits in triage.')
+    assert.strictEqual(inFlightNote(0, 2), '2 issues wait in triage.')
     assert.strictEqual(
       effectText({ critical: true, upTo: SUM, slack: 0 }),
       'This range moves the plan end by 0 to 0.3 days. It is on the critical path.',
@@ -63,7 +61,7 @@ module('Unit | the words of the issues', function () {
     assert.strictEqual(keyLabel(State, 'gone', []), 'gone')
   })
 
-  test('"All issues" sets each part of the view again', function (assert) {
+  test('"All issues" sets each part of the view again, and keeps the layout', function (assert) {
     const state = new ViewState()
     state.saved = 'v1'
     state.layout = IssuesView.Board
@@ -76,7 +74,7 @@ module('Unit | the words of the issues', function () {
     state.open(null)
 
     assert.strictEqual(state.saved, '')
-    assert.strictEqual(state.layout, IssuesView.List)
+    assert.strictEqual(state.layout, IssuesView.Board)
     assert.strictEqual(state.filters, NO_FILTERS)
     assert.deepEqual(state.fields, [])
     assert.strictEqual(state.group, IssueDimension.State)

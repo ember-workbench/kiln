@@ -193,6 +193,23 @@ describe('projects and initiatives (FR-23)', () => {
     expect(problems(checkUpdate(doc.doc, update, ana.actor))).toEqual([DocProblem.NotAnId])
   })
 
+  it('ties a project to its repos (FR-23)', () => {
+    const doc = team()
+    const kiln = doc.createProject({ name: 'Kiln', repos: ['joegaudet/kiln'] }, ana)
+    doc.createProject({ name: 'Reporter' }, ana)
+    const reposOf = () => Object.fromEntries(projects(doc).map(p => [p.name, p.repos]))
+    expect(reposOf()).toEqual({ Kiln: ['joegaudet/kiln'], Reporter: [] })
+
+    doc.setProject(kiln, 'repos', ['joegaudet/kiln', 'acme/kiln.site'], bo)
+    expect(reposOf()['Kiln']).toEqual(['joegaudet/kiln', 'acme/kiln.site'])
+    for (const bad of [['kiln'], ['https://github.com/joegaudet/kiln'], 'joegaudet/kiln', [7]])
+      expect(refusal(() => doc.setProject(kiln, 'repos', bad, ana))).toEqual([DocProblem.BadValue])
+    // Each repo of a project is there one time.
+    expect(refusal(() => doc.setProject(kiln, 'repos', ['a/b', 'a/b'], ana))).toEqual([
+      DocProblem.BadValue,
+    ])
+  })
+
   it('puts an issue in a milestone of its project', () => {
     const doc = team()
     const project = doc.createProject({ name: 'P' }, ana)
@@ -216,21 +233,12 @@ describe('triage (FR-23)', () => {
     expect(triageIssues(doc).map(row => row.title)).toEqual(['New', 'Old'])
   })
 
-  it('accepts an issue with its estimate and its state in one write', () => {
+  it('takes an issue to Backlog with no estimate', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
-    doc.accept(id, { min: 2, median: 3, max: 5 }, 'backlog', bo)
-    expect(doc.issue(id)).toMatchObject({ state: 'backlog', estimate: { median: 3 } })
+    doc.move(id, 'backlog', bo)
+    expect(doc.issue(id)).toMatchObject({ state: 'backlog', estimate: { median: null } })
     expect(doc.history(id).map(c => c.to)).toEqual(['backlog'])
-  })
-
-  it('writes nothing when the estimate of an accept is short', () => {
-    const doc = team()
-    const id = doc.createIssue({ title: 'A' }, ana)
-    expect(refusal(() => doc.accept(id, { min: null, median: 3, max: 5 }, 'backlog', bo))).toEqual([
-      DocProblem.Estimate,
-    ])
-    expect(doc.issue(id)).toMatchObject({ state: 'triage', estimate: { median: null } })
   })
 
   it('declines an issue to Canceled with no estimate', () => {

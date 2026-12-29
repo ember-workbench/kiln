@@ -15,11 +15,14 @@ const SelectField: TOC<{
     choices: readonly Choice[]
     blank?: string
     disabled?: boolean
+    /** Hides the label from sight, for a select whose choices say what it is: "Any assignee". */
+    quiet?: boolean
     onChange: (value: string) => void
   }
+  Element: HTMLDivElement
 }> = <template>
-  <div class='kiln-issue-point-field'>
-    <Label for={{@id}}>{{@label}}</Label>
+  <div class='kiln-issue-point-field' ...attributes>
+    <Label for={{@id}} class={{if @quiet 'kiln-sr-only'}}>{{@label}}</Label>
     <NativeSelect
       id={{@id}}
       @value={{@value}}

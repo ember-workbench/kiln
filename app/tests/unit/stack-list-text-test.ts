@@ -30,6 +30,15 @@ module('Unit | the words of the Stacks list (board Stacks)', function () {
     )
   })
 
+  test('a group with no checks yet does not say that it is ready', function (assert) {
+    const node = listNode({ number: 41, reviewDecision: 'APPROVED' })
+    const [group] = groupPullRequests(
+      fromListNodes([node], new Map()).map(pr => ({ ...pr, partial: true })),
+    ).groups
+
+    assert.strictEqual(nextStepText(group!), 'Kiln did not read the checks yet.')
+  })
+
   test('the words after the name of a group have its repo, and its number after a plan name', function (assert) {
     const [group] = groupsOf(stack12Nodes(), [])
 

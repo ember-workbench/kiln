@@ -8,10 +8,10 @@ import { postgres } from '@scribe-ts/postgres'
 import type { Doc, Hit, SearchProvider, SearchQuery, SearchResult } from '@scribe-ts/core'
 import { defineValue, list, num, one, readValue, text } from '@kiln/github'
 import type { KilnServerPort } from '@kiln/host'
-import { parseDays, StateCategory } from '@kiln/tracker'
+import { parseDays } from '@kiln/tracker'
 import { issueRows, Priority, type IssueRow, type WorkflowState } from '@kiln/tracker-docs'
 import type TrackerService from 'kiln/services/tracker'
-import { PRIORITY } from './text.ts'
+import { personStates, PRIORITY } from './text.ts'
 
 /** The one index of the palette search. The server has an index with the same name. */
 export const ISSUE_INDEX = 'issues'
@@ -25,9 +25,6 @@ export interface IssueDoc {
   /** The old keys of the issue, so a search finds an old key (FR-37). */
   aliases: string
 }
-
-/** The states that a person cannot choose: GitHub and Benchdog move an issue to In release and Live. */
-const MACHINE_STATES: readonly StateCategory[] = [StateCategory.InRelease, StateCategory.Live]
 
 const matching = (options: Option[], q: string): Option[] => {
   const text = q.trim().toLowerCase()
@@ -51,6 +48,7 @@ interface CommandContext {
   key: string
   workflow: readonly WorkflowState[]
   people: readonly string[]
+  projects: readonly string[]
   /** A refused write keeps the palette open on its error, in the words of the document. */
   done: (ok: boolean) => void
 }
@@ -87,9 +85,7 @@ const stateCommand = ({ tracker, row, key, workflow, done }: CommandContext): Co
         options: q =>
           page(
             matching(
-              workflow
-                .filter(state => !MACHINE_STATES.includes(state.category))
-                .map(state => ({ label: state.name, value: state.id })),
+              personStates(workflow).map(state => ({ label: state.name, value: state.id })),
               q,
             ),
           ),
@@ -152,6 +148,31 @@ const assignCommand = ({ tracker, row, key, people, done }: CommandContext): Com
       done(tracker.setField(row.id, 'assignee', args['login'] || null, `the assignee of ${key}`)),
   })
 
+const projectCommand = ({ tracker, row, key, projects, done }: CommandContext): Command =>
+  defineCommand({
+    id: 'issue.project',
+    title: `Set the project of ${key}`,
+    section: 'page',
+    steps: [
+      {
+        name: 'project',
+        title: 'Choose a project',
+        options: q =>
+          page(
+            matching(
+              [
+                ...projects.map(name => ({ label: name, value: name })),
+                { label: 'No project', value: '' },
+              ],
+              q,
+            ),
+          ),
+      },
+    ],
+    run: ({ args }) =>
+      done(tracker.setField(row.id, 'project', args['project'] || null, `the project of ${key}`)),
+  })
+
 /**
  * The commands of the issue `row` of the panel. The palette reads them each time it opens, so the
  * titles name the issue now, for example "Set the estimates of HAR-62". With no issue, none.
@@ -161,18 +182,20 @@ export function issueCommands(
   row: IssueRow | null,
   workflow: readonly WorkflowState[],
   people: readonly string[],
+  projects: readonly string[],
 ): Command[] {
   if (!row) return []
   const key = row.display
   const done = (ok: boolean) => {
     if (!ok) throw new Error(tracker.error ?? `Kiln could not change ${key}.`)
   }
-  const context = { tracker, row, key, workflow, people, done }
+  const context = { tracker, row, key, workflow, people, projects, done }
   return [
     estimateCommand(context),
     stateCommand(context),
     priorityCommand(context),
     assignCommand(context),
+    projectCommand(context),
   ]
 }
 

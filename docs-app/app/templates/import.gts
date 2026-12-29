@@ -21,8 +21,8 @@ import GuideStatus from 'docs-app/components/guide-status'
     </ol>
     <p>
       Each issue gets the title and the three estimates of its work item. The title of the plan
-      becomes its project, and the team of the work item becomes its label. An issue with a full
-      estimate in days goes to Backlog. Other issues go to Triage.
+      becomes its project, and the team of the work item becomes its label. Each new issue goes to
+      Backlog.
     </p>
     <p>
       Each blocker of a work item becomes a

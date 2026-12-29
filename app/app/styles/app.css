@@ -1746,6 +1746,13 @@ span.kiln-signal {
   flex: none;
 }
 
+/* With no room for the two crumbs, the name of the team stays: the sidebar says "Issues". */
+@container kiln-frame (width < 1300px) {
+  .kiln-issues-crumbs li:not(:last-child) {
+    display: none;
+  }
+}
+
 .kiln-crumbs a {
   color: var(--muted-foreground);
   text-decoration: none;
@@ -5400,12 +5407,305 @@ span.kiln-signal {
   border-block-start: 1px solid var(--kiln-line);
 }
 
+/*
+ * The board: the look and the motion of the board of Inlay (packages/ember/src/board.css on its
+ * main branch), with the colours of the livery of Kiln and the type scale of this file. Lattice
+ * gives the state of a drag (attributes and custom properties). These rules give each transition.
+ */
 .kiln-issues-board {
-  overflow-x: auto;
+  --kiln-board-lane: var(--muted);
+  --kiln-board-card: var(--kiln-surface);
+  --kiln-board-hover: 0 6px 14px -6px rgb(0 0 0 / 0.2);
+  --kiln-board-lift: 0 2px 6px rgb(0 0 0 / 0.08), 0 22px 44px -10px rgb(0 0 0 / 0.3);
+  --kiln-board-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  overflow: auto hidden;
+  border: 1px solid var(--kiln-line);
+  border-radius: 10px;
 }
 
+.dark .kiln-issues-board {
+  --kiln-board-lane: var(--card);
+  /* A card is lighter than its lane. */
+  --kiln-board-card: color-mix(in srgb, var(--foreground) 6%, var(--card));
+  --kiln-board-lift: 0 2px 6px rgb(0 0 0 / 0.4), 0 24px 48px -10px rgb(0 0 0 / 0.8);
+}
+
+/* The lanes have no space between them, and each lane is as high as the board. */
 .kiln-issues-board .lt-board {
-  --lt-board-lane-inline-size: 13rem;
+  gap: 0;
+  align-items: stretch;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: min-content;
+  min-block-size: 22rem;
+  /* The preview of a drag does not make the page wider. */
+  overflow: clip;
+  font-size: var(--kiln-text-base);
+  color: var(--foreground);
+  background: transparent;
+  user-select: none;
+}
+
+.kiln-issues-board .lt-board-lane {
+  flex: 1 0 250px;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 0;
+  border-inline-end: 1px solid var(--kiln-line);
+  border-radius: 0;
+  background: var(--kiln-board-lane);
+  transition: background 0.18s;
+}
+
+.kiln-issues-board .lt-board-lane:last-of-type {
+  border-inline-end-width: 0;
+}
+
+.kiln-issues-board .lt-board-lane[data-drop-target] {
+  background: var(--kiln-soft);
+}
+
+.kiln-issues-board .lt-board-lane-title {
+  justify-content: flex-start;
+  min-block-size: 28px;
+  padding: 0;
+  border: 0;
+  font-size: var(--kiln-text-base);
+  font-weight: 500;
+  background: transparent;
+}
+
+.kiln-issues-board .lt-board-lane-count {
+  min-inline-size: 0;
+  padding: 0;
+  font-weight: 400;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+/* A swimlane: its title over one row of lanes. The page gives the number of lanes. */
+.kiln-issues-board .lt-board-swimlane {
+  display: grid;
+  grid-template-columns: repeat(var(--kiln-board-lane-count), minmax(250px, 1fr));
+  gap: 0;
+  border-block-end: 1px solid var(--kiln-line);
+}
+
+.kiln-issues-board .lt-board-swimlane:last-child {
+  border-block-end: 0;
+}
+
+/* The title stays at the start while the lanes scroll. */
+.kiln-issues-board .lt-board-swimlane-title {
+  position: sticky;
+  inset-inline-start: 0;
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+}
+
+.kiln-issues-board .lt-board-swimlane > .lt-board-lane {
+  border-block-start: 1px solid var(--kiln-line);
+}
+
+/* The list of a lane is as high as its cards, and it does not scroll. */
+.kiln-issues-board .lt-board-lane .lt-list-root {
+  flex: 1 0 auto;
+  block-size: auto;
+}
+
+/* An empty lane needs a height too: a virtual list with no height renders a new card late. */
+.kiln-issues-board :is(.lt-list, .lt-list-scroller) {
+  block-size: auto;
+  min-block-size: 56px;
+}
+
+.kiln-issues-board .lt-list-scroller {
+  overflow: visible;
+}
+
+.kiln-issues-board .lt-list-sizer {
+  /* Lattice gives the room of the gap. The last card has no 10px below it. */
+  margin-block-end: calc(var(--lt-board-gap, 0px) - 10px);
+}
+
+.kiln-issues-board .lt-list-item {
+  box-sizing: border-box;
+  padding: 0 0 10px;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+
+.kiln-issues-board .lt-board-card {
+  cursor: grab;
+}
+
+.kiln-issue-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--kiln-line);
+  border-radius: 8px;
+  background: var(--kiln-board-card, var(--card));
+  text-align: start;
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+
+.lt-board-card:hover > .kiln-issue-card {
+  border-color: var(--kiln-mid);
+  box-shadow: var(--kiln-board-hover);
+}
+
+.kiln-issue-card[data-selected='true'],
+.kiln-issues-board .lt-list-item:focus-visible .kiln-issue-card {
+  outline: 2px solid var(--foreground);
+  outline-offset: -1px;
+}
+
+.kiln-issues-board .lt-list-item[data-picked-up] .kiln-issue-card {
+  outline: 2px dashed var(--foreground);
+  outline-offset: 2px;
+}
+
+.kiln-issue-card-title {
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.kiln-issue-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 24px;
+}
+
+.kiln-issue-card-people {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+/* The slot at the drop place: Lattice sets its place and its size. */
+.kiln-issues-board .lt-board-drop-slot {
+  border-radius: 8px;
+  background: var(--kiln-soft);
+  box-shadow: inset 0 0 0 1.5px var(--kiln-mid);
+  animation: kiln-board-slot 0.16s ease-out;
+}
+
+/* The other cards slide to open the gap, during a drag and during a move with the keyboard. */
+.kiln-issues-board .lt-board[data-drag-phase] .lt-board-card,
+.kiln-issues-board .lt-board:has(.lt-list-item[data-picked-up]) .lt-list-item {
+  transition: transform 240ms var(--kiln-board-ease);
+}
+
+/* The card under the pointer lifts, and tilts in the direction of the move. */
+.kiln-issues-board .lt-board-drag-preview {
+  z-index: 50;
+  opacity: 1;
+  background: transparent;
+  box-shadow: none;
+}
+
+/*
+ * The board scrolls, so it cuts the shadow of the lifted card. With anchor positioning, the
+ * preview is fixed to the window at the corner of the board, as Lattice expects. Lattice writes
+ * these three values in the style attribute, so they need !important.
+ */
+@supports (position-anchor: --a) and (anchor-scope: all) {
+  .kiln-issues-board {
+    anchor-scope: --kiln-board-lanes;
+  }
+
+  .kiln-issues-board .lt-board {
+    anchor-name: --kiln-board-lanes;
+  }
+
+  .kiln-issues-board .lt-board-drag-preview {
+    position: fixed !important;
+    position-anchor: --kiln-board-lanes;
+    left: anchor(left) !important;
+    top: anchor(top) !important;
+  }
+}
+
+.kiln-issues-board .lt-board-drag-preview > .kiln-issue-card {
+  transition:
+    transform 0.2s var(--kiln-board-ease),
+    box-shadow 0.2s,
+    border-color 0.15s;
+}
+
+.kiln-issues-board .lt-board-drag-preview[data-lifted] > .kiln-issue-card {
+  border-color: var(--kiln-mid);
+  box-shadow: var(--kiln-board-lift);
+  transform: rotate(calc(var(--lt-board-drag-tilt, 0) * 6deg)) scale(1.04);
+}
+
+/* The put-down: the preview moves to the slot, then the card presses down and a ring fades. */
+.kiln-issues-board .lt-board-drag-preview[data-dropping] {
+  transition: transform 0.23s var(--kiln-board-ease);
+}
+
+.kiln-issues-board .lt-board-drag-preview[data-dropping] > .kiln-issue-card {
+  transform: none;
+}
+
+.kiln-issues-board .lt-board-card[data-landed] > .kiln-issue-card {
+  animation: kiln-board-land 0.55s var(--kiln-board-ease);
+}
+
+@keyframes kiln-board-slot {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes kiln-board-land {
+  0% {
+    box-shadow: 0 0 0 3px var(--kiln-mid);
+  }
+
+  35% {
+    transform: scale(0.988);
+  }
+}
+
+/* With no transition, Lattice commits a drop at once. */
+@media (prefers-reduced-motion: reduce) {
+  .kiln-issues-board * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .kiln-issues-board .lt-board-drag-preview[data-lifted] > .kiln-issue-card {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .kiln-issues-board .lt-board-lane,
+  .kiln-issue-card {
+    border: 1px solid CanvasText;
+  }
+}
+
+.kiln-issues-board-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--muted-foreground);
 }
 
 /* A row of the list: 44 px, the priority, the key, the title, the estimate in days and the assignee. */
@@ -5422,12 +5722,12 @@ span.kiln-signal {
   background: transparent;
 }
 
-.kiln-issues .lt-list-item {
+.kiln-issues-list .lt-list-item {
   border-block-end: 1px solid var(--kiln-hair);
   background: transparent;
 }
 
-.kiln-issues .lt-list-item[aria-selected='true'] {
+.kiln-issues-list .lt-list-item[aria-selected='true'] {
   background: var(--kiln-soft2);
   box-shadow: inset 3px 0 0 var(--primary);
   font-weight: 600;
@@ -5435,23 +5735,13 @@ span.kiln-signal {
 }
 
 /* The selected row of a Lattice list has its own ground: each part of the row takes its colour. */
-.kiln-issues .lt-list-item[aria-selected='true'] .kiln-issue-row * {
+.kiln-issues-list .lt-list-item[aria-selected='true'] .kiln-issue-row * {
   color: inherit;
-}
-
-.kiln-issue-card .kiln-issue-row {
-  flex-wrap: wrap;
-  padding: 0.5rem;
 }
 
 /* The avatar of a person who has the issue open now (FR-31). */
 .kiln-issue-peer {
   outline: 2px solid var(--primary);
-}
-
-.kiln-issue-card[data-selected='true'] {
-  outline: 2px solid var(--primary);
-  border-radius: var(--radius, 0.5rem);
 }
 
 .kiln-issue-prio {
@@ -5471,11 +5761,12 @@ span.kiln-signal {
 .kiln-issue-key {
   flex: none;
   font: var(--kiln-text-xs) var(--font-mono, monospace);
+  white-space: nowrap;
   color: var(--muted-foreground);
 }
 
 .kiln-issue-row .kiln-issue-key {
-  inline-size: 56px;
+  min-inline-size: 56px;
 }
 
 .kiln-issue-title {
@@ -5484,13 +5775,6 @@ span.kiln-signal {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.kiln-issue-card .kiln-issue-title {
-  flex-basis: 100%;
-  order: 1;
-  white-space: normal;
-  font-weight: 600;
 }
 
 .kiln-issue-points {
@@ -5506,10 +5790,40 @@ span.kiln-signal {
   font-weight: 400;
 }
 
-.kiln-issue-points[data-empty='true'] {
-  border-style: dashed;
-  border-color: var(--kiln-warn);
-  color: var(--kiln-warn);
+.kiln-planning-repos {
+  font: 400 var(--kiln-text-xs) var(--font-mono, monospace);
+  overflow-wrap: anywhere;
+}
+.kiln-planning-repo-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+@container kiln-frame (width < 600px) {
+  .kiln-issue-value .kiln-ink-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+}
+/* The name of a project is in line with the lines under it. */
+.kiln-planning-card .jn-button-variant-link {
+  block-size: auto;
+  padding: 0;
+}
+.kiln-new-issue-form .kiln-issue-point-field .jn-label {
+  font-size: var(--kiln-text-base);
+  font-weight: 500;
+  color: var(--foreground);
+}
+.kiln-project-repos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.kiln-project-repos a {
+  font: 400 var(--kiln-text-xs) var(--font-mono, monospace);
+  overflow-wrap: anywhere;
 }
 
 .kiln-issue-avatar {
@@ -5579,38 +5893,175 @@ span.kiln-signal {
 .kiln-issue-dl {
   display: grid;
   grid-template-columns: 84px minmax(0, 1fr);
-  gap: 12px;
+  gap: 4px 12px;
   align-items: start;
   margin: 0;
   font-size: var(--kiln-text-base);
-  line-height: 1.4;
+  line-height: 20px;
 }
 
 .kiln-issue-dl dt {
+  padding-block: 6px;
   color: var(--muted-foreground);
 }
 
-.kiln-issue-dl dt[data-pad='pill'] {
-  padding-block-start: 3px;
-}
-
-.kiln-issue-dl dt[data-pad='fields'] {
-  padding-block-start: 22px;
-}
-
 .kiln-issue-dl dd {
+  min-inline-size: 0;
   margin: 0;
 }
 
-.kiln-issue-estimate,
-.kiln-issue-related {
+/* A value with links of its own: the button that opens its editor is beside it. */
+.kiln-issue-value[data-linked='true'] {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-block-size: 32px;
+}
+
+.kiln-issue-value[data-linked='true'] > :is(a, .kiln-issue-related) {
+  padding-block: 6px;
+}
+
+.kiln-issue-value[data-empty='true'],
+.kiln-issue-value[data-empty='true'] .kiln-edit-value {
+  color: var(--muted-foreground);
+}
+
+/*
+ * A value that a person edits in place (InlineEdit). The button has the look of a text until the
+ * pointer or the focus is on it. Its text is in line with the texts around it.
+ */
+.kiln-edit-value {
+  justify-content: space-between;
   gap: 8px;
+  inline-size: calc(100% + 16px);
+  block-size: auto;
+  min-block-size: 32px;
+  margin-inline: -8px;
+  padding: 4px 8px;
+  font: inherit;
+  line-height: inherit;
+  white-space: normal;
+  text-align: start;
+}
+
+.kiln-edit-text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.kiln-edit-value > svg {
+  flex: none;
+  color: var(--muted-foreground);
+  opacity: 0;
+}
+
+.kiln-edit-value:is(:hover, :focus-visible) > svg {
+  opacity: 1;
+}
+
+/* A touch screen has no hover, so the pencil shows. */
+@media (hover: none) {
+  .kiln-edit-value > svg {
+    opacity: 1;
+  }
+}
+
+.kiln-edit-action {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.kiln-edit-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: end;
+  inline-size: 100%;
+  font-size: var(--kiln-text-base);
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.kiln-edit-parts {
+  display: grid;
+  gap: 6px;
+}
+
+/* The three times are side by side, so their buttons are under them. */
+.kiln-edit-parts[data-many='true'] {
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+}
+
+.kiln-edit-form:has([data-many='true']) {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: end;
+}
+
+.kiln-edit-form > .kiln-edit-parts {
+  inline-size: 100%;
+}
+
+.kiln-edit-part {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.kiln-edit-part .jn-label {
+  font-size: var(--kiln-text-xs);
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.kiln-edit-part :is(.jn-native-select-wrapper, select, input) {
+  inline-size: 100%;
+}
+
+.kiln-edit-part :is(select, input) {
+  block-size: 32px;
+  font-size: var(--kiln-text-base);
+}
+
+.kiln-edit-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.kiln-edit-form .kiln-issue-problem {
+  grid-column: 1 / -1;
 }
 
 .kiln-issue-related {
+  display: grid;
+  flex: 1;
   gap: 4px;
+  min-inline-size: 0;
+}
+
+.kiln-issue-related-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.kiln-issue-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.kiln-issue-time {
+  display: grid;
+  font-size: var(--kiln-text-xs);
+  line-height: 16px;
+}
+
+.kiln-issue-time-days {
+  font-size: var(--kiln-text-base);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Board Issues draws the state of the panel in the ink. */
@@ -5625,12 +6076,6 @@ span.kiln-signal {
   font-size: var(--kiln-text-base);
   font-weight: 600;
   color: var(--foreground);
-}
-
-.kiln-issue-points-fields {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
 }
 
 .kiln-issue-point-field {
@@ -5658,13 +6103,10 @@ span.kiln-signal {
 }
 
 .kiln-issue-hint {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--kiln-soft);
+  margin: 4px 0 0;
   font-size: var(--kiln-text-sm);
   line-height: 1.45;
-  color: var(--kiln-ink);
+  color: var(--muted-foreground);
 }
 
 .kiln-issue-problem {
@@ -5673,44 +6115,56 @@ span.kiln-signal {
   font-size: var(--kiln-text-sm);
 }
 
+/* The stages show where the issue is. They are not buttons, so they have no border. */
 .kiln-issue-stages {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--kiln-text-sm);
 }
 
 .kiln-issue-stage {
   display: inline-flex;
-  gap: 0.25rem;
-  padding: 2px 9px;
-  border: 1px solid var(--kiln-line2);
-  border-radius: 999px;
-  font-size: var(--kiln-text-sm);
+  align-items: center;
+  gap: 5px;
   color: var(--muted-foreground);
 }
 
-.kiln-issue-stage[data-state='done'] {
-  border-color: color-mix(in oklab, var(--kiln-ok) 30%, var(--kiln-surface));
-  background: color-mix(in oklab, var(--kiln-ok) 6%, var(--kiln-surface));
-  color: var(--kiln-ok);
+.kiln-issue-stage::before {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 8px;
+  block-size: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
 }
 
 .kiln-issue-stage[data-state='done']::before {
   content: '✓' / '';
+  inline-size: auto;
+  block-size: auto;
+  border: 0;
 }
 
 .kiln-issue-stage[data-state='now'] {
-  border: 2px solid var(--foreground);
   font-weight: 600;
   color: var(--foreground);
 }
 
-.kiln-issue-stage-days {
-  font-weight: inherit;
+.kiln-issue-stage[data-state='now']::before {
+  background: currentColor;
 }
 
 .kiln-issue-related-link {
   display: block;
+  /* A long title wraps, so the button that removes the relation stays in the panel. */
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   block-size: auto;
   padding: 0;
   font-size: var(--kiln-text-base);
@@ -5738,9 +6192,10 @@ span.kiln-signal {
   line-height: 1.45;
 }
 
-.kiln-issue-activity {
+/* A part of the panel under the fields. */
+.kiln-issue-section {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   border-block-start: 1px solid var(--kiln-line);
   padding-block-start: 12px;
 }
@@ -6226,7 +6681,66 @@ span.kiln-signal {
 
 /* The views of the issues (Tracker WI-20): the tools, the bulk edit of the sheet, the grids. */
 .kiln-issues-view-tools,
-.kiln-issues-save-view,
+.kiln-issues-filters,
+.kiln-issues-tool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.kiln-issues-tool {
+  gap: 4px;
+}
+
+/* The filters are in the flow of the row, so a narrow page fills each line with the tools. */
+.kiln-issues-filters {
+  display: contents;
+}
+
+/* In the row, the label of a select is before it, and the select is as wide as its words. */
+.kiln-issues-view-tools > .kiln-issue-point-field,
+.kiln-issues-filters .kiln-issue-point-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kiln-issues-view-tools > .kiln-issue-point-field .jn-label {
+  white-space: nowrap;
+}
+
+.kiln-issues-view-tools > :is(.kiln-issue-point-field, .kiln-issues-tool) select,
+.kiln-issues-filters select {
+  inline-size: auto;
+  /* The width of the choice now, not of the longest choice. */
+  field-sizing: content;
+  max-inline-size: 14rem;
+  min-block-size: 32px;
+  font-size: var(--kiln-text-base);
+}
+
+/* A filter that hides issues has the ink. A filter with no value is quiet. */
+.kiln-issues-filters select {
+  color: var(--muted-foreground);
+}
+
+.kiln-issues-filters [data-active='true'] select {
+  border-color: var(--foreground);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* The columns of the table have a row of their own. */
+.kiln-issues-columns-picker {
+  flex-wrap: wrap;
+}
+
+.kiln-issues-save-view {
+  display: grid;
+  gap: 12px;
+}
+
 .kiln-issues-bulk {
   display: flex;
   flex-wrap: wrap;
@@ -6234,11 +6748,6 @@ span.kiln-signal {
   gap: 0.625rem 1rem;
 }
 
-.kiln-issues-view-tools {
-  margin-block: 0.75rem;
-}
-
-.kiln-issues-view-tools .kiln-issue-point-field,
 .kiln-issues-bulk .kiln-issue-point-field {
   inline-size: 9rem;
 }
@@ -6318,12 +6827,29 @@ span.kiln-signal {
   gap: 0.75rem;
 }
 
-.kiln-issue-triage,
 .kiln-issue-follow,
 .kiln-issue-attachments {
-  display: grid;
-  gap: 6px;
   font-size: var(--kiln-text-base);
+}
+
+/* An issue in triage waits for a decision, so its actions are over its fields. */
+.kiln-issue-triage {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--kiln-line2);
+  border-radius: 8px;
+  font-size: var(--kiln-text-base);
+  line-height: 20px;
+}
+
+.kiln-issue-triage p {
+  margin: 0;
+}
+
+.kiln-issue-attachments > .kiln-edit-action {
+  justify-self: start;
+  margin-inline-start: -8px;
 }
 
 .kiln-issue-follow p,
@@ -6331,10 +6857,6 @@ span.kiln-signal {
   margin: 0;
   padding-inline-start: 0;
   list-style: none;
-}
-
-.kiln-issue-attachments .kiln-planning-form {
-  margin-block: 0;
 }
 
 .kiln-issue-triage-actions {
@@ -6392,11 +6914,6 @@ span.kiln-signal {
   --fw-accent: var(--primary);
   --fw-accent-fg: var(--primary-foreground);
   --fw-error: var(--destructive);
-}
-
-.kiln-issue-fields {
-  display: grid;
-  gap: 0.5rem;
 }
 
 /* The search of the bar: the results of the list under the field. */

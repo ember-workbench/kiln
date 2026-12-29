@@ -29,6 +29,7 @@ const ICONS = new Map<SignalValue, IconNode>([
   [ChecksSignal.Fail, X],
   [ChecksSignal.Running, Circle],
   [ChecksSignal.None, Circle],
+  [ChecksSignal.Unknown, CircleHelp],
   [RestackSignal.Ok, Minus],
   [RestackSignal.Needed, RefreshCw],
   [RestackSignal.Unknown, CircleHelp],

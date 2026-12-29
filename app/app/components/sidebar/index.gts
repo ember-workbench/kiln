@@ -305,6 +305,7 @@ export default class KilnSidebar extends Component {
     const list = this.stackList
     if (list.firstRead) return 'Kiln reads GitHub…'
     const at = list.updatedAt
+    if (list.updating && at === null) return 'Kiln reads GitHub…'
     if (list.updating && at !== null) return `Showing ${TIME.format(at)} · updating…`
     if (list.justUpdated) return 'Updated just now'
     return at === null ? '' : `Updated ${TIME.format(at)}`

@@ -250,6 +250,17 @@ export function listAnswer(
   }
 }
 
+/** The answer of the first list query (KilnFirstList): no field that GitHub computes, no counts. */
+export function firstListAnswer(nodes: ListNode[]): GraphQLAnswer<unknown> {
+  const { data, rateLimit } = listAnswer(nodes)
+  const slow = new Set(['additions', 'deletions', 'mergeable', 'mergeStateStatus'])
+  slow.add('statusCheckRollup')
+  const stored = nodes.map(node =>
+    Object.fromEntries(Object.entries(node).filter(([field]) => !slow.has(field))),
+  )
+  return { data: { viewer: data.viewer, search: { ...data.search, nodes: stored } }, rateLimit }
+}
+
 /**
  * The answer of the restack query (KilnRestack), from its variables: `behindBy` gives the commits
  * behind for a head branch, and each other head is up to date.

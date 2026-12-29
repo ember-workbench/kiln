@@ -17,8 +17,8 @@ import GuideStatus from 'docs-app/components/guide-status'
 
     <h2>What an agent can do</h2>
     <p>
-      A ready issue is in Todo, has its three estimates, has no open blocker, and nobody has it. An
-      agent can do these things, and nothing more:
+      A ready issue is in Todo, has no open blocker, and nobody has it. An agent can do these
+      things, and nothing more:
     </p>
     <ul>
       <li>read the ready issues of its team, in the order of rank,</li>

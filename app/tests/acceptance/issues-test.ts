@@ -67,10 +67,10 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await page.offline.should.equal('')
     await page.view.should.equal('List')
     await page.glance.should.eql([
-      'In flight 6 issues Likely 23 days in total. 1 issue waits in triage with no estimate.',
+      'In flight 6 issues Likely 23 days in total. 1 issue waits in triage.',
     ])
     await page.groups.should.eql([
-      'Triage 1, with no estimate',
+      'Triage 1',
       'In progress 1 · likely 3 days',
       'In review 3 · likely 13 days',
       'Todo 2 · likely 7 days',
@@ -82,7 +82,7 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
       '!! High HAR-62 The Playwright driver 5 d 3–13 A Assignee: agent-a',
     )
     await page.rows.should.contain(
-      '!!! Urgent HAR-67 The rollout of fixtures.v2 halted: client errors 2.6% No estimate – No assignee',
+      '!!! Urgent HAR-67 The rollout of fixtures.v2 halted: client errors 2.6% – No assignee',
     )
     await a11yAuditChecked()
   })
@@ -105,10 +105,11 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     ])
     await panel.fields.should.eql([
       'State: In review',
+      'Priority: High',
       'Assignee: agent-a',
       'Blocked by: HAR-61 The driver interface · In review',
       'Blocks: HAR-63 The fixtures · In progress HAR-64 The guide of the driver · Todo',
-      'Plan: Playwright driver',
+      'Project: Playwright driver joegaudet/harnessed',
       'Flag: driver.playwright',
       'Cycle: Cycle 4',
     ])
@@ -181,7 +182,7 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await panel.title.should.equal('Cache the browsers')
     await panel.key.should.equal('HAR-new')
     await panel.fields.should.contain('State: Triage')
-    await page.groups.should.contain('Triage 2, with no estimate')
+    await page.groups.should.contain('Triage 2')
     await a11yAuditChecked()
   })
 
@@ -195,10 +196,10 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('an issue in triage asks for all three times, and the form refuses an optimistic time over the likely time', async function () {
+  test('an issue takes one time of the estimate, and the form refuses an optimistic time over the likely time', async function () {
     const { panel, team } = await openIssues(this.owner, 'HAR-67')
 
-    await panel.fields.should.contain('Plan: Not in a plan')
+    await panel.fields.should.contain('Project: No project')
     // The hint is behind tracker.forecast; the story Kiln/Issues/An issue in triage shows it.
     await panel.hint.should.equal('')
     await panel.estimate.should.equal('')
@@ -291,13 +292,13 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     )
     await page.chooseView('Board')
     await page.rows.should.contain(
-      '!! High HAR-62 The Playwright driver 5 d 3–13 A Assignee: agent-a Open now: agent-a',
+      'The Playwright driver !! High HAR-62 5 d 3–13 Open now: agent-a A Assignee: agent-a',
     )
     // A person who is not the assignee has an avatar of their own.
     team.handle.awareness.applyRemoteState('peer-2', { user: 'dokafor', issue: harId(62) })
     await settled()
     await page.rows.should.contain(
-      '!! High HAR-62 The Playwright driver 5 d 3–13 A Assignee: agent-a Open now: agent-a D Open now: dokafor',
+      'The Playwright driver !! High HAR-62 5 d 3–13 Open now: agent-a D Open now: dokafor A Assignee: agent-a',
     )
     await a11yAuditChecked()
   })
@@ -325,10 +326,18 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
 
     await page.view.should.equal('Board')
     await page.boardNote.should.equal(
-      'The board shows the work after triage. 1 issue waits in triage.',
+      '1 issue waits in triage and is not on the board yet. Open the issue',
     )
     const board = BoardHarness.named(ember(), 'Board of the issues by state')
-    await board.lanes.should.eql(['todo', 'started', 'review', 'in-release', 'live'])
+    await board.lanes.should.eql([
+      'backlog',
+      'todo',
+      'started',
+      'review',
+      'done',
+      'in-release',
+      'live',
+    ])
     await board.cardsIn('todo').should.eql([harId(64), harId(65)])
 
     await board.drag(harId(64), 'started', 0)
@@ -395,7 +404,7 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await settled()
 
     await page.glance.should.eql([
-      'In flight 1 issue Likely 5 days in total. 1 issue waits in triage with no estimate.',
+      'In flight 1 issue Likely 5 days in total. 1 issue waits in triage.',
     ])
     await a11yAuditChecked()
   })

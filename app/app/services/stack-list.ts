@@ -37,6 +37,7 @@ import {
 } from '@kiln/stacks'
 import { toast } from '@ember-joinery/ember'
 import {
+  FIRST_LIST_QUERY,
   GitHubError,
   GitHubErrorKind,
   Method,
@@ -199,7 +200,17 @@ export default class StackListService extends Service {
     else this.loading.refresh()
     try {
       const answers: CachedAnswer[] = []
-      const list = await waitForPromise(loadList(this.#recorded(answers), kind))
+      // A first visit has no list to show, so its first rows come before the full list.
+      const showFirstRows = (rows: LoadedList) => {
+        if (!stale() && this.loading.can.firstRows) this.loading.firstRows(rows)
+      }
+      const list = await waitForPromise(
+        loadList(
+          this.#recorded(answers),
+          kind,
+          this.loading.list === null ? showFirstRows : undefined,
+        ),
+      )
       if (stale()) return
       const at = this.#now()
       // The last polish signals stay on the rows until the next read of the ladders.
@@ -236,13 +247,14 @@ export default class StackListService extends Service {
   }
 
   /**
-   * True when the list that shows came from GitHub in this session, not from the cache. A route
-   * that does work on the list once reads it first when it is not fresh.
+   * True when the full list that shows came from GitHub in this session, not from the cache. The
+   * first rows are not a full list. A route that does work on the list once reads it first when it
+   * is not fresh.
    */
   get fresh(): boolean {
     const state = this.loadState
     return (
-      this.list !== null &&
+      this.updatedAt !== null &&
       !this.loading.cached &&
       (state === LoadState.Loaded || state === LoadState.Failed)
     )
@@ -278,7 +290,8 @@ export default class StackListService extends Service {
   #recorded(answers: CachedAnswer[]): GraphQLCall {
     return async (query, variables) => {
       const answer = await this.host.graphql(query, variables)
-      answers.push({ query, variables, answer })
+      // The replay of the cache asks for the full list only.
+      if (query !== FIRST_LIST_QUERY) answers.push({ query, variables, answer })
       return answer
     }
   }

@@ -33,7 +33,7 @@ import {
   type Read,
   type ValueClass,
 } from '@kiln/github'
-import { checkEstimate, parseKey, PREFIX, StateCategory } from '@kiln/tracker'
+import { parseKey, PREFIX, StateCategory } from '@kiln/tracker'
 import {
   ActorKind,
   Backing,
@@ -436,6 +436,18 @@ const CREATED = {
   createdBy: isText,
 }
 
+/** The most repos of one project. The team document stays small (DEC-10). */
+const REPOS_MAX = 50
+/** A repo of GitHub: owner/name. */
+const REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/
+
+/** The repos of a project, each one time. */
+export const isRepos = (raw: unknown): raw is string[] =>
+  Array.isArray(raw) &&
+  raw.length <= REPOS_MAX &&
+  new Set(raw).size === raw.length &&
+  raw.every(repo => typeof repo === 'string' && REPO.test(repo))
+
 /** The fields of the projects, the initiatives and the cycles (FR-23). */
 export const ENTITY_FIELDS = {
   projects: {
@@ -443,6 +455,7 @@ export const ENTITY_FIELDS = {
     lead: isTextOrNull,
     status: (raw: unknown) => typeof raw === 'string' && ProjectStatus.valueFor(raw) !== undefined,
     initiative: (raw: unknown) => raw === null || (typeof raw === 'string' && isId(raw)),
+    repos: isRepos,
     ...CREATED,
   },
   initiatives: { name: isName, ...CREATED },
@@ -578,14 +591,14 @@ function checkIssue(check: Check): DocProblem | null {
   if (field === 'key' && !check.server) return DocProblem.ServerOnly
   if (extra || !isField(field)) return DocProblem.BadValue
   if (check.after === undefined) return null
-  return FIELDS[field](check.after) ? checkIssueValue(check, id, field) : DocProblem.BadValue
+  return FIELDS[field](check.after) ? checkIssueValue(check, field) : DocProblem.BadValue
 }
 
 /** The rules of a good value of a field: the creation, the state and the type. */
-function checkIssueValue(check: Check, id: string, field: IssueField): DocProblem | null {
+function checkIssueValue(check: Check, field: IssueField): DocProblem | null {
   const { after, view } = check
   if (field === 'createdBy' || field === 'createdAt') return checkCreation(check, field)
-  if (field === 'state') return checkState(check, id)
+  if (field === 'state') return checkState(check)
   const isGone = field === 'type' && after !== null && view('types', after as string) === undefined
   return isGone ? DocProblem.BadValue : null
 }
@@ -605,15 +618,13 @@ const PAST_DONE: readonly StateCategory[] = [
 
 const RELEASE: readonly StateCategory[] = [StateCategory.InRelease, StateCategory.Live]
 
-/** A state of the workflow; a move out of Triage needs a full estimate (FR-9). */
-function checkState(check: Check, id: string): DocProblem | null {
-  const { after, view } = check
+/**
+ * A state of the workflow. An estimate is optional: an issue leaves Triage with none, or with a part
+ * of one. The forecast and the range check read only the issues with all three times.
+ */
+function checkState({ after, view, actor }: Check): DocProblem | null {
   const to = categoryOf(view, after)
-  if (!to) return DocProblem.UnknownState
-  const refused = checkStage(check.actor, to)
-  if (refused || !needsEstimate(check, to)) return refused
-  const estimate = readEstimate(view('issues', `${id}/time`)) ?? {}
-  return checkEstimate(estimate).length > 0 ? DocProblem.Estimate : null
+  return to ? checkStage(actor, to) : DocProblem.UnknownState
 }
 
 /** The stages that a person or an agent does not give. */
@@ -622,16 +633,6 @@ function checkStage({ kind }: Actor, to: StateCategory): DocProblem | null {
   if (kind === ActorKind.Agent && PAST_DONE.includes(to)) return DocProblem.AgentDone
   // In release and Live come from GitHub and Benchdog, through the server (Tracker PRD, Issues).
   return kind === ActorKind.Person && RELEASE.includes(to) ? DocProblem.ReleaseStage : null
-}
-
-/** True for a move out of Triage to the work of the team. */
-function needsEstimate({ before, view, server }: Check, to: StateCategory): boolean {
-  // A mirror or an import keeps the state of its source, also with no estimate (FR-27).
-  if (server) return false
-  // A decline (Canceled) leaves Triage with no estimate, as in Linear (FR-23).
-  if (to === StateCategory.Triage || to === StateCategory.Canceled) return false
-  // A new issue, or an issue in a state that the workflow lost, counts as in Triage.
-  return (categoryOf(view, before) ?? StateCategory.Triage) === StateCategory.Triage
 }
 
 /** True for `<from>/<kind>/<to>` with a kind that Kiln knows, between two issues. */

@@ -111,7 +111,7 @@ module('Acceptance | Issue views (Kiln Tracker WI-20)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('the sheet sets one field of many issues, and says which ones Kiln refused', async function () {
+  test('the sheet sets one field of many issues, also of an issue in triage with no estimate', async function () {
     const { page, team } = await openViews(this.owner)
     await page.chooseView('Sheet')
 
@@ -125,10 +125,8 @@ module('Acceptance | Issue views (Kiln Tracker WI-20)', function (hooks) {
 
     await value(field(team, 64, 'state')).should.equal('started')
     await value(field(team, 65, 'state')).should.equal('started')
-    await value(field(team, 67, 'state')).should.equal('triage')
-    await page.bulkReport.should.equal(
-      'Kiln changed 2 issues. HAR-67: Give all three times (optimistic, likely and pessimistic) before the issue leaves Triage.',
-    )
+    await value(field(team, 67, 'state')).should.equal('started')
+    await page.bulkReport.should.equal('Kiln changed 3 issues.')
 
     await page.bulkSet('Priority', 'Low')
     await value(field(team, 67, 'priority')).should.equal('low')
@@ -159,8 +157,10 @@ module('Acceptance | Issue views (Kiln Tracker WI-20)', function (hooks) {
     ])
     await value(() => savedViews(new TeamDoc(team.handle), 'dokafor').length).should.equal(1)
 
+    // "All issues" removes the filters and keeps the layout that the person has open.
     await page.chooseSavedView('All issues')
-    await page.view.should.equal('List')
+    await page.view.should.equal('Board')
+    await page.chooseView('List')
     await page.rows.should.contain(
       '!! High HAR-62 The Playwright driver 5 d 3–13 A Assignee: agent-a',
     )
@@ -181,7 +181,7 @@ module('Acceptance | Issue views (Kiln Tracker WI-20)', function (hooks) {
     const { page } = await openViews(this.owner)
     await page.saveView('Work of dokafor', 'Only me')
 
-    // The Delete button is in the form of the save. It must not send that form.
+    // The name in the form of the save must not make a view.
     await page.typeViewName('Draft')
     await page.deleteView()
 

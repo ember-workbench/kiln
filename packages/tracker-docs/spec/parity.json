@@ -210,7 +210,7 @@
       "tests": [
         {
           "file": "app/tests/acceptance/planning-test.ts",
-          "title": "triage: accept needs all three numbers, then moves the issue to Backlog"
+          "title": "triage: accept moves an issue to Backlog, with no estimate"
         },
         {
           "file": "packages/tracker-docs/tests/planning.test.ts",
@@ -298,7 +298,7 @@
         },
         {
           "file": "app/tests/acceptance/parity-test.ts",
-          "title": "a person fills a custom field in the issue form, and Formwright checks it (FR-29)"
+          "title": "a person edits the type and a custom field in the panel, and a bad value stays open (FR-29)"
         },
         {
           "file": "app/tests/acceptance/parity-test.ts",

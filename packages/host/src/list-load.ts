@@ -74,6 +74,12 @@ export class ListLoad<L> extends Machine<LoadState> {
     this.#cachedAt = at
   }
 
+  /** The rows of the fast query show while the full query runs. They have no time of a list. */
+  @transition({ from: LoadState.Loading, guard: hasNoList })
+  firstRows(list: L): void {
+    this.list = list
+  }
+
   /** The first read of the list, or the read after the list of the cache. */
   @transition({ from: [LoadState.Empty, LoadState.Cached], to: LoadState.Loading })
   read(): void {}

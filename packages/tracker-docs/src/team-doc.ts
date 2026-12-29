@@ -127,6 +127,8 @@ export interface NewIssue {
   state?: string
   priority?: Priority
   estimate?: EstimateInput
+  /** The name of the project of the issue. */
+  project?: string | null
   /** The issue goes after this issue. */
   after?: string
   /** The issue goes before this issue. With neither, it goes at the end. */
@@ -139,6 +141,8 @@ export interface NewProject {
   lead?: string | null
   status?: ProjectStatus
   initiative?: string | null
+  /** The repos of GitHub with the code of the project, as owner/name. */
+  repos?: readonly string[]
 }
 
 /** A new cycle (FR-23): its dates and its capacity in points, or null for no capacity. */
@@ -328,7 +332,7 @@ export class TeamDoc {
       field('createdBy', author.actor.id),
     ]
     if (input.estimate) writes.push(field('time', estimateWire(input.estimate)))
-    // The state goes last: the check of the state on the server reads the estimate.
+    if (input.project) writes.push(field('project', input.project))
     writes.push(field('state', input.state ?? DEFAULT_WORKFLOW[0]!.id))
     this.#write(author, writes)
     return id
@@ -353,17 +357,6 @@ export class TeamDoc {
    */
   move(id: string, state: string, author: Author): void {
     this.#write(author, this.#moveWrites(id, state, author))
-  }
-
-  /**
-   * Accepts an issue out of Triage (FR-23): the estimate and the state in one write, so a refused
-   * move writes no estimate. The state goes last: its check reads the estimate.
-   */
-  accept(id: string, estimate: EstimateInput, state: string, author: Author): void {
-    this.#write(author, [
-      ['issues', `${id}/time`, estimateWire(estimate), author.origin],
-      ...this.#moveWrites(id, state, author),
-    ])
   }
 
   /** Marks `id` as a duplicate of `of`, and moves it to the Canceled state of the workflow. */
@@ -464,12 +457,14 @@ export class TeamDoc {
       lead: input.lead ?? null,
       status: (input.status?.value ?? 'planned') as string,
       initiative: input.initiative ?? null,
+      // Only a project with repos has the field: a server of an earlier version refuses it.
+      ...(input.repos?.length ? { repos: [...input.repos] } : {}),
     })
   }
 
   setProject(
     id: string,
-    field: 'lead' | 'status' | 'initiative',
+    field: 'lead' | 'status' | 'initiative' | 'repos',
     value: JsonValue,
     author: Author,
   ): void {

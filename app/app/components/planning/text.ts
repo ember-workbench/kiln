@@ -1,6 +1,7 @@
 // The words of projects, cycles, triage and the inbox (Kiln Tracker WI-22, FR-23). The numbers
 // come from `@kiln/tracker-docs`.
 import {
+  isRepos,
   ProjectHealth,
   ProjectStatus,
   type Cycle,
@@ -58,4 +59,19 @@ export function followers(logins: readonly string[]): string {
   if (logins.length === 0) return 'Nobody follows it.'
   if (logins.length === 1) return `${logins[0]} follows it.`
   return `${logins.slice(0, -1).join(', ')} and ${logins.at(-1)} follow it.`
+}
+
+export const REPOS_WORDS = 'Give each repo as owner/name, for example acme/app.'
+
+/**
+ * The repos that a person typed, with a comma or a space between two of them. A person can paste
+ * the address of a repo of GitHub. Null when one is not a repo.
+ */
+export function readRepos(text: string): string[] | null {
+  const repos = text
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map(repo => repo.replace(/^https:\/\/github\.com\//, '').replace(/(\.git|\/)$/, ''))
+  const once = [...new Set(repos)]
+  return isRepos(once) ? once : null
 }

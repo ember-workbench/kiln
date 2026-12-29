@@ -22,6 +22,7 @@ import type ClockService from 'kiln/services/clock'
 import type FlagsService from 'kiln/services/flags'
 import type TrackerService from 'kiln/services/tracker'
 import IssuePanel from 'kiln/components/issues/panel'
+import type { Values } from 'kiln/components/issues/inline-edit'
 import { moveText } from 'kiln/components/issues/text'
 import { CycleCards, NewCycleForm, type CycleCard } from './cycles.gts'
 import { InboxList, TriageList, type InboxRow } from './lists.gts'
@@ -32,7 +33,15 @@ import {
   type ProjectCardData,
   type ProjectGroup,
 } from './projects.gts'
-import { cycleLine, HEALTH_NAMES, HEALTH_TONES, projectLoad, STATUS_NAMES } from './text.ts'
+import {
+  cycleLine,
+  HEALTH_NAMES,
+  HEALTH_TONES,
+  projectLoad,
+  readRepos,
+  REPOS_WORDS,
+  STATUS_NAMES,
+} from './text.ts'
 
 const NONE = ''
 /**
@@ -106,6 +115,7 @@ export default class PlanningPage extends Component {
     return {
       project,
       line: `${STATUS_NAMES.get(project.status)} · ${lead} · ${projectLoad(issues.length, medians)}`,
+      repos: project.repos.join(', '),
       update: last && {
         health: HEALTH_NAMES.get(last.health),
         tone: HEALTH_TONES.get(last.health),
@@ -135,6 +145,27 @@ export default class PlanningPage extends Component {
     this.tracker.change(`the status of ${project.name}`, (team, author) =>
       team.setProject(project.id, 'status', value, author),
     )
+  }
+
+  /**
+   * Ties the project to its repos. Gives the reason of a refusal to the editor. A repo that a peer
+   * added while this person typed stays.
+   * shortcut: the repos are one key, so of two edits made offline one wins; use one key for each
+   * repo when teams edit repos offline.
+   */
+  setRepos = (project: Project, { Repos: text = '' }: Values, { Repos = '' }: Values): string => {
+    const typed = readRepos(text)
+    if (!typed) return REPOS_WORDS
+    const before = readRepos(Repos) ?? []
+    const added = project.repos.filter(repo => !before.includes(repo) && !typed.includes(repo))
+    const repos = [...added, ...typed]
+    const done = this.tracker.change(`the repos of ${project.name}`, (team, author) =>
+      team.setProject(project.id, 'repos', repos, author),
+    )
+    if (done) return ''
+    const problem = this.tracker.error ?? REPOS_WORDS
+    this.tracker.error = null
+    return problem
   }
 
   postUpdate = (project: Project, event: Event) => {
@@ -170,10 +201,15 @@ export default class PlanningPage extends Component {
     event.preventDefault()
     const name = this.form['project-name'] ?? ''
     const initiative = this.form['project-initiative'] || null
+    const repos = readRepos(this.form['project-repos'] ?? '')
+    if (!repos) {
+      this.tracker.error = REPOS_WORDS
+      return
+    }
     const done = this.tracker.change(`the project ${name}`, (team, author) =>
-      team.createProject({ name, initiative }, author),
+      team.createProject({ name, initiative, repos }, author),
     )
-    if (done) this.#done(['project-name'])
+    if (done) this.#done(['project-name', 'project-repos'])
   }
 
   /* Cycles --------------------------------------------------------------------------------- */
@@ -319,6 +355,7 @@ export default class PlanningPage extends Component {
                     @onField={{this.setForm}}
                     @forecast={{this.forecastOn}}
                     @onStatus={{this.setStatus}}
+                    @onRepos={{this.setRepos}}
                     @onMilestone={{this.addMilestone}}
                     @onUpdate={{this.postUpdate}}
                   />

@@ -1,7 +1,9 @@
 // Loads one list (FR-5): the list query, then the restack query for the pull requests on it,
 // then the groups. The caller gives the GraphQL call of one account, so the same code runs with
-// DesktopHost, WebHost and FakeHost. Two queries for each refresh (NFR-6).
+// DesktopHost, WebHost and FakeHost. Two queries for each refresh (NFR-6), and one more for a
+// first visit.
 import {
+  FIRST_LIST_QUERY,
   LIST_QUERY,
   ListAnswerValue,
   listSearch,
@@ -9,6 +11,7 @@ import {
   readValue,
   restackQuery,
   type GraphQLAnswer,
+  type ListData,
   type ListKind,
   type ListNode,
   type RateLimit,
@@ -17,6 +20,7 @@ import {
 } from '@kiln/github'
 import { fromListNodes } from './from-github.ts'
 import { groupPullRequests, type Group } from './groups.ts'
+import type { PullRequest } from './model.ts'
 
 export type GraphQLCall = (
   query: string,
@@ -44,29 +48,100 @@ export interface LoadedList {
 /** The pull requests of one page. 50 keeps the cost of the list query low (NFR-6). */
 export const PAGE_SIZE = 50
 
-export async function loadList(graphql: GraphQLCall, kind: ListKind): Promise<LoadedList> {
-  const list = await graphql(LIST_QUERY, {
+/**
+ * Loads one list. With `onFirstRows`, for a list with no rows to show yet, a fast query runs beside
+ * the list query, and its rows come first: the checks, the lines and the merge state are not in
+ * them. The full list replaces them. `onFirstRows` is not called after the full list.
+ */
+export async function loadList(
+  graphql: GraphQLCall,
+  kind: ListKind,
+  onFirstRows?: (list: LoadedList) => void,
+): Promise<LoadedList> {
+  const full = graphql(LIST_QUERY, {
     search: listSearch(kind),
     reviews: listSearch('review-requests'),
     inbox: listSearch('inbox'),
     first: PAGE_SIZE,
     after: null,
   })
-  const { value: data, dropped } = readValue(ListAnswerValue, list.data)
-  const nodes = data.search.nodes
+  let done = false
+  // The restack need of the first rows: the full list has the same rows as a rule.
+  let early: EarlyRestack = null
+  if (onFirstRows !== undefined)
+    void readFirstRows(graphql, kind).then(
+      ({ list, items }) => {
+        if (done) return
+        onFirstRows(list)
+        if (items.length === 0) return
+        const { query, variables } = restackQuery(items)
+        const answer = graphql(query, variables)
+        // The list below waits for this answer. If the full list fails, no one does.
+        answer.catch(() => undefined)
+        early = { key: JSON.stringify(variables), answer }
+      },
+      // The full list has all that the first rows have, and it tells the errors of GitHub.
+      () => undefined,
+    )
 
-  const items = nodes.filter(isOpenSameRepo).map(restackItem)
+  const answer = await full.finally(() => (done = true))
+  const { value: data, dropped } = readValue(ListAnswerValue, answer.data)
+  const items = data.search.nodes.filter(isOpenSameRepo).map(restackItem)
   let behindBy = new Map<string, number | null>()
-  let rateLimit = list.rateLimit
+  let rateLimit = answer.rateLimit
   if (items.length > 0) {
     const { query, variables } = restackQuery(items)
-    const restack = await graphql(query, variables)
+    const same = earlyAnswer(early, JSON.stringify(variables))
+    const restack = await (same ?? graphql(query, variables))
     behindBy = readRestack(items, restack.data as Parameters<typeof readRestack>[1])
     rateLimit = restack.rateLimit ?? rateLimit
   }
+  return listOf(data, fromListNodes(data.search.nodes, behindBy), dropped.length, rateLimit)
+}
 
-  const { groups, notice } = groupPullRequests(fromListNodes(nodes, behindBy))
-  const unreadable = dropped.length
+type EarlyRestack = { key: string; answer: Promise<GraphQLAnswer<unknown>> } | null
+
+/** The restack answer of the first rows when the full list asks the same question. */
+const earlyAnswer = (early: EarlyRestack, key: string) =>
+  early?.key === key ? early.answer : undefined
+
+/** The fields that the first list query does not ask for, as an answer that has no data in them. */
+const NOT_READ = {
+  additions: 0,
+  deletions: 0,
+  mergeable: 'UNKNOWN',
+  mergeStateStatus: 'UNKNOWN',
+  statusCheckRollup: null,
+}
+
+/** The first rows: they read through the same strict value as the full list. */
+async function readFirstRows(
+  graphql: GraphQLCall,
+  kind: ListKind,
+): Promise<{ list: LoadedList; items: RestackItem[] }> {
+  const answer = await graphql(FIRST_LIST_QUERY, { search: listSearch(kind), first: PAGE_SIZE })
+  const { viewer, search } = answer.data as Pick<ListData, 'viewer' | 'search'>
+  const nodes = search.nodes.map(node => ('id' in node ? { ...node, ...NOT_READ } : node))
+  const { value: data, dropped } = readValue(ListAnswerValue, {
+    viewer,
+    reviews: { issueCount: 0 },
+    inbox: { issueCount: 0 },
+    search: { ...search, nodes },
+  })
+  const prs = fromListNodes(data.search.nodes, new Map()).map(pr => ({ ...pr, partial: true }))
+  return {
+    list: listOf(data, prs, dropped.length, answer.rateLimit),
+    items: data.search.nodes.filter(isOpenSameRepo).map(restackItem),
+  }
+}
+
+function listOf(
+  data: Read<ListData>,
+  prs: PullRequest[],
+  unreadable: number,
+  rateLimit: RateLimit | null,
+): LoadedList {
+  const { groups, notice } = groupPullRequests(prs)
   const notices = [notice, unreadableNotice(unreadable)].filter(text => text !== null)
   return {
     login: data.viewer.login,

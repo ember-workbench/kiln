@@ -45,4 +45,9 @@ export interface PullRequest {
   stack?: { number: number; size: number; position: number; base: string } | null
   /** The commits that the head is behind the base. Null when it is not known. */
   behindBy: number | null
+  /**
+   * True for a first row, before GitHub gave the lines, the merge state and the checks. Those
+   * fields then hold no data: the row must not say "No checks" or "+0 −0".
+   */
+  partial?: boolean
 }

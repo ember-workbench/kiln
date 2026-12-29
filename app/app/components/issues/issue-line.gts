@@ -39,29 +39,59 @@ const Assignee: TOC<{ Args: { login: string | null } }> = <template>
   {{/if}}
 </template>
 
-/** One issue in a row of the list or on a card of the board. */
+/** The estimate in days: the likely time, and the range. An issue with no estimate has no badge. */
+const Estimate: TOC<{ Args: { row: IssueRow } }> = <template>
+  {{#let (times @row.estimate) as |pt|}}
+    {{#unless (eq @row.estimate.median null)}}
+      <Badge @variant='outline' class='kiln-issue-points'>
+        <strong>{{pt.median}}</strong>
+        {{pt.range}}
+      </Badge>
+    {{/unless}}
+  {{/let}}
+</template>
+
+/** Each other person who has the issue open now (FR-31). */
+const Peers: TOC<{ Args: { row: IssueRow; peers: string[] } }> = <template>
+  {{#each @peers as |login|}}
+    {{! The assignee has an avatar already: the board shows one. }}
+    {{#unless (eq login @row.assignee)}}
+      <Avatar @size='sm' class='kiln-issue-avatar kiln-issue-peer' aria-hidden='true' as |a|>
+        <a.Fallback>{{initial login}}</a.Fallback>
+      </Avatar>
+    {{/unless}}
+    <span class='kiln-sr-only'>Open now: {{login}}</span>
+  {{/each}}
+</template>
+
+/** One issue on a card of the board: the title, then the priority, the key and the estimate. */
+export const IssueCard: TOC<{
+  Args: { row: IssueRow; peers: string[] }
+  Element: HTMLDivElement
+}> = <template>
+  <div class='kiln-issue-card' data-test-kiln-issue-row ...attributes>
+    <span class='kiln-issue-card-title'>{{@row.title}}</span>
+    <div class='kiln-issue-card-foot'>
+      <PriorityMark @row={{@row}} />
+      <span class='kiln-issue-key'>{{@row.display}}</span>
+      <Estimate @row={{@row}} />
+      <span class='kiln-issue-card-people'>
+        <Peers @row={{@row}} @peers={{@peers}} />
+        <Assignee @login={{@row.assignee}} />
+      </span>
+    </div>
+  </div>
+</template>
+
+/** One issue in a row of the list. */
 const IssueLine: TOC<{ Args: { row: IssueRow; peers: string[] } }> = <template>
   <div class='kiln-issue-row' data-test-kiln-issue-row>
     <PriorityMark @row={{@row}} />
     <span class='kiln-issue-key'>{{@row.display}}</span>
     <span class='kiln-issue-title'>{{@row.title}}</span>
-    {{#let (times @row.estimate) as |pt|}}
-      <Badge @variant='outline' class='kiln-issue-points' data-empty={{if pt.range 'false' 'true'}}>
-        <strong>{{pt.median}}</strong>
-        {{pt.range}}
-      </Badge>
-    {{/let}}
+    <Estimate @row={{@row}} />
     <Assignee @login={{@row.assignee}} />
-    {{! FR-31: each other person who has the issue open now. }}
-    {{#each @peers as |login|}}
-      {{! The assignee has an avatar already: the board shows one. }}
-      {{#unless (eq login @row.assignee)}}
-        <Avatar @size='sm' class='kiln-issue-avatar kiln-issue-peer' aria-hidden='true' as |a|>
-          <a.Fallback>{{initial login}}</a.Fallback>
-        </Avatar>
-      {{/unless}}
-      <span class='kiln-sr-only'>Open now: {{login}}</span>
-    {{/each}}
+    <Peers @row={{@row}} @peers={{@peers}} />
   </div>
 </template>
 

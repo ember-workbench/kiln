@@ -20,10 +20,9 @@ export const DEFAULT_COLUMNS: readonly IssueColumn[] = [
   IssueColumn.Assignee,
 ]
 
-/** The view "All issues", which no person saved. */
+/** The view "All issues", which no person saved. It has no layout: the page keeps the one it has. */
 const ALL_ISSUES = {
   id: '',
-  layout: ViewLayout.List,
   filters: NO_FILTERS,
   fields: [],
   group: IssueDimension.State,
@@ -42,11 +41,22 @@ export class ViewState {
   /** The ID of the saved view now, or '' for "All issues". */
   @tracked saved = ''
 
-  /** Opens a saved view, or the default view with no view. */
+  /** True when a filter hides issues. */
+  get filtered(): boolean {
+    return this.fields.length > 0 || Object.values(this.filters).some(kept => kept.length > 0)
+  }
+
+  /** Removes each filter. The groups, the columns and the layout stay. */
+  clear(): void {
+    this.filters = NO_FILTERS
+    this.fields = []
+  }
+
+  /** Opens a saved view, or all the issues with no view. */
   open(view: SavedView | null): void {
-    const { id, layout, filters, fields, group, swimlanes, columns } = view ?? ALL_ISSUES
+    const { id, filters, fields, group, swimlanes, columns } = view ?? ALL_ISSUES
     this.saved = id
-    this.layout = IssuesView.valueFor(layout.value) ?? IssuesView.List
+    if (view) this.layout = IssuesView.valueFor(view.layout.value) ?? IssuesView.List
     this.filters = filters
     this.fields = fields
     this.group = group

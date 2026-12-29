@@ -4,8 +4,9 @@ import type Owner from '@ember/owner'
 import { cached } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
 import { service } from '@ember/service'
+import { waitForPromise } from '@ember/test-waiters'
 import { htmlSafe } from '@ember/template'
-import { Breadcrumb } from '@ember-joinery/ember'
+import { Breadcrumb, Button, Empty } from '@ember-joinery/ember'
 import type RouterService from '@ember/routing/router-service'
 import { modifier } from 'ember-modifier'
 import { keyLabels, PaletteMachine } from '@scribe-ts/palette'
@@ -26,6 +27,7 @@ import {
   ProjectStatus,
   projects,
   NONE,
+  openProjectNames,
   rankBetween,
   rangeTally,
   savedViews,
@@ -64,6 +66,7 @@ import {
   listWords,
   offlineTitle,
   keyLabel,
+  peopleOf,
   planCard,
   rangeNote,
   syncLabel,
@@ -82,11 +85,17 @@ const GROUP_ORDER: readonly StateCategory[] = [
   StateCategory.Canceled,
 ]
 
-/** The lanes of the board: the work after triage, up to Live. */
+/**
+ * The lanes of the board: the work after triage, up to Live. Backlog is first, because an issue
+ * goes there when a person accepts it: with no such lane, the issue left the list of triage and
+ * did not show on the board.
+ */
 const BOARD_LANES: readonly StateCategory[] = [
+  StateCategory.Backlog,
   StateCategory.Todo,
   StateCategory.Started,
   StateCategory.Review,
+  StateCategory.Done,
   StateCategory.InRelease,
   StateCategory.Live,
 ]
@@ -254,7 +263,7 @@ export default class IssuesPage extends Component {
   }
 
   get inFlightNote(): string {
-    return inFlightNote(this.flight?.medians ?? 0, this.flight?.unestimated ?? 0)
+    return inFlightNote(this.flight?.medians ?? 0, this.flight?.triage ?? 0)
   }
 
   get ranges() {
@@ -357,7 +366,11 @@ export default class IssuesPage extends Component {
    */
   claimShown = (): void => {
     const row = this.panelRow
-    if (row && this.tracker.selected !== row.id) this.tracker.select(row.id)
+    if (!row || this.tracker.selected === row.id) return
+    // The click can be on a button whose change was refused: its reason stays.
+    const { error } = this.tracker
+    this.tracker.select(row.id)
+    this.tracker.error = error
   }
 
   /** The pages that the board of Issues has no button for: planning, insights and settings. */
@@ -388,10 +401,24 @@ export default class IssuesPage extends Component {
     return this.shownRows.filter(row => lanes.has(row.state))
   }
 
-  /** The swimlanes of the board (FR-21): each value of the rows, so no card is lost. */
+  /** The open projects, for the swimlanes and the palette. */
+  get projectNames(): string[] {
+    void this.tracker.revision
+    return this.tracker.team ? openProjectNames(this.tracker.team) : []
+  }
+
+  /**
+   * The swimlanes of the board (FR-21): each value of the rows, so no card is lost. A project with
+   * no issue and "No project" have a swimlane too, so a person can move an issue there. A filter on
+   * a project hides the other projects. A board with no value has no swimlanes: with an empty list
+   * it would show no lanes.
+   */
   get swimlanes(): string[] | undefined {
     const dimension = this.viewsOn ? this.viewState.swimlanes : null
-    return dimension ? groupKeys(this.boardRows, dimension) : undefined
+    if (!dimension) return undefined
+    const all = dimension === IssueDimension.Project && this.viewState.filters.project.length === 0
+    const keys = groupKeys(this.boardRows, dimension, all ? [...this.projectNames, NONE] : [])
+    return keys.length > 0 ? keys : undefined
   }
 
   swimlaneOf = (row: IssueRow): string =>
@@ -400,10 +427,47 @@ export default class IssuesPage extends Component {
   swimlaneLabel = (key: string): string =>
     this.viewState.swimlanes ? keyLabel(this.viewState.swimlanes, key, this.workflow) : key
 
-  get boardNote(): string {
-    const triage = this.flight?.triage ?? 0
-    const waits = triage === 1 ? '1 issue waits' : `${triage} issues wait`
-    return `The board shows the work after triage. ${waits} in triage.`
+  /** The issues in triage. They are not on the board, so the line over the board opens one. */
+  get inTriage(): IssueRow[] {
+    return this.rows.filter(row => row.category === StateCategory.Triage)
+  }
+
+  get boardNote(): { text: string; action: string } | null {
+    const { length } = this.inTriage
+    if (length === 0) return null
+    return length === 1
+      ? { text: '1 issue waits in triage and is not on the board yet.', action: 'Open the issue' }
+      : {
+          text: `${length} issues wait in triage and are not on the board yet.`,
+          action: 'Open the first one',
+        }
+  }
+
+  /** Opens the issue that a person chose. On a phone the panel is under the list: it comes into view. */
+  open = (id: string): void => {
+    this.tracker.select(id)
+    if (!this.shell.phone) return
+    const rendered = new Promise(resolve => requestAnimationFrame(resolve))
+    void waitForPromise(
+      rendered.then(() => document.querySelector('.kiln-inspector')?.scrollIntoView()),
+    )
+  }
+
+  openTriage = (): void => {
+    const [first] = this.inTriage
+    if (first) this.open(first.id)
+  }
+
+  /** What the page says in place of the issues, when it has none to show. */
+  get noIssues(): { title: string; text: string } | null {
+    if (this.shownRows.length > 0) return null
+    if (this.viewsOn && this.viewState.filtered)
+      return {
+        title: 'No issue has these filters',
+        text: 'Change or clear the filters to see more issues.',
+      }
+    if (this.view === IssuesView.Board) return null
+    return { title: 'No issues yet', text: 'Make the first one with New issue.' }
   }
 
   laneLabel = (lane: string) => this.workflow.find(s => s.id === lane)?.name ?? lane
@@ -438,11 +502,10 @@ export default class IssuesPage extends Component {
     return this.flags.on(Flag.Palette)
   }
 
-  /** The assignees of the team and the user, for the command Assign. */
+  /** The people of the team, for the command Assign. */
   get people(): string[] {
-    return [...new Set([this.login, ...this.rows.flatMap(row => row.assignee ?? [])])]
-      .filter(Boolean)
-      .sort()
+    const team = this.tracker.team
+    return team ? peopleOf(team, this.rows, this.login) : []
   }
 
   #button: HTMLElement | null = null
@@ -454,7 +517,8 @@ export default class IssuesPage extends Component {
   palette = this.#makePalette()
 
   #makePalette(): PaletteMachine {
-    const commands = () => issueCommands(this.tracker, this.panelRow, this.workflow, this.people)
+    const commands = () =>
+      issueCommands(this.tracker, this.panelRow, this.workflow, this.people, this.projectNames)
     return new PaletteMachine({
       // A getter: the palette reads it each time, so each title names the issue now.
       get commands() {
@@ -473,8 +537,7 @@ export default class IssuesPage extends Component {
         onSelect: hit => {
           // shortcut: the app opens one team room, so a hit of another team only shows. Open
           // its team when the app opens more than one team room.
-          if ((hit.document as unknown as IssueDoc).team === this.teamKey)
-            this.tracker.select(hit.id)
+          if ((hit.document as unknown as IssueDoc).team === this.teamKey) this.open(hit.id)
         },
       },
     })
@@ -531,7 +594,7 @@ export default class IssuesPage extends Component {
 
   onSelection = (selection: Set<string>) => {
     const [id] = selection
-    if (id) this.tracker.select(id)
+    if (id) this.open(id)
   }
 
   /** Mod+Z and Mod+Shift+Z: the undo and the redo of this person only (FR-31). */
@@ -548,7 +611,7 @@ export default class IssuesPage extends Component {
     {{! template-lint-disable no-invalid-interactive }}
     <div class='kiln-page' data-test-kiln-issues {{on 'keydown' this.onKey}}>
       <ShellToolbar>
-        <:default><Breadcrumb class='kiln-crumbs' as |b|>
+        <:default><Breadcrumb class='kiln-crumbs kiln-issues-crumbs' as |b|>
             <b.List>
               <b.Item>Issues</b.Item>
               <b.Separator>/</b.Separator>
@@ -607,7 +670,14 @@ export default class IssuesPage extends Component {
           />
 
           <div class='kiln-issues-main'>
-            {{#if this.isTable}}
+            {{#if this.noIssues}}
+              <Empty class='kiln-empty' data-test-kiln-issues-no-match as |e|>
+                <e.Header>
+                  <e.Title>{{this.noIssues.title}}</e.Title>
+                  <e.Description>{{this.noIssues.text}}</e.Description>
+                </e.Header>
+              </Empty>
+            {{else if this.isTable}}
               <IssueTable
                 @rows={{this.shownRows}}
                 @columns={{this.viewState.columns}}
@@ -616,7 +686,18 @@ export default class IssuesPage extends Component {
                 @sheet={{this.isSheet}}
               />
             {{else if (eq this.view IssuesView.Board)}}
-              <p class='kiln-muted' data-test-kiln-issues-board-note>{{this.boardNote}}</p>
+              {{#if this.boardNote}}
+                <p class='kiln-issues-board-note' data-test-kiln-issues-board-note>
+                  {{this.boardNote.text}}
+                  <Button
+                    type='button'
+                    @variant='link'
+                    @size='sm'
+                    data-test-kiln-issues-open-triage
+                    {{on 'click' this.openTriage}}
+                  >{{this.boardNote.action}}</Button>
+                </p>
+              {{/if}}
               <IssueBoard
                 @rows={{this.boardRows}}
                 @lanes={{this.lanes}}
@@ -626,7 +707,7 @@ export default class IssuesPage extends Component {
                 @swimlaneLabel={{this.swimlaneLabel}}
                 @open={{this.panelRow.id}}
                 @onMove={{this.onMove}}
-                @onSelect={{this.tracker.select}}
+                @onSelect={{this.open}}
                 @peersOn={{this.tracker.peersOn}}
               />
             {{else}}

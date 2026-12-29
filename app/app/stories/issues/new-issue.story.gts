@@ -4,8 +4,8 @@ import { withIssues } from 'kiln/stories/seed'
 import IssuesStage from 'kiln/stories/issues/issues-stage'
 
 /**
- * Board Issues: the button "New issue" of the toolbar. The dialog asks for a title. The new issue
- * goes to Triage with no estimate, and its panel opens in the inspector.
+ * Board Issues: the button "New issue" of the toolbar. The dialog asks for a title and a project.
+ * The new issue goes to Triage, and its panel opens in the inspector.
  */
 export const story = {
   name: 'Kiln/Issues/A new issue',
@@ -23,7 +23,7 @@ export const story = {
       await dialog.create()
       await panel.title.should.equal('Cache the browsers')
       await panel.key.should.equal('HAR-new')
-      await page.groups.should.contain('Triage 2, with no estimate')
+      await page.groups.should.contain('Triage 2')
     })
   },
 }

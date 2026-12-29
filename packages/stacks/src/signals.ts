@@ -20,7 +20,7 @@ export interface Signals {
 export function signalsOf(pr: PullRequest): Signals {
   return {
     review: review(pr.reviewDecision),
-    checks: checks(pr.checks),
+    checks: pr.partial ? ChecksSignal.Unknown : checks(pr.checks),
     restack: restack(pr.behindBy),
     state: pr.isDraft
       ? StateSignal.Draft
@@ -66,6 +66,7 @@ const CAN_MERGE = new Set<MergeStateStatus>([
  */
 export function isGreen(pr: PullRequest): boolean {
   return (
+    !pr.partial &&
     !pr.isDraft &&
     (pr.reviewDecision === ReviewDecision.Approved || pr.reviewDecision === null) &&
     (pr.checks === StatusState.Success || pr.checks === null) &&

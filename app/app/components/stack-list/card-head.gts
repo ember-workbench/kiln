@@ -75,7 +75,9 @@ export default class CardHead extends Component<{ Args: { member: Member } }> {
           data-test-kiln-pr-head-part
         ><Icon @icon={{this.checksIcon}} @size={{14}} />{{this.checks}}</span>
       {{/if}}
-      <span class='kiln-card-lines' data-test-kiln-pr-head-part>{{this.lines}}</span>
+      {{#if this.lines}}
+        <span class='kiln-card-lines' data-test-kiln-pr-head-part>{{this.lines}}</span>
+      {{/if}}
       <span class='kiln-card-byline' data-test-kiln-pr-head-part>{{this.byline}}</span>
     </p>
   </template>

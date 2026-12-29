@@ -1,6 +1,12 @@
 // The words of the issues and of the issue panel (Kiln Tracker WI-13), from the views of
 // `@kiln/tracker-docs`. The Issues design board gives each sentence.
-import { describeDuration, type EstimateInput, type Forecast, type RangeTally } from '@kiln/tracker'
+import {
+  describeDuration,
+  StateCategory,
+  type EstimateInput,
+  type Forecast,
+  type RangeTally,
+} from '@kiln/tracker'
 import {
   ActorKind,
   IssueDimension,
@@ -10,6 +16,7 @@ import {
   type IssueRow,
   type PlanEffect,
   type StateChange,
+  type TeamDoc,
   type WorkflowState,
 } from '@kiln/tracker-docs'
 
@@ -31,6 +38,13 @@ export const PRIORITY: ReadonlyMap<Priority, { mark: string; name: string }> = n
   [Priority.Low, { mark: '·', name: 'Low' }],
 ])
 
+/** GitHub and Benchdog move an issue to In release and Live. A person cannot choose these. */
+const MACHINE_STATES: readonly StateCategory[] = [StateCategory.InRelease, StateCategory.Live]
+
+/** The states of the workflow that a person can choose. */
+export const personStates = (workflow: readonly WorkflowState[]): WorkflowState[] =>
+  workflow.filter(state => !MACHINE_STATES.includes(state.category))
+
 /** The likely time and the range of a row in days, or "No estimate". */
 export function times(estimate: EstimateInput): { median: string; range: string } {
   const { min, median, max } = estimate
@@ -41,20 +55,21 @@ export function times(estimate: EstimateInput): { median: string; range: string 
   }
 }
 
-/** The note of a group: the count and the sum of the medians. */
+/** The note of a group: the count, and the sum of the medians if there is one. */
 export function groupNote(rows: readonly IssueRow[]): string {
   const medians = rows.flatMap(row => (row.estimate.median == null ? [] : [row.estimate.median]))
-  if (medians.length === 0) return `${rows.length}, with no estimate`
+  if (medians.length === 0) return String(rows.length)
   const sum = medians.reduce((a, b) => a + b, 0)
   return `${rows.length} · likely ${dayWords(sum)}`
 }
 
-export function inFlightNote(medians: number, unestimated: number): string {
+/** An estimate is optional, so a team with no estimates reads only what waits in triage. */
+export function inFlightNote(medians: number, triage: number): string {
   const waits =
-    unestimated === 0
-      ? 'No issue waits in triage with no estimate.'
-      : `${plural(unestimated, 'issue waits', 'issues wait')} in triage with no estimate.`
-  return `Likely ${dayWords(medians)} in total. ${waits}`
+    triage === 0
+      ? 'No issue waits in triage.'
+      : `${plural(triage, 'issue waits', 'issues wait')} in triage.`
+  return medians === 0 ? waits : `Likely ${dayWords(medians)} in total. ${waits}`
 }
 
 export function rangeNote(tally: RangeTally, target: number): string {
@@ -70,8 +85,9 @@ export function hint(
   median: number | null | undefined,
   size: { count: number; over: number; p10: number; p50: number; p90: number } | null,
 ): string {
-  if (median == null) return 'Set an estimate to put this issue in the forecast.'
-  if (!size) return `No Live issue of ${team} has a likely time of ${dayWords(median)} yet.`
+  if (median == null) return 'Optional. The forecast counts only the issues with an estimate.'
+  // With no history of that size there is nothing to say.
+  if (!size) return ''
   // The words of the Issues board: "10 of the 13 landed inside their range."
   const inside = size.count - size.over
   const range =
@@ -197,3 +213,18 @@ export function bulkWords(report: BulkReport, keyOf: (id: string) => string): st
   const refused = report.refused.map(r => `${keyOf(r.id)}: ${r.problem.word}`)
   return [changed, ...refused].join(' ')
 }
+
+/** The people that an issue can have: this person, the assignees, and each person with a role. */
+export const peopleOf = (team: TeamDoc, rows: readonly IssueRow[], login: string): string[] =>
+  [
+    ...new Set([
+      login,
+      ...rows.flatMap(row => row.assignee ?? []),
+      ...team.doc
+        .map('roles')
+        .entries()
+        .map(([person]) => person),
+    ]),
+  ]
+    .filter(Boolean)
+    .sort()

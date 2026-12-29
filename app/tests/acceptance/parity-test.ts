@@ -2,7 +2,6 @@ import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
-import { FormHarness, InputHarness, SelectHarness } from '@ember-formwright/test-support'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import { FakeClock, MemoryTeamSource } from '@kiln/host'
 import {
@@ -63,7 +62,6 @@ async function openParity(
     issues: new IssuesHarness(env),
     panel: new IssuePanelHarness(env),
     settings: new TeamSettingsHarness(env),
-    form: new FormHarness('issue-fields'),
   }
 }
 
@@ -84,33 +82,29 @@ module('Acceptance | Types, fields, templates and rules (Kiln Tracker WI-26)', f
     await a11yAuditChecked()
   })
 
-  test('a person fills a custom field in the issue form, and Formwright checks it (FR-29)', async function () {
-    const { issues, form, team, doc } = await openParity(this.owner, { role: TeamRole.Member })
-    const size = fieldId(doc, 'Size')
+  test('a person edits the type and a custom field in the panel, and a bad value stays open (FR-29)', async function () {
+    const { issues, panel, team, doc } = await openParity(this.owner, { role: TeamRole.Member })
     const website = fieldId(doc, 'Website')
+    const type = issueTypes(doc)[0]!
 
     await issues.open('HAR-60')
-    await form.field(`values.${size}`, SelectHarness).select('M')
-    await form.field(`values.${website}`, InputHarness).fillIn('http://acme.test')
-    await form.submit()
-    await form
-      .field(`values.${website}`, InputHarness)
-      .read('errors')
-      .should.eql(['Website needs an https link.'])
-    await value(() => team.handle.map('values').get(`${harId(60)}/${size}`)).should.equal(undefined)
-
-    await form.field(`values.${website}`, InputHarness).fillIn('https://acme.test')
-    await form.field('type', SelectHarness).select(issueTypes(doc)[0]!.id)
-    await form.submit()
-    await value(() => team.handle.map('values').get(`${harId(60)}/${size}`)).should.equal('M')
-    await value(() => team.handle.map('issues').get(`${harId(60)}/type`)).should.equal(
-      issueTypes(doc)[0]!.id,
+    await panel.edit('Size', 'M')
+    await panel.edit('Website', 'http://acme.test')
+    await panel.error.should.equal('Website needs an https link.')
+    await panel.editing.should.eql(['Website'])
+    await value(() => team.handle.map('values').get(`${harId(60)}/${website}`)).should.equal(
+      undefined,
     )
-    // Another issue gets a form of its own, with its own values.
+    await panel.type('Website', 'https://acme.test')
+    await panel.confirmEdit('Website')
+    await panel.edit('Type', type.name)
+
+    await panel.fields.should.contain('Size: M')
+    await panel.fields.should.contain('Website: https://acme.test')
+    await value(() => team.handle.map('issues').get(`${harId(60)}/type`)).should.equal(type.id)
+    // The values are of this issue only.
     await issues.open('HAR-61')
-    await form.field(`values.${size}`, SelectHarness).read('value').should.equal(null)
-    await issues.open('HAR-60')
-    await form.field(`values.${size}`, SelectHarness).read('value').should.equal('M')
+    await panel.fields.should.contain('Size: None')
     await a11yAuditChecked()
   })
 

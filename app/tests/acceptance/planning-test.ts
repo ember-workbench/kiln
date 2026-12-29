@@ -78,7 +78,7 @@ module(
       const { page } = await openPlanning(this.owner)
 
       await page.projects.should.eql([
-        'Browsers Playwright driver Started · Lead joegaudet · 5 issues · likely 18 days On track HAR-60 is ready to merge. HAR-61 and HAR-62 wait for review.',
+        'Browsers Playwright driver Started · Lead joegaudet · 5 issues · likely 18 days joegaudet/harnessed On track HAR-60 is ready to merge. HAR-61 and HAR-62 wait for review.',
         'No initiative Reporter Planned · Lead dokafor · No issues No update yet',
       ])
       await page.openProject('Playwright driver')
@@ -106,11 +106,43 @@ module(
       const { page } = await openPlanning(this.owner)
 
       await page.newInitiative('Reports')
-      await page.newProject('HTML reporter', 'Reports')
+      await page.newProject('HTML reporter', 'Reports', 'acme/reporter')
       await page.projects.should.contain(
-        'Reports HTML reporter Planned · No lead · No issues No update yet',
+        'Reports HTML reporter Planned · No lead · No issues acme/reporter No update yet',
       )
       await a11yAuditChecked()
+    })
+
+    test('a person ties a project to its repos, and a bad repo stays open', async function () {
+      const { page, team } = await openPlanning(this.owner)
+      const repos = field(team, 'projects', `${HAR_PROJECT}/repos`)
+
+      await page.openProject('Playwright driver')
+      await page.repos.should.eql(['joegaudet/harnessed'])
+      await page.setRepos('kiln')
+      await page.reposError.should.equal('Give each repo as owner/name, for example acme/app.')
+      await value(repos).should.eql(['joegaudet/harnessed'])
+      // A person can paste the address of the repo.
+      await page.setRepos('https://github.com/acme/app.git, acme/site acme/app')
+      await page.repos.should.eql(['acme/app', 'acme/site'])
+      await value(repos).should.eql(['acme/app', 'acme/site'])
+      await page.setRepos('')
+      await page.repos.should.eql([])
+      await a11yAuditChecked()
+    })
+
+    test('a person saves the repos, and a repo that a peer added at the same time stays', async function () {
+      const { page, team } = await openPlanning(this.owner)
+      const repos = field(team, 'projects', `${HAR_PROJECT}/repos`)
+      const key = `${HAR_PROJECT}/repos`
+
+      await page.openProject('Playwright driver')
+      await page.typeRepos('acme/app')
+      team.handle.map('projects').set(key, ['joegaudet/harnessed', 'acme/site'])
+      await page.saveRepos()
+
+      await value(repos).should.eql(['acme/site', 'acme/app'])
+      await page.repos.should.eql(['acme/site', 'acme/app'])
     })
 
     test('each cycle shows its medians against its capacity', async function () {
@@ -186,19 +218,11 @@ module(
       await a11yAuditChecked()
     })
 
-    test('triage: accept needs all three numbers, then moves the issue to Backlog', async function () {
+    test('triage: accept moves an issue to Backlog, with no estimate', async function () {
       const { page, panel, team } = await openPlanning(this.owner)
 
       await page.chooseTab('Triage')
       await page.openIssue('HAR-67')
-      await panel.accept()
-      await panel.error.should.equal(
-        'Give all three times (optimistic, likely and pessimistic) before the issue leaves Triage.',
-      )
-      await panel.startEstimate()
-      await panel.setEstimate('Optimistic', 1)
-      await panel.setEstimate('Likely', 2)
-      await panel.setEstimate('Pessimistic', 5)
       await panel.accept()
       await value(field(team, 'issues', `${harId(67)}/state`)).should.equal('backlog')
       await a11yAuditChecked()
@@ -251,9 +275,9 @@ module(
       await page.chooseTab('Triage')
       await page.openIssue('HAR-67')
       const tracker = this.owner.lookup('service:tracker') as TrackerService
-      await value(() => tracker.move(harId(67), 'todo', 'a move of the page')).should.equal(false)
+      await value(() => tracker.move(harId(67), 'live', 'a move of the page')).should.equal(false)
       await page.error.should.equal(
-        'Give all three times (optimistic, likely and pessimistic) before the issue leaves Triage.',
+        'In release and Live come from GitHub and Benchdog. A person does not move an issue there.',
       )
       await panel.error.should.equal('')
       await a11yAuditChecked()
@@ -284,7 +308,7 @@ module(
         () => team.handle.map('subscriptions').get(`${harId(67)}/joegaudet`) !== undefined,
       ).should.equal(true)
       await panel.attach('Trace of the halt', 'http://example.com/trace')
-      await panel.error.should.equal('Kiln cannot read this value.')
+      await panel.error.should.equal('Give a link that starts with https://.')
       await panel.attach('Trace of the halt', 'https://example.com/trace')
       await panel.attachments.should.eql(['Trace of the halt'])
       await a11yAuditChecked()

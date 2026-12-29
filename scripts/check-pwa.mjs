@@ -115,9 +115,14 @@ export function checkPwa(
       'script-src': "'self'",
       'connect-src': [
         GITHUB_API,
-        ...new Set(
-          [server, trackerServer, otlpEndpoint].filter(Boolean).map(url => new URL(url).origin),
-        ),
+        ...new Set([
+          ...[server, trackerServer].filter(Boolean).map(url => new URL(url).origin),
+          // The WebSocket of the team room: an https source does not match a wss URL.
+          ...[trackerServer]
+            .filter(Boolean)
+            .map(url => new URL(url).origin.replace(/^https:/, 'wss:')),
+          ...[otlpEndpoint].filter(Boolean).map(url => new URL(url).origin),
+        ]),
       ].join(' '),
     }
     for (const [name, value] of Object.entries(want)) {

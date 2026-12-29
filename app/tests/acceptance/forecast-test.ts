@@ -65,7 +65,7 @@ module(
       await open(this.owner, '/issues', { forecast: false })
       const issues = new IssuesHarness(ember())
       await issues.glance.should.eql([
-        'In flight 6 issues Likely 23 days in total. 1 issue waits in triage with no estimate.',
+        'In flight 6 issues Likely 23 days in total. 1 issue waits in triage.',
       ])
       await issues.open('HAR-62')
       await new IssuePanelHarness(ember()).hint.should.equal('')
@@ -83,7 +83,7 @@ module(
       const issues = new IssuesHarness(ember())
 
       await issues.glance.should.eql([
-        'In flight 6 issues Likely 23 days in total. 1 issue waits in triage with no estimate.',
+        'In flight 6 issues Likely 23 days in total. 1 issue waits in triage.',
         'Ranges 79% target 80% 22 of 28 Live issues landed inside their range, so the range hints get wider.',
         'Plan 1 to 2.5 weeks Playwright driver: 18 of 18 days are left, most likely 1.5 weeks.',
       ])
@@ -98,7 +98,9 @@ module(
       await open(this.owner, '/issues')
       await new IssuesHarness(ember()).open('HAR-67')
       const panel = new IssuePanelHarness(ember())
-      await panel.hint.should.equal('Set an estimate to put this issue in the forecast.')
+      await panel.hint.should.equal(
+        'Optional. The forecast counts only the issues with an estimate.',
+      )
 
       await panel.startEstimate()
       await panel.setEstimate('Likely', 5)
