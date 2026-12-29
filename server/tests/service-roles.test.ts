@@ -88,9 +88,12 @@ describe('GET /service/roles/:login', () => {
   })
 
   it('answers an empty list for a login with no role, and never a 404', async () => {
-    const { roles } = server()
+    const { roles, github } = server()
     for (const login of ['dee', 'mallory', 'kiln:server', 'dependabot[bot]', 'a/../b', 'a b'])
       expect([login, await roles(login)]).toEqual([login, []])
+    // GitHub gets no name that is not a login.
+    const asked = ['dee', 'mallory'].map(login => `/orgs/${ORG}/memberships/${login}`)
+    expect(github.calls.map(call => call.path)).toEqual(asked)
   })
 
   it('reads the roles behind the org: a stored grant of a person who left gives nothing', async () => {
