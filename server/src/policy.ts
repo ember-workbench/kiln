@@ -198,7 +198,6 @@ export function policyWith(apps: readonly string[]): Policy {
       )
     if (kinds.has(app) || [app, ...appRoles(app)].some(role => Object.hasOwn(roles, role)))
       throw new Error(`The app name "${app}" collides with a role or a permission of Kiln`)
-    kinds.add(app)
     const [ownerRole, editorRole, memberRole] = appRoles(app)
     roles[ownerRole] = { description: `An owner of ${app}`, permissions: [`${app}.owner`] }
     roles[editorRole] = { description: `An editor of ${app}`, permissions: [`${app}.editor`] }
