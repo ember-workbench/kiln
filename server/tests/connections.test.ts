@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { KilnDatabase } from '@kiln/db'
 import { createApp } from '../src/app.ts'
-import { createSession } from '../src/sessions.ts'
+import { createRoomToken, createSession } from '../src/sessions.ts'
 import { ENV, migratedDatabase, ORIGIN, serverDeps, T0, TOKEN, USER } from './support.ts'
 
 const require = createRequire(import.meta.url)
@@ -295,6 +295,7 @@ describe('the Connections routes', () => {
 
     it('deletes the grant with the client ID and secret, then ends the sessions of the user', async () => {
       const { call, calls } = setup([json(USER), empty(204)])
+      await createRoomToken(db, { id: USER.login, nodeId: USER.node_id }, T0)
       const res = await call('POST', '/github/disconnect')
       expect(res.status).toBe(200)
       expect(await res.json()).toEqual({ disconnected: true })
@@ -309,6 +310,7 @@ describe('the Connections routes', () => {
       expect(
         await db.selectFrom('kiln_sessions').selectAll().where('login', '=', USER.login).execute(),
       ).toEqual([])
+      expect(await db.selectFrom('kiln_room_tokens').selectAll().execute()).toEqual([])
     })
 
     it('answers 403 when the token is of another user, and deletes no grant', async () => {

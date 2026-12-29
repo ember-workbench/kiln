@@ -6,6 +6,12 @@ import type { KilnDatabase } from '@kiln/db'
 /** The life of a session: one day. The app asks for a new one with its GitHub token. */
 export const SESSION_SECONDS = 86_400
 
+/**
+ * The life of a room token (ADR 0015): the time to open one connection. The client asks for a new
+ * one at each connection.
+ */
+export const ROOM_TOKEN_SECONDS = 60
+
 /** The user of a session, for the hooks of Dovetail. `id` is the GitHub login. */
 export interface KilnUser {
   id: string
@@ -54,4 +60,42 @@ export async function findSession(
 /** Ends a session: the dashboard sign-out (D5). */
 export async function endSession(db: KilnDatabase, session: string): Promise<void> {
   await db.deleteFrom('kiln_sessions').where('digest', '=', digestOf(session)).execute()
+}
+
+/**
+ * A token of a short life for the rooms (ADR 0015). It has its own table, so no route that reads a
+ * session accepts it. The table keeps only its SHA-256. It also deletes the tokens that ended.
+ */
+export async function createRoomToken(
+  db: KilnDatabase,
+  user: KilnUser,
+  nowMs: number,
+): Promise<{ token: string; login: string; expires: number }> {
+  const token = `r_${randomBytes(24).toString('base64url')}`
+  await db.deleteFrom('kiln_room_tokens').where('expires_at', '<=', new Date(nowMs)).execute()
+  await db
+    .insertInto('kiln_room_tokens')
+    .values({
+      digest: digestOf(token),
+      login: user.id,
+      node_id: user.nodeId,
+      expires_at: new Date(nowMs + ROOM_TOKEN_SECONDS * 1000),
+    })
+    .execute()
+  return { token, login: user.id, expires: ROOM_TOKEN_SECONDS }
+}
+
+/** The user of a room token that has not ended, or null. Only the rooms call it. */
+export async function findRoomToken(
+  db: KilnDatabase,
+  token: string,
+  nowMs: number,
+): Promise<KilnUser | null> {
+  const row = await db
+    .selectFrom('kiln_room_tokens')
+    .select(['login', 'node_id'])
+    .where('digest', '=', digestOf(token))
+    .where('expires_at', '>', new Date(nowMs))
+    .executeTakeFirst()
+  return row ? { id: row.login, nodeId: row.node_id } : null
 }

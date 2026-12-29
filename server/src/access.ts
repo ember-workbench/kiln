@@ -4,8 +4,9 @@
 // GitHub org, or the grants of Benchdog behind the org. Only the Access pages write a
 // grant (`access-store.ts`).
 //
-// - The principal of a request: the Kiln session of the bearer header, the session cookie of the
-//   dashboard (only on the routes that allow it), or the service token (KILN_BENCHDOG_TOKEN).
+// - The principal of a request: the Kiln session or the host token (ADR 0015, `host-token.ts`) of
+//   the bearer header, the session cookie of the dashboard (only on the routes that allow it), or
+//   the service token (KILN_BENCHDOG_TOKEN).
 // - When GitHub or the installation token fails, the lookup throws a `GitHubOrgError`, and each
 //   guard answers 503: no access, and no role of before the error.
 // - The service principal (`kiln:server`) gets its role from the token only. It has no grant, and
@@ -20,6 +21,7 @@ import {
   type Authz,
   type AuthzStore,
   type Grant,
+  type Policy,
   type Principal,
 } from '@benchdog-ts/authz'
 import { principalOf as requestPrincipal } from '@benchdog-ts/hono/authz'
@@ -27,6 +29,7 @@ import type { Context } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { parse } from 'hono/utils/cookie'
 import type { KilnDatabase } from '@kiln/db'
+import { isJwt, type HostIdentity } from './host-token.ts'
 import type { GrantSource } from './org-roles.ts'
 import {
   KILN_POLICY,
@@ -36,7 +39,7 @@ import {
   userPrincipal,
   type Permission,
 } from './policy.ts'
-import { findSession } from './sessions.ts'
+import { findSession, type KilnUser } from './sessions.ts'
 
 /**
  * The cookie of a dashboard session (D5). The prefix `__Host-` needs `Secure`, `Path=/` and no
@@ -55,8 +58,8 @@ export function tokenMatches(given: string, expected: string): boolean {
   return timingSafeEqual(digest(given), digest(expected)) && expected !== ''
 }
 
-const bearerOf = (request: Request) =>
-  /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
+const bearerIn = (header: string | null | undefined) => /^Bearer (\S+)$/.exec(header ?? '')?.[1]
+export const bearerOf = (request: Request) => bearerIn(request.headers.get('authorization'))
 
 /**
  * The session of the cookie of the dashboard when the request signs in by it: it has the cookie
@@ -104,6 +107,10 @@ export interface AccessOptions {
   grants: GrantSource
   /** KILN_BENCHDOG_TOKEN. With no token, no request is the service. */
   serviceToken: string | undefined
+  /** The check of a host token (ADR 0015). With none, the server accepts no host token. */
+  host?: HostIdentity | null
+  /** The policy with the roles of the other apps (`policyWith`). Default: the policy of Kiln. */
+  policy?: Policy
   now: () => number
   /** Gets the error of a failed role lookup: the status and the rate limit, no token. */
   log: (line: string) => void
@@ -112,10 +119,16 @@ export interface AccessOptions {
 export interface Access {
   /** Benchdog Authz with the policy of Kiln, on the grants of the GitHub org. */
   authz: Authz
+  /** The policy of `authz`. */
+  policy: Policy
   /** The grants of each login, from the GitHub org. */
   grants: GrantSource
   /** The principal of a request, or null. Only `cookie: true` reads the session cookie. */
   principalOf(request: Request, options?: { cookie?: boolean }): Promise<Principal | null>
+  /** The login of the session or the host token of an `Authorization` header, or null. */
+  loginOf(header: string | undefined): Promise<string | null>
+  /** The person of the host token of a request, or null. A session is not a host token. */
+  hostUserOf(request: Request): Promise<KilnUser | null>
   /** True when the login has the role `owner`. Throws a `GitHubOrgError` when GitHub fails. */
   isOwner(login: string): Promise<boolean>
   /**
@@ -152,8 +165,9 @@ export function createAccess(options: AccessOptions): Access {
   const refuse = async (): Promise<never> => {
     throw new HTTPException(400, { message: 'The server writes no grant' })
   }
+  const policy = options.policy ?? KILN_POLICY
   const authz = createAuthz({
-    engine: memoryEngine(KILN_POLICY),
+    engine: memoryEngine(policy),
     grants: { grantsFor, grant: refuse, revoke: refuse, list: async () => [] },
   })
 
@@ -163,20 +177,34 @@ export function createAccess(options: AccessOptions): Access {
     return known !== undefined && known.owner && options.now() - known.at < OWNER_MS
   }
 
+  const hostUser = async (token: string | undefined) =>
+    token && options.host && isJwt(token) ? options.host.userOf(token) : null
+
+  const sessionUser = (token: string) => findSession(options.db, token, options.now())
+
+  /** The person of a bearer token. A session has no dot, so it is never a JWT. */
+  const userOf = (token: string) => (isJwt(token) ? hostUser(token) : sessionUser(token))
+
   async function principalOf(request: Request, { cookie = false } = {}) {
     const bearer = bearerOf(request)
     if (bearer && options.serviceToken && tokenMatches(bearer, options.serviceToken))
       return servicePrincipal()
-    const session = bearer ?? (cookie ? cookieSession(request) : null)
-    if (!session) return null
-    const user = await findSession(options.db, session, options.now())
+    // A cookie has only a session: a host token comes in the bearer header.
+    const session = cookie ? cookieSession(request) : null
+    const user = bearer ? await userOf(bearer) : session ? await sessionUser(session) : null
     return user ? userPrincipal(user.id) : null
   }
 
   return {
     authz,
+    policy,
     grants: { grantsFor },
     principalOf,
+    async loginOf(header) {
+      const bearer = bearerIn(header)
+      return bearer ? ((await userOf(bearer))?.id ?? null) : null
+    },
+    hostUserOf: request => hostUser(bearerOf(request)),
     isOwner: async login => (await grantsFor(login), knownOwner(login)),
     knownOwner,
   }

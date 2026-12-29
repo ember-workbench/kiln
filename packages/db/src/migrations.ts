@@ -403,6 +403,29 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
         .execute()
     },
   },
+  /**
+   * The room tokens of a host app (ADR 0015): a token of a short life that only the Dovetail rooms
+   * accept. `digest` is the SHA-256 of the token, as for a session.
+   */
+  '2026-12-29-01-room-tokens': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable('kiln_room_tokens')
+        .addColumn('digest', 'text', column => column.primaryKey())
+        .addColumn('login', 'text', column => column.notNull())
+        .addColumn('node_id', 'text', column => column.notNull())
+        .addColumn('expires_at', 'timestamptz', column => column.notNull())
+        .execute()
+      await db.schema
+        .createIndex('kiln_room_tokens_expires')
+        .on('kiln_room_tokens')
+        .column('expires_at')
+        .execute()
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema.dropTable('kiln_room_tokens').execute()
+    },
+  },
 }
 
 /** The Migrator of Kysely on the list, with tables of its own: Benchdog can share the database. */

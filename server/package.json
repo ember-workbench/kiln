@@ -14,6 +14,7 @@
     "@benchdog-ts/core": "0.9.0",
     "@benchdog-ts/dashboard": "0.9.0",
     "@benchdog-ts/hono": "0.9.0",
+    "@benchdog-ts/identity-oidc": "0.9.0",
     "@benchdog-ts/kysely": "0.9.0",
     "@benchdog-ts/observe": "0.9.0",
     "@dovetail-ts/crdt": "1.1.1",

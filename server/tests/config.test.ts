@@ -2,7 +2,7 @@
 // names the key, never a value.
 import { describe, expect, it } from 'vitest'
 import { TillMissingKeysError } from '@till-ts/core'
-import { readServerEnv, serverManifest } from '../src/config.ts'
+import { hostIssuer, readServerEnv, roleApps, serverManifest } from '../src/config.ts'
 import { ENV } from './support.ts'
 
 describe('the settings of the server', () => {
@@ -60,6 +60,73 @@ describe('the settings of the server', () => {
     expect(readServerEnv(ENV).KILN_APP_ID).toBeUndefined()
     expect(readServerEnv({ ...ENV, KILN_APP_ID: '6090073' }).KILN_APP_ID).toBe('6090073')
     expect(serverManifest.keys.KILN_PRIVATE_KEY.kind).toBe('secret')
+  })
+
+  it('read the origin of the host app, and no host by default', () => {
+    expect(hostIssuer(readServerEnv(ENV))).toBeNull()
+    // Compose gives an empty text for a key with no value.
+    expect(hostIssuer(readServerEnv({ ...ENV, KILN_HOST_ISSUER: '' }))).toBeNull()
+    for (const [value, origin] of [
+      ['https://host.example', 'https://host.example'],
+      ['https://host.example/', 'https://host.example'],
+      ['http://localhost:4300', 'http://localhost:4300'],
+      ['http://127.0.0.1:4300', 'http://127.0.0.1:4300'],
+    ] as const)
+      expect(hostIssuer(readServerEnv({ ...ENV, KILN_HOST_ISSUER: value }))).toBe(origin)
+  })
+
+  it('stop for an issuer that is not an https origin: the keys come from it', () => {
+    for (const value of [
+      'http://host.example',
+      'https://host.example/path',
+      'https://host.example/?a=1',
+      'https://user:pass@host.example',
+      'ftp://host.example',
+      'host.example',
+    ])
+      expect(() => readServerEnv({ ...ENV, KILN_HOST_ISSUER: value })).toThrow(/KILN_HOST_ISSUER/)
+  })
+
+  const SECRET = 'notes-secret-0123456789abcdef0123456789'
+
+  it('read the other apps and their secrets, and keep the secrets a secret', () => {
+    expect(roleApps(readServerEnv(ENV))).toEqual({ apps: [], secrets: new Map() })
+    const env = readServerEnv({
+      ...ENV,
+      KILN_ROLE_APPS: 'notes, wiki',
+      KILN_ROLE_APP_SECRETS: `notes=${SECRET}==, lumberyard=${SECRET}`,
+    })
+    expect(roleApps(env)).toEqual({
+      apps: ['notes', 'wiki'],
+      secrets: new Map([
+        ['notes', `${SECRET}==`],
+        ['lumberyard', SECRET],
+      ]),
+    })
+    expect(serverManifest.keys.KILN_ROLE_APP_SECRETS.kind).toBe('secret')
+  })
+
+  it('stop for a wrong app or a wrong secret, and show no secret', () => {
+    const start = (apps: string, secrets: string) => () =>
+      readServerEnv({ ...ENV, KILN_ROLE_APPS: apps, KILN_ROLE_APP_SECRETS: secrets })
+    expect(start('team', '')).toThrow(/KILN_ROLE_APPS.*"team" collides/)
+    for (const [apps, secrets, words] of [
+      // The two settings in the wrong place: the error must not show the entry.
+      [`notes=${SECRET}`, '', /KILN_ROLE_APPS: entry 1 is not an app name/],
+      ['notes', SECRET, /entry 1 is not <app>=<secret>/],
+      ['notes', `wiki=${SECRET}`, /entry 1 names no app of KILN_ROLE_APPS/],
+      ['notes', `notes=${SECRET},notes=${SECRET}x`, /"notes" has two secrets/],
+      ['notes,wiki', `notes=${SECRET},wiki=${SECRET}`, /"wiki" has the secret of another app/],
+      ['notes', `notes=${SECRET.slice(0, 31)}`, /secret of "notes" has 32 characters or more/],
+      ['notes', `notes=${SECRET} ${SECRET}`, /secret of "notes" has 32 characters or more/],
+    ] as const) {
+      expect(start(apps, secrets)).toThrow(words)
+      try {
+        start(apps, secrets)()
+      } catch (error) {
+        expect(String(error)).not.toContain(SECRET.slice(0, 31))
+      }
+    }
   })
 
   it('have no KILN_OWNERS: the GitHub org gives the owners', () => {

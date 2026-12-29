@@ -23,7 +23,7 @@ describe('the Access pages with KILN_ROLES=benchdog', () => {
     store = grantStoreOn(pglite)
   }, 30_000)
 
-  function server(members = ['OctoCat', 'dee']) {
+  function server(members = ['OctoCat', 'dee'], more: Record<string, string> = {}) {
     const github = fakeGitHub({ owners: ['Joe'], members, pending: ['pat'] })
     const org = orgRoles({
       org: ORG,
@@ -34,7 +34,12 @@ describe('the Access pages with KILN_ROLES=benchdog', () => {
       fetch: github.fetch,
       now: () => T0,
     })
-    const { deps } = serverDeps(db, [], { ...ENV, KILN_PUBLIC_URL: PUBLIC, KILN_ROLES: 'benchdog' })
+    const { deps } = serverDeps(db, [], {
+      ...ENV,
+      KILN_PUBLIC_URL: PUBLIC,
+      KILN_ROLES: 'benchdog',
+      ...more,
+    })
     const app = createApp({
       ...deps,
       grants: rolesSource('benchdog', org, store),
@@ -132,6 +137,15 @@ describe('the Access pages with KILN_ROLES=benchdog', () => {
       expect(res.body['error']).toBe(res.body['title'])
     }
     expect([await store.list(), await store.auditLog()]).toEqual([[], []])
+  })
+
+  it('gives and shows the roles of the apps of KILN_ROLE_APPS, with no tenant', async () => {
+    const { give, read } = server(undefined, { KILN_ROLE_APPS: 'notes' })
+    expect((await give({ subject: 'dee', role: 'notes-editor' })).status).toBe(201)
+    expect((await give({ subject: 'dee', role: 'notes-editor', tenant: 'KLN' })).status).toBe(422)
+    expect((await give({ subject: 'dee', role: 'wiki-editor' })).status).toBe(422)
+    expect(await store.list()).toMatchObject([{ subject: 'dee', role: 'notes-editor' }])
+    expect(JSON.stringify((await read('/roles')).body)).toContain('notes-owner')
   })
 
   it('refuses a change of a role definition: the guards use the policy of the code', async () => {

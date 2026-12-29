@@ -42,6 +42,11 @@ services:
       # The client ID and the client secret of the same app, for the check of each sign-in.
       KILN_CLIENT_ID: ${KILN_CLIENT_ID:-}
       KILN_CLIENT_SECRET: ${KILN_CLIENT_SECRET:-}
+      # The https origin of a host app that signs a person in. With no value, no host token works.
+      KILN_HOST_ISSUER: ${KILN_HOST_ISSUER:-}
+      # The other apps that read their roles here, with commas, and `<app>=<secret>` for each one.
+      KILN_ROLE_APPS: ${KILN_ROLE_APPS:-}
+      KILN_ROLE_APP_SECRETS: ${KILN_ROLE_APP_SECRETS:-}
       # With a secret, the server polls the flag sources each 5 minutes.
       CRON_SECRET: ${CRON_SECRET:-}
       KILN_GITHUB_WEBHOOK_SECRET: ${KILN_GITHUB_WEBHOOK_SECRET:-}
