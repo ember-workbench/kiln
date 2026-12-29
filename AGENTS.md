@@ -539,7 +539,7 @@ The views of the issues (Tracker WI-20, FR-21) are behind the flag `tracker.view
   shows the saved views, the filters, Group by, Swimlanes and the columns. `ViewState` holds the
   view now.
 - The board takes the swimlanes of Lattice (ember-lattice WI-19). `groupKeys` gives each key of
-  the rows, so the board drops no card. A move to another swimlane sets its field with the state
+  the rows, so the board drops no card. The swimlanes by project also have each open project. A move to another swimlane sets its field with the state
   and the rank, as one undo step. A move in the same state writes no change of state.
 - `IssueTable` is the table (a Lattice treegrid: `issueTree` puts each sub-issue under its
   parent, and a loop of parents becomes roots) and the sheet (a Lattice grid with
@@ -578,6 +578,8 @@ screens, so the page uses the parts of the Issues board. The issues page links t
   `attachments` (`<issue id>/<id>`) and `inbox` (`<login>`). `checkChange` checks each one.
 - An issue points at a project or a cycle by name (its fields `project` and `cycle`), so the name
   and the creation of a project, an initiative or a cycle do not change (`DocProblem.Fixed`).
+- A project names its repos of GitHub (`repos`, each as owner/name). `openProjectNames` gives the
+  projects that take new issues: the choices of the panel, New issue, the sheet and the palette.
 - Only the author changes or deletes a project update or an attachment. A person subscribes and
   marks the inbox only in that person's name. An attachment is an https link.
 - The author and the assignee always follow an issue, so the panel shows them no Subscribe
@@ -586,8 +588,8 @@ screens, so the page uses the parts of the Issues board. The issues page links t
 - `planning.ts` of `@kiln/tracker-docs` has the reads: `projects`, `initiatives`, `cycles`,
   `cycleLoad` (the medians against the capacity), `triageIssues`, `subscribers`, `attachments`
   and `inbox` (the moves of others on the issues that a person follows, for 14 days).
-- A decline moves an issue from Triage to Canceled with no estimate. `TeamDoc.accept` writes the
-  estimate and the state in one write. The panel shows the cycle as the Issues board has it:
+- An estimate is optional for now (FR-9). So an accept is a move to Backlog, and a decline is a move
+  to Canceled. The panel shows the cycle as the Issues board has it:
   "Cycle 4 · likely 18 of 24 days".
 - The server does not project these maps into tables yet. `GET /export` has them in the snapshot.
 
@@ -661,8 +663,8 @@ test exists. A renamed test must change the matrix too.
   no role is a member. `checkChange` refuses each write of a guest (`DocProblem.ReadOnly`), except
   its own `inbox` and `subscriptions` entries, and
   each change of the settings maps by a person who is not an admin (`DocProblem.AdminOnly`).
-- `checkFieldValue` checks a custom field value by its kind. The Formwright form of the issue
-  panel (`components/issues/fields.gts`) uses the same check. The issue field `type` points at a
+- `checkFieldValue` checks a custom field value by its kind. The inline editors of the issue
+  panel (`components/issues/custom-rows.gts`) use the same check. The issue field `type` points at a
   type of the team.
 - A saved view has `fields` (`<field id>=<value>`). A view saved before WI-26 reads with no
   field filter (`readSavedView`).

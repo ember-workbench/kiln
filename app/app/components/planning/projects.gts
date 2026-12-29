@@ -1,11 +1,13 @@
 // The projects of the Planning page (Kiln Tracker WI-22, FR-23): the cards by initiative, the open
 // project with its forms, and the forms of a new project and a new initiative.
 import type { TOC } from '@ember/component/template-only'
-import { fn, hash } from '@ember/helper'
+import { array, fn, hash } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { Badge, Button, Card, Label, NativeSelect, Textarea } from '@ember-joinery/ember'
 import { ProjectHealth, ProjectStatus, type Project } from '@kiln/tracker-docs'
+import InlineEdit, { type Values } from 'kiln/components/issues/inline-edit'
+import RepoLinks from 'kiln/components/issues/repo-links'
 import Field, { type Form, type OnField } from './field.gts'
 import { HEALTH_NAMES, milestoneLine, STATUS_NAMES } from './text.ts'
 
@@ -23,6 +25,8 @@ const healthName = (health: ProjectHealth) => HEALTH_NAMES.get(health)
 export interface ProjectCardData {
   project: Project
   line: string
+  /** Its repos, or an empty text. */
+  repos: string
   update: { health: string | undefined; tone: string | undefined; body: string } | undefined
   open: boolean
 }
@@ -51,6 +55,7 @@ const ProjectCard: TOC<{
           {{on 'click' (fn @onToggle @card.project.id)}}
         >{{@card.project.name}}</Button></h2>
       <span class='kiln-muted'>{{@card.line}}</span>
+      {{#if @card.repos}}<code class='kiln-planning-repos'>{{@card.repos}}</code>{{/if}}
       {{#if @card.update}}
         <p><Badge
             @variant='outline'
@@ -95,6 +100,26 @@ const StatusField: TOC<{
         <s.Option @value={{status.value}}>{{status.name}}</s.Option>
       {{/each}}
     </NativeSelect>
+  </div>
+</template>
+
+const joined = (repos: readonly string[]) => repos.join(', ')
+
+/** The repos of the project. The panel of each issue of the project links to them. */
+const Repos: TOC<{
+  Args: { project: Project; onRepos: (project: Project, values: Values, before: Values) => string }
+}> = <template>
+  <div class='kiln-planning-repo-row'>
+    <InlineEdit
+      @name='Repos'
+      @parts={{array
+        (hash name='Repos' value=(joined @project.repos) placeholder='acme/app, acme/site')
+      }}
+      @onSave={{fn @onRepos @project}}
+      @action='Edit the repos'
+    >{{#if @project.repos.length}}<RepoLinks @repos={{@project.repos}} />{{else}}<span
+          class='kiln-muted'
+        >No repos</span>{{/if}}</InlineEdit>
   </div>
 </template>
 
@@ -176,6 +201,7 @@ export const ProjectDetail: TOC<{
     onField: OnField
     forecast: boolean
     onStatus: (project: Project, value: string) => void
+    onRepos: (project: Project, values: Values, before: Values) => string
     onMilestone: (project: Project, event: Event) => void
     onUpdate: (project: Project, event: Event) => void
   }
@@ -192,6 +218,9 @@ export const ProjectDetail: TOC<{
         >Insights of {{@project.name}}</LinkTo>
       {{/if}}
       <StatusField @project={{@project}} @onStatus={{@onStatus}} />
+
+      <h3 class='kiln-label'>Repos</h3>
+      <Repos @project={{@project}} @onRepos={{@onRepos}} />
 
       <h3 class='kiln-label'>Milestones</h3>
       <Milestones @project={{@project}} />
@@ -237,6 +266,14 @@ export const NewProjectForms: TOC<{
           {{/each}}
         </NativeSelect>
       </div>
+      <Field
+        @id='kiln-project-repos'
+        @label='Repos of the project'
+        @name='project-repos'
+        @form={{@form}}
+        @onField={{@onField}}
+        placeholder='acme/app, acme/site'
+      />
       <Button @size='sm' type='submit'>Make the project</Button>
     </form>
     <form class='kiln-planning-form' {{on 'submit' @onInitiative}}>

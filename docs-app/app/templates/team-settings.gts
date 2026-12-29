@@ -44,10 +44,9 @@ import GuideStatus from 'docs-app/components/guide-status'
       <li><strong>Url</strong>: an https link.</li>
     </ul>
     <p>
-      The issue panel has the form
-      <strong>Fields</strong>: the type of the issue and each custom field. Click
-      <strong>Save the fields</strong>. The form shows a bad value under its field, and writes
-      nothing. Clear a field to remove its value.
+      The issue panel shows the type of the issue and each custom field. Click a value to edit it,
+      and click the check mark to save it. Kiln shows the problem of a bad value under its field,
+      and writes nothing. Clear a field to remove its value.
     </p>
     <p>
       To show only the issues with one value, use

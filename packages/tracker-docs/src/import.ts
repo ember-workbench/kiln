@@ -5,7 +5,7 @@
 // The ID of each issue comes from the plan and the work item (a UUID version 5). So a second
 // import changes the same issues, also when two peers import before they sync: FR-14 says that
 // an import makes no copy.
-import { checkEstimate, StateCategory, type EstimateInput } from '@kiln/tracker'
+import { StateCategory, type EstimateInput } from '@kiln/tracker'
 import { RelationKind } from './enums.ts'
 import type { Author, Issue, TeamDoc } from './team-doc.ts'
 
@@ -82,12 +82,10 @@ interface ImportRun {
   report: ImportReport
 }
 
-/** The first state of Triage and of Backlog in the workflow of the team (FR-8). */
-function firstStates(team: TeamDoc): { triage: string; backlog: string } {
+/** The first state of Backlog in the workflow of the team, or its first state (FR-8). */
+function backlogOf(team: TeamDoc): string {
   const { workflow } = team.team()
-  const triage = (workflow.find(s => s.category === StateCategory.Triage) ?? workflow[0]!).id
-  const backlog = workflow.find(s => s.category === StateCategory.Backlog)?.id ?? triage
-  return { triage, backlog }
+  return (workflow.find(s => s.category === StateCategory.Backlog) ?? workflow[0]!).id
 }
 
 /** Writes the issue of a new work item. */
@@ -95,15 +93,14 @@ function createItem(
   { team, plan, author }: ImportRun,
   item: ImportItem,
   id: string,
-  states: { triage: string; backlog: string },
+  backlog: string,
 ): void {
-  const full = item.estimate !== null && checkEstimate(item.estimate).length === 0
   team.createIssue(
     {
       id,
       title: item.title,
       ...(item.estimate ? { estimate: item.estimate } : {}),
-      state: full ? states.backlog : states.triage,
+      state: backlog,
     },
     author,
   )
@@ -161,8 +158,8 @@ function syncBlocks(
 
 /**
  * Writes the work items of `plan` into the team document. A new work item becomes an issue in
- * Backlog, or in Triage when its estimate is not full. An issue
- * that exists gets the title and the estimate of the plan; its state, place and other fields stay.
+ * Backlog, also with no estimate. An issue that exists gets the title and the estimate of the plan;
+ * its state, place and other fields stay.
  */
 export async function importPlan(
   team: TeamDoc,
@@ -180,12 +177,12 @@ export async function importPlan(
     outside: [],
   }
   const run: ImportRun = { team, plan, author, ids, report }
-  const states = firstStates(team)
+  const backlog = backlogOf(team)
   for (const item of plan.items) {
     const id = ids.get(item.id)!
     const issue = team.issue(id)
     if (!issue) {
-      createItem(run, item, id, states)
+      createItem(run, item, id, backlog)
       report.created.push(item.id)
     } else (updateItem(run, item, issue) ? report.changed : report.same).push(item.id)
   }

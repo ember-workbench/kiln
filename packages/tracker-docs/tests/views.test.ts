@@ -45,7 +45,7 @@ describe('the list (WI-13)', () => {
   })
 
   it('counts the issues in flight and the sum of their medians', () => {
-    expect(inFlight(har())).toEqual({ count: 6, medians: 23, triage: 1, unestimated: 1 })
+    expect(inFlight(har())).toEqual({ count: 6, medians: 23, triage: 1 })
   })
 })
 

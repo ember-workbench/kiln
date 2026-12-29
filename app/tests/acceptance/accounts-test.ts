@@ -32,8 +32,9 @@ module('Acceptance | the account switch (FR-2)', function (hooks) {
     await sidebar.account.should.equal('jg-review')
     await list.cards.count.should.equal(1)
     await list.cards.label.should.equal('#88')
-    await value(() => callsOf(host).slice(-4)).should.eql([
+    await value(() => callsOf(host).slice(-5)).should.eql([
       'KilnList jg-review',
+      'KilnFirstList jg-review',
       'KilnRestack jg-review',
       'KilnLinks jg-review',
       'KilnLadders jg-review',

@@ -1396,12 +1396,14 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await render(
       <template>
         <section data-test-kiln-issue-panel style='color: #111; background: #fff'>
-          <label for='min'>Optimistic</label>
-          <input id='min' value='' />
-          <label for='med'>Likely</label>
-          <input id='med' value='3' />
-          <label for='max'>Pessimistic</label>
-          <input id='max' value='8' />
+          <form data-test-kiln-edit-form data-field='Estimate' aria-label='Edit Estimate'>
+            <label for='min'>Optimistic</label>
+            <input id='min' value='' />
+            <label for='med'>Likely</label>
+            <input id='med' value='3' />
+            <label for='max'>Pessimistic</label>
+            <input id='max' value='8' />
+          </form>
           <span data-test-kiln-issue-stage data-state='now'>In review
             <span>2 days so far</span></span>
           <dl>

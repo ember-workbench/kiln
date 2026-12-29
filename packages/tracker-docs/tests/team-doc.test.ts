@@ -109,20 +109,21 @@ describe('issues (FR-9 and FR-37)', () => {
     expect(a).toMatch(/^[0-9a-f-]{36}$/)
   })
 
-  it('refuses a move out of Triage with no minimum', () => {
+  it('moves an issue out of Triage with no estimate, or with a part of one', () => {
     const doc = team()
-    const id = doc.createIssue({ title: 'A' }, ana)
-    doc.set(id, 'time', { min: null, median: 3, max: 5 }, ana)
-    expect(() => doc.move(id, 'todo', ana)).toThrow(DocRefused)
-    try {
+    const none = doc.createIssue({ title: 'A' }, ana)
+    const part = doc.createIssue({ title: 'B' }, ana)
+    doc.set(part, 'time', { min: null, median: 3, max: 5 }, ana)
+    for (const id of [none, part]) {
       doc.move(id, 'todo', ana)
-    } catch (error) {
-      expect(problems((error as DocRefused).problems)).toEqual([DocProblem.Estimate])
+      expect(doc.issue(id)!.state).toBe('todo')
     }
-    expect(doc.issue(id)!.state).toBe('triage')
-    doc.set(id, 'time', { min: 2, median: 3, max: 5 }, ana)
-    doc.move(id, 'todo', ana)
-    expect(doc.issue(id)!.state).toBe('todo')
+  })
+
+  it('makes an issue in a project', () => {
+    const doc = team()
+    const id = doc.createIssue({ title: 'A', project: 'Reporter' }, ana)
+    expect(doc.issue(id)!.project).toBe('Reporter')
   })
 
   it('refuses a value that does not fit its field', () => {
@@ -337,11 +338,11 @@ describe('checkUpdate, for validateUpdate of the server', () => {
       ])
   })
 
-  it('refuses a move out of Triage with a short estimate, as the form does', () => {
+  it('takes a move out of Triage with no estimate from another client', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
     const update = updateOf(doc.doc, d => d.doc.map('issues').set(`${id}/state`, 'todo'))
-    expect(problems(checkUpdate(doc.doc, update, ana.actor))).toEqual([DocProblem.Estimate])
+    expect(checkUpdate(doc.doc, update, ana.actor)).toEqual([])
   })
 
   it('refuses a relation or an event that points at a key, and a bad value', () => {

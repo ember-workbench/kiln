@@ -20,9 +20,18 @@ export default class SidebarService extends Service {
   @service declare tracker: TrackerService
 
   async read(): Promise<void> {
-    // A link to a page other than the list: the tree needs the list too.
+    // GitHub can take seconds, and the issues and Operate come from the Kiln server: no read waits
+    // for another one.
+    await Promise.all([this.#readList(), this.#readServer()])
+  }
+
+  /** A link to a page other than the list: the tree needs the list too. */
+  async #readList(): Promise<void> {
     if (this.host.ready && this.stackList.list === null && this.stackList.error === null)
       await this.stackList.load()
+  }
+
+  async #readServer(): Promise<void> {
     await this.flags.loading
     await this.#openTeam()
     if (this.host.ready && this.flags.on(Flag.Operate) && this.operate.state === OperateState.Idle)

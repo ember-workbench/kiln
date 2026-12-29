@@ -35,8 +35,9 @@ export default class StackRoute extends Route<StackModel | null> {
       return null
     }
     const repo = `${params.owner}/${params.repo}`
-    // With no list, the page waits for it. A list of the cache shows at once, and its update runs.
-    if (this.stackList.list === null) await this.stackList.load()
+    // With no full list, the page waits for it: the first rows have no checks. A list of the cache
+    // shows at once, and its update runs.
+    if (this.stackList.updatedAt === null) await this.stackList.load()
     else if (!this.stackList.fresh) void this.stackList.load()
     await this.stackList.ensureLinks(repo)
     const group = this.stackList.stackOf(repo, number)

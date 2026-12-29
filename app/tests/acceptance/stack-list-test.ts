@@ -47,6 +47,7 @@ module('Acceptance | the stack list', function (hooks) {
     // the fake.
     await value(() => callsOf(fake)).should.eql([
       'KilnList joegaudet',
+      'KilnFirstList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
       'KilnLadders joegaudet',

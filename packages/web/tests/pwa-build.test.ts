@@ -47,7 +47,19 @@ describe('the policy of the PWA (NFR-4)', () => {
       'https://api.github.com',
       'https://kiln-auth.ember-workbench.dev',
       'https://kiln-api.ember-workbench.dev',
+      'wss://kiln-api.ember-workbench.dev',
     ])
+  })
+
+  // A browser does not read an https source as a wss source: with no wss source, the team room of
+  // the tracker cannot open, and each edit of an issue waits for ever.
+  it('lets the page open the WebSocket of the team room on the tracker server', () => {
+    const policy = directives(
+      contentSecurityPolicy('https://auth.acme.dev', 'https://kiln.acme.dev:8443/tracker'),
+    )
+
+    expect(policy.get('connect-src')).toContain('wss://kiln.acme.dev:8443')
+    expect(policy.get('connect-src')).not.toContain('wss://auth.acme.dev')
   })
 
   it('lists one origin once, and no tracker server when the build sets none', () => {
@@ -56,6 +68,7 @@ describe('the policy of the PWA (NFR-4)', () => {
     expect(directives(contentSecurityPolicy(auth, `${auth}/tracker`)).get('connect-src')).toEqual([
       'https://api.github.com',
       auth,
+      'wss://kiln.acme.dev',
     ])
     expect(directives(contentSecurityPolicy(auth, null)).get('connect-src')).toEqual([
       'https://api.github.com',
@@ -76,6 +89,7 @@ describe('the policy of the PWA (NFR-4)', () => {
       'https://api.github.com',
       'https://kiln-auth.ember-workbench.dev',
       'https://kiln-api.ember-workbench.dev',
+      'wss://kiln-api.ember-workbench.dev',
       'https://otel.ember-workbench.dev',
     ])
   })
@@ -177,7 +191,7 @@ describe('the shell of the PWA (FR-4, NFR-8)', () => {
     )
 
     expect(head).toMatch(
-      /connect-src https:\/\/api\.github\.com https:\/\/kiln-auth\.ember-workbench\.dev https:\/\/kiln-api\.ember-workbench\.dev;/,
+      /connect-src https:\/\/api\.github\.com https:\/\/kiln-auth\.ember-workbench\.dev https:\/\/kiln-api\.ember-workbench\.dev wss:\/\/kiln-api\.ember-workbench\.dev;/,
     )
   })
 })

@@ -9,7 +9,7 @@ export const story = {
   setup: withIssues({ parity: true, select: 62 }),
   play: async ({ env, step }: PlayContext) => {
     const panel = new IssuePanelHarness(env)
-    await step('The panel has the form of the fields', () =>
+    await step('The panel has the type and the custom fields', () =>
       panel.hasCustomFields.should.equal(true),
     )
   },

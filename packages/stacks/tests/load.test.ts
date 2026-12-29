@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { GitHubError, GitHubErrorKind, UnreadableAnswer } from '@kiln/github'
-import { FakeHost, listAnswer, listNode, restackAnswer, stack12Nodes } from '@kiln/host'
-import { loadList, NO_STACK_DATA } from '@kiln/stacks'
+import {
+  FakeHost,
+  firstListAnswer,
+  listAnswer,
+  listNode,
+  restackAnswer,
+  stack12Nodes,
+} from '@kiln/host'
+import { ChecksSignal, loadList, NO_STACK_DATA, RestackSignal, type LoadedList } from '@kiln/stacks'
 
 function hostWith(nodes = stack12Nodes(), behindBy: Record<string, number> = {}) {
   return new FakeHost()
@@ -196,5 +203,84 @@ describe('loadList', () => {
 
     expect(list.unreadable).toBe(0)
     expect(list.notice).toBeNull()
+  })
+})
+
+// A first visit has no list to show. The full query takes 5 to 6 seconds for 50 pull requests, so
+// a fast query gives the rows after 2 seconds, and the full answer completes them.
+describe('loadList with the first rows', () => {
+  it('gives the rows of the fast query while the full query runs', async () => {
+    const host = hostWith().respond('KilnFirstList', firstListAnswer(stack12Nodes()))
+    const release = host.hold('KilnList')
+    const rows: LoadedList[] = []
+
+    const loading = loadList(graphqlOf(host), 'created', list => rows.push(list))
+    await expect.poll(() => rows.length).toBe(1)
+
+    const members = rows[0]!.groups[0]!.members
+    expect(rows[0]!.groups[0]!.label).toBe('Stack #12')
+    expect(members.map(m => m.pr.number)).toEqual([231, 229, 226, 224])
+    // Kiln does not say "No checks" or "Up to date" before GitHub answers.
+    expect(new Set(members.map(m => m.signals.checks))).toEqual(new Set([ChecksSignal.Unknown]))
+    expect(new Set(members.map(m => m.signals.restack))).toEqual(new Set([RestackSignal.Unknown]))
+    expect(members.some(m => m.green)).toBe(false)
+
+    release()
+    const full = await loading
+    expect(full.groups[0]!.members[0]!.signals.checks).not.toBe(ChecksSignal.Unknown)
+    expect(rows).toHaveLength(1)
+  })
+
+  it('reads the restack need from the first rows, so it does not wait for the full query', async () => {
+    const host = hostWith(stack12Nodes(), { 'virtual/port-tests': 3 }).respond(
+      'KilnFirstList',
+      firstListAnswer(stack12Nodes()),
+    )
+    const release = host.hold('KilnList')
+    const operations = () => host.calls.map(c => c.operation)
+
+    const loading = loadList(graphqlOf(host), 'created', () => undefined)
+    await expect.poll(operations).toEqual(['KilnList', 'KilnFirstList', 'KilnRestack'])
+    release()
+    const full = await loading
+
+    expect(operations()).toHaveLength(3)
+    expect(full.groups[0]!.members.find(m => m.pr.number === 226)!.pr.behindBy).toBe(3)
+  })
+
+  it('reads the restack need again when the full query has other pull requests', async () => {
+    const host = hostWith([...stack12Nodes(), listNode({ number: 41 })]).respond(
+      'KilnFirstList',
+      firstListAnswer(stack12Nodes()),
+    )
+    const release = host.hold('KilnList')
+    const restacks = () => host.calls.filter(c => c.operation === 'KilnRestack').length
+
+    const loading = loadList(graphqlOf(host), 'created', () => undefined)
+    await expect.poll(restacks).toBe(1)
+    release()
+    await loading
+
+    expect(restacks()).toBe(2)
+  })
+
+  it('gives no first rows after the full list', async () => {
+    const host = hostWith().respond('KilnFirstList', firstListAnswer(stack12Nodes()))
+    const release = host.hold('KilnFirstList')
+    const rows: LoadedList[] = []
+
+    await loadList(graphqlOf(host), 'created', list => rows.push(list))
+    release()
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(rows).toEqual([])
+  })
+
+  it('gives the full list when the fast query fails', async () => {
+    const host = hostWith().respond('KilnFirstList', new Error('GitHub did not answer'))
+
+    const list = await loadList(graphqlOf(host), 'created', () => undefined)
+
+    expect(list.groups).toHaveLength(1)
   })
 })

@@ -460,7 +460,11 @@ export default class StackPage extends Component<{
           : `Checks fail on ${failing.map(m => `#${m.pr.number}`).join(', ')}.`,
         alert: true,
       }
-    return { ...tile, value: `${pass} of ${members.length} pass`, note: '', alert: false }
+    // The first rows of a list have no checks.
+    const value = members.some(m => m.pr.partial)
+      ? 'Not read yet'
+      : `${pass} of ${members.length} pass`
+    return { ...tile, value, note: '', alert: false }
   }
 
   get tiles(): Tile[] {

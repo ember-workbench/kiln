@@ -28,6 +28,93 @@ export function listSearch(kind: ListKind): string {
   return `${base} review-requested:@me`
 }
 
+/** The names, the branches, the stack and the review of a pull request: GitHub has them stored. */
+const STORED_FIELDS = /* GraphQL */ `
+          id
+          number
+          title
+          body
+          url
+          isDraft
+          state
+          updatedAt
+          author {
+            login
+          }
+          repository {
+            nameWithOwner
+          }
+          baseRefName
+          baseRefOid
+          headRefName
+          headRefOid
+          isCrossRepository
+          reviewDecision
+          # "You approved" in the header of a card (board Main).
+          viewerLatestReview {
+            state
+          }
+          stack {
+            number
+            size
+            baseRefName
+          }
+          stackEntry {
+            position
+          }
+`
+
+/** The fields that GitHub computes for each pull request: the lines, the merge state, the checks. */
+const COMPUTED_FIELDS = /* GraphQL */ `
+          additions
+          deletions
+          mergeable
+          mergeStateStatus
+          statusCheckRollup {
+            state
+            contexts(first: 1) {
+              checkRunCount
+              checkRunCountsByState {
+                state
+                count
+              }
+              statusContextCount
+              statusContextCountsByState {
+                state
+                count
+              }
+            }
+          }
+`
+
+/**
+ * The first rows of a list with no rows to show yet. For 50 pull requests the list query takes 5
+ * to 6 seconds and this one 2 (measured on 2026-12-28), so a first visit sends both at the same
+ * time. ListAnswerValue does not read its answer: `firstRowsOf` of @kiln/stacks does.
+ */
+export const FIRST_LIST_QUERY = /* GraphQL */ `
+  query KilnFirstList($search: String!, $first: Int!) {
+    rateLimit {
+      cost
+      remaining
+      resetAt
+    }
+    viewer {
+      login
+    }
+    search(query: $search, type: ISSUE, first: $first) {
+      issueCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        ... on PullRequest {${STORED_FIELDS}        }
+      }
+    }
+  }
+`
+
 export const LIST_QUERY = /* GraphQL */ `
   query KilnList(
     $search: String!
@@ -60,59 +147,7 @@ export const LIST_QUERY = /* GraphQL */ `
         endCursor
       }
       nodes {
-        ... on PullRequest {
-          id
-          number
-          title
-          body
-          url
-          isDraft
-          state
-          updatedAt
-          author {
-            login
-          }
-          repository {
-            nameWithOwner
-          }
-          baseRefName
-          baseRefOid
-          headRefName
-          headRefOid
-          isCrossRepository
-          additions
-          deletions
-          reviewDecision
-          # "You approved" in the header of a card (board Main).
-          viewerLatestReview {
-            state
-          }
-          mergeable
-          mergeStateStatus
-          stack {
-            number
-            size
-            baseRefName
-          }
-          stackEntry {
-            position
-          }
-          statusCheckRollup {
-            state
-            contexts(first: 1) {
-              checkRunCount
-              checkRunCountsByState {
-                state
-                count
-              }
-              statusContextCount
-              statusContextCountsByState {
-                state
-                count
-              }
-            }
-          }
-        }
+        ... on PullRequest {${STORED_FIELDS}${COMPUTED_FIELDS}        }
       }
     }
   }

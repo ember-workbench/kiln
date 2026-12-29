@@ -95,7 +95,7 @@ const TOOLS = [
   {
     name: 'kiln_ready_issues',
     description:
-      'The ready issues of the team, in order of rank: Todo, three estimates, no open blocker and nobody on it.',
+      'The ready issues of the team, in order of rank: Todo, no open blocker and nobody on it.',
     inputSchema: {
       type: 'object' as const,
       properties: {

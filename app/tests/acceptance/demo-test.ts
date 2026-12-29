@@ -37,6 +37,7 @@ const hostOf = (owner: Owner) => owner.lookup('service:host') as HostService
 /** The calls of the list of the demo: the list, and the commits after the last round of each ladder. */
 const LIST_CALLS = [
   'KilnList joegaudet',
+  'KilnFirstList joegaudet',
   'KilnRestack joegaudet',
   'KilnLinks joegaudet',
   'KilnLadders joegaudet',

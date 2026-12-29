@@ -45,8 +45,9 @@ function team() {
 }
 
 describe('readyIssues (FR-28)', () => {
-  it('gives the issues in Todo with three estimates and no open blocker, by rank', () => {
+  it('gives the issues in Todo with no open blocker, by rank, also with no estimate', () => {
     const { doc, ready, second } = team()
+    doc.set(second, 'time', { min: null, median: null, max: null }, ana)
     expect(readyIssues(doc).map(i => i.id)).toEqual([ready, second])
   })
 

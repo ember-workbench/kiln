@@ -27,6 +27,7 @@ export class ChecksSignal extends Worded {
   static Fail = ChecksSignal.of('fail', 'Checks fail')
   static Running = ChecksSignal.of('running', 'Checks run')
   static None = ChecksSignal.of('none', 'No checks')
+  static Unknown = ChecksSignal.of('unknown', 'Checks unknown')
 }
 
 /** The restack signal: whether the head is behind its base. */

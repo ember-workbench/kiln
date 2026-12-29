@@ -94,7 +94,10 @@ test('connect-src must have only GitHub and the server (NFR-4)', () => {
 
 test('connect-src must have the tracker server when the build sets it (Kiln Railway plan R1)', () => {
   const TRACKER = 'https://kiln-api.ember-workbench.dev'
-  const { dir, done } = built({ 'index.html': page(HEAD.replace(SERVER, `${SERVER} ${TRACKER}`)) })
+  const SOCKET = 'wss://kiln-api.ember-workbench.dev'
+  const { dir, done } = built({
+    'index.html': page(HEAD.replace(SERVER, `${SERVER} ${TRACKER} ${SOCKET}`)),
+  })
   try {
     assert.deepEqual(checkPwa(dir, SERVER, '/', TRACKER), [])
   } finally {
@@ -110,20 +113,21 @@ test('connect-src must have the tracker server when the build sets it (Kiln Rail
       }
     })(),
     [
-      `index.html: connect-src is https://api.github.com ${SERVER}, not https://api.github.com ${SERVER} ${TRACKER}`,
+      `index.html: connect-src is https://api.github.com ${SERVER}, not https://api.github.com ${SERVER} ${TRACKER} ${SOCKET}`,
     ],
   )
 })
 
 test('connect-src must have the Collector of Benchdog Observe when the build sets it', () => {
   const TRACKER = 'https://kiln-api.ember-workbench.dev'
+  const SOCKET = 'wss://kiln-api.ember-workbench.dev'
   const OTLP = 'https://otel.ember-workbench.dev'
-  const head = HEAD.replace(SERVER, `${SERVER} ${TRACKER} ${OTLP}`)
+  const head = HEAD.replace(SERVER, `${SERVER} ${TRACKER} ${SOCKET} ${OTLP}`)
   const { dir, done } = built({ 'index.html': page(head) })
   try {
     assert.deepEqual(checkPwa(dir, SERVER, '/', TRACKER, OTLP), [])
     assert.deepEqual(checkPwa(dir, SERVER, '/', TRACKER), [
-      `index.html: connect-src is https://api.github.com ${SERVER} ${TRACKER} ${OTLP}, not https://api.github.com ${SERVER} ${TRACKER}`,
+      `index.html: connect-src is https://api.github.com ${SERVER} ${TRACKER} ${SOCKET} ${OTLP}, not https://api.github.com ${SERVER} ${TRACKER} ${SOCKET}`,
     ])
   } finally {
     done()

@@ -47,6 +47,8 @@ describe('the header of a card (board Main)', () => {
 
   it('gives the lines with a true minus sign', () => {
     expect(linesText(pr({ number: 1, additions: 188, deletions: 4 }))).toBe('+188 −4')
+    // The first rows of a list have no lines and no checks yet.
+    expect(linesText(pr({ number: 1, partial: true }))).toBe('')
   })
 })
 

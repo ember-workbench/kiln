@@ -48,6 +48,7 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
     // the fake, not the page.
     await value(() => callsOf(host)).should.eql([
       'KilnList joegaudet',
+      'KilnFirstList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
       'KilnLadders joegaudet',

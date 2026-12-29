@@ -1,6 +1,7 @@
+import type { TOC } from '@ember/component/template-only'
 import Component from '@glimmer/component'
-import { tracked } from '@glimmer/tracking'
-import { array } from '@ember/helper'
+import { array, fn, hash } from '@ember/helper'
+import { LinkTo } from '@ember/routing'
 import { service } from '@ember/service'
 import { Badge } from '@ember-joinery/ember'
 import { ago } from '@kiln/pr'
@@ -13,42 +14,57 @@ import {
 } from '@kiln/tracker'
 import {
   attachments,
+  cycles,
   issueRows,
   planEffect,
-  subscribed,
-  subscribers,
+  Priority,
+  openProjectNames,
+  projects,
   RelationKind,
   sizeHint,
   StageMark,
   stagesOf,
+  subscribed,
+  subscribers,
   type IssueRow,
 } from '@kiln/tracker-docs'
 import { Flag } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
 import type TrackerService from 'kiln/services/tracker'
-import IssueFields from './fields.gts'
+import CustomRows from './custom-rows.gts'
+import InlineEdit, { type Part, type Values } from './inline-edit.gts'
 import {
   ActivitySection,
   AttachmentsSection,
-  FlagValue,
+  EditRow,
+  EffectSection,
+  EstimateRow,
   PanelHead,
-  PlanValue,
-  RelatedIssues,
+  ProjectValue,
+  RelatedRow,
   StageList,
   SubscribersSection,
-  EffectSection,
-  EstimateValue,
   TriageSection,
-  type Field,
 } from './panel-parts.gts'
-import { effectText, hint, moveText, presenceText, stageDays } from './text.ts'
+import type { Choice } from './select-field.gts'
+import {
+  effectText,
+  hint,
+  moveText,
+  peopleOf,
+  personStates,
+  presenceText,
+  PRIORITY,
+  stageDays,
+} from './text.ts'
 import { followers } from '../planning/text.ts'
 
-const FIELDS: readonly { field: Field; label: string }[] = [
-  { field: 'min', label: 'Optimistic' },
-  { field: 'median', label: 'Likely' },
-  { field: 'max', label: 'Pessimistic' },
-]
+/** The three times of an estimate, in the order of the form. */
+const TIMES = [
+  ['min', 'Optimistic'],
+  ['median', 'Likely'],
+  ['max', 'Pessimistic'],
+] as const
 
 /** The tone of the chip of each category, as the Issues board colours it. */
 const TONE: ReadonlyMap<StateCategory, string> = new Map<StateCategory, string>([
@@ -59,20 +75,32 @@ const TONE: ReadonlyMap<StateCategory, string> = new Map<StateCategory, string>(
   [StateCategory.Live, 'ok'],
 ])
 
+const PRIORITIES: readonly Choice[] = [
+  ...[...PRIORITY].map(([priority, { name }]) => ({ value: priority.value, text: name })),
+  { value: Priority.None.value, text: 'No priority' },
+]
+
 const iso = (at: number) => new Date(at).toISOString()
 
-/**
- * The first order problem of an estimate, or undefined. A field with no number takes a number of
- * its neighbours, so the check finds only the problems of the numbers that the person gave. The
- * form asks for all three later (FR-9).
- */
-function orderProblem({ min, median, max }: EstimateInput): EstimateProblem | undefined {
+/** The names as choices, with the value that the issue has now, each one once. */
+const nameChoices = (names: readonly string[], now: string | null): Choice[] =>
+  [...new Set(now ? [...names, now] : names)].map(name => ({ value: name, text: name }))
+
+/** The times that the person typed, or the reason that Kiln cannot save them (FR-5, D2). */
+function readTimes(values: Values): { estimate: EstimateInput } | { problem: string } {
+  const days = TIMES.map(([, label]) => values[label] || null).map(text => text && parseDays(text))
+  if (TIMES.some(([, label], i) => values[label] && days[i] == null))
+    return { problem: 'Give a time: a number of days, or 6h, 2d or 1w.' }
+  const [min, median, max] = days as (number | null)[]
+  // A time with no number takes a number of its neighbours, so the check finds only the problems
+  // of the times that the person gave. Each time is optional (FR-9).
   const filled = {
     min: min ?? median ?? max,
     median: median ?? min ?? max,
     max: max ?? median ?? min,
   }
-  return checkEstimate(filled).find(problem => problem !== EstimateProblem.Missing)
+  const problem = checkEstimate(filled).find(found => found !== EstimateProblem.Missing)
+  return problem ? { problem: problem.word } : { estimate: { min, median, max } }
 }
 
 export interface IssuePanelSignature {
@@ -80,12 +108,14 @@ export interface IssuePanelSignature {
 }
 
 /**
- * The issue panel (Kiln Tracker WI-13): the three estimate fields (FR-5, FR-9) with the hint of
- * the team history (FR-25), the stages up to Live (FR-11), the blockers (FR-10), the effect on
- * the plan, the activity, and who else has the issue open (FR-31). Each edit goes to the local
- * copy of the team document; the panel says when it waits to sync (FR-12).
+ * The issue panel (Kiln Tracker WI-13). A person edits each value in place (`InlineEdit`): the
+ * title, the state, the priority, the three times (FR-5, FR-9) with the hint of the team history
+ * (FR-25), the assignee, the project, the flag, the cycle, the type, the custom fields (FR-29) and
+ * the blockers (FR-10). Then the stages up to Live (FR-11), the effect on the plan and the
+ * activity. The head says who else has the issue open (FR-31). Each edit goes to the local copy
+ * of the team document; the head says when it waits to sync (FR-12).
  */
-export default class IssuePanel extends Component<IssuePanelSignature> {
+class Panel extends Component<IssuePanelSignature> {
   @service declare tracker: TrackerService
   @service declare flags: FlagsService
 
@@ -104,199 +134,138 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     return this.flags.on(Flag.Parity)
   }
 
-  @tracked duplicateOf = ''
-  @tracked linkTitle = ''
-  @tracked linkUrl = ''
-
-  /** The cycle as the Issues board has it: "Cycle 4". The load of a cycle is on the Planning page. */
-  get cycle(): string {
-    return this.row.cycle || 'No cycle'
-  }
-
-  get inTriage(): boolean {
-    return this.row.category === StateCategory.Triage
-  }
-
-  get subscribers(): string[] {
-    return subscribers(this.team, this.row.id)
-  }
-
-  get followers(): string {
-    return followers(this.subscribers)
-  }
-
-  get login(): string {
-    return this.tracker.source?.login ?? ''
-  }
-
-  /** True when the person has a subscription row, which Unsubscribe deletes. */
-  get subscribed(): boolean {
-    return subscribed(this.team, this.row.id, this.login)
-  }
-
-  /** The author and the assignee follow in any case, so they get no Subscribe button. */
-  get canSubscribe(): boolean {
-    return this.subscribed || !this.subscribers.includes(this.login)
-  }
-
-  get attachments() {
-    return attachments(this.team, this.row.id)
-  }
-
-  /** The other issues of the team that a triage issue can duplicate. */
-  get duplicateChoices(): IssueRow[] {
-    return issueRows(this.team).filter(
-      row => row.id !== this.row.id && row.category !== StateCategory.Canceled,
-    )
-  }
-
-  #stateOf(category: StateCategory): string | undefined {
-    return this.team.team().workflow.find(state => state.category === category)?.id
-  }
-
-  /**
-   * The refusal of a write of this panel only. A refusal of the page (a board move, a form) shows
-   * in the alert of the page, so the panel does not show it a second time.
-   */
-  @tracked refusal: { id: string; problem: string } | null = null
-
-  #own(done: boolean): boolean {
-    this.refusal = done ? null : { id: this.row.id, problem: this.tracker.error ?? '' }
-    return done
-  }
-
-  accept = () => {
-    const backlog = this.#stateOf(StateCategory.Backlog)
-    if (!backlog) return
-    const ok = this.tracker.change(`the accept of ${this.row.display}`, (team, author) =>
-      team.accept(this.row.id, this.estimate, backlog, author),
-    )
-    this.draft = ok
-      ? null
-      : { id: this.row.id, estimate: this.estimate, problem: this.tracker.error ?? '' }
-  }
-
-  decline = () => {
-    const canceled = this.#stateOf(StateCategory.Canceled)
-    if (canceled)
-      this.#own(this.tracker.move(this.row.id, canceled, `the decline of ${this.row.display}`))
-  }
-
-  /** "Mark as duplicate" needs an issue in "Duplicate of" first. */
-  get noDuplicate(): boolean {
-    return this.duplicateOf === ''
-  }
-
-  pickDuplicate = (value: string) => {
-    this.duplicateOf = value
-  }
-
-  markDuplicate = () => {
-    // By ID: each issue with no key yet has the same display key, "HAR-new".
-    const of = this.duplicateChoices.find(row => row.id === this.duplicateOf)
-    if (!of) return
-    this.#own(
-      this.tracker.change(`the duplicate ${this.row.display}`, (team, author) =>
-        team.markDuplicate(this.row.id, of.id, author),
-      ),
-    )
-  }
-
-  toggleSubscription = () => {
-    const subscribed = this.subscribed
-    this.#own(
-      this.tracker.change(`the subscription to ${this.row.display}`, (team, author) =>
-        subscribed ? team.unsubscribe(this.row.id, author) : team.subscribe(this.row.id, author),
-      ),
-    )
-  }
-
-  setLinkTitle = (value: string) => {
-    this.linkTitle = value
-  }
-
-  setLinkUrl = (value: string) => {
-    this.linkUrl = value
-  }
-
-  attach = (event: Event) => {
-    event.preventDefault()
-    const done = this.#own(
-      this.tracker.change(`a link on ${this.row.display}`, (team, author) =>
-        team.attach(this.row.id, { title: this.linkTitle, url: this.linkUrl }, author),
-      ),
-    )
-    if (done) {
-      this.linkTitle = ''
-      this.linkUrl = ''
-    }
-  }
-
-  /** An estimate that the document did not get: a wrong order, or text that is not a time. */
-  @tracked draft: {
-    id: string
-    estimate: EstimateInput
-    problem: string
-    texts?: Partial<Record<Field, string>>
-  } | null = null
-  /** The issue that shows its empty estimate fields after "Set an estimate". */
-  @tracked editing: string | null = null
-
-  get team() {
-    void this.tracker.revision
-    return this.tracker.team!
+  /** The hint of a size is part of the range check (Tracker WI-23), behind tracker.forecast. */
+  get forecastOn(): boolean {
+    return this.flags.on(Flag.Forecast)
   }
 
   get row(): IssueRow {
     return this.args.row
   }
 
-  get estimate(): EstimateInput {
-    return this.draft?.id === this.row.id ? this.draft.estimate : this.row.estimate
+  get team() {
+    void this.tracker.revision
+    return this.tracker.team!
   }
 
-  get problem(): string {
-    if (this.draft?.id === this.row.id) return this.draft.problem
-    return this.refusal?.id === this.row.id ? this.refusal.problem : ''
+  get rows(): IssueRow[] {
+    return issueRows(this.team)
   }
 
-  get hasEstimate(): boolean {
-    const { min, median, max } = this.row.estimate
-    return min != null || median != null || max != null || this.editing === this.row.id
+  /**
+   * The answer of a write for the editor of the field: an empty text, or the reason of the
+   * refusal. The field shows the reason, so the alert of the page does not show it again.
+   */
+  answer = (done: boolean): string => {
+    if (done) return ''
+    const problem = this.tracker.error ?? 'Kiln could not save this value.'
+    this.tracker.error = null
+    return problem
   }
 
-  /** The text of the field that the person types in now: the Input is controlled. */
-  @tracked typing: { id: string; field: Field; text: string } | null = null
+  /* The fields ---------------------------------------------------------------------------- */
 
-  typeTime = (field: Field, text: string) => {
-    this.typing = { id: this.row.id, field, text }
+  saveTitle = ({ Title = '' }: Values): string =>
+    Title === ''
+      ? 'Give the issue a title.'
+      : this.answer(
+          this.tracker.setField(this.row.id, 'title', Title, `the title of ${this.row.display}`),
+        )
+
+  get states(): Choice[] {
+    // An issue in In release or Live shows its state, and a person can only move it back.
+    return this.team
+      .team()
+      .workflow.filter(state => state.id === this.row.state || personStates([state]).length > 0)
+      .map(state => ({ value: state.id, text: state.name }))
   }
 
-  /** The field shows the estimate again: the Input can set the typed text after the change. */
-  endTyping = () => {
-    this.typing = null
+  saveState = ({ State = '' }: Values): string =>
+    this.answer(this.tracker.move(this.row.id, State, `the state of ${this.row.display}`))
+
+  get tone(): string {
+    return TONE.get(this.row.category) ?? 'neutral'
   }
 
-  get fields() {
-    const texts = this.draft?.id === this.row.id ? this.draft.texts : undefined
-    const typing = this.typing?.id === this.row.id ? this.typing : null
-    return FIELDS.map(({ field, label }) => {
-      const days = this.estimate[field]
-      return {
+  get priority(): string {
+    return PRIORITY.get(this.row.priority)?.name ?? ''
+  }
+
+  savePriority = ({ Priority: value = '' }: Values): string =>
+    this.answer(
+      this.tracker.setField(this.row.id, 'priority', value, `the priority of ${this.row.display}`),
+    )
+
+  get login(): string {
+    return this.tracker.source?.login ?? ''
+  }
+
+  get people(): Choice[] {
+    return nameChoices(peopleOf(this.team, this.rows, this.login), this.row.assignee)
+  }
+
+  get projects(): Choice[] {
+    return nameChoices(openProjectNames(this.team), this.row.project)
+  }
+
+  /** The repos of the project of the issue. A project of an import can have no document. */
+  get repos(): readonly string[] {
+    return projects(this.team).find(project => project.name === this.row.project)?.repos ?? []
+  }
+
+  /** True when the value of the project has links, so it cannot be a button. */
+  get projectLinks(): boolean {
+    return this.row.project !== null && (this.stickOn || this.repos.length > 0)
+  }
+
+  /** True when the team has no project, so the row links to the page that makes one. */
+  get noProjects(): boolean {
+    return this.planningOn && this.projects.length === 0
+  }
+
+  get cycles(): Choice[] {
+    return nameChoices(
+      cycles(this.team).map(cycle => cycle.name),
+      this.row.cycle,
+    )
+  }
+
+  /** A field with a text or with nothing: the assignee, the project, the flag and the cycle. */
+  saveText = (
+    field: 'assignee' | 'project' | 'flag' | 'cycle',
+    name: string,
+    values: Values,
+  ): string =>
+    this.answer(
+      this.tracker.setField(
+        this.row.id,
         field,
-        label,
-        id: `kiln-issue-${field}`,
-        value:
-          (typing?.field === field ? typing.text : undefined) ??
-          texts?.[field] ??
-          (days == null ? '' : String(days)),
-      }
-    })
+        values[name] || null,
+        `the ${name.toLowerCase()} of ${this.row.display}`,
+      ),
+    )
+
+  /* The estimate -------------------------------------------------------------------------- */
+
+  get times(): Part[] {
+    return TIMES.map(([field, name]) => ({
+      name,
+      value: String(this.row.estimate[field] ?? ''),
+      inputmode: 'decimal',
+      placeholder: 'days',
+    }))
   }
 
-  /** The hint of a size is part of the range check (Tracker WI-23), behind tracker.forecast. */
-  get forecastOn(): boolean {
-    return this.flags.on(Flag.Forecast)
+  get noEstimate(): boolean {
+    return this.times.every(time => time.value === '')
+  }
+
+  saveEstimate = (values: Values): string => {
+    const read = readTimes(values)
+    if ('problem' in read) return read.problem
+    return this.answer(
+      this.tracker.setEstimate(this.row.id, read.estimate, `the estimate of ${this.row.display}`),
+    )
   }
 
   get hint(): string {
@@ -305,30 +274,17 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     return hint(team, median, median == null ? null : sizeHint(this.team, median))
   }
 
-  get tone(): string {
-    return TONE.get(this.row.category) ?? 'neutral'
-  }
+  /* The blockers -------------------------------------------------------------------------- */
 
-  get stages() {
-    return stagesOf(this.team, this.row.id, this.args.now).map(stage => ({
-      ...stage,
-      days: stageDays(stage.days, stage.state === StageMark.Now),
-    }))
-  }
-
-  get rowsById(): Map<string, IssueRow> {
-    return new Map(issueRows(this.team).map(row => [row.id, row]))
-  }
-
-  #related(end: 'from' | 'to') {
+  /** The issues at the other end of the relations "blocks" of this issue. */
+  #related(end: 'from' | 'to'): IssueRow[] {
     const other = end === 'from' ? 'to' : 'from'
-    return this.team
+    const ids = this.team
       .relations(this.row.id)
       .filter(r => r.kind === RelationKind.Blocks && r[end] === this.row.id)
-      .flatMap(r => {
-        const row = this.rowsById.get(r[other])
-        return row ? [row] : []
-      })
+      .map(r => r[other])
+    const rows = new Map(this.rows.map(row => [row.id, row]))
+    return ids.flatMap(id => rows.get(id) ?? [])
   }
 
   get blockedBy(): IssueRow[] {
@@ -337,6 +293,85 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
 
   get blocks(): IssueRow[] {
     return this.#related('from')
+  }
+
+  /** The other open issues, as the choices of a relation. */
+  #others(taken: readonly IssueRow[]): Choice[] {
+    const ids = new Set([this.row.id, ...taken.map(row => row.id)])
+    return this.rows
+      .filter(row => !ids.has(row.id) && row.category !== StateCategory.Canceled)
+      .map(row => ({ value: row.id, text: `${row.display} ${row.title}` }))
+  }
+
+  get blockerChoices(): Choice[] {
+    return this.#others(this.blockedBy)
+  }
+
+  get blockedChoices(): Choice[] {
+    return this.#others(this.blocks)
+  }
+
+  #relate(from: string, to: string, words: string): string {
+    return this.answer(this.tracker.relate(from, RelationKind.Blocks, to, words))
+  }
+
+  #unrelate(from: string, to: string, words: string): void {
+    this.tracker.change(words, (team, author) =>
+      team.unrelate(from, RelationKind.Blocks, to, author),
+    )
+  }
+
+  addBlocker = (id: string): string =>
+    this.#relate(id, this.row.id, `a blocker of ${this.row.display}`)
+
+  removeBlocker = (id: string): void =>
+    this.#unrelate(id, this.row.id, `a blocker of ${this.row.display}`)
+
+  addBlocked = (id: string): string =>
+    this.#relate(this.row.id, id, `an issue blocked by ${this.row.display}`)
+
+  removeBlocked = (id: string): void =>
+    this.#unrelate(this.row.id, id, `an issue blocked by ${this.row.display}`)
+
+  /* Triage (Tracker WI-22) ---------------------------------------------------------------- */
+
+  get inTriage(): boolean {
+    return this.planningOn && this.row.category === StateCategory.Triage
+  }
+
+  #stateOf(category: StateCategory): string | undefined {
+    return this.team.team().workflow.find(state => state.category === category)?.id
+  }
+
+  accept = () => {
+    const backlog = this.#stateOf(StateCategory.Backlog)
+    if (backlog) this.tracker.move(this.row.id, backlog, `the accept of ${this.row.display}`)
+  }
+
+  decline = () => {
+    const canceled = this.#stateOf(StateCategory.Canceled)
+    if (canceled) this.tracker.move(this.row.id, canceled, `the decline of ${this.row.display}`)
+  }
+
+  /** The other issues of the team that a triage issue can duplicate. */
+  get duplicateChoices(): Choice[] {
+    return this.#others([])
+  }
+
+  markDuplicate = ({ 'Duplicate of': of = '' }: Values): string =>
+    this.answer(
+      this.tracker.change(`the duplicate ${this.row.display}`, (team, author) =>
+        team.markDuplicate(this.row.id, of, author),
+      ),
+    )
+
+  /* The sections under the fields --------------------------------------------------------- */
+
+  get stages() {
+    return stagesOf(this.team, this.row.id, this.args.now).map(stage => ({
+      ...stage,
+      days: stageDays(stage.days, stage.state === StageMark.Now),
+    }))
   }
 
   get effect(): string {
@@ -355,6 +390,47 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     )
   }
 
+  get subscribers(): string[] {
+    return subscribers(this.team, this.row.id)
+  }
+
+  get followers(): string {
+    return followers(this.subscribers)
+  }
+
+  /** True when the person has a subscription row, which Unsubscribe deletes. */
+  get subscribed(): boolean {
+    return subscribed(this.team, this.row.id, this.login)
+  }
+
+  /** The author and the assignee follow in any case, so they get no Subscribe button. */
+  get canSubscribe(): boolean {
+    return this.subscribed || !this.subscribers.includes(this.login)
+  }
+
+  toggleSubscription = () => {
+    const subscribed = this.subscribed
+    this.tracker.change(`the subscription to ${this.row.display}`, (team, author) =>
+      subscribed ? team.unsubscribe(this.row.id, author) : team.subscribe(this.row.id, author),
+    )
+  }
+
+  get attachments() {
+    return attachments(this.team, this.row.id)
+  }
+
+  attach = ({ 'Link title': title = '', 'Link URL': url = '' }: Values): string => {
+    if (title === '') return 'Give the link a title.'
+    if (!url.startsWith('https://')) return 'Give a link that starts with https://.'
+    return this.answer(
+      this.tracker.change(`a link on ${this.row.display}`, (team, author) =>
+        team.attach(this.row.id, { title, url }, author),
+      ),
+    )
+  }
+
+  /* The head ------------------------------------------------------------------------------ */
+
   get peers(): string[] {
     return this.tracker.peersOn(this.row.id)
   }
@@ -367,133 +443,137 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     return this.tracker.waiting.some(words => words.endsWith(` ${this.row.display}`))
   }
 
-  startEstimate = () => {
-    this.editing = this.row.id
-  }
-
-  /**
-   * True when the document has this time already. A blur can send a second change with the same time
-   * before the next render: Kiln writes it one time only. The row is old until that render, so this
-   * reads the document.
-   */
-  #hasTime(field: Field, days: number | null): boolean {
-    const now = this.team.issue(this.row.id)?.estimate ?? this.row.estimate
-    return days === (now[field] ?? null) && this.draft?.id !== this.row.id
-  }
-
-  /**
-   * A new time in one field, in days or as 6h, 2d or 1w (D2): the form checks the order, then
-   * writes the estimate in days (FR-5).
-   */
-  setTime = (field: Field, event: Event) => {
-    const text = (event.target as HTMLInputElement).value.trim()
-    this.typing = null
-    const days = text === '' ? null : parseDays(text)
-    if (days === null && text !== '') {
-      const problem = 'Give a time: a number of days, or 6h, 2d or 1w.'
-      this.draft = {
-        id: this.row.id,
-        estimate: this.estimate,
-        problem,
-        texts: { [field]: text },
-      }
-      return
-    }
-    if (this.#hasTime(field, days)) return
-    const estimate = { ...this.estimate, [field]: days }
-    const problem = orderProblem(estimate)
-    if (problem) {
-      this.draft = { id: this.row.id, estimate, problem: problem.word }
-      return
-    }
-    this.draft = null
-    this.tracker.setEstimate(this.row.id, estimate, `the estimate of ${this.row.display}`)
-  }
-
   <template>
     <div
       class='kiln-issue-panel'
-      aria-label='The issue {{this.row.display}}'
+      aria-label='The issue {{@row.display}}'
       data-test-kiln-issue-panel
     >
       <PanelHead
-        @display={{this.row.display}}
+        @display={{@row.display}}
         @waits={{this.waits}}
         @presence={{this.presence}}
         @peers={{this.peers}}
       />
 
       <div class='kiln-inspector-body kiln-issue-body'>
-        <h2 class='kiln-issue-panel-title'>{{this.row.title}}</h2>
+        <h2 class='kiln-issue-panel-title'>
+          <InlineEdit
+            @name='Title'
+            @parts={{array (hash name='Title' value=@row.title)}}
+            @onSave={{this.saveTitle}}
+          >{{@row.title}}</InlineEdit>
+        </h2>
+
+        {{#if this.inTriage}}
+          <TriageSection
+            @choices={{this.duplicateChoices}}
+            @onAccept={{this.accept}}
+            @onDecline={{this.decline}}
+            @onDuplicate={{this.markDuplicate}}
+          />
+        {{/if}}
 
         <dl class='kiln-issue-dl'>
-          <dt data-test-kiln-issue-field-name data-pad='pill'>State</dt>
-          <dd data-test-kiln-issue-field-value><Badge
+          <EditRow
+            @name='State'
+            @parts={{array (hash name='State' value=@row.state choices=this.states)}}
+            @onSave={{this.saveState}}
+          ><Badge
               @variant='outline'
               class='kiln-tone kiln-issue-state'
               data-tone={{this.tone}}
-            >{{this.row.stateName}}</Badge></dd>
+            >{{@row.stateName}}</Badge></EditRow>
 
-          <dt data-pad='fields'>Estimate</dt>
-          <EstimateValue
-            @open={{this.hasEstimate}}
-            @fields={{this.fields}}
-            @onType={{this.typeTime}}
-            @onSet={{this.setTime}}
-            @onLeave={{this.endTyping}}
-            @onOpen={{this.startEstimate}}
-            @problem={{this.problem}}
+          <EditRow
+            @name='Priority'
+            @parts={{array (hash name='Priority' value=@row.priority.value choices=PRIORITIES)}}
+            @onSave={{this.savePriority}}
+            @empty={{not this.priority}}
+          >{{if this.priority this.priority 'No priority'}}</EditRow>
+
+          <EstimateRow
+            @parts={{this.times}}
+            @onSave={{this.saveEstimate}}
+            @empty={{this.noEstimate}}
             @hint={{if this.forecastOn this.hint}}
           />
 
-          <dt data-pad='pill'>Stages</dt>
-          <StageList @stages={{this.stages}} />
+          <EditRow
+            @name='Assignee'
+            @parts={{array
+              (hash
+                name='Assignee' value=(or @row.assignee '') choices=this.people blank='No assignee'
+              )
+            }}
+            @onSave={{fn this.saveText 'assignee' 'Assignee'}}
+            @empty={{not @row.assignee}}
+          >{{if @row.assignee @row.assignee 'No assignee'}}</EditRow>
 
-          <dt data-test-kiln-issue-field-name>Assignee</dt>
-          <dd data-test-kiln-issue-field-value>{{if
-              this.row.assignee
-              this.row.assignee
-              'No assignee'
-            }}</dd>
+          <RelatedRow
+            @name='Blocked by'
+            @rows={{this.blockedBy}}
+            @choices={{this.blockerChoices}}
+            @onOpen={{this.tracker.select}}
+            @onAdd={{this.addBlocker}}
+            @onRemove={{this.removeBlocker}}
+          />
 
-          <dt data-test-kiln-issue-field-name>Blocked by</dt>
-          <RelatedIssues @rows={{this.blockedBy}} @onOpen={{this.tracker.select}} />
+          <RelatedRow
+            @name='Blocks'
+            @rows={{this.blocks}}
+            @choices={{this.blockedChoices}}
+            @onOpen={{this.tracker.select}}
+            @onAdd={{this.addBlocked}}
+            @onRemove={{this.removeBlocked}}
+          />
 
-          <dt data-test-kiln-issue-field-name>Blocks</dt>
-          <RelatedIssues @rows={{this.blocks}} @onOpen={{this.tracker.select}} />
+          <EditRow
+            @name='Project'
+            @parts={{array
+              (hash
+                name='Project' value=(or @row.project '') choices=this.projects blank='No project'
+              )
+            }}
+            @onSave={{fn this.saveText 'project' 'Project'}}
+            @empty={{not @row.project}}
+            @action={{if (or this.projectLinks this.noProjects) 'Edit Project'}}
+          >{{#if @row.project}}<ProjectValue
+                @project={{@row.project}}
+                @linked={{this.stickOn}}
+                @repos={{this.repos}}
+              />{{else}}No project{{#if this.noProjects}}
+                <LinkTo @route='planning' class='kiln-ink-link'>Make a project</LinkTo>
+              {{/if}}{{/if}}</EditRow>
 
-          <dt data-test-kiln-issue-field-name>Plan</dt>
-          <PlanValue @project={{this.row.project}} @linked={{this.stickOn}} />
+          <EditRow
+            @name='Flag'
+            @parts={{array (hash name='Flag' value=(or @row.flag ''))}}
+            @onSave={{fn this.saveText 'flag' 'Flag'}}
+            @empty={{not @row.flag}}
+          >{{#if @row.flag}}<code class='kiln-issue-flag'>{{@row.flag}}</code>{{else}}No flag{{/if}}</EditRow>
 
-          <dt data-test-kiln-issue-field-name>Flag</dt>
-          <FlagValue @flag={{this.row.flag}} />
+          <EditRow
+            @name='Cycle'
+            @parts={{array
+              (hash name='Cycle' value=(or @row.cycle '') choices=this.cycles blank='No cycle')
+            }}
+            @onSave={{fn this.saveText 'cycle' 'Cycle'}}
+            @empty={{not @row.cycle}}
+          >{{if @row.cycle @row.cycle 'No cycle'}}</EditRow>
 
-          <dt data-test-kiln-issue-field-name>Cycle</dt>
-          <dd data-test-kiln-issue-field-value>{{this.cycle}}</dd>
+          {{#if this.parityOn}}
+            <CustomRows @row={{@row}} @answer={{this.answer}} />
+          {{/if}}
         </dl>
 
-        {{#if this.parityOn}}
-          {{! One form for each issue: a new issue gets a new draft. }}
-          {{#each (array this.row) key='id' as |row|}}
-            <IssueFields @row={{row}} />
-          {{/each}}
-        {{/if}}
-
-        {{#if this.planningOn}}
-          {{#if this.inTriage}}
-            <TriageSection
-              @choices={{this.duplicateChoices}}
-              @duplicateOf={{this.duplicateOf}}
-              @onPick={{this.pickDuplicate}}
-              @onAccept={{this.accept}}
-              @onDecline={{this.decline}}
-              @onDuplicate={{this.markDuplicate}}
-              @none={{this.noDuplicate}}
-            />
-          {{/if}}
-        {{/if}}
+        <StageList @stages={{this.stages}} />
 
         <EffectSection @text={{this.effect}} />
+
+        {{#if this.planningOn}}
+          <AttachmentsSection @links={{this.attachments}} @onAttach={{this.attach}} />
+        {{/if}}
 
         <ActivitySection @entries={{this.activity}} />
 
@@ -504,17 +584,17 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
             @subscribed={{this.subscribed}}
             @onToggle={{this.toggleSubscription}}
           />
-
-          <AttachmentsSection
-            @links={{this.attachments}}
-            @title={{this.linkTitle}}
-            @url={{this.linkUrl}}
-            @onTitle={{this.setLinkTitle}}
-            @onUrl={{this.setLinkUrl}}
-            @onAttach={{this.attach}}
-          />
         {{/if}}
       </div>
     </div>
   </template>
 }
+
+/** One panel for each issue: an open editor and what the person typed do not go to another issue. */
+const IssuePanel: TOC<IssuePanelSignature> = <template>
+  {{#each (array @row) key='id' as |row|}}
+    <Panel @row={{row}} @now={{@now}} />
+  {{/each}}
+</template>
+
+export default IssuePanel

@@ -14,11 +14,19 @@ import {
   ShellHarness,
   SidebarHarness,
   StackListHarness,
+  StackPageHarness,
   StickPlansHarness,
   TreeHarness,
 } from '@kiln/test-support'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
-import { MemoryTeamSource, listAnswer, listNode, operateAnswer, stack12Nodes } from '@kiln/host'
+import {
+  MemoryTeamSource,
+  firstListAnswer,
+  listAnswer,
+  listNode,
+  operateAnswer,
+  stack12Nodes,
+} from '@kiln/host'
 import { HAR_NOW, harTeam } from '@kiln/tracker-docs/testing'
 import type RouterService from '@ember/routing/router-service'
 import { Flag } from 'kiln/enums'
@@ -63,6 +71,80 @@ module(
       await list.busy.should.be.false()
       await list.refreshDisabled.should.be.false()
       await new TreeHarness(ember()).should.not.be.absent()
+    })
+
+    // The full answer takes 5 to 6 seconds for a long list, so the rows come from a fast query.
+    test('the rows show while GitHub still reads the checks', async function () {
+      const host = fakeHost().respond('KilnFirstList', firstListAnswer(stack12Nodes()))
+      const release = host.hold('KilnList')
+      await startKiln(this.owner, host)
+
+      const visiting = visit('/?view=cards')
+      const list = new StackListHarness(ember())
+      await list.prs.count.should.equal(4)
+      await list.skeleton.should.be.absent()
+      await list.progress.should.be.true()
+      await list.state.status.should.equal('Kiln reads the checks')
+      await new SidebarHarness(ember()).foot.should.equal('J joegaudet Kiln reads GitHub…')
+      await a11yAuditChecked()
+
+      release()
+      await visiting
+      await list.prs.count.should.equal(4)
+      await list.progress.should.be.false()
+      await list.state.should.be.absent()
+    })
+
+    test('a stack reads the list again when only its first rows came', async function () {
+      let reads = 0
+      const host = fakeHost()
+        .respond('KilnFirstList', firstListAnswer(stack12Nodes()))
+        .respond('KilnList', () => {
+          if (++reads === 1) throw new Error('GitHub did not answer.')
+          return listAnswer(stack12Nodes())
+        })
+      await startKiln(this.owner, host)
+      await visit('/?view=cards')
+      const list = new StackListHarness(ember())
+      await list.error.should.equal('Kiln could not read the list: GitHub did not answer.')
+
+      await visit('/stack/joegaudet/ember-lattice/12')
+
+      await new StackPageHarness(ember()).tiles.should.contain('Checks 1 failing')
+      // The names of the failed checks come from the query of the pull request.
+      await value(() => callsOf(host).includes('KilnPr joegaudet')).should.be.true()
+    })
+
+    test('a stack that opens before the full list waits for its checks', async function () {
+      const host = fakeHost().respond('KilnFirstList', firstListAnswer(stack12Nodes()))
+      const release = host.hold('KilnList')
+      await startKiln(this.owner, host)
+      const visiting = visit('/?view=cards')
+      await new StackListHarness(ember()).prs.count.should.equal(4)
+
+      const opening = visit('/stack/joegaudet/ember-lattice/12')
+      // Not `settled`: the full list still waits.
+      await new Promise(resolve => setTimeout(resolve, 200))
+      release()
+      await visiting.catch(() => undefined)
+      await opening
+
+      await new StackPageHarness(ember()).tiles.should.contain('Checks 1 failing')
+      await value(() => callsOf(host).includes('KilnPr joegaudet')).should.be.true()
+    })
+
+    // One long read of GitHub held the issues before: the sidebar opened the team after the list.
+    test('the issues open while GitHub still reads the list', async function () {
+      const team = new MemoryTeamSource(harTeam(yjsEngine({ now: () => HAR_NOW })).doc, 'joegaudet')
+      const host = fakeHost().serve('GET', '/flags', 200, flagsOn('tracker.issues')).withTeam(team)
+      const release = host.hold('KilnList')
+      await startKiln(this.owner, host)
+
+      const visiting = visit('/')
+      await new ShellHarness(ember()).nav.should.include('Issues 9')
+
+      release()
+      await visiting
     })
 
     test('a read that fails after the user opens another list changes nothing', async function () {

@@ -130,9 +130,12 @@ export function nextStepParts(
       ),
     )
   }
-  return parts.length
-    ? parts
-    : [{ kind: 'text', text: 'Nothing waits: each pull request is ready.' }]
+  if (parts.length) return parts
+  // The first rows of a list have no checks, so Kiln cannot say that they are ready.
+  const text = group.members.some(member => member.pr.partial)
+    ? 'Kiln did not read the checks yet.'
+    : 'Nothing waits: each pull request is ready.'
+  return [{ kind: 'text', text }]
 }
 
 /** The next step of a group as one text (see nextStepParts). */
