@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import {
   KILN_PERMISSIONS,
   KILN_POLICY,
+  policyWith,
   Role,
   SERVICE_ID,
   servicePrincipal,
@@ -34,10 +35,16 @@ const TEAM_PERMISSIONS: Record<string, readonly string[]> = {
   [Role.TeamGuest]: ['kiln.cycle.read', 'kiln.livery.read', 'kiln.member.read'],
 }
 
-async function decide(grants: Grant[], subject: string, permission: string, tenant?: string) {
+async function decide(
+  grants: Grant[],
+  subject: string,
+  permission: string,
+  tenant?: string,
+  policy = KILN_POLICY,
+) {
   const store = new MemoryGrantStore()
   for (const grant of grants) await store.grant(grant)
-  const authz = createAuthz({ engine: memoryEngine(KILN_POLICY, { explain: true }), grants: store })
+  const authz = createAuthz({ engine: memoryEngine(policy, { explain: true }), grants: store })
   const dot = permission.lastIndexOf('.')
   const principal = subject === SERVICE_ID ? servicePrincipal() : userPrincipal(subject)
   return authz.can(principal, permission.slice(dot + 1), {
@@ -124,6 +131,40 @@ describe('the policy of Kiln', () => {
       const owner = [{ subject: 'joe', role: Role.Owner }]
       expect((await decide(owner, 'joe', permission)).allow).toBe(true)
     }
+  })
+
+  it('gives each role of an app of the config its one permission, and an owner each one', async () => {
+    const policy = policyWith(['notes', 'my-wiki'])
+    const permissions = ['notes', 'my-wiki'].flatMap(app =>
+      ['owner', 'editor', 'member'].map(role => [app, role] as const),
+    )
+    for (const [app, role] of permissions) {
+      const allowed = []
+      const grants = [{ subject: 'lee', role: `${app}-${role}` }]
+      for (const asked of [
+        ...permissions.map(([app, role]) => `${app}.${role}`),
+        ...KILN_PERMISSIONS,
+        ...DASHBOARD_PERMISSIONS,
+      ])
+        if ((await decide(grants, 'lee', asked, undefined, policy)).allow) allowed.push(asked)
+      expect(allowed).toEqual([`${app}.${role}`])
+      const owner = [{ subject: 'joe', role: Role.Owner }]
+      const decision = await decide(owner, 'joe', `${app}.${role}`, undefined, policy)
+      expect(decision.allow).toBe(true)
+    }
+    // The apps add their roles, and change no role of before but `owner`.
+    const { [Role.Owner]: _owner, ...others } = KILN_POLICY.roles
+    expect(policy.roles).toMatchObject(others)
+    expect(policyWith([])).toEqual(KILN_POLICY)
+  })
+
+  it('refuses an app name that collides with a role or with a permission of the policy', () => {
+    // `team` gives `team-member`, and `lumberyard` gives the roles of Lumberyard.
+    for (const app of ['team', 'lumberyard', 'owner', 'viewer', 'kiln-server', 'kiln', 'flag'])
+      expect(() => policyWith([app])).toThrow(`"${app}" collides`)
+    expect(() => policyWith(['notes', 'notes'])).toThrow('"notes" collides')
+    for (const app of ['', 'Notes', 'no tes', '*', 'a.b', '-a', '__proto__', 'x'.repeat(33)])
+      expect(() => policyWith([app])).toThrow(/not an app name/)
   })
 
   it('gives a team role with no tenant its permissions in each team: the role of kiln-members', async () => {

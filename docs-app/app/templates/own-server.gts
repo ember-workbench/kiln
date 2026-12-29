@@ -73,6 +73,25 @@ import GuideStatus from 'docs-app/components/guide-status'
       </li>
       <li><code>KILN_GITHUB_WEBHOOK_SECRET</code>: pull requests move issues.</li>
       <li><code>KILN_WEBHOOK_KEY</code>: the webhooks out of the teams.</li>
+      <li>
+        <code>KILN_HOST_ISSUER</code>: the https origin of a host app that signs a person in and
+        calls the server with its own signed token. With no value, the server accepts no such token.
+      </li>
+      <li>
+        <code>KILN_ROLE_APPS</code>: the names of other apps, with commas. Each app gets three
+        roles:
+        <code>&lt;app&gt;-owner</code>,
+        <code>&lt;app&gt;-editor</code>
+        and
+        <code>&lt;app&gt;-member</code>.
+      </li>
+      <li>
+        <code>KILN_ROLE_APP_SECRETS</code>: a secret for each app, as
+        <code>&lt;app&gt;=&lt;secret&gt;</code>
+        with commas. The server of the app sends it to
+        <code>GET /service/roles/&lt;login&gt;?app=&lt;app&gt;</code>
+        and gets the roles of a person.
+      </li>
     </ul>
 
     <h2>Use Neon, Supabase or another Postgres</h2>

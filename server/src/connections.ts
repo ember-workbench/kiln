@@ -253,8 +253,9 @@ export function connectionRoutes(
     })
     if (res.status !== 204)
       throw new HTTPException(502, { message: `GitHub answered ${res.status}` })
-    // The grant is gone, so each Kiln session of the user ends too.
+    // The grant is gone, so each Kiln session and each room token of the user ends too.
     await deps.db.deleteFrom('kiln_sessions').where('login', '=', login).execute()
+    await deps.db.deleteFrom('kiln_room_tokens').where('login', '=', login).execute()
     deps.log(`kiln disconnected by ${login}`)
     return c.json({ disconnected: true })
   })

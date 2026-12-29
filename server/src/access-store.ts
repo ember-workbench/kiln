@@ -4,11 +4,12 @@
 //
 // It gives the STORED grants, so an owner can revoke the grant of a person who left the org. The
 // guards and the Effective view read the grants behind the org (`benchdogRoles`), never these.
-import type { AuthzStore, Grant, StoreAuditInput } from '@benchdog-ts/authz'
+import type { AuthzStore, Grant, Policy, StoreAuditInput } from '@benchdog-ts/authz'
 import { HTTPException } from 'hono/http-exception'
 import { PREFIX } from '@kiln/tracker'
+import type { Access } from './access.ts'
 import type { OrgRoles } from './org-roles.ts'
-import { KILN_POLICY, Role, SERVICE_ID, TEAM_ROLES } from './policy.ts'
+import { Role, SERVICE_ID, TEAM_ROLES } from './policy.ts'
 
 export interface AccessStore {
   /** The table of the grants (`pgAuthzStore`). */
@@ -28,10 +29,10 @@ const refuse = (message: string): never => {
 const stored = (grant: Grant): Grant => ({ ...grant, subject: grant.subject.toLowerCase() })
 
 /** Refuses a grant that no guard reads, or that a person must not have. */
-async function checkGrant(grant: Grant, org: AccessStore['org']): Promise<void> {
+async function checkGrant(grant: Grant, org: AccessStore['org'], policy: Policy): Promise<void> {
   if (grant.subject === SERVICE_ID || grant.role === Role.Service)
     refuse('This role is only for the server, and it has no grant')
-  if (!Object.hasOwn(KILN_POLICY.roles, grant.role)) refuse(`Kiln has no role "${grant.role}"`)
+  if (!Object.hasOwn(policy.roles, grant.role)) refuse(`Kiln has no role "${grant.role}"`)
   if (grant.resource) refuse('A role applies to one team or to all, not to one resource')
   if (grant.tenant !== undefined) {
     if (!(TEAM_ROLES as readonly string[]).includes(grant.role))
@@ -44,11 +45,11 @@ async function checkGrant(grant: Grant, org: AccessStore['org']): Promise<void> 
 
 /**
  * The grants for the Access pages: the list, and each write with its rules. `isOwner` reads the
- * access that applies now (`Access.isOwner`).
+ * access that applies now, and `policy` has each role that a grant can name.
  */
 export function managedStore(
   { store, org }: AccessStore,
-  isOwner: (login: string) => Promise<boolean>,
+  { isOwner, policy }: Pick<Access, 'isOwner' | 'policy'>,
 ): AuthzStore {
   // The guard of the route can use a membership of up to 4 minutes ago. A grant stays, so a former
   // owner must not write one in that time: ask GitHub again.
@@ -66,7 +67,7 @@ export function managedStore(
     async grant(given, audit) {
       await checkAuthor(audit)
       const grant = stored(given)
-      await checkGrant(grant, org)
+      await checkGrant(grant, org, policy)
       await store.grant(grant, audit)
       // The role applies now, also when the server saw this person before they were a member.
       org.invalidate(grant.subject)

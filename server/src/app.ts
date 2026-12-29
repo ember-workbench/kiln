@@ -12,12 +12,13 @@ import { sql } from 'kysely'
 import type { KilnDatabase } from '@kiln/db'
 import { FlagControl, type Deployment, type FlagEnv } from '@kiln/flags'
 import { defineValue, readValue, text } from '@kiln/github'
-import { allowedOrigins, publicOrigin, type ServerEnv } from './config.ts'
+import { allowedOrigins, hostIssuer, publicOrigin, roleApps, type ServerEnv } from './config.ts'
 import { API_PATH, benchdogRoutes, benchdogStore, isBenchdogPath } from './benchdog-mount.ts'
 import { cyclesAnswer } from './cycles.ts'
 import { exportWorkspace } from './export.ts'
 import { syncFlagIssues } from './flag-issues.ts'
 import { checkTokenApp, githubUser } from './github.ts'
+import { hostIdentity } from './host-token.ts'
 import { benchdogHook } from './benchdog-hook.ts'
 import { pullRequestMove, signatureOk } from './hooks.ts'
 import { KILN_METRICS, readMetricSamples } from '@kiln/flags/metrics'
@@ -31,13 +32,14 @@ import { liveryRoutes } from './livery.ts'
 import { connectionRoutes } from './connections.ts'
 import { webhookRoutes } from './webhooks.ts'
 import { searchIssues } from './search.ts'
-import { createSession, findSession } from './sessions.ts'
-import { createAccess, need, ROLES_UNAVAILABLE, type Need } from './access.ts'
+import { createRoomToken, createSession } from './sessions.ts'
+import { createAccess, need, ROLES_UNAVAILABLE, type Access, type Need } from './access.ts'
 import { corsAllowHeaders } from '@kiln/telemetry'
 import { observeStoreOf, requestSpans } from './telemetry.ts'
 import type { GrantSource } from './org-roles.ts'
 import type { AccessStore } from './access-store.ts'
-import { hasRole, Permission, TEAM_ROLES } from './policy.ts'
+import { hasRole, Permission, policyWith, TEAM_ROLES } from './policy.ts'
+import { serviceRoleRoutes } from './service-roles.ts'
 import { OPS_TEAM, WORKSPACE, type Tracker } from './tracker.ts'
 
 /** The body of POST /session (Kiln Tracker PRD, "API"). */
@@ -186,16 +188,25 @@ const answerError: ErrorHandler = (error, c) => {
   return c.json(body('The server failed'), 500)
 }
 
-export function createApp(given: ServerDeps): Hono {
-  const app = new Hono()
-  const deps: ServerDeps = { ...given, fetch: inProcessFetch(app, given) }
-  const access = createAccess({
+/** The access checks, with the host app and the roles of the other apps (ADR 0015). */
+function accessOf(deps: ServerDeps, apps: readonly string[]): Access {
+  const issuer = hostIssuer(deps.env)
+  return createAccess({
     db: deps.db,
     grants: deps.grants,
+    host: issuer ? hostIdentity({ issuer, log: deps.log }) : null,
+    policy: policyWith(apps),
     serviceToken: deps.flagEnv.KILN_BENCHDOG_TOKEN,
     now: deps.now,
     log: deps.log,
   })
+}
+
+export function createApp(given: ServerDeps): Hono {
+  const app = new Hono()
+  const deps: ServerDeps = { ...given, fetch: inProcessFetch(app, given) }
+  const { apps, secrets } = roleApps(deps.env)
+  const access = accessOf(deps, apps)
   const guard: Need = (c, permission, denied, team) => need(c, access, permission, denied, team)
   /** The deps of Operate. Only the flags of a login read the group `owners`. */
   const operate = { ...deps, owners: [] }
@@ -211,11 +222,8 @@ export function createApp(given: ServerDeps): Hono {
   /** The teams of a login, in the order of GET /teams. */
   const teamsOf = (login: string) => teamsWithRole(deps.db, access.grants, login)
 
-  /** The GitHub login of the session of the request, or null. */
-  const loginOf = async (header: string | undefined): Promise<string | null> => {
-    const session = /^Bearer (\S+)$/.exec(header ?? '')?.[1]
-    return session ? ((await findSession(deps.db, session, deps.now()))?.id ?? null) : null
-  }
+  /** The GitHub login of the session or the host token of the request, or null. */
+  const { loginOf } = access
 
   // A server span for each request (Benchdog Observe). With no KILN_OTLP_ENDPOINT, the global
   // tracer records nothing.
@@ -223,8 +231,8 @@ export function createApp(given: ServerDeps): Hono {
   app.use(requestLog(deps))
   app.use(originGuard(deps.env))
   app.use(kilnCors(deps.env))
-  // The principal of each request for the guards: the Kiln session of the bearer header, or the
-  // service token. A Kiln route reads no cookie.
+  // The principal of each request for the guards: the Kiln session or the host token of the bearer
+  // header, or the service token. A Kiln route reads no cookie.
   app.use(authz({ authz: access.authz, principal: c => access.principalOf(c.req.raw) }))
 
   app.get('/health', async c => {
@@ -239,6 +247,18 @@ export function createApp(given: ServerDeps): Hono {
     const user = await githubUser(deps.fetch, deps.env.KILN_GITHUB_API_URL, token)
     return c.json(await createSession(deps.db, user, deps.now()))
   })
+
+  // ADR 0015: the browser of a host app opens the rooms itself, with no gateway. So the host gets a
+  // token of a short life for the person. Only the rooms accept it, and they check the role.
+  app.post('/rooms/token', async c => {
+    const user = await access.hostUserOf(c.req.raw)
+    if (!user) throw new HTTPException(401, { message: 'Send the token of the host app' })
+    const answer = await createRoomToken(deps.db, user, deps.now())
+    return c.json(answer, 200, { 'cache-control': 'no-store' })
+  })
+
+  // ADR 0015: the roles of a person in another app, for the server of that app.
+  serviceRoleRoutes(app, { access, secrets })
 
   app.get('/flags', async c => c.json(await flagsFor(await loginOf(c.req.header('authorization')))))
 

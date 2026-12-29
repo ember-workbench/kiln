@@ -10,7 +10,8 @@
 //   Benchdog), with no tenant: each environment. They give no Kiln permission, and only an
 //   `owner` writes a grant.
 // - `lumberyard-owner`, `lumberyard-editor` and `lumberyard-member` have no tenant, and one
-//   permission each.
+//   permission each. `policyWith` adds the same three roles for each app of KILN_ROLE_APPS (ADR
+//   0015).
 //
 // The roles of a person come from the source that KILN_ROLES selects (`org-roles.ts`): the teams
 // of the GitHub org, or the grants of Benchdog behind the org.
@@ -162,6 +163,51 @@ export const KILN_POLICY: Policy = {
     },
   },
   rules: [],
+}
+
+/** An app whose roles are in the policy of the code. It can have a secret of KILN_ROLE_APP_SECRETS. */
+export const LUMBERYARD = 'lumberyard'
+
+/** The name of an app: it is a part of each role name and of each permission. */
+const APP_NAME = /^[a-z][a-z0-9-]{0,31}$/
+
+/** The names of the three roles of an app, with the owner first. */
+export const appRoles = (app: string): [owner: string, editor: string, member: string] => [
+  `${app}-owner`,
+  `${app}-editor`,
+  `${app}-member`,
+]
+
+/**
+ * The policy of Kiln with the roles of the apps of KILN_ROLE_APPS (ADR 0015): `<app>-owner`,
+ * `<app>-editor` and `<app>-member`, with one permission each. An owner of Kiln has each one, as
+ * for Lumberyard. It throws for a name that collides with a role or with a permission of the
+ * policy, because the app then gives or takes access that is not its own.
+ */
+export function policyWith(apps: readonly string[]): Policy {
+  const roles = { ...KILN_POLICY.roles }
+  const owner = roles[Role.Owner]!
+  const kinds = new Set(
+    Object.values(roles).flatMap(role => role.permissions.map(name => name.split('.')[0]!)),
+  )
+  for (const [index, app] of apps.entries()) {
+    // The error does not show the entry: it can be a secret in the wrong setting.
+    if (!APP_NAME.test(app))
+      throw new Error(
+        `entry ${index + 1} is not an app name: 1 to 32 lower case letters, digits and -`,
+      )
+    if (kinds.has(app) || [app, ...appRoles(app)].some(role => Object.hasOwn(roles, role)))
+      throw new Error(`The app name "${app}" collides with a role or a permission of Kiln`)
+    const [ownerRole, editorRole, memberRole] = appRoles(app)
+    roles[ownerRole] = { description: `An owner of ${app}`, permissions: [`${app}.owner`] }
+    roles[editorRole] = { description: `An editor of ${app}`, permissions: [`${app}.editor`] }
+    roles[memberRole] = { description: `A member of ${app}`, permissions: [`${app}.member`] }
+  }
+  roles[Role.Owner] = {
+    ...owner,
+    permissions: [...owner.permissions, ...apps.map(app => `${app}.*`)],
+  }
+  return { ...KILN_POLICY, roles }
 }
 
 /** The principal id of the service token (D4). */

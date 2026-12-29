@@ -39,7 +39,7 @@ import type { ServerDeps } from './app.ts'
 import { benchdogHook } from './benchdog-hook.ts'
 import { signInRoutes } from './benchdog-sign-in.ts'
 import { publicOrigin } from './config.ts'
-import { KILN_POLICY, Role, SERVICE_ID, servicePrincipal, userPrincipal } from './policy.ts'
+import { Role, SERVICE_ID, servicePrincipal, userPrincipal } from './policy.ts'
 
 /** The base path of the admin API. */
 export const API_PATH = '/benchdog/api'
@@ -164,8 +164,8 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
   const pagesOn = (pages: Pick<AuthzAdminOptions, 'store' | 'listUsers'>) =>
     authzAdmin({
       ...pages,
-      policy: KILN_POLICY,
-      dashboardPolicy: KILN_POLICY,
+      policy: access.policy,
+      dashboardPolicy: access.policy,
       dashboardGrants,
       // Each authz route needs its own permission. The default of Benchdog maps authz.read to
       // flag.read, and the service role must not read the grants.
@@ -181,7 +181,7 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
     const given = deps.accessStore
     if (!given) return now
     const managed = pagesOn({
-      store: managedStore(given, access.isOwner),
+      store: managedStore(given, access),
       listUsers: () => accessUsers(given),
     })
     return {

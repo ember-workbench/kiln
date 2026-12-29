@@ -54,6 +54,9 @@ export interface KilnSessionsTable {
   expires_at: Date
 }
 
+/** A room token of a host app (ADR 0015): the columns of a session, with a life of one minute. */
+export type KilnRoomTokensTable = KilnSessionsTable
+
 /** The GitHub logins that may join the room of a team. */
 export interface KilnTeamMembersTable {
   team: string
@@ -184,6 +187,7 @@ export interface KilnTables {
   key_issues: KeyIssuesTable
   key_aliases: KeyAliasesTable
   kiln_sessions: KilnSessionsTable
+  kiln_room_tokens: KilnRoomTokensTable
   kiln_team_members: KilnTeamMembersTable
   kiln_flag_snapshots: KilnFlagSnapshotsTable
   kiln_linear_links: KilnLinearLinksTable

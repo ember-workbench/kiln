@@ -13,6 +13,7 @@ import {
   type EnvSource,
 } from '@till-ts/core'
 import { ROLES_FROM } from './org-roles.ts'
+import { LUMBERYARD, policyWith } from './policy.ts'
 
 const optional = { optional: true } as const
 
@@ -108,6 +109,22 @@ export const serverManifest = defineManifest({
    * dashboard at /benchdog/ read it. With no URL, the Observe pages answer 404.
    */
   KILN_OBSERVE_CLICKHOUSE_URL: secret(string, undefined, optional),
+  /**
+   * The origin of a host app that signs a person in and calls this server with a token of its own
+   * (ADR 0015): the `iss` of the token. Its keys are at `<origin>/.well-known/jwks.json`. It is an
+   * https origin (http only on this computer). With no value, the server accepts no host token.
+   */
+  KILN_HOST_ISSUER: server(string, undefined, optional),
+  /**
+   * The other apps that get their roles here, with commas, such as `notes,wiki` (ADR 0015). Each one
+   * gives the roles `<app>-owner`, `<app>-editor` and `<app>-member`. Lumberyard is in the code.
+   */
+  KILN_ROLE_APPS: server(string, undefined, optional),
+  /**
+   * The secret of each app for GET /service/roles, as `<app>=<secret>` with commas. A secret has 32
+   * characters or more, and no space and no comma. An app with no secret cannot read its roles.
+   */
+  KILN_ROLE_APP_SECRETS: secret(string, undefined, optional),
 })
 
 /**
@@ -132,9 +149,18 @@ export function readStandaloneEnv(source: EnvSource) {
 
 export type ServerEnv = ReturnType<typeof readServerEnv>
 
-/** The typed settings, or a `TillMissingKeysError` that names each bad key and no value. */
+/**
+ * The typed settings, or a `TillMissingKeysError` that names each bad key and no value. The keys
+ * of ADR 0015 stop the start here too, before a migration runs.
+ */
 export function readServerEnv(source: EnvSource) {
-  return checkEnv(serverManifest, source, { where: 'the Kiln server' })
+  const env = checkEnv(serverManifest, source, { where: 'the Kiln server' })
+  hostIssuer(env)
+  // The service token writes flags, so no app can have it as its secret.
+  for (const [app, value] of roleApps(env).secrets)
+    if (value === source['KILN_BENCHDOG_TOKEN'])
+      throw new Error(`KILN_ROLE_APP_SECRETS: the secret of "${app}" is KILN_BENCHDOG_TOKEN`)
+  return env
 }
 
 const commaList = (value: string) =>
@@ -150,4 +176,63 @@ export function allowedOrigins(env: ServerEnv): string[] {
 /** The origin of KILN_PUBLIC_URL, or null. */
 export function publicOrigin(env: ServerEnv): string | null {
   return env.KILN_PUBLIC_URL ? new URL(env.KILN_PUBLIC_URL).origin : null
+}
+
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+/** The origin of KILN_HOST_ISSUER, or null with no host app. */
+export function hostIssuer(env: Pick<ServerEnv, 'KILN_HOST_ISSUER'>): string | null {
+  const value = env.KILN_HOST_ISSUER
+  if (!value) return null
+  const url = URL.canParse(value) ? new URL(value) : null
+  // The keys of the tokens come from this origin, so nobody on the network may change them.
+  const safe =
+    url?.protocol === 'https:' || (url?.protocol === 'http:' && LOOPBACK.has(url.hostname))
+  if (!url || !safe || url.href !== `${url.origin}/`)
+    throw new Error('KILN_HOST_ISSUER is not an https origin, such as https://host.example')
+  return url.origin
+}
+
+export interface RoleApps {
+  /** The apps of KILN_ROLE_APPS. */
+  apps: string[]
+  /** The secret of each app that can call GET /service/roles, also Lumberyard. */
+  secrets: ReadonlyMap<string, string>
+}
+
+/** A secret goes into a bearer header: 32 characters or more, with no space and no comma. */
+const APP_SECRET = /^[^\s,]{32,}$/
+
+/** The other apps of the policy and their secrets. An error names the app, never a secret. */
+export function roleApps(
+  env: Pick<ServerEnv, 'KILN_ROLE_APPS' | 'KILN_ROLE_APP_SECRETS'>,
+): RoleApps {
+  const apps = commaList(env.KILN_ROLE_APPS ?? '')
+  try {
+    policyWith(apps)
+  } catch (error) {
+    throw new Error(`KILN_ROLE_APPS: ${(error as Error).message}`, { cause: error })
+  }
+  return { apps, secrets: appSecrets(env.KILN_ROLE_APP_SECRETS ?? '', apps) }
+}
+
+/** The secret of each app in the text of KILN_ROLE_APP_SECRETS. */
+function appSecrets(text: string, apps: readonly string[]): Map<string, string> {
+  const secrets = new Map<string, string>()
+  for (const [index, entry] of commaList(text).entries()) {
+    const wrong = (words: string) => new Error(`KILN_ROLE_APP_SECRETS: ${words}`)
+    const at = entry.indexOf('=')
+    if (at < 1) throw wrong(`entry ${index + 1} is not <app>=<secret>`)
+    const app = entry.slice(0, at)
+    const value = entry.slice(at + 1)
+    if (app !== LUMBERYARD && !apps.includes(app))
+      throw wrong(`entry ${index + 1} names no app of KILN_ROLE_APPS`)
+    if (secrets.has(app)) throw wrong(`"${app}" has two secrets`)
+    if (!APP_SECRET.test(value))
+      throw wrong(`the secret of "${app}" has 32 characters or more, with no space`)
+    // The secret names the caller, so two apps with one secret can read the roles of each other.
+    if ([...secrets.values()].includes(value)) throw wrong(`"${app}" has the secret of another app`)
+    secrets.set(app, value)
+  }
+  return secrets
 }

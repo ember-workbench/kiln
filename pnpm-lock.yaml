@@ -763,6 +763,9 @@ importers:
       '@benchdog-ts/hono':
         specifier: 0.9.0
         version: 0.9.0(@benchdog-ts/admin-api@0.9.0(@benchdog-ts/authz@0.9.0)(@benchdog-ts/core@0.9.0))(@benchdog-ts/authz@0.9.0)(@benchdog-ts/core@0.9.0)
+      '@benchdog-ts/identity-oidc':
+        specifier: 0.9.0
+        version: 0.9.0
       '@benchdog-ts/kysely':
         specifier: 0.9.0
         version: 0.9.0(@benchdog-ts/core@0.9.0)(kysely@0.29.9)
@@ -1454,6 +1457,10 @@ packages:
     peerDependenciesMeta:
       '@benchdog-ts/authz':
         optional: true
+
+  '@benchdog-ts/identity-oidc@0.9.0':
+    resolution: {integrity: sha512-+PSPSfaFwc2zcp4yrKKjFEDfanoEDttdTrCis96gmpUAVHhaFnvMXE/LJuU2vC6TK0cLQK2fKAnwhAFw9UcrEA==}
+    engines: {node: '>=22.12.0'}
 
   '@benchdog-ts/kysely@0.9.0':
     resolution: {integrity: sha512-ZnNjvu9Jwu3Ox+f2UkPcVMXAVoxgpI2J1hW1u6WWGjEL0UAAiu7PrteuH8abRsKvFKe1ZPC6l7gC+kJIOcPv+g==}
@@ -8976,6 +8983,11 @@ snapshots:
       '@benchdog-ts/core': 0.9.0
     optionalDependencies:
       '@benchdog-ts/authz': 0.9.0
+
+  '@benchdog-ts/identity-oidc@0.9.0':
+    dependencies:
+      '@benchdog-ts/authz': 0.9.0
+      jose: 6.3.0
 
   '@benchdog-ts/kysely@0.9.0(@benchdog-ts/core@0.9.0)(kysely@0.29.9)':
     dependencies:

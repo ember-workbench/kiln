@@ -56,6 +56,7 @@ describe('the migrations of the server', () => {
       'kiln_linear_links',
       'kiln_migration',
       'kiln_migration_lock',
+      'kiln_room_tokens',
       'kiln_sessions',
       'kiln_team_liveries',
       'kiln_team_members',
@@ -81,6 +82,7 @@ describe('the migrations of the server', () => {
     expect(await tables(db)).not.toContain('kiln_linear_links')
     expect(await tables(db)).not.toContain('kiln_agent_tokens')
     expect(await tables(db)).not.toContain('kiln_team_liveries')
+    expect(await tables(db)).not.toContain('kiln_room_tokens')
     expect((await tables(db)).filter(name => name.startsWith('tracker_'))).toEqual([])
     // The Benchdog tables have a migrator of their own: they stay.
     expect(await migrateServer(db, pglite)).toEqual(Object.keys(MIGRATIONS))

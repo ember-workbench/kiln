@@ -1586,6 +1586,13 @@
       "title": "Kiln takes roles from GitHub org teams",
       "tracker": null
     },
+    "adr/0015-host-token-and-app-roles": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0015-host-token-and-app-roles/index.html",
+      "title": "Kiln accepts the token of a host app and serves the roles of other apps",
+      "tracker": null
+    },
     "one-pager/2026-12-04-kiln": {
       "kind": "one-pager",
       "onePager": null,

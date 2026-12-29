@@ -122,6 +122,19 @@ keys:
     kind: secret
     type: string
     optional: true
+  # A host app that signs a person in, and the roles of other apps (ADR 0015).
+  KILN_HOST_ISSUER:
+    kind: server
+    type: string
+    optional: true
+  KILN_ROLE_APPS:
+    kind: server
+    type: string
+    optional: true
+  KILN_ROLE_APP_SECRETS:
+    kind: secret
+    type: string
+    optional: true
   # The port, the host and the Collector of a server of your own (src/main.ts). Vercel does not
   # read them.
   PORT:

@@ -20,6 +20,7 @@ import { fakeReceiver, spansOf, type Receiver } from '@kiln/telemetry/testing'
 
 const GITHUB_TOKEN = 'ghu_16C7e42F292c6912E7710c838347Ae178B4a'
 const SESSION = 's_AbCdEfGhIjKlMnOpQrStUvWxYz012345'
+const ROOM_TOKEN = 'r_AbCdEfGhIjKlMnOpQrStUvWxYz012345'
 const JWT = 'eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiI2MDkwMDczIn0.c2lnbmF0dXJl'
 // The values are here, not next to `recordException`: an issue record also has 5 lines of the
 // code around each frame (the context lines of Benchdog), so a literal there would go out.
@@ -110,11 +111,13 @@ describe('startTelemetry', () => {
     })
     span.recordException(new Error(`GitHub refused ${GITHUB_TOKEN} with ${JWT}`))
     span.end()
-    emitLog(`the token ${GITHUB_TOKEN} and the session ${SESSION} and Bearer abc.def`)
+    emitLog(
+      `the token ${GITHUB_TOKEN} and the session ${SESSION} and ${ROOM_TOKEN} and Bearer abc.def`,
+    )
     await telemetry.flush()
     await receiver.waitFor('/v1/logs')
     const sent = receiver.all()
-    for (const secret of [GITHUB_TOKEN, SESSION, JWT, CODE, STATE, PASSWORD, PLAIN])
+    for (const secret of [GITHUB_TOKEN, SESSION, ROOM_TOKEN, JWT, CODE, STATE, PASSWORD, PLAIN])
       expect(sent).not.toContain(secret)
     expect(sent).toContain('[REDACTED]')
     // The rest of the URL stays, so the trace still names the route.

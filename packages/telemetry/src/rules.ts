@@ -55,11 +55,11 @@ export const KILN_RULES: ObserveRules = {
     // The user and the password of a URL, such as the ClickHouse URL.
     { id: 'kiln-url-user', action: 'mask', pattern: `(?<=://)[^/@\\s:]+:[^/@\\s]+(?=@)` },
     { id: 'kiln-bearer', action: 'mask', pattern: `(?<=[Bb]earer )[A-Za-z0-9._~+/=-]+` },
-    // A Kiln session (`s_`) or agent token (`a_`): 24 random bytes in base64url.
+    // A Kiln session (`s_`), agent token (`a_`) or room token (`r_`): 24 random bytes in base64url.
     {
       id: 'kiln-tokens',
       action: 'mask',
-      pattern: `(?<![A-Za-z0-9_-])[sa]_[A-Za-z0-9_-]{32}(?![A-Za-z0-9_-])`,
+      pattern: `(?<![A-Za-z0-9_-])[sar]_[A-Za-z0-9_-]{32}(?![A-Za-z0-9_-])`,
     },
     // The service token of Benchdog.
     {
