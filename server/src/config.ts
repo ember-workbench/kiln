@@ -213,8 +213,13 @@ export function roleApps(
   } catch (error) {
     throw new Error(`KILN_ROLE_APPS: ${(error as Error).message}`, { cause: error })
   }
+  return { apps, secrets: appSecrets(env.KILN_ROLE_APP_SECRETS ?? '', apps) }
+}
+
+/** The secret of each app in the text of KILN_ROLE_APP_SECRETS. */
+function appSecrets(text: string, apps: readonly string[]): Map<string, string> {
   const secrets = new Map<string, string>()
-  for (const [index, entry] of commaList(env.KILN_ROLE_APP_SECRETS ?? '').entries()) {
+  for (const [index, entry] of commaList(text).entries()) {
     const wrong = (words: string) => new Error(`KILN_ROLE_APP_SECRETS: ${words}`)
     const at = entry.indexOf('=')
     if (at < 1) throw wrong(`entry ${index + 1} is not <app>=<secret>`)
@@ -229,5 +234,5 @@ export function roleApps(
     if ([...secrets.values()].includes(value)) throw wrong(`"${app}" has the secret of another app`)
     secrets.set(app, value)
   }
-  return { apps, secrets }
+  return secrets
 }

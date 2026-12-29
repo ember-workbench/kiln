@@ -39,13 +39,18 @@ export interface HostIdentity {
   userOf(token: string): Promise<KilnUser | null>
 }
 
+/** True for a life of 60 seconds or less. The clock of the host can be 60 seconds fast. */
+const livesShort = (iat: unknown, exp: unknown): boolean =>
+  typeof iat === 'number' &&
+  typeof exp === 'number' &&
+  exp - iat <= HOST_TOKEN_SECONDS &&
+  iat <= Date.now() / 1000 + HOST_TOKEN_SECONDS
+
 /** The person of the claims, after `jose` checked the signature, `iss`, `aud` and `exp`. */
 function personOf(claims: Record<string, unknown>): Principal | null {
   const { aud, sub, login, node_id: nodeId, iat, exp } = claims
   // `jose` accepts a list that has the audience, and a token with no `exp`.
-  if (aud !== HOST_AUDIENCE) return null
-  if (typeof iat !== 'number' || typeof exp !== 'number') return null
-  if (exp - iat > HOST_TOKEN_SECONDS || iat > Date.now() / 1000 + HOST_TOKEN_SECONDS) return null
+  if (aud !== HOST_AUDIENCE || !livesShort(iat, exp)) return null
   if (typeof sub !== 'string' || !SUBJECT.test(sub)) return null
   if (typeof login !== 'string' || !isLogin(login)) return null
   if (typeof nodeId !== 'string' || nodeId === '') return null

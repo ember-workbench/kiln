@@ -191,7 +191,9 @@ export function createAccess(options: AccessOptions): Access {
       return servicePrincipal()
     // A cookie has only a session: a host token comes in the bearer header.
     const session = cookie ? cookieSession(request) : null
-    const user = bearer ? await userOf(bearer) : session ? await sessionUser(session) : null
+    let user: KilnUser | null = null
+    if (bearer) user = await userOf(bearer)
+    else if (session) user = await sessionUser(session)
     return user ? userPrincipal(user.id) : null
   }
 

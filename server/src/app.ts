@@ -33,7 +33,7 @@ import { connectionRoutes } from './connections.ts'
 import { webhookRoutes } from './webhooks.ts'
 import { searchIssues } from './search.ts'
 import { createRoomToken, createSession } from './sessions.ts'
-import { createAccess, need, ROLES_UNAVAILABLE, type Need } from './access.ts'
+import { createAccess, need, ROLES_UNAVAILABLE, type Access, type Need } from './access.ts'
 import { corsAllowHeaders } from '@kiln/telemetry'
 import { observeStoreOf, requestSpans } from './telemetry.ts'
 import type { GrantSource } from './org-roles.ts'
@@ -188,12 +188,10 @@ const answerError: ErrorHandler = (error, c) => {
   return c.json(body('The server failed'), 500)
 }
 
-export function createApp(given: ServerDeps): Hono {
-  const app = new Hono()
-  const deps: ServerDeps = { ...given, fetch: inProcessFetch(app, given) }
+/** The access checks, with the host app and the roles of the other apps (ADR 0015). */
+function accessOf(deps: ServerDeps, apps: readonly string[]): Access {
   const issuer = hostIssuer(deps.env)
-  const { apps, secrets } = roleApps(deps.env)
-  const access = createAccess({
+  return createAccess({
     db: deps.db,
     grants: deps.grants,
     host: issuer ? hostIdentity({ issuer, log: deps.log }) : null,
@@ -202,6 +200,13 @@ export function createApp(given: ServerDeps): Hono {
     now: deps.now,
     log: deps.log,
   })
+}
+
+export function createApp(given: ServerDeps): Hono {
+  const app = new Hono()
+  const deps: ServerDeps = { ...given, fetch: inProcessFetch(app, given) }
+  const { apps, secrets } = roleApps(deps.env)
+  const access = accessOf(deps, apps)
   const guard: Need = (c, permission, denied, team) => need(c, access, permission, denied, team)
   /** The deps of Operate. Only the flags of a login read the group `owners`. */
   const operate = { ...deps, owners: [] }
