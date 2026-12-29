@@ -156,7 +156,10 @@ export type ServerEnv = ReturnType<typeof readServerEnv>
 export function readServerEnv(source: EnvSource) {
   const env = checkEnv(serverManifest, source, { where: 'the Kiln server' })
   hostIssuer(env)
-  roleApps(env)
+  // The service token writes flags, so no app can have it as its secret.
+  for (const [app, value] of roleApps(env).secrets)
+    if (value === source['KILN_BENCHDOG_TOKEN'])
+      throw new Error(`KILN_ROLE_APP_SECRETS: the secret of "${app}" is KILN_BENCHDOG_TOKEN`)
   return env
 }
 

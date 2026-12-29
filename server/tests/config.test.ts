@@ -129,6 +129,17 @@ describe('the settings of the server', () => {
     }
   })
 
+  it('stop when an app has the service token as its secret: that token writes flags', () => {
+    const start = () =>
+      readServerEnv({
+        ...ENV,
+        KILN_BENCHDOG_TOKEN: SECRET,
+        KILN_ROLE_APPS: 'notes',
+        KILN_ROLE_APP_SECRETS: `notes=${SECRET}`,
+      })
+    expect(start).toThrow('KILN_ROLE_APP_SECRETS: the secret of "notes" is KILN_BENCHDOG_TOKEN')
+  })
+
   it('have no KILN_OWNERS: the GitHub org gives the owners', () => {
     expect(Object.keys(serverManifest.keys)).not.toContain('KILN_OWNERS')
   })
