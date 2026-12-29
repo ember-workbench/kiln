@@ -394,7 +394,8 @@ The Electron binary downloads when it starts for the first time.
       are the dashboard roles of Benchdog (`DASHBOARD_ROLES`), with no Kiln permission. `admin` has
       no `authz.grant.write` and no `authz.role.write`, so an admin cannot make themselves an owner.
       `lumberyard-owner`, `lumberyard-editor` and `lumberyard-member` have one `lumberyard.*`
-      permission each. `kiln-server` is the role of the service token: `flag.read`, `flag.write`,
+      permission each. `policyWith` adds the same three roles for each app of `KILN_ROLE_APPS` (see
+      "Other apps" below). `kiln-server` is the role of the service token: `flag.read`, `flag.write`,
       `flag.kill` and `audit.read`, and no `authz.*` permission. A principal with no grant gets
       `NO_MATCH`.
     - Each guard calls `need(c, access, Permission.X, '<message>', team)` of `src/access.ts`. Keep
@@ -443,9 +444,34 @@ The Electron binary downloads when it starts for the first time.
       the login has a team role.
     - The service principal `kiln:server` has no grant: its role comes from the token, and the
       server asks GitHub nothing for it.
-    - The principal of a Kiln route is the session of the bearer header, or the service token
-      `KILN_BENCHDOG_TOKEN` (compared in constant time, principal `kiln:server`). Only the
-      `/benchdog/*` routes read the session cookie.
+    - The principal of a Kiln route is the session or the host token of the bearer header, or the
+      service token `KILN_BENCHDOG_TOKEN` (compared in constant time, principal `kiln:server`). Only
+      the `/benchdog/*` routes read the session cookie.
+  - The host token (ADR 0015, `src/host-token.ts`): the server of a host app calls Kiln through a
+    gateway with an ES256 JWT that lives 60 seconds. `KILN_HOST_ISSUER` is the `iss`, an https
+    origin. With no value, the check is off. The keys are at `<iss>/.well-known/jwks.json`.
+    - `aud` is `kiln` and nothing more, also for `/benchdog/api/*`. `sub` is `gh:<GitHub ID>`.
+      `login`, `node_id`, `iat` and `exp` must be there. `jose` accepts a token with no `exp`, so
+      `personOf` checks it.
+    - Kiln takes only the person. The principal is the login with the case of GitHub, and a role
+      claim has no effect. A login with a colon does not pass (`kiln:server`, `agent:<name>`).
+    - A cookie never holds a host token. The gateway removes `Cookie` and `Origin`: the origin guard
+      refuses the origin of the host.
+    - When the host does not answer, a host token gives 503. A session works as before.
+    - `POST /rooms/token` gives the person of a host token a room token (`r_`, 60 seconds). The
+      browser of the host app opens `/dovetail/ws` with it. The table `kiln_room_tokens` keeps its
+      SHA-256. Only `authenticate` of `src/rooms.ts` reads the table: do not read it in a route.
+    - The tests sign real tokens with `hostApp()` of `tests/host-app.ts`.
+  - Other apps (ADR 0015, `src/service-roles.ts`): `KILN_ROLE_APPS` names the apps, with commas. Each
+    one adds the roles `<app>-owner`, `<app>-editor` and `<app>-member`. This repo is public, so do
+    not write the name of such an app in it.
+    - `GET /service/roles/:login?app=<app>` answers `{ login, app, roles }`, with an empty list for a
+      login with no role. The caller sends the secret of its app (`KILN_ROLE_APP_SECRETS`, as
+      `<app>=<secret>` with commas). An app reads only its own roles: 403 for another app.
+    - The roles are the effective roles behind the org. An owner of Kiln gets `<app>-owner`, because
+      the server ignores the stored grants of an org owner. A deny grant removes it.
+    - Lumberyard has its roles in the code. It can have a secret, but not a name in `KILN_ROLE_APPS`.
+    - `readServerEnv` stops the start for a wrong issuer, app or secret, and shows no secret.
   - The Benchdog in the server (`src/benchdog-mount.ts`): the admin API of `@benchdog-ts/hono` at
     `/benchdog/api/*` on `KyselyStore` and `KyselyMetricStore`, and the files of
     `@benchdog-ts/dashboard` at `/benchdog/`. `authzAdmin()` serves the Access pages on
