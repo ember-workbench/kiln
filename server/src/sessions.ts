@@ -7,8 +7,8 @@ import type { KilnDatabase } from '@kiln/db'
 export const SESSION_SECONDS = 86_400
 
 /**
- * The life of a room token (ADR 0015): the time to open one connection. The client asks for a new
- * one at each connection.
+ * The life of a room token (ADR 0015): the time to open one connection. A token works one time, so
+ * the client asks for a new one at each connection.
  */
 export const ROOM_TOKEN_SECONDS = 60
 
@@ -85,17 +85,20 @@ export async function createRoomToken(
   return { token, login: user.id, expires: ROOM_TOKEN_SECONDS }
 }
 
-/** The user of a room token that has not ended, or null. Only the rooms call it. */
-export async function findRoomToken(
+/**
+ * The user of a room token that has not ended, or null. It deletes the token, so a copy opens no
+ * second connection. Only the rooms call it.
+ */
+export async function takeRoomToken(
   db: KilnDatabase,
   token: string,
   nowMs: number,
 ): Promise<KilnUser | null> {
   const row = await db
-    .selectFrom('kiln_room_tokens')
-    .select(['login', 'node_id'])
+    .deleteFrom('kiln_room_tokens')
     .where('digest', '=', digestOf(token))
     .where('expires_at', '>', new Date(nowMs))
+    .returning(['login', 'node_id'])
     .executeTakeFirst()
   return row ? { id: row.login, nodeId: row.node_id } : null
 }

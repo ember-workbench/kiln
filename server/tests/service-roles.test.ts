@@ -109,7 +109,7 @@ describe('GET /service/roles/:login', () => {
     expect(await roles('dee')).toEqual([])
   })
 
-  it('gives an owner of Kiln the owner role of the app, unless a deny grant takes it', async () => {
+  it('gives an owner of Kiln the owner role of the app: a deny takes it from a member only', async () => {
     const { roles } = server()
     // An org owner has no stored grant that counts, so this is the only way into the app.
     expect(await roles('Joe')).toEqual(['notes-owner'])
@@ -118,6 +118,9 @@ describe('GET /service/roles/:login', () => {
     expect(await roles('dee', 'wiki', WIKI)).toEqual(['wiki-owner'])
     await store.grant({ subject: 'dee', role: 'notes-owner', effect: 'deny' })
     expect(await roles('dee')).toEqual([])
+    // The server ignores each stored grant of an org owner, also a deny.
+    await store.grant({ subject: 'joe', role: 'notes-owner', effect: 'deny' })
+    expect(await roles('Joe')).toEqual(['notes-owner'])
   })
 
   it('lets an app read only its own roles', async () => {

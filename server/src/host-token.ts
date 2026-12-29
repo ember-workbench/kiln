@@ -33,7 +33,8 @@ const SUBJECT = /^gh:[1-9][0-9]*$/
 export interface HostIdentity {
   /**
    * The person of a host token, or null for a token that does not pass. `id` is the login with
-   * the case of GitHub. Throws a 503 when the host does not answer.
+   * the case of GitHub. Throws a 503 when the connection to the host fails. A timeout (5 seconds)
+   * or an error status of the key set gives null, because `oidcIdentity` does not tell the reason.
    */
   userOf(token: string): Promise<KilnUser | null>
 }

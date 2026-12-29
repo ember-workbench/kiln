@@ -11,21 +11,23 @@ const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('bas
 
 export interface HostKey {
   kid: string
+  alg: 'ES256' | 'ES384'
   privateKey: KeyObject
   /** The public key as a JWK. */
   jwk: object
 }
 
-export function hostKey(kid: string): HostKey {
-  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
-  const jwk = { ...publicKey.export({ format: 'jwk' }), kid, alg: 'ES256', use: 'sig' }
-  return { kid, privateKey, jwk }
+export function hostKey(kid: string, alg: HostKey['alg'] = 'ES256'): HostKey {
+  const namedCurve = alg === 'ES256' ? 'P-256' : 'P-384'
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve })
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid, alg, use: 'sig' }
+  return { kid, alg, privateKey, jwk }
 }
 
-/** A JWT with an ES256 signature: https://www.rfc-editor.org/rfc/rfc7518#section-3.4 */
+/** A JWT with a signature of the key: https://www.rfc-editor.org/rfc/rfc7518#section-3.4 */
 export function sign(claims: object, key: HostKey, header: object = {}): string {
-  const data = `${b64({ alg: 'ES256', typ: 'JWT', kid: key.kid, ...header })}.${b64(claims)}`
-  const signature = createSign('SHA256')
+  const data = `${b64({ alg: key.alg, typ: 'JWT', kid: key.kid, ...header })}.${b64(claims)}`
+  const signature = createSign(key.alg.replace('ES', 'SHA'))
     .update(data)
     .sign({ key: key.privateKey, dsaEncoding: 'ieee-p1363' }, 'base64url')
   return `${data}.${signature}`

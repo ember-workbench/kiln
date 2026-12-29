@@ -10,7 +10,7 @@ import { HOST_TOKEN_SECONDS, hostIdentity } from '../src/host-token.ts'
 import { orgRoles, rolesSource } from '../src/org-roles.ts'
 import { Role } from '../src/policy.ts'
 import { roomHooks } from '../src/rooms.ts'
-import { createSession, findRoomToken, ROOM_TOKEN_SECONDS } from '../src/sessions.ts'
+import { createSession, ROOM_TOKEN_SECONDS, takeRoomToken } from '../src/sessions.ts'
 import { fakeGitHub, GITHUB_API, INSTALLATION_TOKEN, ORG } from './github-org.ts'
 import { claimsOf, HOST, hostApp, hostKey, JWKS_URL, sign, signHmac, unsigned } from './host-app.ts'
 import { addMembers, ENV, grantStoreOn, migratedDatabase, serverDeps, T0 } from './support.ts'
@@ -61,6 +61,10 @@ describe('the check of a host token', () => {
     expect(await userOf(unsigned(claims))).toBeNull()
     expect(await userOf(sign(claims, key(), { alg: 'ES384' }))).toBeNull()
     expect(await userOf(sign(claims, key(), { alg: 'none' }))).toBeNull()
+    // A good signature with a key that the host has.
+    const other = hostKey('key-384', 'ES384')
+    host.state.keys.push(other)
+    expect(await userOf(sign(claims, other))).toBeNull()
   })
 
   it('refuses a key that the host does not have, also with the kid of a good key', async () => {
@@ -137,14 +141,32 @@ describe('the check of a host token', () => {
     expect(host.state.reads.length).toBe(2)
   })
 
-  it('answers 503 when the host does not answer, and logs no token', async () => {
+  it('keeps the key set for 10 minutes, and reads it again for a new key after 30 seconds', async () => {
+    const same = identity()
+    const removed = key()
+    expect(await same.userOf(host.token('ana'))).not.toBeNull()
+    host.state.keys = [hostKey('key-2')]
+    vi.setSystemTime(T0 + 29_000)
+    expect(await same.userOf(host.token('ana'))).toBeNull()
+    vi.setSystemTime(T0 + 599_000)
+    expect(await same.userOf(sign(claimsOf('ana'), removed))).not.toBeNull()
+    vi.setSystemTime(T0 + 600_000)
+    expect(await same.userOf(sign(claimsOf('ana'), removed))).toBeNull()
+  })
+
+  it('answers 503 when the connection to the host fails, and logs no token', async () => {
     host.state.failing = new TypeError('fetch failed')
     const token = host.token('ana')
     await expect(userOf(token)).rejects.toMatchObject({ status: 503 })
     expect(logs).toEqual(['host token: the key set of the host did not load: fetch failed'])
     expect(logs.join()).not.toContain(token)
-    host.state.failing = 500
-    expect(await userOf(token)).toBeNull()
+  })
+
+  it('refuses the token when the key set times out or answers with an error status', async () => {
+    for (const failing of [new DOMException('The operation timed out', 'TimeoutError'), 500]) {
+      host.state.failing = failing
+      expect([failing, await userOf(host.token('ana'))]).toEqual([failing, null])
+    }
   })
 })
 
@@ -340,16 +362,19 @@ describe('the routes with a host token', () => {
       return (await res.json()) as { token: string; login: string; expires: number }
     }
 
-    it('gives a token that the rooms accept for a short time', async () => {
+    it('gives a token that opens one connection, in a short time', async () => {
       const made = server()
       const { token, login, expires } = await roomToken(made, 'OctoCat')
       expect(token).toMatch(/^r_[A-Za-z0-9_-]{32}$/)
       expect([login, expires]).toEqual(['OctoCat', ROOM_TOKEN_SECONDS])
+      const late = await roomToken(made, 'OctoCat')
       let now = T0
       const hooks = roomHooks(db, () => now, made.grants)
       expect(await hooks.authenticate(token)).toEqual({ id: 'OctoCat', nodeId: 'U_OctoCat' })
-      now = T0 + ROOM_TOKEN_SECONDS * 1000
+      // A copy of a token that opened a connection opens no second one.
       expect(await hooks.authenticate(token)).toBeNull()
+      now = T0 + ROOM_TOKEN_SECONDS * 1000
+      expect(await hooks.authenticate(late.token)).toBeNull()
       expect(made.logs.join('\n')).not.toContain(token)
     })
 
@@ -400,7 +425,7 @@ describe('the routes with a host token', () => {
       vi.setSystemTime(T0 + ROOM_TOKEN_SECONDS * 1000)
       await roomToken(made, 'Joe')
       expect((await rows()).length).toBe(1)
-      expect(await findRoomToken(db, token, T0)).toBeNull()
+      expect(await takeRoomToken(db, token, T0)).toBeNull()
     })
 
     it('does not open a room with the host token itself', async () => {

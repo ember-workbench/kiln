@@ -18,7 +18,7 @@ import type { KilnDatabase } from '@kiln/db'
 import { findAgent } from './agents.ts'
 import type { GrantSource } from './org-roles.ts'
 import { hasRole, Role, rolesIn, TEAM_ROLES } from './policy.ts'
-import { findRoomToken, findSession, type KilnUser } from './sessions.ts'
+import { findSession, takeRoomToken, type KilnUser } from './sessions.ts'
 import { teamOf, Tracker, type TrackerOptions } from './tracker.ts'
 
 /**
@@ -72,8 +72,9 @@ export function roomHooks(
         const agent = await findAgent(db, token)
         return agent ? { id: agent.agent, nodeId: '', agentTeam: agent.team } : null
       }
-      // A room token of a host app (ADR 0015). `authorize` checks the role as for a session.
-      if (token.startsWith('r_')) return findRoomToken(db, token, now())
+      // A room token of a host app (ADR 0015): it works one time. `authorize` checks the role as
+      // for a session.
+      if (token.startsWith('r_')) return takeRoomToken(db, token, now())
       return findSession(db, token, now())
     },
     async authorize(user: KilnUser | null, room: string, action: RoomAction): Promise<boolean> {

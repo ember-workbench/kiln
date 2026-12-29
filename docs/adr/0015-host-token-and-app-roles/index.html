@@ -944,7 +944,7 @@ table.matrix td[data-score='bad']::before {
     <h3><span class="option-id">OPT-1</span>Check a signed token of the host <span data-status="accepted"><span class="tag">Chosen</span></span></h3>
     <p>The gateway sends an ES256 JWT with each call. The Kiln server checks it with the public keys of the host, and takes only the login.</p>
     <ul class="pros"><li>The two servers share no secret, and the host can change its key.</li><li>The roles stay in Kiln, so a change of a role applies to an open host session.</li></ul>
-    <ul class="cons"><li>The server needs the key set of the host. When the host does not answer, a host token gives 503.</li><li>The rooms need a second token.</li></ul>
+    <ul class="cons"><li>The server needs the key set of the host. When the server cannot read it, a host token gives 503 or 401.</li><li>The rooms need a second token.</li></ul>
   </article>
   <article class="option" id="OPT-2">
     <h3><span class="option-id">OPT-2</span>Exchange the GitHub token for a Kiln session</h3>
@@ -978,7 +978,7 @@ table.matrix td[data-score='bad']::before {
   </div></details>
   <details class="more"><summary>Show the room token</summary><div class="more-body">
     <ul>
-      <li><code>POST /rooms/token</code> with a host token answers <code>{ token, login, expires }</code>. The token starts with <code>r_</code> and ends after 60 seconds. The client asks for a new one at each connection.</li>
+      <li><code>POST /rooms/token</code> with a host token answers <code>{ token, login, expires }</code>. The token starts with <code>r_</code> and ends after 60 seconds. It opens one connection, so the client asks for a new one at each connection.</li>
       <li>It has its own table, <code>kiln_room_tokens</code>, which keeps only the SHA-256. Only the <code>authenticate</code> hook of the rooms reads the table, so no other route accepts the token.</li>
       <li>The check of the role at each join and each write stays.</li>
     </ul>
@@ -989,7 +989,7 @@ table.matrix td[data-score='bad']::before {
       <li><code>GET /service/roles/:login?app=&lt;app&gt;</code> answers <code>{ login, app, roles }</code>. A login with no role gets an empty list.</li>
       <li>The caller sends the secret of its app (<code>KILN_ROLE_APP_SECRETS</code>). An app reads only its own roles.</li>
       <li>The roles are the effective roles behind the GitHub org, never the stored grants.</li>
-      <li>An owner of Kiln gets <code>&lt;app&gt;-owner</code>, as the owner has each permission of the app. The server ignores the stored grants of an org owner, so without this rule an org owner has no way into an app. A deny grant removes it.</li>
+      <li>An owner of Kiln gets <code>&lt;app&gt;-owner</code>, as the owner has each permission of the app. The server ignores the stored grants of an org owner, so without this rule an org owner has no way into an app. A deny grant takes it from a member, but not from an org owner.</li>
     </ul>
   </div></details>
 </section>
@@ -1002,6 +1002,7 @@ table.matrix td[data-score='bad']::before {
     <li data-kind="good">The host has no secret of Kiln, and it can change its key with no change in Kiln.</li>
     <li data-kind="bad">Who controls the key or the origin of the host can act as each person. Protect the two as you protect the Kiln server.</li>
     <li data-kind="bad">The clocks of the two servers must agree. A host clock that is 60 seconds late makes each token too old.</li>
+    <li data-kind="bad">The server keeps the key set of the host for 10 minutes. A key that the host removes passes in that time, and a restart of the server ends it. A token of a new key can get 401 for 30 seconds.</li>
     <li data-kind="bad">With <code>KILN_ROLES=github</code>, no GitHub team gives a role of another app. Only an owner of Kiln has one.</li>
     <li data-kind="bad">A room connection stays open after its token ends. The writes stop when the person loses the role, but the reads go on until the connection closes.</li>
   </ul>

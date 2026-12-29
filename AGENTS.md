@@ -457,10 +457,15 @@ The Electron binary downloads when it starts for the first time.
       claim has no effect. A login with a colon does not pass (`kiln:server`, `agent:<name>`).
     - A cookie never holds a host token. The gateway removes `Cookie` and `Origin`: the origin guard
       refuses the origin of the host.
-    - When the host does not answer, a host token gives 503. A session works as before.
+    - When the connection to the host fails, a host token gives 503. When its key set times out (5
+      seconds) or answers with an error status, a host token gives 401 with no log line, because
+      `oidcIdentity` does not tell the reason. A session works as before.
+    - The server keeps the key set for 10 minutes. A key that the host removes passes in that time,
+      and a restart of the server ends it. A token of a new key can get 401 for 30 seconds.
     - `POST /rooms/token` gives the person of a host token a room token (`r_`, 60 seconds). The
-      browser of the host app opens `/dovetail/ws` with it. The table `kiln_room_tokens` keeps its
-      SHA-256. Only `authenticate` of `src/rooms.ts` reads the table: do not read it in a route.
+      browser of the host app opens `/dovetail/ws` with it. It works one time: `authenticate` of
+      `src/rooms.ts` deletes it. The table `kiln_room_tokens` keeps its SHA-256. Do not read the
+      table in a route.
     - The tests sign real tokens with `hostApp()` of `tests/host-app.ts`.
   - Other apps (ADR 0015, `src/service-roles.ts`): `KILN_ROLE_APPS` names the apps, with commas. Each
     one adds the roles `<app>-owner`, `<app>-editor` and `<app>-member`. This repo is public, so do
@@ -469,7 +474,8 @@ The Electron binary downloads when it starts for the first time.
       login with no role. The caller sends the secret of its app (`KILN_ROLE_APP_SECRETS`, as
       `<app>=<secret>` with commas). An app reads only its own roles: 403 for another app.
     - The roles are the effective roles behind the org. An owner of Kiln gets `<app>-owner`, because
-      the server ignores the stored grants of an org owner. A deny grant removes it.
+      the server ignores the stored grants of an org owner. With `KILN_ROLES=benchdog`, a deny grant
+      takes it from a member, but not from an org owner.
     - Lumberyard has its roles in the code. It can have a secret, but not a name in `KILN_ROLE_APPS`.
     - `readServerEnv` stops the start for a wrong issuer, app or secret, and shows no secret.
   - The Benchdog in the server (`src/benchdog-mount.ts`): the admin API of `@benchdog-ts/hono` at
