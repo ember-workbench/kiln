@@ -2,7 +2,7 @@
 // points goes, and the projection forgets the old estimates in points.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sql } from 'kysely'
-import { databaseOn, migrateToLatest, migrator, type KilnDatabase } from '@kiln/db'
+import { databaseOn, migrator, type KilnDatabase } from '@kiln/db'
 import { newPGlite, pglitePool } from './pglite.ts'
 
 describe('the migration to estimates in days', () => {
@@ -22,7 +22,11 @@ describe('the migration to estimates in days', () => {
       estimate_min, estimate_median, estimate_max, labels, rank, created_at, created_by)
       values ('w', 't', 'i', 'A', 'todo', 'none', 3, 5, 8, '[]', 'a', now(), 'ana')`.execute(db)
 
-    expect(await migrateToLatest(db)).toEqual(['2026-12-14-01-time-estimates'])
+    const { error, results } = await migrator(db).migrateTo('2026-12-14-01-time-estimates')
+    expect(error).toBeUndefined()
+    expect(results?.map(result => [result.migrationName, result.status])).toEqual([
+      ['2026-12-14-01-time-estimates', 'Success'],
+    ])
 
     const { rows: columns } = await sql<{ name: string }>`
       select column_name as name from information_schema.columns
