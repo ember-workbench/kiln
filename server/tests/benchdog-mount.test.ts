@@ -173,7 +173,10 @@ describe('the Benchdog admin API and dashboard in the Kiln server', () => {
       const me = await call('GET', '/benchdog/api/me', fay)
       expect([me.status, await me.json()]).toEqual([
         503,
-        { error: 'GitHub did not give the roles, so the server refuses access' },
+        {
+          error: 'GitHub did not give the roles, so the server refuses access',
+          title: 'GitHub did not give the roles, so the server refuses access',
+        },
       ])
       expect((await call('GET', '/operate', await bearer('joe'))).status).toBe(503)
       expect(logs.some(line => line.startsWith('roles: GitHub GET /orgs/'))).toBe(true)
@@ -223,7 +226,11 @@ describe('the Benchdog admin API and dashboard in the Kiln server', () => {
           grant,
           reason: 'Change the access',
         })
-        expect([path, res.status, await res.json()]).toEqual([path, 400, { error: ORG_REFUSAL }])
+        expect([path, res.status, await res.json()]).toEqual([
+          path,
+          400,
+          { error: ORG_REFUSAL, title: ORG_REFUSAL },
+        ])
       }
       const read = await call('GET', '/benchdog/api/authz/grants?subject=kiln%3Aserver', joe)
       expect(await read.json()).toEqual({ grants: [] })
@@ -248,7 +255,8 @@ describe('the Benchdog admin API and dashboard in the Kiln server', () => {
       const headers = await cookie('joe')
       const refused = await putFlag(headers)
       expect(refused.status).toBe(403)
-      expect(await refused.json()).toEqual({ error: 'Send this request from the dashboard' })
+      const reason = 'Send this request from the dashboard'
+      expect(await refused.json()).toEqual({ error: reason, title: reason })
       expect(
         (await putFlag({ ...headers, origin: 'https://evil.ember-workbench.dev' })).status,
       ).toBe(403)

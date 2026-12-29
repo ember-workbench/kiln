@@ -147,7 +147,8 @@ describe('the sign-in of the Benchdog dashboard', () => {
     )
     expect(res.status).toBe(400)
     const body = await res.text()
-    expect(JSON.parse(body)).toEqual({ error: 'GitHub refused the code. Sign in again.' })
+    const reason = 'GitHub refused the code. Sign in again.'
+    expect(JSON.parse(body)).toEqual({ error: reason, title: reason })
     for (const secret of [CODE, CLIENT_SECRET]) {
       expect(body).not.toContain(secret)
       expect(logs.join('\n')).not.toContain(secret)

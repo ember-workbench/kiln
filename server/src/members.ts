@@ -14,6 +14,7 @@ import type { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { PREFIX } from '@kiln/tracker'
 import type { ServerDeps } from './app.ts'
+import { ACCESS_IN_BENCHDOG } from './access-store.ts'
 import { accessInGitHub, type Need } from './access.ts'
 import { Permission, Role, rolesIn } from './policy.ts'
 
@@ -41,7 +42,9 @@ const roleName = (roles: readonly string[]): string | null =>
 
 export function memberRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
   const refused = () =>
-    new HTTPException(410, { message: accessInGitHub(deps.env.KILN_GITHUB_ORG) })
+    new HTTPException(410, {
+      message: deps.accessStore ? ACCESS_IN_BENCHDOG : accessInGitHub(deps.env.KILN_GITHUB_ORG),
+    })
 
   // The room members of the team with their role now, for each member of the team and the
   // owners. A room member that the org gives no role of the team is not in the list.
@@ -62,7 +65,7 @@ export function memberRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     return c.json({ members })
   })
 
-  // The GitHub org gives the roles: a write of a role refuses (owners and admins see the 410).
+  // The GitHub org or Benchdog gives the roles: a write of a role refuses (owners and admins see the 410).
   app.post('/teams/:team/members', async c => {
     const team = teamParam(c.req.param('team'))
     await guards.need(c, Permission.MemberWrite, ADMINS_ONLY, team)

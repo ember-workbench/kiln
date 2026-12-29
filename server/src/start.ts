@@ -9,6 +9,7 @@ import type { Hono } from 'hono'
 import pg from 'pg'
 import { databaseConfig, databaseOn, poolConfig, type KilnDatabase } from '@kiln/db'
 import { readFlagEnv } from '@kiln/flags'
+import type { AccessStore } from './access-store.ts'
 import { createApp } from './app.ts'
 import { readServerEnv, type ServerEnv } from './config.ts'
 import { appCredentials } from './github.ts'
@@ -33,6 +34,8 @@ interface Database {
   org: OrgRoles
   /** The roles from the source of KILN_ROLES. */
   grants: GrantSource
+  /** The grants for the Access pages, only with KILN_ROLES=benchdog. */
+  accessStore?: AccessStore
 }
 
 /** Runs `start` once. A start that fails runs again at the next call. */
@@ -85,13 +88,15 @@ const startDatabase = once(async (source): Promise<Database> => {
   const pool = new pg.Pool(poolConfig(config))
   pool.on('error', error => logError(`kiln server: an idle connection failed: ${error.message}`))
   const org = orgRolesOf(env, (input, init) => globalThis.fetch(input, init))
-  const grants = rolesSource(env.KILN_ROLES, org, pgAuthzStore(drizzle({ client: pool })))
-  return { env, db: databaseOn(pool), pool, direct, org, grants }
+  const store = pgAuthzStore(drizzle({ client: pool }))
+  const grants = rolesSource(env.KILN_ROLES, org, store)
+  const accessStore = env.KILN_ROLES === 'benchdog' ? { accessStore: { store, org } } : {}
+  return { env, db: databaseOn(pool), pool, direct, org, grants, ...accessStore }
 })
 
 /** The HTTP routes of this instance: GET /health, POST /session, the flags and Operate. */
 export const startServer = once(async (source): Promise<Hono> => {
-  const { env, db, pool, org, grants } = await startDatabase(source)
+  const { env, db, pool, org, grants, accessStore } = await startDatabase(source)
   // Each sign-in says it too, but a server with no sign-in yet says nothing.
   appCredentials({ env, log: logLine }, 'kiln server')
   const flagEnv = readFlagEnv(source)
@@ -105,6 +110,7 @@ export const startServer = once(async (source): Promise<Hono> => {
     flagEnv,
     ...(waffle ? { waffleQuery: async (sql: string) => (await waffle.query(sql)).rows } : {}),
     grants,
+    ...(accessStore ? { accessStore } : {}),
     isMember: org.isMember,
     fetch: (input, init) => globalThis.fetch(input, init),
     tracker: await publishingTracker(env, db, pool, grants),

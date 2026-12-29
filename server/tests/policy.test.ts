@@ -105,11 +105,26 @@ describe('the policy of Kiln', () => {
           expect([permission, tenant, decision.allow]).toEqual([
             permission,
             tenant,
-            (DASHBOARD_ROLES[role] as readonly string[]).includes(permission),
+            (DASHBOARD_ROLES[role] as readonly string[]).includes(permission) &&
+              // Only an owner writes a grant, so an admin cannot make themselves an owner.
+              !['authz.grant.write', 'authz.role.write'].includes(permission),
           ])
         }
       expect((await decide(grants, 'dee', 'kiln.cycle.read', 'KLN')).allow).toBe(false)
     })
+
+  it('gives each Lumberyard role its one permission, and an owner of Kiln each one', async () => {
+    const permissions = ['lumberyard.owner', 'lumberyard.editor', 'lumberyard.member']
+    for (const permission of permissions) {
+      const role = permission.replace('.', '-')
+      const allowed = []
+      for (const asked of [...permissions, ...KILN_PERMISSIONS, ...DASHBOARD_PERMISSIONS])
+        if ((await decide([{ subject: 'lee', role }], 'lee', asked)).allow) allowed.push(asked)
+      expect([role, allowed]).toEqual([role, [permission]])
+      const owner = [{ subject: 'joe', role: Role.Owner }]
+      expect((await decide(owner, 'joe', permission)).allow).toBe(true)
+    }
+  })
 
   it('gives a team role with no tenant its permissions in each team: the role of kiln-members', async () => {
     const grants = [{ subject: 'bo', role: Role.TeamMember }]

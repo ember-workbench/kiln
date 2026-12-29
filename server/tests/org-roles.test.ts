@@ -215,6 +215,22 @@ describe('the members of the GitHub org', () => {
   })
 })
 
+describe('the list of the members of the org', () => {
+  it('gives each member with the role in the org, from each page', async () => {
+    const many = Array.from({ length: 130 }, (_, i) => `m${i}`)
+    const { roles } = rolesOf({ owners: ['Joe'], members: many, pending: ['pat'] })
+    expect(await roles.members()).toEqual([
+      { login: 'Joe', role: 'admin' },
+      ...many.map(login => ({ login, role: 'member' })),
+    ])
+  })
+
+  it('throws a GitHubOrgError when GitHub fails', async () => {
+    const { roles } = rolesOf({ owners: ['joe'], failing: 502 })
+    await expect(roles.members()).rejects.toBeInstanceOf(GitHubOrgError)
+  })
+})
+
 describe('the cache of the memberships', () => {
   it('asks GitHub one time for each login in 4 minutes, in any case and at the same time', async () => {
     const { roles, github, later } = rolesOf({ members: ['Lee'] })
@@ -267,6 +283,19 @@ describe('the roles from the grants of Benchdog, behind the org', () => {
     await store.grant({ subject: 'octocat', role: Role.Viewer, effect: 'deny' })
     expect(await rolesIn(source, 'KLN', 'OctoCat')).toEqual([Role.TeamMember])
     expect(await rolesIn(source, 'ENG', 'OctoCat')).toEqual([])
+  })
+
+  it('lets an owner by a grant into each team, as the team kiln-admins does', async () => {
+    const { source, store } = benchdogOf({ members: ['lee', 'bo', 'cy'] })
+    await store.grant({ subject: 'lee', role: Role.Owner })
+    expect(await rolesIn(source, 'KLN', 'lee')).toEqual([Role.Owner, Role.TeamAdmin])
+    // A deny grant of the owner role takes the two away. One of the team role takes that one.
+    await store.grant({ subject: 'bo', role: Role.Owner })
+    await store.grant({ subject: 'bo', role: Role.Owner, effect: 'deny' })
+    expect(await rolesIn(source, 'KLN', 'bo')).toEqual([])
+    await store.grant({ subject: 'cy', role: Role.Owner })
+    await store.grant({ subject: 'cy', role: Role.TeamAdmin, effect: 'deny' })
+    expect(await rolesIn(source, 'KLN', 'cy')).toEqual([Role.Owner])
   })
 
   it('gives a member with no grant no role', async () => {
