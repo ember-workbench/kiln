@@ -2,7 +2,7 @@
 // flags of Kiln (FR-2), Operate (FR-3, WI-6), the export (FR-13, WI-12) and the poll of the flag
 // sources (a cron job).
 // It logs the method, the path, the status and the time, and never a token or a body.
-import { GitHubOrgError } from '@benchdog-ts/authz'
+import { effectiveRoles, GitHubOrgError } from '@benchdog-ts/authz'
 import { verifyWebhookSignature } from '@benchdog-ts/core'
 import { authz } from '@benchdog-ts/hono/authz'
 import { Hono, type ErrorHandler, type MiddlewareHandler } from 'hono'
@@ -36,7 +36,7 @@ import { createAccess, need, ROLES_UNAVAILABLE, type Need } from './access.ts'
 import { corsAllowHeaders } from '@kiln/telemetry'
 import { observeStoreOf, requestSpans } from './telemetry.ts'
 import type { GrantSource } from './org-roles.ts'
-import { hasRole, Permission, rolesIn, TEAM_ROLES } from './policy.ts'
+import { hasRole, Permission, TEAM_ROLES } from './policy.ts'
 import { OPS_TEAM, WORKSPACE, type Tracker } from './tracker.ts'
 
 /** The body of POST /session (Kiln Tracker PRD, "API"). */
@@ -64,8 +64,8 @@ export interface ServerDeps {
   /** A read-only query on the database of Waffle, when KILN_WAFFLE_DATABASE_URL is set. */
   waffleQuery?: (sql: string) => Promise<unknown[]>
   /**
-   * The grants of each login for Benchdog Authz, from the teams of the GitHub org (`orgRoles`,
-   * ADR "Kiln takes roles from GitHub org teams"). The server writes no grant.
+   * The grants of each login for Benchdog Authz, from the source of KILN_ROLES (`rolesSource`).
+   * The server writes no grant.
    */
   grants: GrantSource
   /** True for a member of the GitHub org (`orgRoles`): the rule of the author of FR-15. */
@@ -122,9 +122,12 @@ async function teamsWithRole(db: KilnDatabase, grants: GrantSource, login: strin
     .select('team')
     .union(db.selectFrom('key_teams').select('team').where('workspace', '=', WORKSPACE))
     .execute()
+  if (rows.length === 0) return []
+  const held = await grants.grantsFor(login)
   const teams: string[] = []
   for (const team of new Set(rows.map(row => row.team)))
-    if (hasRole(await rolesIn(grants, team, login), TEAM_ROLES)) teams.push(team)
+    if (hasRole(effectiveRoles({ id: login }, [], held, { tenant: team }), TEAM_ROLES))
+      teams.push(team)
   // The app opens the first team, so the team of Benchdog (OPS, WI-18) goes last.
   return teams.sort((a, b) => Number(a === OPS_TEAM) - Number(b === OPS_TEAM) || a.localeCompare(b))
 }

@@ -1,8 +1,8 @@
 // The Dovetail rooms of the tracker: one room `team:<KEY>` for each team (Kiln Tracker PRD,
-// "GET /dovetail/ws"). A session joins and writes a room only when the teams of the GitHub org
-// give its login a role of the team (ADR "Kiln takes roles from GitHub org teams"). At each join,
+// "GET /dovetail/ws"). A session joins and writes a room only when the source of
+// KILN_ROLES (`org-roles.ts`) gives its login a role of the team. At each join,
 // the server writes the room member row and the role of the team document from that role, so
-// the app and `checkChange` read the role of GitHub. The tracker (WI-12) checks each update,
+// the app and `checkChange` read the role of now. The tracker (WI-12) checks each update,
 // gives the keys and projects the documents.
 import { createDovetailServer, type DovetailServer, type RoomAction } from '@dovetail-ts/server'
 import {

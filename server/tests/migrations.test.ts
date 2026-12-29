@@ -8,7 +8,7 @@ import { NO_MIGRATIONS } from 'kysely/migration'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { verifyAuthzAuditChain } from '@benchdog-ts/authz'
 import { MIGRATIONS, migrateToLatest, migrator, type KilnDatabase } from '@kiln/db'
-import { BENCHDOG_MIGRATIONS, migrateServer } from '../src/migrate.ts'
+import { BENCHDOG_MIGRATIONS, benchdogMigrator, migrateServer } from '../src/migrate.ts'
 import { emptyDatabase, grantStoreOn } from './support.ts'
 
 const ALL = [...Object.keys(MIGRATIONS), ...Object.keys(BENCHDOG_MIGRATIONS)]
@@ -96,7 +96,8 @@ describe('the migrations of the server', () => {
         { team: 'ENG', login: 'bo', role: 'guest' },
       ])
       .execute()
-    await migrateServer(db, pglite)
+    const copied = await benchdogMigrator(db).migrateTo('2026_12_11_kiln_team_member_grants')
+    expect(copied.error).toBeUndefined()
     const store = grantStoreOn(pglite)
     const sorted = (await store.list()).sort((a, b) =>
       `${a.subject}${a.tenant}`.localeCompare(`${b.subject}${b.tenant}`),
@@ -113,10 +114,30 @@ describe('the migrations of the server', () => {
       ['authz.grant.create', 'kiln:migration', 'code'],
     ])
     expect((await verifyAuthzAuditChain(audit)).valid).toBe(true)
-    // A second start copies nothing again: the migration ran.
-    await store.revoke({ subject: 'bo', role: 'team-guest', tenant: 'ENG' })
+  })
+
+  it('revoke each old grant with an audit entry, and keep each grant of after that', async () => {
+    await migrateToLatest(db)
+    await db
+      .insertInto('kiln_team_members')
+      .values({ team: 'KLN', login: 'ana', role: 'admin' })
+      .execute()
+    await benchdogMigrator(db).migrateTo('2026_12_11_kiln_team_member_grants')
+    const store = grantStoreOn(pglite)
+    // A grant of the old KILN_OWNERS, as the server of before ADR 0014 wrote it.
+    await store.grant({ subject: 'mallory', role: 'owner' })
     await migrateServer(db, pglite)
-    expect((await store.list()).length).toBe(2)
+    expect(await store.list()).toEqual([])
+    const audit = await store.auditLog()
+    expect(audit.slice(2).map(entry => [entry.action, entry.actor.id])).toEqual([
+      ['authz.grant.delete', 'kiln:migration'],
+      ['authz.grant.delete', 'kiln:migration'],
+    ])
+    expect((await verifyAuthzAuditChain(audit)).valid).toBe(true)
+    // A second start copies nothing and revokes nothing: the migrations ran.
+    await store.grant({ subject: 'bo', role: 'team-member' })
+    expect(await migrateServer(db, pglite)).toEqual([])
+    expect((await store.list()).map(grant => grant.subject)).toEqual(['bo'])
   })
 
   it('give the Dovetail stores their tables', async () => {

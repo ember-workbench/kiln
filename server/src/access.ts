@@ -1,7 +1,7 @@
 // The access of the Kiln server (plan docs/plans/benchdog-iam.md, D3 and D4): who asks, and the
 // checks of Benchdog Authz. Each guard of a route asks `need` for one permission of the policy
-// (`policy.ts`). The teams of the GitHub org are the one source of truth for the roles
-// (`org-roles.ts`, ADR "Kiln takes roles from GitHub org teams"). The server writes no grant.
+// (`policy.ts`). KILN_ROLES selects the one source of the roles (`org-roles.ts`): the teams of the
+// GitHub org, or the grants of Benchdog behind the org. The server writes no grant.
 //
 // - The principal of a request: the Kiln session of the bearer header, the session cookie of the
 //   dashboard (only on the routes that allow it), or the service token (KILN_BENCHDOG_TOKEN).
@@ -13,6 +13,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import {
   authorize,
   createAuthz,
+  effectiveRoles,
   GitHubOrgError,
   memoryEngine,
   type Authz,
@@ -135,11 +136,14 @@ export function createAccess(options: AccessOptions): Access {
       grants = await options.grants.grantsFor(subject)
     } catch (error) {
       owners.delete(subject.toLowerCase())
-      if (error instanceof GitHubOrgError) options.log(`roles: ${error.message}`)
+      // A Drizzle error has the SQL and the login. The error of Postgres is its cause.
+      const shown = error instanceof GitHubOrgError ? error : ((error as Error).cause ?? error)
+      options.log(`roles: ${shown instanceof Error ? shown.message : 'the lookup failed'}`)
       throw error
     }
     owners.set(subject.toLowerCase(), {
-      owner: grants.some(grant => grant.role === Role.Owner && grant.effect !== 'deny'),
+      // With no tenant, and with the deny grants applied, as the policy does.
+      owner: effectiveRoles({ id: subject }, [], grants, {}).includes(Role.Owner),
       at: options.now(),
     })
     return grants
@@ -205,7 +209,7 @@ export async function need(
     attributes: {},
   })
   // Authz denies with the reason ERROR when the lookup of the roles fails (fail closed). The
-  // policy has no condition, so only the GitHub lookup gives this reason.
+  // policy has no condition, so only the lookup of the roles gives this reason.
   if (outcome.status === 403 && outcome.decision.reason === 'ERROR')
     throw new HTTPException(503, { message: ROLES_UNAVAILABLE })
   if (outcome.status === 401) throw new HTTPException(401, { message: 'Sign in first' })

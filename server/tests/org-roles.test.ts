@@ -3,11 +3,12 @@
 // Authz from `githubOrgRoles` of @benchdog-ts/authz. The fake GitHub API is in github-org.ts.
 import { describe, expect, it } from 'vitest'
 import { GitHubOrgError, MemoryGrantStore } from '@benchdog-ts/authz'
-import { orgRoles } from '../src/org-roles.ts'
+import { benchdogRoles, orgRoles, rolesSource } from '../src/org-roles.ts'
 import { Role, rolesIn, SERVICE_ID } from '../src/policy.ts'
 import { fakeGitHub, GITHUB_API, INSTALLATION_TOKEN, ORG, type FakeOrg } from './github-org.ts'
 
 const FIVE_MINUTES = 5 * 60_000
+const FOUR_MINUTES = 4 * 60_000
 
 function rolesOf(org: FakeOrg = {}) {
   const github = fakeGitHub(org)
@@ -182,6 +183,13 @@ describe('the members of the GitHub org', () => {
     )
   })
 
+  it('sees a new member at once: a pull request asks one time only', async () => {
+    const { roles, github } = rolesOf()
+    expect([await roles.membership('lee'), await roles.isMember('lee')]).toEqual([null, false])
+    github.org.members = ['lee']
+    expect(await roles.isMember('lee')).toBe(true)
+  })
+
   it('gives false for a pending invitation, for another login and for a bot', async () => {
     const { roles } = rolesOf({ teams: TEAMS, pending: ['pat'] })
     for (const login of ['pat', 'octocat', 'dependabot[bot]'])
@@ -204,5 +212,114 @@ describe('the members of the GitHub org', () => {
       },
     })
     await expect(closed.isMember('joe')).rejects.toThrow(GitHubOrgError)
+  })
+})
+
+describe('the cache of the memberships', () => {
+  it('asks GitHub one time for each login in 4 minutes, in any case and at the same time', async () => {
+    const { roles, github, later } = rolesOf({ members: ['Lee'] })
+    expect(await Promise.all(['lee', 'Lee'].map(login => roles.membership(login)))).toEqual([
+      'member',
+      'member',
+    ])
+    later(FOUR_MINUTES - 1)
+    expect(await roles.membership('LEE')).toBe('member')
+    expect(github.calls.length).toBe(1)
+    github.org.members = []
+    later(1)
+    expect(await roles.membership('lee')).toBeNull()
+    expect(github.calls.length).toBe(2)
+  })
+
+  it('keeps no failed answer, and forgets a login after invalidate', async () => {
+    const { roles, github } = rolesOf({ owners: ['joe'], failing: 502 })
+    await expect(roles.membership('joe')).rejects.toBeInstanceOf(GitHubOrgError)
+    github.org.failing = undefined
+    expect(await roles.membership('joe')).toBe('admin')
+    github.org.owners = []
+    roles.invalidate('JOE')
+    expect(await roles.membership('joe')).toBeNull()
+  })
+
+  it('keeps at most 1000 logins', async () => {
+    const { roles, github } = rolesOf({ members: ['lee'] })
+    await roles.membership('lee')
+    for (let i = 0; i < 1000; i++) await roles.membership(`other-${i}`)
+    github.calls.length = 0
+    await roles.membership('lee')
+    expect(github.calls.length).toBe(1)
+  })
+})
+
+describe('the roles from the grants of Benchdog, behind the org', () => {
+  function benchdogOf(org: FakeOrg) {
+    const given = rolesOf(org)
+    const store = new MemoryGrantStore()
+    const reads: string[] = []
+    const grantsFor = (login: string) => (reads.push(login), store.grantsFor(login))
+    return { ...given, store, reads, source: benchdogRoles(given.roles, { grantsFor }) }
+  }
+
+  it('gives a member the stored grants, with the tenant and the deny, to the login as asked', async () => {
+    const { source, store } = benchdogOf({ members: ['OctoCat'] })
+    await store.grant({ subject: 'octocat', role: Role.TeamMember, tenant: 'KLN' })
+    await store.grant({ subject: 'octocat', role: Role.Viewer })
+    await store.grant({ subject: 'octocat', role: Role.Viewer, effect: 'deny' })
+    expect(await rolesIn(source, 'KLN', 'OctoCat')).toEqual([Role.TeamMember])
+    expect(await rolesIn(source, 'ENG', 'OctoCat')).toEqual([])
+  })
+
+  it('gives a member with no grant no role', async () => {
+    const { source } = benchdogOf({ members: ['lee'], teams: { 'kiln-admins': ['lee'] } })
+    expect(await source.grantsFor('lee')).toEqual([])
+  })
+
+  it('gives a login that is not an active member no role, also with a grant', async () => {
+    const { source, store, reads } = benchdogOf({ pending: ['pat'] })
+    for (const login of ['pat', 'mallory']) {
+      await store.grant({ subject: login, role: Role.Owner })
+      expect([login, await source.grantsFor(login)]).toEqual([login, []])
+    }
+    expect(reads).toEqual([])
+  })
+
+  it('gives an org owner the same grants as the teams do, and ignores the stored grants', async () => {
+    const { source, store, roles, reads } = benchdogOf({ owners: ['joe'] })
+    await store.grant({ subject: 'joe', role: Role.Owner, effect: 'deny' })
+    expect(await source.grantsFor('joe')).toEqual(await roles.grantsFor('joe'))
+    expect(reads).toEqual([])
+  })
+
+  it('ends each role within 4 minutes after the person leaves the org', async () => {
+    const { source, store, github, later } = benchdogOf({ members: ['lee'] })
+    await store.grant({ subject: 'lee', role: Role.TeamMember })
+    expect(await rolesIn(source, 'KLN', 'lee')).toEqual([Role.TeamMember])
+    github.org.members = []
+    later(FOUR_MINUTES)
+    expect(await rolesIn(source, 'KLN', 'lee')).toEqual([])
+  })
+
+  it('throws when GitHub fails or when the store fails (fail closed)', async () => {
+    const { source, store, github, roles } = benchdogOf({ members: ['lee'], failing: 502 })
+    await store.grant({ subject: 'lee', role: Role.TeamMember })
+    await expect(source.grantsFor('lee')).rejects.toBeInstanceOf(GitHubOrgError)
+    github.org.failing = undefined
+    const broken = benchdogRoles(roles, { grantsFor: () => Promise.reject(new Error('no store')) })
+    await expect(broken.grantsFor('lee')).rejects.toThrow('no store')
+  })
+
+  it('gives the service principal no grant, with no call to GitHub and no read', async () => {
+    const { source, github, reads } = benchdogOf({ owners: [SERVICE_ID] })
+    expect(await source.grantsFor(SERVICE_ID)).toEqual([])
+    expect([github.calls, reads]).toEqual([[], []])
+  })
+
+  it('is the source only when KILN_ROLES is benchdog', async () => {
+    const { roles, store } = benchdogOf({ teams: { 'kiln-members': ['bo'] } })
+    await store.grant({ subject: 'bo', role: Role.TeamGuest })
+    const roleOf = (from: 'github' | 'benchdog') =>
+      rolesIn(rolesSource(from, roles, store), 'KLN', 'bo')
+    expect(await roleOf('github')).toEqual([Role.TeamMember])
+    expect(await roleOf('benchdog')).toEqual([Role.TeamGuest])
   })
 })

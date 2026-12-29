@@ -30,6 +30,12 @@ describe('the settings of the server', () => {
     expect(serverManifest.keys.KILN_DATABASE_DIRECT_URL.kind).toBe('secret')
   })
 
+  it('read the source of the roles: github by default, or benchdog, and no other value', () => {
+    expect(readServerEnv(ENV).KILN_ROLES).toBe('github')
+    expect(readServerEnv({ ...ENV, KILN_ROLES: 'benchdog' }).KILN_ROLES).toBe('benchdog')
+    expect(() => readServerEnv({ ...ENV, KILN_ROLES: 'both' })).toThrow(/KILN_ROLES/)
+  })
+
   it('read the GitHub org and the team prefixes of the roles, with their defaults', () => {
     const env = readServerEnv(ENV)
     expect([env.KILN_GITHUB_ORG, env.KILN_TEAM_PREFIX, env.KILN_BENCHDOG_TEAM_PREFIX]).toEqual([

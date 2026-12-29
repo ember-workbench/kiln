@@ -1,8 +1,12 @@
-// The roles of Kiln and of the Benchdog dashboard come from the teams of the GitHub org (ADR
-// "Kiln takes roles from GitHub org teams", which replaces the role source of ADR 0009). The org
-// teams are the one source of truth: the server writes no grant. `githubOrgRoles` of
-// @benchdog-ts/authz does each GitHub call and the cache (5 minutes at most). This file only
-// maps its roles to the grants of the Kiln policy (`policy.ts`).
+// The source of the roles of Kiln and of the Benchdog dashboard. KILN_ROLES selects one
+// (`rolesSource`), and each guard, room and tracker check reads its roles from it:
+//
+// - `github` (`orgRoles`): the teams of the GitHub org (ADR "Kiln takes roles from GitHub org
+//   teams"). The server writes no grant.
+// - `benchdog` (`benchdogRoles`): the grants of Benchdog, only for an active member of the org.
+//
+// `githubOrgRoles` of @benchdog-ts/authz does the GitHub calls of the teams and their cache (5
+// minutes at most). This file maps its roles to the grants of the Kiln policy (`policy.ts`):
 //
 // - An org owner: `owner` and `team-admin` in each team, and the dashboard role `admin`.
 // - `<KILN_TEAM_PREFIX>admins`: `owner` and `team-admin` in each team.
@@ -47,16 +51,34 @@ export interface OrgRoles extends GrantSource {
    * when the login is in no team. Throws a `GitHubOrgError` when GitHub or the token fails.
    */
   isMember(login: string): Promise<boolean>
+  /**
+   * The role in the org of an active member: `admin` for an org owner. Null for another login.
+   * It keeps an answer for 4 minutes. Throws a `GitHubOrgError` when GitHub or the token fails.
+   */
+  membership(login: string): Promise<Membership>
   /** Removes one login, or each login, from the cache. */
   invalidate(login?: string): void
 }
+
+export type Membership = 'admin' | 'member' | null
+
+/** With the 1 minute that Lumberyard keeps a role, a person who leaves has no role in 5 minutes. */
+const MEMBERSHIP_MS = 4 * 60_000
+/** Any GitHub login can have a session, so the cache has a limit. */
+const MEMBERSHIPS_MAX = 1000
+
+/** The grants of an org owner, from each source: a wrong grant cannot lock an owner out. */
+const OWNER_ROLES = [Role.Owner, Role.TeamAdmin, Role.Admin] as const
+
+const grantsOf = (login: string, roles: readonly Role[]) =>
+  roles.map((role): Grant => ({ subject: login, role }))
 
 /**
  * GET /orgs/{org}/memberships/{username}, the first call of `githubOrgRoles`. That one gives no
  * role to a member with no team, so it cannot tell the member from another login.
  * https://docs.github.com/rest/orgs/members#get-organization-membership-for-a-user
  */
-async function isMember(options: OrgRolesOptions, login: string): Promise<boolean> {
+async function readMembership(options: OrgRolesOptions, login: string): Promise<Membership> {
   const path = `/orgs/${encodeURIComponent(options.org)}/memberships/${encodeURIComponent(login)}`
   const failed = (reason: unknown, status?: number) =>
     new GitHubOrgError(`GitHub GET ${path} failed: ${String(reason)}`, status ? { status } : {})
@@ -75,10 +97,34 @@ async function isMember(options: OrgRolesOptions, login: string): Promise<boolea
   } catch (error) {
     throw failed(error)
   }
-  if (res.status === 404) return false
+  if (res.status === 404) return null
   if (!res.ok) throw failed(res.status, res.status)
-  const membership = (await res.json().catch(() => null)) as { state?: unknown } | null
-  return membership?.state === 'active'
+  const body = (await res.json().catch(() => null)) as { state?: unknown; role?: unknown } | null
+  if (body?.state !== 'active') return null
+  return body.role === 'admin' ? 'admin' : 'member'
+}
+
+/** `readMembership` with a cache. Two calls at the same time make one GitHub call. */
+function cachedMembership(options: OrgRolesOptions) {
+  const now = options.now ?? Date.now
+  const cache = new Map<string, { answer: Promise<Membership>; at: number }>()
+  return {
+    membership(login: string): Promise<Membership> {
+      const key = login.toLowerCase()
+      const hit = cache.get(key)
+      if (hit && now() - hit.at < MEMBERSHIP_MS) return hit.answer
+      cache.delete(key)
+      if (cache.size >= MEMBERSHIPS_MAX) cache.delete(cache.keys().next().value!)
+      const entry = { answer: readMembership(options, login), at: now() }
+      cache.set(key, entry)
+      entry.answer.catch(() => {
+        if (cache.get(key) === entry) cache.delete(key)
+      })
+      return entry.answer
+    },
+    forget: (login?: string) =>
+      login === undefined ? cache.clear() : void cache.delete(login.toLowerCase()),
+  }
 }
 
 export function orgRoles(options: OrgRolesOptions): OrgRoles {
@@ -103,6 +149,7 @@ export function orgRoles(options: OrgRolesOptions): OrgRoles {
     roles: DASHBOARD_ROLES,
     ownerRole: Role.Admin,
   })
+  const { membership, forget } = cachedMembership(options)
 
   return {
     async grantsFor(login) {
@@ -116,12 +163,43 @@ export function orgRoles(options: OrgRolesOptions): OrgRoles {
       if (kilnRole === 'admin') roles.push(Role.Owner, Role.TeamAdmin)
       if (kilnRole === 'member') roles.push(Role.TeamMember)
       if (dashboardRole) roles.push(dashboardRole)
-      return roles.map((role): Grant => ({ subject: login, role }))
+      return grantsOf(login, roles)
     },
-    isMember: login => isMember(options, login),
+    membership,
+    // No cache: the hook asks one time for a pull request, so a new member must count at once.
+    isMember: async login => (await readMembership(options, login)) !== null,
     invalidate(login) {
       kiln.invalidate(login)
       dashboard.invalidate(login)
+      forget(login)
     },
   }
 }
+
+/**
+ * The grants of Benchdog, behind the GitHub org. A login that is not an active member has no
+ * grant, also when the store has one. An org owner has each role, and the store is not read. The
+ * store has each login in lower case, and the grants go to the login as asked: Authz compares
+ * the subject exactly. When GitHub or the store fails, it throws, so each caller refuses access.
+ */
+export function benchdogRoles(org: Pick<OrgRoles, 'membership'>, store: GrantSource): GrantSource {
+  return {
+    async grantsFor(login) {
+      // The role of the service token comes from the token only (D4).
+      if (login === SERVICE_ID) return []
+      const membership = await org.membership(login)
+      if (membership === null) return []
+      if (membership === 'admin') return grantsOf(login, OWNER_ROLES)
+      const grants = await store.grantsFor(login.toLowerCase())
+      return grants.map(grant => ({ ...grant, subject: login }))
+    },
+  }
+}
+
+/** The values of KILN_ROLES. */
+export const ROLES_FROM = ['github', 'benchdog'] as const
+export type RolesFrom = (typeof ROLES_FROM)[number]
+
+/** The one source of the roles of this server (KILN_ROLES). */
+export const rolesSource = (from: RolesFrom, org: OrgRoles, store: GrantSource): GrantSource =>
+  from === 'benchdog' ? benchdogRoles(org, store) : org

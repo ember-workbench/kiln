@@ -49,6 +49,11 @@ keys:
     kind: server
     type: string
     production: env:KILN_ALLOWED_ORIGINS
+  KILN_ROLES:
+    kind: server
+    type: enum
+    values: [github, benchdog]
+    default: github
   KILN_GITHUB_ORG:
     kind: server
     type: string

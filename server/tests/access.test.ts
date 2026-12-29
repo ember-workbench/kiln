@@ -165,6 +165,42 @@ describe('the access of the server', () => {
       ])
     })
 
+    it('tells no owner for a grant in one tenant, or with a deny grant', async () => {
+      const access = createAccess({
+        db,
+        grants: {
+          grantsFor: async subject =>
+            subject === 'ana'
+              ? [{ subject, role: Role.Owner, tenant: 'KLN' }]
+              : [
+                  { subject, role: Role.Owner },
+                  { subject, role: Role.Owner, effect: 'deny' },
+                ],
+        },
+        serviceToken: undefined,
+        now: () => T0,
+        log: () => {},
+      })
+      expect([await access.isOwner('ana'), await access.isOwner('bo')]).toEqual([false, false])
+    })
+
+    it('logs the cause of a store that fails, and not the SQL with the login', async () => {
+      const lines: string[] = []
+      // The error of Drizzle has the SQL, and the error of Postgres is its cause.
+      const failure = new Error('Failed query: select … params: ana', {
+        cause: new Error('the store did not answer'),
+      })
+      const access = createAccess({
+        db,
+        grants: { grantsFor: () => Promise.reject(failure) },
+        serviceToken: undefined,
+        now: () => T0,
+        log: line => void lines.push(line),
+      })
+      await expect(access.isOwner('ana')).rejects.toThrow(failure)
+      expect(lines).toEqual(['roles: the store did not answer'])
+    })
+
     it('forgets an owner after the cache period, and at once when the lookup fails', async () => {
       let now = T0
       let fail = false

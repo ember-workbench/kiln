@@ -385,7 +385,8 @@ The Electron binary downloads when it starts for the first time.
     group `owners` is the login when it is an owner. With no Benchdog, the payload is empty.
   - Access (plan `docs/plans/benchdog-iam.md`, ADR 0009 and ADR 0014): Benchdog Authz
     (`@benchdog-ts/authz`) decides each guard of Kiln and each permission of the Benchdog
-    dashboard. The teams of the GitHub org `KILN_GITHUB_ORG` give the roles (ADR 0014).
+    dashboard. `KILN_ROLES` selects the source of the roles (`rolesSource` of
+    `src/org-roles.ts`): `github` (the default, the teams of the GitHub org `KILN_GITHUB_ORG`, ADR 0014) or `benchdog` (the grants of Benchdog, only for an active member of the org).
     - `src/policy.ts` is the one policy. The role `owner` has no tenant: each `kiln.*`
       permission and each dashboard permission. `team-admin`, `team-member` and `team-guest` take
       the team key as the tenant, and a grant with no tenant applies in each team. A `team-guest`
@@ -397,7 +398,7 @@ The Electron binary downloads when it starts for the first time.
     - Each guard calls `need(c, access, Permission.X, '<message>', team)` of `src/access.ts`. Keep
       the status codes and the messages of a guard when you change it. A new guard gets a new
       permission `kiln.<resource>.<action>` in `Permission`, and a row in `tests/policy.test.ts`.
-    - The grant source is `orgRoles` (`src/org-roles.ts`): `githubOrgRoles` of
+    - With `github`, the grant source is `orgRoles` (`src/org-roles.ts`): `githubOrgRoles` of
       `@benchdog-ts/authz` for the prefix `KILN_TEAM_PREFIX` (`kiln-`) and for
       `KILN_BENCHDOG_TEAM_PREFIX` (`benchdog-`). Do not write a second copy of it. The map:
       - An org owner: `owner`, `team-admin` (no tenant) and the dashboard role `admin`.
@@ -406,8 +407,13 @@ The Electron binary downloads when it starts for the first time.
       - `benchdog-admins|approvers|editors|viewers`: `admin|approver|editor|viewer`. Two teams
         give the higher role.
       - Another login: no grant.
-    - The server writes no grant. `KILN_OWNERS` is gone. To give access, add the person to a team
-      of the org. To remove it, remove the person from the team: the role ends within 5 minutes
+    - With `benchdog`, the grant source is `benchdogRoles` (`src/org-roles.ts`) on the table
+      `benchdog_authz_grants`. A login that is not an active member of the org has no role, also
+      with a grant. An org owner has the same roles as with `github`, and the server ignores the
+      stored grants of an owner. Another member has the stored grants. The table has each login in
+      lower case. The server keeps a membership for 4 minutes, and it does not keep the grants.
+    - The server writes no grant. `KILN_OWNERS` is gone. With `github`, to give access, add the person to a
+      team of the org. To remove it, remove the person from the team: the role ends within 5 minutes
       (the cache of `githubOrgRoles`).
     - The GitHub calls use an installation token of the Kiln GitHub App on the org, with the
       organization permission Members: read only (`installationTokens` of `src/github-app.ts`,
@@ -436,7 +442,7 @@ The Electron binary downloads when it starts for the first time.
     answers 400 with the name of the org.
     - The Benchdog migrations have their own migrator (`kiln_benchdog_migration`): the tables of
       `@benchdog-ts/kysely`, `AUTHZ_TABLES_SQL`, and the copy of `kiln_team_members` into grants.
-      Since ADR 0014, nothing reads the grants of these tables.
+      `2026_12_28_kiln_revoke_old_grants` revokes each grant of before that date.
     - CSRF: an unsafe request under `/benchdog/` that signs in by the cookie must have the origin
       of `KILN_PUBLIC_URL`. On `/benchdog/*`, only that origin may call, with no CORS.
     - The sign-in (`src/benchdog-sign-in.ts`): `GET /benchdog/login` and `GET /benchdog/callback`

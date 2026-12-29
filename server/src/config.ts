@@ -5,12 +5,14 @@ import {
   checkEnv,
   defineManifest,
   int,
+  oneOf,
   secret,
   server,
   string,
   url,
   type EnvSource,
 } from '@till-ts/core'
+import { ROLES_FROM } from './org-roles.ts'
 
 const optional = { optional: true } as const
 
@@ -30,7 +32,12 @@ export const serverManifest = defineManifest({
   /** The origins of the PWA and of the desktop app (`kiln://app`), with commas. */
   KILN_ALLOWED_ORIGINS: server(string),
   /**
-   * The GitHub org whose teams give the roles of Kiln and of the Benchdog dashboard (ADR "Kiln
+   * The source of the roles of Kiln and of the Benchdog dashboard: `github` (the teams of the
+   * org) or `benchdog` (the grants of Benchdog, only for an active member of the org).
+   */
+  KILN_ROLES: server(oneOf(ROLES_FROM), 'github'),
+  /**
+   * The GitHub org of the roles of Kiln and of the Benchdog dashboard (ADR "Kiln
    * takes roles from GitHub org teams"). The Kiln GitHub App must be installed on it with the
    * organization permission Members: read. The pull requests in its repos move issues (FR-15).
    */
