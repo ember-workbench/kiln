@@ -16,7 +16,7 @@ process.env.TZ = 'America/New_York'
 // Chrome's sandbox can't start inside a container, or as root.
 const noSandbox = process.env.CI || process.getuid?.() === 0
 
-// `KILN_EMBER_SHARD=2/3` runs one shard of the tests (tests/helpers/shard.ts), as a job of CI.
+// `KILN_EMBER_SHARD=2/3` runs one shard of the tests (tests/helpers/shard-filter.ts), as a job of CI.
 const shard = process.env.KILN_EMBER_SHARD
 const query = shard ? `&shard=${encodeURIComponent(shard)}` : ''
 

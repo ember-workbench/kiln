@@ -1,3 +1,5 @@
+import * as QUnit from 'qunit'
+
 /** One shard of the tests: `index` is 1 to `count`. */
 export interface Shard {
   index: number
@@ -19,3 +21,9 @@ export function shardOf(search: string): Shard | null {
  */
 export const inShard = (testId: string, { index, count }: Shard): boolean =>
   parseInt(testId, 16) % count === index - 1
+
+/** The ID of each test of this page, from the list of QUnit. */
+export const testIds = (): string[] =>
+  (QUnit.config as unknown as { modules: { tests: { testId: string }[] }[] }).modules.flatMap(
+    module => module.tests.map(test => test.testId),
+  )

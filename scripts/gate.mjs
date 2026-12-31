@@ -64,7 +64,6 @@ export const SHARDS = Object.freeze({ controls: 6, ember: 3 })
  */
 export const PREPARE = Object.freeze({
   static: "pnpm --filter './packages/*' --if-present build",
-  unit: "pnpm --filter './packages/*' --if-present build",
   ember: "pnpm --filter './packages/*' --if-present build",
 })
 

@@ -37,7 +37,7 @@ run what one job runs, use `pnpm gate --part controls --shard 2/6`. For `control
 `pnpm gate --part site` first. When you add a step, put it in a part: `scripts/gate.test.mjs` fails
 for a step in no part, and for a part or a shard that `ci.yml` does not run. A shard of `controls`
 has some of the screens (`shardOf`); a shard of `ember` has some of the tests
-(`app/tests/helpers/shard.ts`).
+(`app/tests/helpers/shard-filter.ts`).
 
 The gate step `controls` (`scripts/demo-controls.mjs`, three-pane plan TP-9) is the click test of
 the demo. It serves `dist-site` of the site step on 127.0.0.1, opens each screen of `SCREENS` in
