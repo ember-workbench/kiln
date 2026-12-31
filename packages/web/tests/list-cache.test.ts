@@ -33,13 +33,15 @@ describe('ListCache: the last list of each account (board Loading B)', () => {
     const cache = new ListCache(store)
     await cache.put('joegaudet', 'created', LIST)
 
+    // Each buffer as text: a list that is not sealed shows here.
     const stored = [...store.values.values()].map(value =>
       value instanceof CryptoKey
         ? 'key'
         : JSON.stringify(value, (_k, v) =>
-            v instanceof Uint8Array || v instanceof ArrayBuffer ? 'bytes' : v,
+            v instanceof Uint8Array || v instanceof ArrayBuffer ? new TextDecoder().decode(v) : v,
           ),
     )
+    expect(store.values.has('list:joegaudet:created')).toBe(true)
     expect(stored.join(' ')).not.toContain('viewer')
     expect(stored.join(' ')).not.toContain('author:@me')
     const key = [...store.values.values()].find(value => value instanceof CryptoKey)

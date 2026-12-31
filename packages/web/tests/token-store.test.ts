@@ -14,9 +14,12 @@ describe('TokenStore (NFR-4)', () => {
     await new TokenStore(keys).seal('ghr_refresh')
 
     const stored = [...keys.values.values()]
-    expect(
-      JSON.stringify(stored, (_k, v: unknown) => (v instanceof Uint8Array ? [...v] : v)),
-    ).not.toContain('ghr_refresh')
+    const sealed = keys.values.get('refresh-token') as { iv: Uint8Array; data: ArrayBuffer }
+    expect(Object.keys(sealed).sort()).toEqual(['data', 'iv'])
+    // The bytes as text: JSON shows an ArrayBuffer as {}, also with the plain token in it.
+    expect(new TextDecoder().decode(sealed.data)).not.toContain('ghr_refresh')
+    // AES-GCM adds a tag of 16 bytes to the text.
+    expect(sealed.data.byteLength).toBe('ghr_refresh'.length + 16)
     const key = stored.find((value): value is CryptoKey => value instanceof CryptoKey)
     expect(key?.extractable).toBe(false)
     await expect(crypto.subtle.exportKey('raw', key!)).rejects.toThrow()

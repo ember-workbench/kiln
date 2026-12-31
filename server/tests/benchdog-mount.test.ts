@@ -330,8 +330,11 @@ describe('the Benchdog admin API and dashboard in the Kiln server', () => {
         'text/javascript; charset=utf-8',
       ])
       for (const path of [
+        // `Request` removes these dot segments, so the path is not under /benchdog/.
         '/benchdog/../package.json',
         '/benchdog/%2e%2e/index.js',
+        // An encoded slash stays, so this path goes to the files of the dashboard.
+        '/benchdog/..%2fpackage.json',
         '/benchdog/nope.js',
       ])
         expect([path, (await call('GET', path)).status]).toEqual([path, 404])

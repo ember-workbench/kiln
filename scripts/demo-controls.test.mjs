@@ -9,6 +9,7 @@ import {
   KEYS,
   leaving,
   readArgs,
+  routeProblem,
   SCREENS,
   summary,
   withNth,
@@ -69,6 +70,16 @@ test('the loading screens have the query of the demo page before the route', () 
   )
   assert.equal(demoUrl(DEMO, '/?view=cards'), `${DEMO}#/?view=cards`)
   assert.equal(demoUrl(DEMO, '?loading=first#/'), `${DEMO}?loading=first#/`)
+})
+
+test('a screen whose route goes to another screen is a problem', () => {
+  assert.equal(routeProblem('/plans', `${DEMO}#/plans`), null)
+  assert.equal(routeProblem('/?view=cards', `${DEMO}#/?view=cards`), null)
+  assert.equal(routeProblem('?tracker=on#/issues', `${DEMO}?tracker=on#/issues`), null)
+  const spaces = '?tracker=on#/issues/stick?project=Playwright%20driver'
+  assert.equal(routeProblem(spaces, `${DEMO}${spaces}`), null)
+  assert.equal(routeProblem('/plans', `${DEMO}#/`), 'the route /plans went to /')
+  assert.equal(routeProblem('/?list=inbox', `${DEMO}#/`), 'the route /?list=inbox went to /')
 })
 
 test('a control has an effect when a part of the snapshot changes', () => {
