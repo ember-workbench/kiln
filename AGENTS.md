@@ -29,8 +29,15 @@ build (`scripts/check-pwa.mjs`: the policy, the manifest, the shell list, no `Fa
 scripts of the page at 435,639 bytes with gzip or less, rebuild NFR-1), the check of the guide
 build (`scripts/check-guide.mjs`), lint,
 typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome), then the
-Ember tests of the guide (`docs-app`). CI runs
-`pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step.
+Ember tests of the guide (`docs-app`). `pnpm gate --from <step>` starts at one step.
+
+CI runs the same steps in parts, at the same time: one job for each part of `PARTS`, and one job for
+each shard of `SHARDS` (`scripts/gate.mjs`). The job `gate` passes only when each part passes. To
+run what one job runs, use `pnpm gate --part controls --shard 2/6`. For `controls` and `demo`, run
+`pnpm gate --part site` first. When you add a step, put it in a part: `scripts/gate.test.mjs` fails
+for a step in no part, and for a part or a shard that `ci.yml` does not run. A shard of `controls`
+has some of the screens (`shardOf`); a shard of `ember` has some of the tests
+(`app/tests/helpers/shard.ts`).
 
 The gate step `controls` (`scripts/demo-controls.mjs`, three-pane plan TP-9) is the click test of
 the demo. It serves `dist-site` of the site step on 127.0.0.1, opens each screen of `SCREENS` in
