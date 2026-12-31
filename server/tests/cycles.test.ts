@@ -222,7 +222,9 @@ describe('GET /cycles', () => {
 
   it('sends no token and no URL of a source', async () => {
     const { app } = server()
-    const text = await (await get(app, 'joegaudet')).text()
+    const res = await get(app, 'joegaudet')
+    expect(res.status).toBe(200)
+    const text = await res.text()
     expect(text).not.toContain(BENCHDOG_TOKEN)
     expect(text).not.toContain(WAFFLE_TOKEN)
     expect(text).not.toContain('https://')

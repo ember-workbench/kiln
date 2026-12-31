@@ -123,6 +123,9 @@ describe('the service worker of the PWA (FR-4, NFR-4, NFR-8)', () => {
 
     for (const url of [
       'https://api.github.com/graphql',
+      // A path of the shell on another origin: only the origin check keeps it out.
+      'https://kiln-auth.ember-workbench.dev/',
+      'https://api.github.com/assets/app-3f2a.js',
       'https://kiln-auth.ember-workbench.dev/auth/refresh',
       `${ORIGIN}/docs/index.html`,
       `${ORIGIN}/assets/not-in-the-shell.js`,

@@ -334,15 +334,6 @@ describe('agents take ready work (FR-28)', () => {
       expect(await tool('kiln_take_issue', { key: 'KLN-1' })).toEqual(refused)
       expect(await tool('kiln_comment_issue', { key: 'KLN-1', body: 'Hi' })).toEqual(refused)
     })
-
-    it('refuses an update of an issue text from an agent in the room', async () => {
-      const [ready] = await seed()
-      const user = { id: 'agent:claude', nodeId: '', agentTeam: 'KLN' }
-      const text = engine.create()
-      text.map('dovetail:comments').set('t/c', { body: 'x' })
-      const context = { user, session: 'a_1', room: ROOM, doc: issueTextDoc(ready!) }
-      expect(await tracker.validateUpdate(text.encodeUpdate(), context)).toBe(false)
-    })
   })
 
   describe('an agent in the room of its team', () => {

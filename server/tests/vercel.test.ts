@@ -23,7 +23,7 @@ describe('the Vercel adapter', () => {
 })
 
 describe('vercel.json', () => {
-  it('sends each route to a function of api/, and polls the flags with a cron job', async () => {
+  it('sends each path of its rewrites to a function of api/, and polls the flags with a cron job', async () => {
     const { readFileSync, existsSync } = await import('node:fs')
     const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
       rewrites: { source: string; destination: string }[]
@@ -32,20 +32,23 @@ describe('vercel.json', () => {
     for (const { destination } of config.rewrites)
       expect(existsSync(new URL(`..${destination}.ts`, import.meta.url))).toBe(true)
     const sources = config.rewrites.map(rewrite => rewrite.source)
-    expect(sources).toEqual(
-      expect.arrayContaining([
-        '/flags',
-        '/teams',
-        '/teams/:path*',
-        '/operate',
-        '/operate/:path*',
-        '/export',
-        '/hooks/:path*',
-        '/metrics',
-        '/scribe/:path*',
-        '/mcp',
-      ]),
-    )
+    // Each rewrite, so one that goes away fails here. The app has routes with no rewrite.
+    expect(sources).toEqual([
+      '/session',
+      '/health',
+      '/dovetail/:path*',
+      '/flags',
+      '/metrics',
+      '/teams',
+      '/teams/:path*',
+      '/operate',
+      '/operate/:path*',
+      '/export',
+      '/scribe/:path*',
+      '/hooks/:path*',
+      '/cron/flags',
+      '/mcp',
+    ])
     // The Linear link, the Linear edits and the imports are POST routes under /teams (WI-24).
     const teams = await import('../api/teams.ts')
     expect(typeof teams.POST).toBe('function')

@@ -150,10 +150,11 @@ module('Acceptance | Types, fields, templates and rules (Kiln Tracker WI-26)', f
   })
 
   test('a new issue comes from a template (FR-29)', async function () {
+    let bug = ''
     const { settings, team } = await openParity(this.owner, {
       url: '/issues/settings',
       change: doc => {
-        const bug = issueTypes(doc)[0]!.id
+        bug = issueTypes(doc)[0]!.id
         doc.saveTemplate(
           { name: 'Bug report', type: bug, title: 'Bug: ', priority: Priority.High, labels: [] },
           me,
@@ -163,12 +164,14 @@ module('Acceptance | Types, fields, templates and rules (Kiln Tracker WI-26)', f
 
     await settings.chooseTab('Templates')
     await settings.useTemplate('Bug report', 'Bug: the login fails')
-    await value(() =>
-      [...team.handle.map('issues').entries()]
-        .filter(([key]) => key.endsWith('/title'))
-        .map(([, title]) => title)
-        .includes('Bug: the login fails'),
-    ).should.equal(true)
+    // The new issue has the type and the priority of the template, not only the title.
+    const made = () => {
+      const issues = team.handle.map('issues')
+      const [key] = [...issues.entries()].find(([, v]) => v === 'Bug: the login fails') ?? ['none/']
+      const id = key.split('/')[0]!
+      return ['title', 'type', 'priority'].map(field => issues.get(`${id}/${field}`))
+    }
+    await value(made).should.eql(['Bug: the login fails', bug, Priority.High.value])
     await a11yAuditChecked()
   })
 

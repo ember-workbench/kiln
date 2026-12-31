@@ -48,8 +48,8 @@ describe('the access of the server', () => {
       token: async () => INSTALLATION_TOKEN,
       fetch: github.fetch,
     })
-  const accessOf = (token: string | undefined = SERVICE_TOKEN) =>
-    createAccess({ db, grants: roles(), serviceToken: token, now: () => T0, log: () => {} })
+  const accessOf = () =>
+    createAccess({ db, grants: roles(), serviceToken: SERVICE_TOKEN, now: () => T0, log: () => {} })
   const can = async (login: string, permission: string, tenant?: string) => {
     const dot = permission.lastIndexOf('.')
     const decision = await accessOf().authz.can(userPrincipal(login), permission.slice(dot + 1), {
@@ -110,7 +110,13 @@ describe('the access of the server', () => {
     })
 
     it('reads no service token when the server has none', async () => {
-      const access = accessOf(undefined)
+      const access = createAccess({
+        db,
+        grants: roles(),
+        serviceToken: undefined,
+        now: () => T0,
+        log: () => {},
+      })
       expect(await access.principalOf(request({ authorization: 'Bearer ' }))).toBeNull()
       expect(await access.principalOf(request({ authorization: 'Bearer undefined' }))).toBeNull()
     })
