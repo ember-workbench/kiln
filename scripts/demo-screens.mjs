@@ -7,6 +7,7 @@
 // and at 2560 px wide, and on a phone of 390 by 844 px (FR-24): each screen of SCREENS of the
 // click test, then the page of each pull request of the demo. It fails when:
 //
+// - the route of a screen goes to another screen, or the screen still loads after 10 seconds;
 // - the main section of a screen has no text, or shows an empty state;
 // - a pull request page has an empty description, a tab bar with each count at 0, no commit, no
 //   check or no changed file, or a plan in the inspector that names no issue;
@@ -19,7 +20,7 @@ import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { SCREENS, demoUrl } from './demo-controls.mjs'
+import { SCREENS, demoUrl, routeProblem } from './demo-controls.mjs'
 import { chromium, serve } from './perf.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -339,6 +340,7 @@ async function check(page, demo, { name, route, pr }, width) {
   await page.goto(demoUrl(demo, route))
   await page.waitForSelector('[data-test-kiln-main]', { timeout: 20_000 })
   // A loading screen stays busy: it does not wait for the end of the read.
+  let busy = false
   if (!isLoading({ route }))
     await page
       .waitForFunction(
@@ -349,10 +351,13 @@ async function check(page, demo, { name, route, pr }, width) {
         undefined,
         { timeout: 10_000 },
       )
-      .catch(() => {})
+      .catch(() => (busy = true))
   await page.waitForTimeout(300)
   const read = await page.evaluate(readMain)
+  const moved = routeProblem(route, page.url())
   return [
+    ...(moved ? [moved] : []),
+    ...(busy ? ['the screen still loads after 10 seconds'] : []),
     ...mainProblems(read),
     ...(pr ? prProblems(read) : []),
     ...(FORMS.includes(name) ? [] : layoutProblems(read)),

@@ -87,6 +87,8 @@ export async function flow(page, demo, check, shot = async () => {}) {
   // A5: a choice is the answer. The PRD and its ADR have one approval each.
   await card.getByRole('button', { name: 'A skeleton row' }).click()
   await page.getByRole('button', { name: 'Approve' }).waitFor()
+  const answer = (await texts('foreman-turn-body')).at(-2) ?? 'no answer'
+  check('A5: the answer in the chat is the choice', answer === 'A skeleton row', answer)
   await shot('a5-adr')
   await approve('PRD Approved')
   await approve('ADRs 1 of 1')
