@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The Kiln server (Kiln Tracker WI-4): sessions from the token of the Kiln GitHub App, the Dovetail rooms of the teams with their checks and keys, the projection to Postgres and the export, as Vercel functions on Postgres.",
+  "description": "The Kiln server (Kiln Tracker WI-4): sessions from the token of the Kiln GitHub App, the Dovetail rooms of the teams with their checks and keys, the projection to Postgres and the export, as one Node server on Postgres.",
   "exports": {
     ".": "./src/index.ts"
   },

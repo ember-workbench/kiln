@@ -275,14 +275,14 @@ The Electron binary downloads when it starts for the first time.
        and the server of the PWA do not change.
     6. Run `node scripts/fw8.mjs --server https://kiln-auth.ember-workbench.dev`. Then remove the
        Vercel project.
-- `server`: the Kiln server of the tracker (Kiln Tracker WI-4), as Vercel functions with Hono on
-  the Postgres of `packages/db`.
+- `server`: the Kiln server of the tracker (Kiln Tracker WI-4), as one Node server with Hono on
+  the Postgres of `packages/db`. It runs on Railway (`server/Dockerfile`, `server/railway.json`).
   - `POST /session` checks the GitHub token of the app with `GET /user` and gives a session for
     one day. The database keeps the SHA-256 of the session token, and never the GitHub token.
     With `KILN_CLIENT_ID` and `KILN_CLIENT_SECRET`, `checkTokenApp` (`src/github.ts`) first asks
     GitHub if the token is of the Kiln GitHub App, and compares `app.client_id` of the answer.
     When one has no value, the log names the two, at the start and at each sign-in.
-  - `GET /dovetail/ws` (`api/dovetail.ts`) is the Dovetail server of `nodeServer`, with the
+  - `GET /dovetail/ws` (`src/standalone.ts`) is the Dovetail server of `nodeServer`, with the
     Postgres stores and the Postgres bus of `@dovetail-ts/server/postgres` (Dovetail ADR 0028).
     A session joins the room `team:<KEY>` only when the GitHub org gives its login a team role
     (see "Access" below). At each join, and at a write when the roles of GitHub changed, the room
@@ -306,7 +306,7 @@ The Electron binary downloads when it starts for the first time.
       snapshot of each document of the team rooms.
   - `src/config.ts` has the Till manifest of the settings. The first start of an instance runs
     the migrations on the direct URL, never on a pooler in transaction mode. Only `startRooms`
-    (the Dovetail function) opens the LISTEN of the bus, also on the direct URL.
+    opens the LISTEN of the bus, also on the direct URL.
   - `POST /session` reads its body as a Millwork value (`defineValue` of `@kiln/github`).
   - `GET /teams` gives the teams of the user of the session (Tracker WI-13), with `OPS` last,
     because the app opens the first team.
@@ -318,7 +318,7 @@ The Electron binary downloads when it starts for the first time.
     `moveByPullRequest` of `@kiln/tracker-docs`, as GitHub, in the lock of the team, then runs
     the pass. Open, open again and ready for review give In review. A merge into the default
     branch gives Done. A move only goes forward. A refused move is logged and answers 200. The
-    HTTP functions have a tracker whose bus only publishes: only `startRooms` opens the LISTEN.
+    HTTP routes have a tracker whose bus only publishes: only `startRooms` opens the LISTEN.
     - The author must have a role in the repo or the org, at open and at the merge
       (`authorMayMove`): a branch of the same repo (this includes the apps of the org), or
       `author_association` OWNER, MEMBER or COLLABORATOR. A pull request of a person with no role
@@ -508,10 +508,10 @@ The Electron binary downloads when it starts for the first time.
       `app.fetch` and never leave the process. `withAuditSinks` sends each audit entry to
       `benchdogHook` in the process: no webhook secret.
     - The Docker image copies the dashboard files and sets `KILN_BENCHDOG_DASHBOARD_DIR`.
-  - `GET /cron/flags` is the Vercel cron job of `vercel.json` (every 5 minutes, the Pro plan). It
-    needs `Bearer <CRON_SECRET>`. It polls Waffle, LaunchDarkly, Statsig and GrowthBook, and
-    keeps each `SnapshotHistory` in `kiln_flag_snapshots`, with the row locked from the read to
-    the write.
+  - `GET /cron/flags` is the poll of the flags. `src/main.ts` calls it every 5 minutes when
+    `CRON_SECRET` has a value. It needs `Bearer <CRON_SECRET>`. It polls Waffle, LaunchDarkly,
+    Statsig and GrowthBook, and keeps each `SnapshotHistory` in `kiln_flag_snapshots`, with the row
+    locked from the read to the write.
   - The gate step `migrations` runs `server/tests/migrations.test.ts` on PGlite. A PGlite takes
     seconds to start, so each test file starts one and empties it for each test.
 - `desktop`: the Electron main process (esbuild, CommonJS): the window, the preload script, the

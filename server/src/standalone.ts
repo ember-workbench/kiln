@@ -1,16 +1,15 @@
 // A Kiln server of your own (Kiln Tracker FR-30): one Node HTTP server for the routes of the app
-// and the Dovetail rooms, as the Docker image runs it. On Vercel, vercel.json sends each route to
-// its function, and a cron job polls the flags. Here, one process does both.
+// and the Dovetail rooms, as the Docker image runs it. The same process polls the flags.
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { getRequestListener } from '@hono/node-server'
 import { nodeServer, type DovetailServer } from '@dovetail-ts/server'
 import type { Hono } from 'hono'
 import type { KilnUser } from './sessions.ts'
 
-/** The path of the Dovetail rooms, as in vercel.json. */
+/** The path of the Dovetail rooms. */
 const ROOMS = '/dovetail'
 
-/** The time between two polls of the flags: 5 minutes, as the cron job of vercel.json. */
+/** The time between two polls of the flags: 5 minutes. */
 export const POLL_MS = 5 * 60 * 1000
 
 export interface Standalone {

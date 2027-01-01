@@ -116,7 +116,7 @@ export interface RoomsOptions {
   db: KilnDatabase
   /** The pool of the Dovetail stores and of the bus messages. */
   stores: PgQueryable
-  /** The LISTEN of the bus, on a direct connection: Vercel runs more than one instance. */
+  /** The LISTEN of the bus, on a direct connection. More than one instance can run. */
   listener: PgListener
   now: () => number
   /** Gets the refused updates and the failed passes of the tracker, with no content. */

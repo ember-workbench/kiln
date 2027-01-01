@@ -194,7 +194,7 @@ const RUN = new Map<string, Tool>([
   ],
 ])
 
-/** The MCP server of one request of an agent. It keeps no session (a Vercel function). */
+/** The MCP server of one request of an agent. It keeps no session. */
 function mcpServer(tracker: AgentTracker, agent: AgentOfTeam): Server {
   const server = new Server({ name: 'kiln', version: '1.0.0' }, { capabilities: { tools: {} } })
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }))

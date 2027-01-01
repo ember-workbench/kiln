@@ -1,5 +1,5 @@
-// The start of a Vercel instance: each part starts once, and a start that fails runs again at
-// the next request, so one failed cold start does not stop the instance.
+// The start of the server: each part starts once, and a start that fails runs again at the next
+// call.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MIGRATIONS } from '@kiln/db'
 import { once, startServer } from '../src/start.ts'

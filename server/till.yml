@@ -135,8 +135,7 @@ keys:
     kind: secret
     type: string
     optional: true
-  # The port, the host and the Collector of a server of your own (src/main.ts). Vercel does not
-  # read them.
+  # The port, the host and the Collector of the Node process (src/main.ts).
   PORT:
     kind: server
     type: int

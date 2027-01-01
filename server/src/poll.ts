@@ -1,6 +1,5 @@
-// GET /cron/flags: a Vercel cron job polls each polled flag source (Kiln Tracker WI-6). Vercel
-// sends the CRON_SECRET of the project as a bearer token
-// (https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs).
+// GET /cron/flags: polls each polled flag source (Kiln Tracker WI-6). The server calls it each 5
+// minutes (src/main.ts), with the CRON_SECRET as a bearer token.
 import { timingSafeEqual } from 'node:crypto'
 import { FlagSourceKind, SnapshotHistory, configuredSources } from '@kiln/flags'
 import type { KilnDatabase } from '@kiln/db'

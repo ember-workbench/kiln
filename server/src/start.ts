@@ -1,6 +1,5 @@
-// The start of the server on a Vercel instance. Each part starts once for each instance: the
-// settings, the migrations and the pool first, then the routes or the rooms. Only the function
-// of the rooms opens the LISTEN of the bus. Spike FW-1 checks this on Vercel with Neon.
+// The start of the server. Each part starts once for each instance: the settings, the migrations
+// and the pool first, then the routes and the rooms. Only the rooms open the LISTEN of the bus.
 import { pgListener, PostgresDocPersistence, PostgresServerBus } from '@dovetail-ts/server/postgres'
 import type { DovetailServer } from '@dovetail-ts/server'
 import { pgAuthzStore } from '@benchdog-ts/authz-drizzle'
@@ -120,7 +119,7 @@ export const startServer = once(async (source): Promise<Hono> => {
 })
 
 /**
- * The tracker of an HTTP function, for the moves of the GitHub hook (FR-15). Its bus only
+ * The tracker of the HTTP routes, for the moves of the GitHub hook (FR-15). Its bus only
  * publishes: only `startRooms` opens the LISTEN, and the rooms relay each move to the clients.
  */
 /** The webhooks out of each pass (FR-29), with the fetch of Node. */

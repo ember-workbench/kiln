@@ -95,8 +95,8 @@ export function connectionRoutes(
   const canDisconnect = Boolean(clientId && clientSecret)
 
   /**
-   * The writes of each user in the window, in the memory of this instance. A server of your own
-   * has one instance. On Vercel each instance counts on its own, so the limit is per instance.
+   * The writes of each user in the window, in the memory of this instance. With more than one
+   * instance, each one counts on its own, so the limit is per instance.
    */
   const writes = new Map<string, number[]>()
   const limited = (login: string): boolean => {

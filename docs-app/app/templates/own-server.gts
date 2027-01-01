@@ -11,8 +11,8 @@ import GuideStatus from 'docs-app/components/guide-status'
       the desktop app cannot use a server yet.
     </GuideStatus>
     <p>
-      The Kiln server runs on Vercel with Neon. You can also run it on your own computer or server,
-      with any Postgres. One Node process serves the routes and the rooms of the teams on one port.
+      The Kiln server runs on Railway. You can also run it on your own computer or server, with any
+      Postgres. One Node process serves the routes and the rooms of the teams on one port.
     </p>
 
     <h2>Start it with Docker Compose</h2>

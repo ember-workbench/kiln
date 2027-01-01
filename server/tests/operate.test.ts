@@ -514,7 +514,7 @@ describe('the flags of Kiln for the app (FR-2)', () => {
   })
 })
 
-describe('the poll of the flag sources (a Vercel cron job)', () => {
+describe('the poll of the flag sources (GET /cron/flags)', () => {
   let db: KilnDatabase
   beforeEach(async () => {
     db = (await migratedDatabase()).db
@@ -526,7 +526,7 @@ describe('the poll of the flag sources (a Vercel cron job)', () => {
       headers: secret ? { authorization: `Bearer ${secret}` } : {},
     })
 
-  it('answers 401 without the CRON_SECRET of Vercel', async () => {
+  it('answers 401 without the CRON_SECRET', async () => {
     const providers = fakeProviders()
     const { deps } = serverDeps(db, [], FLAG_ENV)
     deps.fetch = providers.fetch
@@ -553,7 +553,7 @@ describe('the poll of the flag sources (a Vercel cron job)', () => {
       switches: [{ name: 'maintenance', active: false }],
       samples: [{ name: 'log.sample', percent: '12.5' }],
     })
-    // A new app, as on a new Vercel instance: the history comes from Postgres.
+    // A new app, as after a restart: the history comes from Postgres.
     const again = createApp(deps)
     expect((await again.fetch(cron(CRON_SECRET))).status).toBe(200)
     const row = await db
