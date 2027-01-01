@@ -608,7 +608,6 @@ export default class IssuesPage extends Component {
 
   <template>
     {{! The page takes Mod+Z for the undo of this person. }}
-    {{! template-lint-disable no-invalid-interactive }}
     <div class='kiln-page' data-test-kiln-issues {{on 'keydown' this.onKey}}>
       <ShellToolbar>
         <:default><Breadcrumb class='kiln-crumbs kiln-issues-crumbs' as |b|>

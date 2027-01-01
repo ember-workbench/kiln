@@ -1280,7 +1280,6 @@ module('Integration | the Kiln harnesses', function (hooks) {
     const onClick = () => keys.push('click')
     await render(
       <template>
-        {{! template-lint-disable no-invalid-interactive }}
         <section data-test-kiln-issues style='color: #111; background: #fff' {{on 'keydown' onKey}}>
           <DropdownMenu @name='issues-more' as |m|>
             <Button aria-label='More' {{m.trigger}}>More</Button>
@@ -1596,7 +1595,6 @@ module('Integration | the Kiln harnesses', function (hooks) {
       <template>
         <div data-test-kiln-shell style='display: flex; color: #111; background: #fff'>
           <nav aria-label='Kiln' data-test-kiln-sidebar style='width: 314px'>Kiln</nav>
-          {{! template-lint-disable no-invalid-interactive }}
           <div
             role='separator'
             aria-label='Resize the sidebar'

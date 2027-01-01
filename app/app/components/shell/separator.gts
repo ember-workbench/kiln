@@ -98,7 +98,6 @@ export default class ShellSeparator extends Component<Signature> {
 
   <template>
     {{! A window splitter is a focusable separator with a value (WAI-ARIA 1.2). }}
-    {{! template-lint-disable no-invalid-interactive }}
     <div
       role='separator'
       class='kiln-bar-separator'

@@ -24,12 +24,18 @@ async function readBody(req: IncomingMessage, max: number): Promise<string> {
   return Buffer.concat(chunks).toString('utf8')
 }
 
-/** The Node request as a fetch Request. */
-async function toRequest(req: IncomingMessage, maxBody: number): Promise<Request> {
-  const method = req.method ?? 'GET'
+/** The headers of the Node request. A header with more than one value is one text. */
+function headersOf(req: IncomingMessage): Headers {
   const headers = new Headers()
   for (const [key, value] of Object.entries(req.headers))
     if (value !== undefined) headers.set(key, Array.isArray(value) ? value.join(', ') : value)
+  return headers
+}
+
+/** The Node request as a fetch Request. */
+async function toRequest(req: IncomingMessage, maxBody: number): Promise<Request> {
+  const method = req.method ?? 'GET'
+  const headers = headersOf(req)
   const body = method === 'GET' || method === 'HEAD' ? null : await readBody(req, maxBody)
   // A fixed base: the worker reads only the path, and a bad Host header must not break the URL.
   return new Request(new URL(req.url ?? '/', 'http://localhost'), { method, headers, body })

@@ -134,7 +134,7 @@ const Milestones: TOC<{ Args: { project: Project } }> = <template>
 </template>
 
 const MilestoneForm: TOC<{ Args: FormArgs }> = <template>
-  <form class='kiln-planning-form' {{on 'submit' @onSubmit}}>
+  <form class='kiln-planning-form' aria-label='Add a milestone' {{on 'submit' @onSubmit}}>
     <Field
       @id='kiln-milestone-name'
       @label='Milestone'
@@ -167,7 +167,7 @@ const Updates: TOC<{ Args: { project: Project } }> = <template>
 </template>
 
 const UpdateForm: TOC<{ Args: FormArgs }> = <template>
-  <form class='kiln-planning-form' {{on 'submit' @onSubmit}}>
+  <form class='kiln-planning-form' aria-label='Post an update' {{on 'submit' @onSubmit}}>
     <div class='kiln-planning-field'>
       <Label for='kiln-update-health'>Health</Label>
       <NativeSelect
@@ -244,7 +244,7 @@ export const NewProjectForms: TOC<{
   }
 }> = <template>
   <div class='kiln-planning-forms'>
-    <form class='kiln-planning-form' {{on 'submit' @onProject}}>
+    <form class='kiln-planning-form' aria-label='Make a project' {{on 'submit' @onProject}}>
       <Field
         @id='kiln-new-project'
         @label='New project'
@@ -276,7 +276,7 @@ export const NewProjectForms: TOC<{
       />
       <Button @size='sm' type='submit'>Make the project</Button>
     </form>
-    <form class='kiln-planning-form' {{on 'submit' @onInitiative}}>
+    <form class='kiln-planning-form' aria-label='Make an initiative' {{on 'submit' @onInitiative}}>
       <Field
         @id='kiln-new-initiative'
         @label='New initiative'

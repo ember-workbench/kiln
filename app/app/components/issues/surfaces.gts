@@ -120,7 +120,6 @@ export const IssueBoard: TOC<{
   }
 }> = <template>
   {{! Enter on a card opens the issue; the board itself keeps Space and the arrows. }}
-  {{! template-lint-disable no-invalid-interactive }}
   <div
     class='kiln-issues-board'
     style={{laneCount @lanes}}

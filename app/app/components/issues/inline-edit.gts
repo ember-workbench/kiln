@@ -125,7 +125,6 @@ export default class InlineEdit extends Component<Signature> {
   <template>
     {{#if this.open}}
       {{! The form takes Escape from its controls. }}
-      {{! template-lint-disable no-invalid-interactive }}
       <form
         class='kiln-edit-form'
         aria-label={{concat 'Edit ' @name}}
