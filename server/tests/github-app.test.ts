@@ -126,12 +126,13 @@ describe('the installation token of the Kiln GitHub App', () => {
   })
 
   it('never puts the key or the token in an error', async () => {
-    const { github, token } = tokensOf()
-    await token()
+    const { github, token, later } = tokensOf()
+    expect(await token()).toBe(INSTALLATION_TOKEN)
+    // The held token expired, and GitHub does not give the next one.
+    later(EXPIRES - T0)
     github.org.failing = 500
-    const later = tokensOf()
-    later.github.org.failing = 500
-    const error = await later.token().catch((caught: unknown) => String(caught))
+    const error = await token().catch((caught: unknown) => String(caught))
+    expect(error).toContain('GitHub answered 500 to POST')
     expect(error).not.toContain(PEM.slice(40, 80))
     expect(error).not.toContain(INSTALLATION_TOKEN)
   })

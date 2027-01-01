@@ -639,10 +639,17 @@ describe('the poll of the flag sources (a Vercel cron job)', () => {
   })
 
   it('gives the source that failed, and keeps the saved history', async () => {
-    const { deps } = serverDeps(db, [], FLAG_ENV)
+    const providers = fakeProviders()
+    const { deps, later } = serverDeps(db, [], FLAG_ENV)
+    deps.fetch = providers.fetch
+    expect((await createApp(deps).fetch(cron(CRON_SECRET))).status).toBe(200)
+    const saved = await db.selectFrom('kiln_flag_snapshots').selectAll().execute()
+    expect(saved.map(row => [row.source, row.polled_at.getTime()])).toEqual([['waffle', T0]])
+
+    later(300_000)
     deps.fetch = (async () => json({}, 503)) as typeof fetch
     const res = await createApp(deps).fetch(cron(CRON_SECRET))
     expect(await res.json()).toEqual({ polled: [], failed: ['waffle'] })
-    expect(await db.selectFrom('kiln_flag_snapshots').selectAll().execute()).toEqual([])
+    expect(await db.selectFrom('kiln_flag_snapshots').selectAll().execute()).toEqual(saved)
   })
 })

@@ -14,8 +14,8 @@
 // - A link to another page of the site (for example "About Kiln") must go to a file of the site.
 //
 // A control fails when it has no effect, or when a click acts on it and it shows the arrow cursor
-// (`arrowCursor`). The run fails on a console error, an uncaught error, or a request that leaves
-// 127.0.0.1.
+// (`arrowCursor`). The run fails on a console error, an uncaught error, a request that leaves
+// 127.0.0.1, a screen whose route goes to another screen, or a screen with no control of its own.
 import { existsSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -123,6 +123,16 @@ export function shardOf(screens, index, count) {
  */
 export function demoUrl(demo, route) {
   return route.startsWith('?') ? `${demo}${route}` : `${demo}#${route}`
+}
+
+/**
+ * The problem of a screen that shows the page of another route, or null. `url` is the address of
+ * the page after the load: a redirect shows a good page, so its content cannot tell.
+ */
+export function routeProblem(route, url) {
+  const wanted = route.slice(route.indexOf('#') + 1)
+  const at = new URL(url).hash.slice(1)
+  return decodeURI(at) === decodeURI(wanted) ? null : `the route ${wanted} went to ${at || '/'}`
 }
 
 /**
@@ -738,6 +748,10 @@ async function main() {
       const controls = await discover(scout, demo, route)
       const labels = new Set()
       seen.set(name, labels)
+      const moved = routeProblem(route, scout.page.url())
+      if (moved) runProblems.add(`${name}: ${moved}`)
+      if (!controls.some(control => !control.disabled && !control.shared))
+        runProblems.add(`${name}: the screen has no control of its own`)
       for (const control of controls) {
         labels.add(`${control.role}|${control.name}`)
         if (control.disabled) continue
@@ -821,6 +835,7 @@ async function main() {
   if (args.verbose)
     for (const r of results)
       console.log(`${r.pass ? 'pass' : 'FAIL'} ${r.screen} | ${r.label} | ${r.reason}`)
+  if (results.length === 0) runProblems.add('no control was checked')
   for (const line of summary(results)) console.log(line)
   for (const problem of runProblems) console.log(`FAIL ${problem}`)
   if (results.some(r => !r.pass) || runProblems.size > 0) process.exitCode = 1

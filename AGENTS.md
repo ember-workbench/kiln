@@ -47,14 +47,16 @@ visible effect. A button, a link, a summary, a tab, a toggle, a radio, a checkbo
 tree item and a select must show the pointer cursor, not the arrow (`arrowCursor`). Kiln gives
 them the pointer in `app/app/styles/cursor.css`. A link to another site must open a new tab with
 `noopener`. The step fails on a console error, an uncaught error, or a request that leaves
-127.0.0.1. `--screen <name>`, `--match <text>` and `--verbose` help while you work. The writes of
+127.0.0.1. It also fails when the route of a screen goes to another screen (`routeProblem`), or
+when a screen has no control of its own. `--screen <name>`, `--match <text>` and `--verbose` help while you work. The writes of
 the demo go to `DemoStore` of `@kiln/host` (`siteDemo()` in `app/app/stories/seed.ts`): Merge,
 the controls of Operate and the team livery change the answers until a reload.
 
 The gate step `screens` (`scripts/demo-screens.mjs`, three-pane plan TP-11) opens each screen of
 `SCREENS` and the page of each pull request of the demo (`DEMO_PRS`) at 1440 and 2560 px, and on a
 phone of 390 by 844 px. On the phone it fails on a side scroll, and on a main heading (`h1`) that is
-not in the first window (`phoneProblems`). At each width it fails
+not in the first window (`phoneProblems`). At each width it fails when the route goes to another
+screen, or when the screen still loads after 10 seconds. It also fails
 on an empty main section, an empty state, a PR page with an empty description, a tab bar with
 each count at 0, no commit, check or changed file, or a plan that names no issue. It also fails
 when the content uses less than 85% of the width of the centre pane, or leaves an empty block

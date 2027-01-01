@@ -366,14 +366,14 @@ describe('the routes with a host token', () => {
       const made = server()
       const { token, login, expires } = await roomToken(made, 'OctoCat')
       expect(token).toMatch(/^r_[A-Za-z0-9_-]{32}$/)
-      expect([login, expires]).toEqual(['OctoCat', ROOM_TOKEN_SECONDS])
+      expect([login, expires]).toEqual(['OctoCat', 60])
       const late = await roomToken(made, 'OctoCat')
       let now = T0
       const hooks = roomHooks(db, () => now, made.grants)
       expect(await hooks.authenticate(token)).toEqual({ id: 'OctoCat', nodeId: 'U_OctoCat' })
       // A copy of a token that opened a connection opens no second one.
       expect(await hooks.authenticate(token)).toBeNull()
-      now = T0 + ROOM_TOKEN_SECONDS * 1000
+      now = T0 + 60_000
       expect(await hooks.authenticate(late.token)).toBeNull()
       expect(made.logs.join('\n')).not.toContain(token)
     })

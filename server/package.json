@@ -34,7 +34,7 @@
     "@scribe-ts/server": "1.0.0",
     "@till-ts/core": "0.1.0",
     "drizzle-orm": "0.45.4",
-    "hono": "^4.13.23",
+    "hono": "^4.13.26",
     "kysely": "0.29.9",
     "pg": "8.23.1"
   },
