@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // `node scripts/demo-controls.mjs [--site dist-site] [--screen <name>] [--workers 6]
-//   [--channel chrome | --executable <path>]`: the click test of the demo (three-pane plan TP-9).
+//   [--shard 2/6] [--channel chrome | --executable <path>]`: the click test of the demo (three-pane plan TP-9).
 // The site step of the gate builds dist-site first.
 //
 // The script serves the site on 127.0.0.1 and opens the demo (`/demo/`) in Chromium. On each
@@ -21,6 +21,7 @@ import { availableParallelism } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { readShard } from './gate.mjs'
 import { chromium, serve } from './perf.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -79,6 +80,42 @@ export const SCREENS = Object.freeze([
   ['Loading B, repeat visit', '?loading=repeat#/'],
   ['Connections', '/settings/connections'],
 ])
+
+/**
+ * True for a loading screen (boards Loading A and Loading B): its read of the list does not end,
+ * so a wait for the end of the read only loses time.
+ */
+export const isLoading = route => route.startsWith('?loading=')
+
+/**
+ * The screens with many controls, and their count of controls. Another screen has about 25. A
+ * count that is old makes the shards less equal, and leaves no screen out.
+ */
+const CONTROLS_OF = {
+  Issues: 120,
+  'Stacks, Cards': 106,
+  'Stack page, harnessed #5': 48,
+  'Stacks, Tree': 46,
+  'Stack page, ember-lattice #12': 43,
+  'Issues, planning': 42,
+  'Stacks, Graph': 39,
+}
+
+/**
+ * The screens of the shard `index` of `count` (`--shard 2/6`): each screen, the one with the most
+ * controls first, goes to the shard with the fewest controls. So each screen is in one shard.
+ */
+export function shardOf(screens, index, count) {
+  const shards = Array.from({ length: count }, () => ({ screens: [], controls: 0 }))
+  const sizeOf = ([name]) => CONTROLS_OF[name] ?? 25
+  for (const screen of [...screens].sort((a, b) => sizeOf(b) - sizeOf(a))) {
+    const least = shards.reduce((a, b) => (b.controls < a.controls ? b : a))
+    least.screens.push(screen)
+    least.controls += sizeOf(screen)
+  }
+  const own = shards[index - 1].screens
+  return screens.filter(screen => own.includes(screen))
+}
 
 /**
  * The address of a screen of the demo: the route in the hash, or a query of the demo page and a
@@ -223,6 +260,7 @@ export function readArgs(argv) {
     options: {
       site: { type: 'string', default: join(ROOT, 'dist-site') },
       screen: { type: 'string', multiple: true },
+      shard: { type: 'string' },
       workers: { type: 'string', default: String(WORKERS) },
       channel: { type: 'string', default: 'chrome' },
       executable: { type: 'string' },
@@ -236,9 +274,12 @@ export function readArgs(argv) {
       throw new Error(`No screen ${name}. The screens: ${SCREENS.map(([n]) => n).join(', ')}`)
   const workers = Number(values.workers)
   if (!Number.isInteger(workers) || workers < 1) throw new Error('--workers must be 1 or more')
+  let screens = SCREENS.filter(([name]) => names.includes(name))
+  if (values.shard !== undefined) screens = shardOf(screens, ...readShard(values.shard))
+  if (screens.length === 0) throw new Error(`The shard ${values.shard} has no screen`)
   return {
     site: resolve(values.site),
-    screens: SCREENS.filter(([name]) => names.includes(name)),
+    screens,
     workers,
     channel: values.executable ? null : values.channel,
     executable: values.executable ?? null,
@@ -464,16 +505,20 @@ async function load(tab, demo, route) {
   await tab.page.goto(demoUrl(demo, route))
   await tab.page.waitForSelector('[data-test-kiln-shell]', { timeout: 20_000 })
   // The screen has read its data when no spinner shows, and the DOM is still.
-  await tab.page
-    .waitForFunction(
-      () =>
-        ![...globalThis.document.querySelectorAll('[data-slot="spinner"], .kiln-loading')].some(
-          el => el.checkVisibility(),
-        ),
-      null,
-      { timeout: 15_000 },
-    )
-    .catch(() => {})
+  // A loading screen keeps its spinner: each load of it waited here for 15 seconds.
+  if (!isLoading(route))
+    await tab.page
+      .waitForFunction(
+        () =>
+          ![...globalThis.document.querySelectorAll('[data-slot="spinner"], .kiln-loading')].some(
+            el => el.checkVisibility(),
+          ),
+        null,
+        { timeout: 15_000 },
+      )
+      .catch(() => {
+        throw new Error(`the screen ${route} still loads after 15 seconds`)
+      })
   await tab.page.evaluate(quiet, { quietMs: 400, maxMs: 8000 })
 }
 

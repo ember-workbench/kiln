@@ -14,6 +14,7 @@ import {
   summary,
   withNth,
   WORKERS,
+  shardOf,
 } from './demo-controls.mjs'
 
 const DEMO = 'http://127.0.0.1:4500/demo/'
@@ -235,4 +236,15 @@ test('the cursor problem joins the result of the click, and keeps the controls t
     reason: 'menu',
     opened,
   })
+})
+
+test('each screen is in one shard, and the shards have about the same size', () => {
+  for (const count of [1, 2, 6, 10]) {
+    const shards = Array.from({ length: count }, (_, i) => shardOf(SCREENS, i + 1, count))
+    assert.deepEqual(shards.flat().sort(), [...SCREENS].sort())
+    for (const shard of shards) assert.ok(shard.length > 0)
+  }
+  assert.deepEqual(readArgs(['--shard', '2/6']).screens, shardOf(SCREENS, 2, 6))
+  assert.throws(() => readArgs(['--shard', '7/6']), /--shard must be/)
+  assert.throws(() => readArgs(['--screen', 'Inbox', '--shard', '2/2']), /has no screen/)
 })

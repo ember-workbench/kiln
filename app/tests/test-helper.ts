@@ -7,6 +7,7 @@ import { configure } from '@harnessed-ts/core'
 import { install } from '@harnessed-ts/qunit'
 import '@harnessed-ts/should/register'
 import { start as qunitStart, setupEmberOnerrorValidation } from 'ember-qunit'
+import { checkShard } from 'kiln/tests/helpers/shard-filter'
 
 // The harnessed matchers and the `should` assertions, once for all test files.
 // `testId('x')` finds `data-test-x`.
@@ -23,5 +24,6 @@ export function start() {
   setApplication(Application.create(config.APP))
   setup(QUnit.assert)
   setupEmberOnerrorValidation()
+  checkShard()
   qunitStart()
 }
