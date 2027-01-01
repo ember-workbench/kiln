@@ -9,11 +9,11 @@ const pullRequests = (count: number) => `${count} pull ${count === 1 ? 'request'
  * the sidebar, the count of its pull requests, and its Coder insights link (FR-23, FR-25). Each
  * repo has one header, as the sidebar tree has.
  */
-const RepoHead: TOC<{ Args: { block: RepoBlock } }> = <template>
+const RepoHead: TOC<{ Args: { repoBlock: RepoBlock } }> = <template>
   <header class='kiln-repo-head' data-test-kiln-repo-head>
-    <h2 class='kiln-repo-name'><code class='kiln-repo'>{{@block.repo}}</code></h2>
-    <span class='kiln-muted'>{{pullRequests @block.count}}</span>
-    <InsightsLink @repo={{@block.repo}} />
+    <h2 class='kiln-repo-name'><code class='kiln-repo'>{{@repoBlock.repo}}</code></h2>
+    <span class='kiln-muted'>{{pullRequests @repoBlock.count}}</span>
+    <InsightsLink @repo={{@repoBlock.repo}} />
   </header>
 </template>
 
