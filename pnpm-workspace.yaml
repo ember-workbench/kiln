@@ -60,6 +60,9 @@ minimumReleaseAgeExclude:
 # 1.0.0 asks for Switchyard 0.5.0 and Harnessed ^0.10.0; Scribe main accepts both new versions. The
 # overrides stay until each tool accepts Switchyard 0.8 and Harnessed 0.11 (WI-2, then WI-17).
 overrides:
+  # The OpenTelemetry exporter pins protobufjs 8.0.0, which has a critical advisory
+  # (GHSA-xq3m-2v4x-88gg). Remove this when the exporter asks for a fixed version.
+  'protobufjs@8.0.0': 8.8.1
   '@glint/template': ^1.9.0
   '@harnessed-ts/core': 0.11.0
   '@harnessed-ts/dom': 0.11.0
