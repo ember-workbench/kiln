@@ -53,31 +53,47 @@ export async function handle(request: Request, deps: WorkerDeps): Promise<Respon
   return response
 }
 
+/** What a route needs: the request, its `Origin` header, the config and the dependencies. */
+interface Call {
+  request: Request
+  origin: string | null
+  config: WorkerConfig
+  deps: WorkerDeps
+}
+
+const refusedOrigin = () => answer({ error: 'This origin may not call the worker' }, 403)
+
+/** The token routes: the exchange of a code, and the refresh of a token. */
+async function tokenRoute(
+  { request, origin, config, deps }: Call,
+  exchangeOf: typeof exchange,
+): Promise<Response> {
+  if (origin === null || !config.allowedOrigins.includes(origin)) return refusedOrigin()
+  if (request.method === 'OPTIONS') return preflight(origin)
+  if (request.method !== 'POST') return withCors(answer({ error: 'Use POST' }, 405), origin)
+  return withCors(await exchangeOf(config, await readJson(request), deps), origin)
+}
+
+/** `GET /health`. Each caller can read it; a page of an allowed origin also gets CORS headers. */
+async function healthRoute({ request, origin, config, deps }: Call): Promise<Response> {
+  const allowedOrigin = origin !== null && config.allowedOrigins.includes(origin) ? origin : null
+  if (request.method === 'OPTIONS')
+    return allowedOrigin === null ? refusedOrigin() : preflight(allowedOrigin, 'GET')
+  const health = answer(await healthOf(config, deps))
+  return allowedOrigin === null ? health : withCors(health, allowedOrigin)
+}
+
 async function route(request: Request, path: string, deps: WorkerDeps): Promise<Response> {
-  const origin = request.headers.get('origin')
-  if (path === '/auth/token' || path === '/auth/refresh') {
-    const config = readConfig(deps.env)
-    if (origin === null || !config.allowedOrigins.includes(origin))
-      return answer({ error: 'This origin may not call the worker' }, 403)
-    if (request.method === 'OPTIONS') return preflight(origin)
-    if (request.method !== 'POST') return withCors(answer({ error: 'Use POST' }, 405), origin)
-    const body = await readJson(request)
-    const tokens =
-      path === '/auth/token'
-        ? await exchange(config, body, deps)
-        : await refresh(config, body, deps)
-    return withCors(tokens, origin)
-  }
-  if (path === '/health' && (request.method === 'GET' || request.method === 'OPTIONS')) {
-    const config = readConfig(deps.env)
-    const allowed = origin !== null && config.allowedOrigins.includes(origin)
-    if (request.method === 'OPTIONS')
-      return allowed
-        ? preflight(origin, 'GET')
-        : answer({ error: 'This origin may not call the worker' }, 403)
-    const health = answer(await healthOf(config, deps))
-    return allowed ? withCors(health, origin) : health
-  }
+  const callOf = (): Call => ({
+    request,
+    origin: request.headers.get('origin'),
+    config: readConfig(deps.env),
+    deps,
+  })
+  if (path === '/auth/token') return tokenRoute(callOf(), exchange)
+  if (path === '/auth/refresh') return tokenRoute(callOf(), refresh)
+  if (path === '/health' && (request.method === 'GET' || request.method === 'OPTIONS'))
+    return healthRoute(callOf())
   return answer({ error: 'No such route' }, 404)
 }
 
@@ -123,13 +139,18 @@ async function oauth(deps: WorkerDeps, params: Record<string, string>, refusedSt
   const data = (await res.json().catch(() => null)) as Record<string, unknown> | null
   if (data === null || !res.ok) throw new HttpError(502, `GitHub answered HTTP ${res.status}`)
   if (typeof data.error === 'string') return answer({ error: data.error }, refusedStatus)
+  return answer(tokensOf(data))
+}
+
+/** The tokens in the answer of GitHub, with the names of the API of the worker. */
+function tokensOf(data: Record<string, unknown>) {
   if (typeof data.access_token !== 'string') throw new HttpError(502, 'GitHub sent no token')
-  return answer({
+  return {
     accessToken: data.access_token,
     expiresIn: data.expires_in ?? null,
     refreshToken: data.refresh_token ?? null,
     refreshTokenExpiresIn: data.refresh_token_expires_in ?? null,
-  })
+  }
 }
 
 async function healthOf(config: WorkerConfig, deps: WorkerDeps) {

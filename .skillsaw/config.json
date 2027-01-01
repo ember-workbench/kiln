@@ -15,7 +15,6 @@
       "min": 95,
       "margin": 1,
       "packages": {
-        "worker": 85,
         "docs-app": 81
       }
     }
