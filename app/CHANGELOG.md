@@ -1,5 +1,66 @@
 # kiln
 
+## 0.6.0
+
+### Minor Changes
+
+- 58bce6d: The issues: click a value in the issue panel to edit it, then save it with the check mark or reject
+  it with the cross. The board has the look of the Inlay board, with the lanes Backlog and Done, and
+  says how an issue in triage gets there. The filters are in one row with "Clear filters", and "Save
+  view" opens a small form.
+
+  On a phone, an issue that you open comes into view. A screen reader hears which card is open.
+
+- b9936f5: An estimate is optional: an issue leaves triage, an agent takes an issue, and an import puts its
+  issues in Backlog, also with no estimate. A project names its repos of GitHub, and the panel of each
+  issue of the project links to them. Set the project of an issue in the panel, in New issue, in the
+  sheet, in the palette, or with a drag to another swimlane. Deploy the server
+  before the app: an earlier server refuses these changes.
+- 6d4ed46: On a phone, Kiln shows the page first. The sidebar is a drawer: open it with **Menu** at the top of
+  the page. A link to a pull request opens on that pull request, with the way back to its stack, one
+  row of tabs, and **Open on GitHub** at the bottom.
+- a9f57dd: The sidebar stays in the window, with your account, the settings and the theme at its foot. It has
+  one line for each open stack: the name of its plan, its repo, and how many pull requests fail and are
+  ready. On the page of a pull request, its stack also shows its pull requests. Line icons take the
+  place of the typed characters. The account menu shows the GitHub points that are left.
+- d2eb38c: The Stacks list shows more on one screen. Each pull request is one line of 52 px with its whole title,
+  each group leads with the name of its plan, and a rail joins the stack down to its base. A normal
+  state is grey, so a colour says that someone must act. The panel draws the stack, and has the button
+  **Merge** for the pull request that is ready at the base.
+
+### Patch Changes
+
+- f9ae41b: With `KILN_ROLES=benchdog`, an owner of Kiln gives and removes the roles of Kiln, Benchdog and
+  Lumberyard on the Access pages of Benchdog. Only an active member of the GitHub org can get a role.
+  The dashboard role `admin` does not write a grant.
+- 25aeb20: The PWA can open the socket of the Kiln server. The content security policy blocked it, so each edit
+  of an issue stayed "Offline" and waited.
+- 281852b: The stack list shows its rows after a small first query. The checks and the line counts follow when
+  the full query answers.
+- 55d3ff2: The Kiln server: a pull request moves its issue when the author has a role in the repo or in the
+  GitHub org, at open and at the merge. A pull request of a person with no role moves no issue; a
+  maintainer moves the issue by hand. For Dependabot and Renovate, only the branch and the title name
+  the issue. The log names `KILN_CLIENT_ID` and `KILN_CLIENT_SECRET` at the start when one has no
+  value.
+- 3dc99e8: The Kiln server can accept the signed token of a host app (`KILN_HOST_ISSUER`), so a person signs in
+  one time. `POST /rooms/token` gives that person a token of 60 seconds for the live rooms. The server
+  can also have the roles of other apps (`KILN_ROLE_APPS`), and tells each app the roles of a person at
+  `GET /service/roles/<login>?app=<app>` (`KILN_ROLE_APP_SECRETS`). Each setting is off by default.
+- eae8cac: The Issues page shows your issues when you open its address directly. Before, it could say that you are
+  in no team.
+- de1d16f: Each form of Planning has a name, so a screen reader can tell the four forms from each other.
+- 92f8462: The app uses six text sizes. The tabs of a pull request stay in one row and scroll to the side when
+  they do not fit, and the four cards of a stack go two by two. The tabs have one order on each screen:
+  Conversation, Files changed, Checks, Commits, Documents, Polish.
+- 52491cd: The setting `KILN_ROLES` of the server selects the source of the roles: `github` (the teams of the
+  GitHub org, the default) or `benchdog` (the grants of Benchdog, only for an active member of the org).
+- be6c3b7: The Kiln server: the pull requests in the repos of the GitHub org of `KILN_GITHUB_ORG` move issues.
+  With `KILN_CLIENT_ID` and `KILN_CLIENT_SECRET`, `POST /session` asks GitHub if the token is of the
+  Kiln GitHub App. Set the two on your server.
+- b567c5d: Kiln uses Ember 7.4, Joinery 2.6, Lattice 1.7, Formwright 4.4, Dovetail 2.4, Scribe 1.1 and Benchdog
+  0.10. The pages look the same. The dashboard of Benchdog on the Kiln server fits a phone.
+- 593018d: The stack list: in a window of about 1200 px or less, the Tree keeps the title of each pull request. Before, the title had no width. The signals that have no room scroll to the side.
+
 ## 0.5.1
 
 ### Patch Changes
