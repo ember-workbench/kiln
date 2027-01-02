@@ -52,9 +52,12 @@ export class ConnectionsState extends State {
 /** What a confirm removes: one connection, or the grant of Kiln (Disconnect). */
 export type ConnectionTarget = { kind: 'remove'; connection: Connection } | { kind: 'disconnect' }
 
-/** What the Kiln server can do: `none` with no server, `failed` when it did not answer. */
+/**
+ * What the Kiln server can do: `none` with no server, `failed` when it did not answer, and
+ * `read-only` when this host has no port for the writes (Kiln in a host app).
+ */
 export interface ConnectionAbilities {
-  server: 'ok' | 'none' | 'failed'
+  server: 'ok' | 'none' | 'failed' | 'read-only'
   /** The server has the private key of the app. */
   remove: boolean
   /** The server has the client ID and the client secret of the app. */
@@ -234,8 +237,10 @@ export class ConnectionsFlow extends Machine<ConnectionsState> {
   }
 
   async #abilities(): Promise<ConnectionAbilities> {
-    const server = this.#deps.host()?.kilnServer
+    const host = this.#deps.host()
+    const server = host?.kilnServer
     if (!server) return { server: 'none', remove: false, disconnect: false }
+    if (!host.connections) return { server: 'read-only', remove: false, disconnect: false }
     try {
       const answer = await server.request('GET', CONNECTIONS_PATH)
       if (answer.status !== 200) throw new Error(errorOf(answer))

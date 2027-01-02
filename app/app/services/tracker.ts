@@ -345,6 +345,8 @@ export default class TrackerService extends Service {
 
   override willDestroy(): void {
     this.#stop()
+    // The connection has the name of the person: it ends with Kiln.
+    this.source?.destroy()
     super.willDestroy()
   }
 }

@@ -131,8 +131,8 @@ export default class KilnSidebar extends Component {
 
   get list(): string {
     if (this.route !== 'index') return ''
-    const list = this.router.currentRoute?.queryParams['list']
-    return typeof list === 'string' ? list : 'created'
+    const query = this.router.currentURL?.split('#')[0]?.split('?')[1]
+    return new URLSearchParams(query).get('list') ?? 'created'
   }
 
   get nav(): NavLink[] {
@@ -373,11 +373,14 @@ export default class KilnSidebar extends Component {
           @size={{16}}
           @strokeWidth={{STROKE}}
         /></LinkTo>
-      <ThemeButton
-        @dark={{this.preferences.dark}}
-        @label={{this.themeLabel}}
-        @onToggle={{this.toggleTheme}}
-      />
+      {{! A host app has the theme of the page. }}
+      {{#unless this.host.app}}
+        <ThemeButton
+          @dark={{this.preferences.dark}}
+          @label={{this.themeLabel}}
+          @onToggle={{this.toggleTheme}}
+        />
+      {{/unless}}
     </div>
     {{#if this.builtOnKiln}}
       <p class='kiln-built-on' data-test-kiln-built-on>Built on Kiln</p>

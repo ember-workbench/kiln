@@ -719,6 +719,9 @@ importers:
       '@dovetail-ts/core':
         specifier: 2.4.0
         version: 2.4.0(@real-enums/core@2.3.1)
+      '@dovetail-ts/crdt':
+        specifier: 2.4.0
+        version: 2.4.0
       '@dovetail-ts/crdt-yjs':
         specifier: 2.4.0
         version: 2.4.0

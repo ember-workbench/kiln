@@ -359,6 +359,13 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await a11yAuditChecked()
     })
 
+    test('the address of a link of the list "On this page" keeps the choices of the stick', async function () {
+      await startKiln(this.owner, stack5Host())
+      await visit(`${HAR_PLAN}?mode=lanes`)
+      await new PlanPageHarness(ember()).sectionAddresses.should.eql([`${HAR_PLAN}?mode=lanes`])
+      await a11yAuditChecked()
+    })
+
     // The address of the app is in the hash, so a plain link to `#kiln-plan-decisions` left the plan.
     test('a link of the list "On this page" goes to its heading, and stays on the plan', async function () {
       await startKiln(this.owner, stack5Host())
@@ -366,6 +373,8 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       const hash = window.location.hash
       const page = new PlanPageHarness(ember())
 
+      // The router makes the address, so it is correct for a hash URL and for a URL of a host app.
+      await page.sectionAddresses.should.eql([HAR_PLAN])
       await page.openSection('Decisions')
 
       await value(() => document.activeElement?.id).should.equal('kiln-plan-decisions')

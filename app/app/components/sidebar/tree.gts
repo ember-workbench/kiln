@@ -66,6 +66,8 @@ const count = (members: Member[], word: string) =>
   members.length ? `${members.length} ${word}` : ''
 const repoName = (repo: string) => repo.split('/').at(-1) ?? repo
 const shownOnPr = /^(pr|polish-report)$/
+/** The repo and the number in the URL of the page of a pull request or of a stack. */
+const IDS = /\/(?:pr|stack)\/([^/]+\/[^/]+)\/(\d+)(?=[/?#]|$)/
 
 const PrLink: TOC<{ Args: { row: Row } }> = <template>
   <LinkTo
@@ -130,18 +132,18 @@ export default class SidebarTree extends Component {
 
   /** The pull request of the page, for example "a/b#229", or null on another page. */
   get currentPr(): string | null {
-    const route = this.router.currentRoute
-    if (!route || !shownOnPr.test(route.name)) return null
-    const { owner, repo, number } = route.params ?? {}
-    return `${owner}/${repo}#${number}`
+    return shownOnPr.test(this.router.currentRouteName ?? '') ? this.#pageKey('#') : null
   }
 
   /** The stack of the page, for example "a/b#stack-12", or null on another page. */
   get currentStack(): string | null {
-    const route = this.router.currentRoute
-    if (route?.name !== 'stack') return null
-    const { owner, repo, number } = route.params ?? {}
-    return `${owner}/${repo}#stack-${number}`
+    return this.router.currentRouteName === 'stack' ? this.#pageKey('#stack-') : null
+  }
+
+  /** The key of the page from its URL: the router of an engine has no `currentRoute`. */
+  #pageKey(mark: string): string | null {
+    const ids = IDS.exec(this.router.currentURL ?? '')
+    return ids && `${ids[1]}${mark}${ids[2]}`
   }
 
   holdsCurrent(group: Group): boolean {

@@ -7,6 +7,7 @@ import type { ComponentLike } from '@glint/template'
 import { machine } from '@switchyard-ts/ember'
 import { BarState, INSPECTOR, ShellBars } from '@kiln/host'
 import { PHONE_MAX } from 'kiln/components/stack-list/layout'
+import { isHostKey, kilnHostOf } from 'kiln/kiln-host'
 
 /** The search dialog of the pull requests. It loads on the first open (NFR-1). */
 type SearchPanel = ComponentLike<{
@@ -65,6 +66,9 @@ export default class ShellService extends Service {
   readonly inspectorSlot: HTMLElement = Object.assign(document.createElement('div'), {
     className: 'kiln-inspector-slot',
   })
+
+  /** The host app, when Kiln runs inside one: it has its own keys. */
+  #app = kilnHostOf(this)
 
   /** The pages that keep ⌘K for their own palette, for example the issues page (FR-22). */
   #keyClaims = 0
@@ -200,6 +204,7 @@ export default class ShellService extends Service {
    * but not while a page claims the keys for its palette (the issues page, Kiln Tracker FR-22).
    */
   keydown = (event: KeyboardEvent): void => {
+    if (isHostKey(this.#app, event)) return
     const key = event.key.toLowerCase()
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
     if (key === 'b' && !typing(event.target)) {

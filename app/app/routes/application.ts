@@ -18,15 +18,22 @@ export default class ApplicationRoute extends Route {
   @service declare observe: ObserveService
 
   override async beforeModel(): Promise<void> {
+    // In a host app, the page is not of Kiln: no RUM, no service worker and no metrics. An error of
+    // the host app must not stop a rollout of Kiln.
+    const own = this.host.app === null
+    if (own) this.#startPage()
+    await this.host.start()
+    // The counters and timings of each flag variation, for the guards of Benchdog (FR-18).
+    if (own && this.host.host) this.metrics.start(this.host.host)
+    const route = this.host.takeReturn()
+    if (route !== null) this.router.replaceWith(route)
+  }
+
+  #startPage(): void {
     // Benchdog Observe first: the RUM core wraps `fetch`, and the host keeps the `fetch` of its
     // start. With no Collector in the config, it starts nothing.
     this.observe.start()
     // The service worker registers while the page loads: the page does not wait for it.
     void this.pwa.start()
-    await this.host.start()
-    // The counters and timings of each flag variation, for the guards of Benchdog (FR-18).
-    if (this.host.host) this.metrics.start(this.host.host)
-    const route = this.host.takeReturn()
-    if (route !== null) this.router.replaceWith(route)
   }
 }

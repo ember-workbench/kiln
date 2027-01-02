@@ -10,10 +10,12 @@ import {
   type DeviceSignInPort,
   type Host,
   type KilnBridge,
+  type KilnHost,
 } from '@kiln/host'
 import { PointsLedger, type Clock } from '@kiln/stacks'
 import type { LiveRecord, TeamHistory } from '@kiln/tracker'
 import {
+  GatewayHost,
   HOSTED_SERVER,
   IdbKeyStore,
   ListCache,
@@ -26,6 +28,7 @@ import { waitFor } from '@switchyard-ts/core'
 // Machine reads are tracked, and each @invoke promise is a test waiter.
 import '@switchyard-ts/ember'
 import config from 'kiln/config/environment'
+import { kilnHostOf } from 'kiln/kiln-host'
 import type ClockService from 'kiln/services/clock'
 import { memoryStorage, type default as PreferencesService } from 'kiln/services/preferences'
 import type FlagsService from 'kiln/services/flags'
@@ -93,11 +96,14 @@ export default class HostService extends Service {
   @tracked demo: KilnDemo | null = null
   /**
    * The cache of the last list of each account (board Loading B), sealed in IndexedDB, or null:
-   * a test gives its own, and the demo keeps its lists in memory.
+   * a test gives its own, and the demo keeps its lists in memory. In a host app there is no cache:
+   * the sign-out of the host app does not tell Kiln, so a list would stay on the device.
    */
   listCache: ListCache | null = null
   /** The platform of the desktop window (`darwin`, `win32`, `linux`), or null in the PWA. */
   @tracked platform: string | null = null
+  /** The host app, when Kiln runs inside one, or null. It has the sign-in, the theme and the title. */
+  readonly app: KilnHost | null = kilnHostOf(this)
 
   /** The GitHub points of each account, from the `rateLimit` field of each answer (NFR-6). */
   #points = new PointsLedger()
@@ -125,6 +131,11 @@ export default class HostService extends Service {
    * its own host, with `use` or `startWeb`, so here a test starts nothing.
    */
   async start(): Promise<void> {
+    if (this.app !== null) {
+      if (this.host === null)
+        await this.use(new GatewayHost(this.app, { origin: window.location.origin }))
+      return
+    }
     if (this.host === null && this.signIn === null && config.environment !== 'test') {
       // The demo of the site: the page of the demo gives its host, and no sign-in starts.
       if (window.kilnDemo !== undefined) return this.startDemo(window.kilnDemo)

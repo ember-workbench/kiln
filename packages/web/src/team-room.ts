@@ -1,13 +1,14 @@
 // The team room of the tracker in the PWA (Kiln Tracker WI-13): one Dovetail connection to the
 // Kiln server, and the sync of the team document `issues` in the room `team:<KEY>`. Each local
-// update waits in IndexedDB until the server has it (NFR-4). The Yjs engine is the reference
+// update waits in IndexedDB until the server has it (NFR-4), or in memory in a host app. The Yjs engine is the reference
 // engine of Dovetail (DEC-12, FW-4).
 import { Connection, DocSession, IndexedDBDocStorage, openDovetailDB } from '@dovetail-ts/core'
+import { MemoryDocStorage } from '@dovetail-ts/crdt'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import { WebSocketTransport } from '@dovetail-ts/transport-ws'
 import type { TeamSource } from '@kiln/host'
 import { TEAM_DOC } from '@kiln/tracker-docs'
-import type { TeamRoomOptions } from './web-host.ts'
+import type { TeamRoomOptions } from './team-port.ts'
 
 /**
  * Opens the room and starts the sync. shortcut: the storage keeps only the updates that
@@ -26,7 +27,9 @@ export async function openTeamRoom(options: TeamRoomOptions): Promise<TeamSource
     room: `team:${options.team}`,
     doc: TEAM_DOC,
     handle,
-    storage: new IndexedDBDocStorage(openDovetailDB('kiln-tracker')),
+    storage: options.keepUnsent
+      ? new IndexedDBDocStorage(openDovetailDB('kiln-tracker'))
+      : new MemoryDocStorage(),
   })
   const listeners = new Set<() => void>()
   const notify = () => {

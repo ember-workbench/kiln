@@ -12,6 +12,7 @@
     "@benchdog-ts/client": "0.10.0",
     "@benchdog-ts/rum": "0.10.0",
     "@dovetail-ts/core": "2.4.0",
+    "@dovetail-ts/crdt": "2.4.0",
     "@dovetail-ts/crdt-yjs": "2.4.0",
     "@dovetail-ts/transport-ws": "2.4.0",
     "@kiln/github": "workspace:*",

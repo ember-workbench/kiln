@@ -166,6 +166,11 @@ export class SidebarHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-theme')).attribute('aria-label')) ?? ''
   }
 
+  /** The number of theme switches: none when Kiln runs in a host app. */
+  async themeSwitches(): Promise<number> {
+    return this.elementBy(testId('kiln-theme')).count()
+  }
+
   /** Changes the theme with the switch of the foot. */
   async toggleTheme(): Promise<void> {
     await this.elementBy(testId('kiln-theme')).click()

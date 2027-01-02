@@ -182,6 +182,14 @@ export class PlanPageHarness extends ComponentHarness {
     await links[0].click()
   }
 
+  /** The addresses of the links of the list "On this page", with no address two times. */
+  async sectionAddresses(): Promise<string[]> {
+    const links = await this.elementBy(testId('kiln-plan-page-section-link')).filter(
+      async () => true,
+    )
+    return [...new Set(await Promise.all(links.map(async a => (await a.attribute('href')) ?? '')))]
+  }
+
   /** The links of the list "On this page", in order. */
   async sections(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-plan-page-section-link')).texts()).map(flat)

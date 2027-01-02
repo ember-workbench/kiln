@@ -34,6 +34,8 @@ const ON_GITHUB = 'Change repositories on GitHub'
 export function noteOf(abilities: ConnectionAbilities): string | null {
   if (abilities.server === 'none')
     return `This build of Kiln has no Kiln server, so it cannot remove a connection or disconnect Kiln. Remove a connection on GitHub with ${ON_GITHUB}.`
+  if (abilities.server === 'read-only')
+    return `Kiln runs in a different app here, so it cannot remove a connection or disconnect Kiln. Remove a connection on GitHub with ${ON_GITHUB}.`
   if (abilities.server === 'failed')
     return `The Kiln server did not answer, so Kiln cannot remove a connection now. Remove a connection on GitHub with ${ON_GITHUB}.`
   if (!abilities.remove)

@@ -5,7 +5,6 @@ import {
   createGitHubClient,
   defineValue,
   GitHubError,
-  list,
   readValue,
   text,
   type GitHubClient,
@@ -22,31 +21,13 @@ import {
   type Host,
   type KilnServerAnswer,
   type KilnServerPort,
-  type TeamSource,
   type TrackerPort,
 } from '@kiln/host'
 import { checkServer, serverUrl } from './server.ts'
+import { teamPort, type OpenRoom } from './team-port.ts'
 
 /** The part of the answer of POST /session of the Kiln server that Kiln reads. */
 const SessionValue = defineValue<{ session: string }>('kiln-session', { session: text() })
-
-/** The answer of GET /teams of the Kiln server (Tracker WI-13). */
-const TeamsValue = defineValue<{ teams: readonly string[] }>('kiln-teams', { teams: list(text()) })
-
-/** What the opener of a team room gets (Tracker WI-13). */
-export interface TeamRoomOptions {
-  /** The Dovetail endpoint of the Kiln server: `wss://<server>/dovetail/ws`. */
-  url: string
-  /** The key of the team: the room is `team:<KEY>`. */
-  team: string
-  login: string
-  /** The session token of the Kiln server, for the auth of the Dovetail connection. */
-  token: () => Promise<string | null>
-}
-
-/** Opens the room with Dovetail. It loads with the first open, so the start of Kiln does not. */
-const openDovetailRoom = async (options: TeamRoomOptions): Promise<TeamSource> =>
-  (await import('./team-room.ts')).openTeamRoom(options)
 
 /** What WebHost reads from the sign-in: the SignIn machine in the app. */
 export interface WebSession {
@@ -68,7 +49,7 @@ export class WebHost implements Host {
     options: {
       trackerServer?: string
       /** Opens a team room. The default opens it with Dovetail. */
-      openRoom?: (options: TeamRoomOptions) => Promise<TeamSource>
+      openRoom?: OpenRoom
     } = {},
   ) {
     this.#session = session
@@ -78,7 +59,16 @@ export class WebHost implements Host {
       const base = serverUrl(options.trackerServer)
       this.kilnServer = this.#kilnServer(base)
       this.connections = this.#connections(this.kilnServer)
-      this.tracker = this.#tracker(base, options.openRoom ?? openDovetailRoom)
+      this.tracker = teamPort(
+        this.kilnServer,
+        () => ({
+          url: `${base.replace(/^https:/, 'wss:')}/dovetail/ws`,
+          login: session.login ?? '',
+          token: () => this.#sessionToken(),
+          keepUnsent: true,
+        }),
+        options.openRoom,
+      )
     }
   }
 
@@ -107,34 +97,6 @@ export class WebHost implements Host {
 
   /** The session token of the Kiln server, or null when the server refuses the sign-in. */
   #sessionToken: () => Promise<string | null> = async () => null
-
-  /**
-   * GET /teams, then the room of the first team of the user, once. A failed open is not kept,
-   * so the next visit tries again.
-   */
-  #tracker(base: string, openRoom: (options: TeamRoomOptions) => Promise<TeamSource>): TrackerPort {
-    let opened: Promise<TeamSource | null> | null = null
-    const open = async (): Promise<TeamSource | null> => {
-      const answer = await this.kilnServer!.request('GET', '/teams')
-      // A failure throws, so `opened` is not kept and the next visit asks again.
-      if (answer.status !== 200) throw new Error(`GET /teams answered ${answer.status}`)
-      const [team] = readValue(TeamsValue, answer.body).value.teams
-      if (!team) return null
-      return openRoom({
-        url: `${base.replace(/^https:/, 'wss:')}/dovetail/ws`,
-        team,
-        login: this.#session.login ?? '',
-        token: () => this.#sessionToken(),
-      })
-    }
-    return {
-      openTeam: () =>
-        (opened ??= open().catch(error => {
-          opened = null
-          throw error
-        })),
-    }
-  }
 
   /**
    * POST /session with the GitHub token of the sign-in, then each request with the session. The

@@ -30,7 +30,8 @@ export interface Capabilities {
 
 export interface Account {
   login: string
-  source: 'gh' | 'app'
+  /** host: the sign-in of the host app (`KilnHost`). */
+  source: 'gh' | 'app' | 'host'
   /** The name of the person, for example "Joe Gaudet", when the host knows it. */
   name?: string
 }
