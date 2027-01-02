@@ -58,7 +58,7 @@ export default class TrackerService extends Service {
   /** Why the document refused the last write, or null. */
   @tracked error: string | null = null
 
-  team: TeamDoc | null = null
+  @tracked team: TeamDoc | null = null
   #docs: Docs | null = null
   #undo: UndoScope | null = null
   /** The origin of the writes of this person: the undo scope tracks only it (FR-31). */

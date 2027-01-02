@@ -3,7 +3,7 @@
   "baseBranch": "main",
   "access": "restricted",
   "ignore": [],
-  "fixed": [["kiln", "@kiln/desktop"]],
+  "fixed": [["kiln", "@kiln/desktop", "@kiln-ts/engine"]],
   "linked": [],
   "stagedPublishing": false,
   "format": "auto",

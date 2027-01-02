@@ -8,6 +8,7 @@ import { appDir } from '../src/app.ts'
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
 const desktop = json('../package.json')
 const app = json('../../app/package.json')
+const engine = json('../../packages/engine/package.json')
 const changesets = json('../../.changeset/config.json')
 const build = desktop.build
 
@@ -48,9 +49,10 @@ describe('the package of the desktop app (ADR-0007)', () => {
     expect(build.artifactName).toBe('${productName}-${version}-${arch}.${ext}')
   })
 
-  it('has one product version: the desktop moves with the app', () => {
+  it('has one product version: the desktop and the engine move with the app', () => {
     expect(desktop.version).toBe(app.version)
-    expect(changesets.fixed).toContainEqual(['kiln', '@kiln/desktop'])
+    expect(engine.version).toBe(app.version)
+    expect(changesets.fixed).toContainEqual(['kiln', '@kiln/desktop', '@kiln-ts/engine'])
     expect(changesets.privatePackages).toEqual({ version: true, tag: false })
   })
 })

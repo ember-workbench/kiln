@@ -1,0 +1,108 @@
+{
+  "name": "@kiln-ts/engine",
+  "version": "0.5.1",
+  "description": "Kiln as an Ember engine: the stacks of pull requests in a route of a host app.",
+  "keywords": [
+    "ember-addon",
+    "ember-engine",
+    "github",
+    "pull-requests",
+    "stacked-prs"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ember-workbench/kiln.git",
+    "directory": "packages/engine"
+  },
+  "homepage": "https://ember-workbench.dev/kiln/",
+  "bugs": "https://github.com/ember-workbench/kiln/issues",
+  "exports": {
+    "./engine": "./dist/engine.js",
+    "./engine.js": "./dist/engine.js",
+    "./routes": "./dist/routes.js",
+    "./routes.js": "./dist/routes.js",
+    "./host": {
+      "types": "./dist/host.d.ts"
+    },
+    "./addon-main.cjs": "./addon-main.cjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "addon-main.cjs",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rollup --config",
+    "test": "node --test scoped.test.mjs"
+  },
+  "dependencies": {
+    "@benchdog-ts/client": "0.10.0",
+    "@dovetail-ts/core": "2.4.0",
+    "@dovetail-ts/crdt": "2.4.0",
+    "@dovetail-ts/crdt-yjs": "2.4.0",
+    "@dovetail-ts/transport-ws": "2.4.0",
+    "@ember/test-waiters": "^4.1.2",
+    "@embroider/addon-shim": "^1.10.3",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@millwork-ts/core": "1.1.1",
+    "@real-enums/core": "2.3.1",
+    "@scribe-ts/local": "1.1.0",
+    "@scribe-ts/palette": "1.1.0",
+    "@scribe-ts/postgres": "1.1.0",
+    "@switchyard-ts/core": "0.8.0",
+    "@switchyard-ts/ember": "0.8.0",
+    "@veneer-ts/engines": "^0.1.1",
+    "decorator-transforms": "^2.4.0",
+    "ember-modifier": "^4.3.0",
+    "lucide": "^0.474.0"
+  },
+  "peerDependencies": {
+    "@ember-formwright/ember": "^4.4.0",
+    "@ember-joinery/ember": "^2.6.0",
+    "@ember-lattice/core": "^1.7.0",
+    "@ember-lattice/ember": "^1.7.0",
+    "@ember-lattice/theme": "^1.7.0",
+    "@ember-lattice/virtual": "^1.7.0",
+    "@glimmer/component": "^2.2.1",
+    "@glimmer/tracking": "^1.1.2",
+    "ember-source": ">=7.4.0 <7.7.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.7",
+    "@babel/plugin-transform-typescript": "^7.29.7",
+    "@babel/runtime": "^7.29.7",
+    "@ember-formwright/ember": "4.4.0",
+    "@ember-joinery/ember": "^2.6.0",
+    "@ember-lattice/core": "^1.7.0",
+    "@ember-lattice/ember": "^1.7.0",
+    "@ember-lattice/theme": "^1.7.0",
+    "@ember-lattice/virtual": "^1.7.0",
+    "@embroider/addon-dev": "^8.5.0",
+    "@glimmer/component": "^2.2.1",
+    "@glimmer/tracking": "^1.1.2",
+    "@rollup/plugin-babel": "^7.1.0",
+    "babel-plugin-ember-template-compilation": "^4.0.1",
+    "ember-source": "~7.4.2",
+    "postcss": "^8.5.0",
+    "rollup": "^4.68.7"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "ember": {
+    "edition": "octane"
+  },
+  "ember-addon": {
+    "version": 2,
+    "type": "addon",
+    "main": "addon-main.cjs",
+    "lazy-engine": true,
+    "implicit-modules": [
+      "./routes.js"
+    ]
+  }
+}

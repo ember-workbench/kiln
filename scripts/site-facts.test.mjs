@@ -2,7 +2,7 @@
 // app and on the page, so a change of one that makes the other wrong fails this test.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = new URL('..', import.meta.url).pathname
@@ -11,11 +11,11 @@ const page = html
   .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/g, '')
   .replace(/<[^>]+>/g, ' ')
   .replace(/\s+/g, ' ')
-const source = ['app/app', 'packages']
-  .flatMap(folder => readdirSync(join(root, folder), { recursive: true, withFileTypes: true }))
-  .filter(entry => entry.isFile() && /\.g?ts$/.test(entry.name))
-  .filter(entry => !/node_modules|\/(dist|tests?)(\/|$)/.test(entry.parentPath))
-  .map(entry => readFileSync(join(entry.parentPath, entry.name), 'utf8'))
+const source = globSync(['app/app/**/*.{ts,gts}', 'packages/**/*.{ts,gts}'], {
+  cwd: root,
+  exclude: path => /(^|\/)(node_modules|dist|tests?)$/.test(path),
+})
+  .map(file => readFileSync(join(root, file), 'utf8'))
   .join('\n')
 
 const labels = [

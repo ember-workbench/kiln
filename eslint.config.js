@@ -27,6 +27,7 @@ export default tseslint.config(
       'app/config/**',
       'app/tmp/**',
       'docs-app/config/**',
+      'packages/engine/host/config/**',
       '**/dist-tests/**',
       // The copy of the Ember Workbench footer kit and the footer that it writes.
       'scripts/workbench-footer/**',
@@ -114,6 +115,11 @@ export default tseslint.config(
       parserOptions: { projectService: false, project: null },
       globals: globals.browser,
     },
+  },
+  {
+    // The test host of the engine: its app, its worker, and the functions of its test on the page.
+    files: ['packages/engine/host/**/*.{js,mjs}'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
   {
     // The render and acceptance tests and the stories read the page only through harnesses, and

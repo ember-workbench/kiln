@@ -24,6 +24,8 @@ export const STEPS = [
   ['pwa', 'node scripts/check-pwa.mjs app/dist'],
   // The guide for /kiln/guide/: its rootURL, and each file that its page loads.
   ['guide', 'node scripts/check-guide.mjs docs-app/dist'],
+  // The engine for a host app: its styles stay in it, and each page opens in the test host.
+  ['engine', 'pnpm --filter @kiln-ts/engine test && pnpm --filter kiln-engine-host test'],
   // The site (scripts/site.mjs): the demo and the stories, then the page, the PWA of the build
   // step and the knowledge base in dist-site, and the check of its links.
   ['site', 'pnpm site'],
@@ -49,7 +51,7 @@ export const STEPS = [
 export const PARTS = Object.freeze({
   static: ['format', 'copies', 'lint', 'typecheck', 'guide-ember'],
   unit: ['migrations', 'unit'],
-  site: ['build', 'pwa', 'guide', 'site'],
+  site: ['build', 'pwa', 'guide', 'engine', 'site'],
   controls: ['controls'],
   demo: ['screens', 'interviews'],
   ember: ['ember'],
