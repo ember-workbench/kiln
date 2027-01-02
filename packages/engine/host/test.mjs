@@ -172,21 +172,19 @@ try {
   console.log('ok the search, the links and the tokens have the look of Kiln')
 
   // The sidebar: links of the router, with an address for a new tab, and a mark on the page.
-  const current = () => side.locator('[aria-current="page"]').allInnerTexts()
+  const current = name =>
+    until(`the mark on ${name}`, async () => {
+      const marks = await side.locator('[aria-current="page"]').allInnerTexts()
+      return marks.length === 1 && marks[0].trim().startsWith(name)
+    })
   const operate = side.getByRole('link', { name: 'Operate' })
   assert.equal(await operate.getAttribute('href'), '/kiln/operate')
   await operate.click()
   await page.waitForURL(`${BASE}/kiln/operate`)
-  assert.deepEqual(
-    (await current()).map(text => text.split('\n')[0]),
-    ['Operate'],
-  )
+  await current('Operate')
   await side.getByRole('link', { name: 'Inbox' }).click()
   await page.waitForURL(`${BASE}/kiln?list=inbox`)
-  assert.deepEqual(
-    (await current()).map(text => text.split('\n')[0]),
-    ['Inbox'],
-  )
+  await current('Inbox')
   await quiet(page)
   const made = (await calls(page)).length
   await page.click('#home')
