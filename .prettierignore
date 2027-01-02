@@ -8,10 +8,6 @@ docs/
 .skillsaw/
 app/dist/
 app/dist-jig/
-# The Workbench release kit: a copy, locked by scripts/release-kit/lock.json, and the
-# workflow that it writes from release-kit.json (node scripts/release-kit/release-kit.mjs).
-scripts/release-kit/
-.github/workflows/release.yml
 dist-tests/
 # The copy of the Ember Workbench footer kit and what it writes: the kit check needs them as they are.
 scripts/workbench-footer/

@@ -102,10 +102,9 @@ pnpm package:desktop
 - It writes to `desktop/out/`: `Kiln-<version>-arm64.dmg`, `Kiln-<version>-arm64.zip`, a
   `.blockmap` for each, and `latest-mac.yml`. A release uploads the four `Kiln-*` files.
   `latest-mac.yml` goes up later, with the update feed.
-- The release: `release.yml` comes from the Workbench release kit (`release-kit.json`, the `app`
-  target). Do not edit it. A tag `v<version>` on `main` builds on `macos-latest`, attests each
-  file, and attaches it to the GitHub release. The tag must equal the version of
-  `app/package.json`. Run `node scripts/release-kit/release-kit.mjs --check` after a kit change.
+- The Workbench release kit tags the verified version PR merge after CI passes.
+  The version in `app/package.json` sets the tag. The `app` job in `release.yml` builds on
+  `macos-latest`, attests each file and attaches it to the GitHub release.
 - The app is signed ad hoc, and Apple does not notarize it. The Developer ID signature comes when
   the owner has an Apple Developer account.
 - The asar archive holds only `dist/*.cjs` and the Ember build in `web/`. So `desktop` has no

@@ -128,7 +128,7 @@ test('the job gate needs each job that runs a part, and runs after a failure', (
   const names = jobs.filter(job => /pnpm gate --part/.test(job)).map(job => job.split(':')[0])
   const gate = jobs.find(job => job.startsWith('gate:'))
   assert.deepEqual(/needs: \[(.*)\]/.exec(gate)[1].split(', ').sort(), names.sort())
-  assert.match(gate, /^ {4}if: always\(\)$/m)
+  assert.match(gate, /^ {4}if: always\(\) && github\.event\.pull_request\.draft != true$/m)
   assert.ok(gate.includes(`length == ${names.length} and all(.[]; .result == "success")`))
 })
 
