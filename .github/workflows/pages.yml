@@ -1,23 +1,5 @@
 name: pages
 
-# Publishes the site of Kiln to GitHub Pages: `pnpm site` builds it to dist-site
-# (scripts/site.mjs). The user site of the owner has the domain joegaudet.com, so Pages serves
-# this project site at ember-workbench.dev/kiln/, as it serves the other project sites of the owner.
-#
-#   /kiln/          the page of the site (docs/site, hand-written HTML)
-#   /kiln/app/      the PWA (FR-4): the production build of app, with its manifest, its service
-#                   worker and its content security policy (app/vite-pwa.mjs). KILN_BASE puts each
-#                   path of the build under /kiln/app/.
-#   /kiln/demo/     the demo on the recorded answers of the stories: no sign-in, no network
-#   /kiln/guide/    the guide (docs-app): how to use each feature of Kiln
-#   /kiln/stories/  the Jig stories
-#   /kiln/docs/     the skillsaw knowledge base of the plan. The service worker never caches it.
-#
-# Until the move to /kiln/app/, the PWA was at /kiln/. docs/site/sw.js retires its service worker.
-#
-# It deploys only once the repository's Pages source is set to "GitHub Actions" (Settings,
-# Pages). That is a repository setting, so the maintainer sets it. The domain
-# kiln.ember-workbench.dev comes later (FR-4).
 on:
   push:
     branches: [main]
@@ -34,68 +16,30 @@ on:
       - 'scripts/check-guide.mjs'
       - 'scripts/site.mjs'
       - '.github/workflows/pages.yml'
+      - 'package.json'
+      - 'scripts/build-pages.sh'
   workflow_dispatch:
   workflow_run:
     workflows: [release]
     types: [completed]
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 jobs:
-  deploy:
+  pages:
+    # Refresh Pages only after a successful tag run.
     if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       startsWith(github.event.workflow_run.head_branch, 'v'))
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24.11.1
-          # No `cache: pnpm`: the PWA keeps the tokens of its users. Unprivileged jobs can write
-          # that store, so a deploy job never restores it.
-      - run: pnpm install --frozen-lockfile
-      # The PWA under /kiln/app/. KILN_BASE is the path of the PWA, for the build
-      # (vite.config.mjs, config/environment.js) and for the check. KILN_TRACKER_SERVER is the
-      # Kiln server on Railway: the PWA calls it, and its policy allows it (app/vite-pwa.mjs).
-      # KILN_OTLP_ENDPOINT is the OTel Collector of Benchdog Observe: the RUM core of the PWA
-      # sends to it in the cookieless mode, and the policy allows it.
-      - run: pnpm build
-        env:
-          KILN_BASE: /kiln/app/
-          KILN_TRACKER_SERVER: https://kiln-api.ember-workbench.dev
-          KILN_OTLP_ENDPOINT: https://otel.ember-workbench.dev
-      # The guide at /kiln/guide/: its rootURL and each file that its page loads are under it.
-      - run: node scripts/check-guide.mjs docs-app/dist
-      # The policy, the manifest and the shell list, as the gate checks them (NFR-4, NFR-8).
-      - run: node scripts/check-pwa.mjs app/dist
-        env:
-          KILN_BASE: /kiln/app/
-          KILN_TRACKER_SERVER: https://kiln-api.ember-workbench.dev
-          KILN_OTLP_ENDPOINT: https://otel.ember-workbench.dev
-      # The demo and the stories, then the page, the PWA and the knowledge base in dist-site, and
-      # the check of the links of the page.
-      - run: pnpm site
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
-        with:
-          path: dist-site
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        startsWith(github.event.workflow_run.head_branch, 'v')))
+    uses: ember-workbench/release-kit/.github/workflows/pages.yml@7891561277fdf22fed0f00abc9a292d80f93ffff
+    with:
+      build: pnpm build:pages
+      directory: dist-site
+      cache: false
+      node-version: '24.11.1'

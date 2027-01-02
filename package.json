@@ -8,6 +8,7 @@
   },
   "license": "MIT",
   "scripts": {
+    "build:pages": "bash scripts/build-pages.sh",
     "gate": "node scripts/gate.mjs",
     "build": "pnpm -r --if-present run build",
     "typecheck": "tsc -p tsconfig.json && tsc -p desktop/tsconfig.json && pnpm --filter kiln typecheck && pnpm --filter docs-app typecheck",
