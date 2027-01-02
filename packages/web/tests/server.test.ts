@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkServer, HOSTED_SERVER } from '@kiln/web'
+import { checkServer, HOSTED_SERVER, signInServer } from '@kiln/web'
 
 const health = { kiln: '1.0.0', app: { slug: 'kiln-review', clientId: 'Iv23liKiln' } }
 
@@ -62,5 +62,24 @@ describe('checkServer (FR-3, FR-29)', () => {
     const { fetch } = fetchAnswering(new TypeError('Failed to fetch'))
 
     await expect(checkServer(HOSTED_SERVER, fetch)).rejects.toThrow('The server did not answer')
+  })
+})
+
+describe('signInServer', () => {
+  it('is the hosted server when the build sets none', () => {
+    expect(signInServer(null)).toBe(HOSTED_SERVER)
+    expect(signInServer(undefined)).toBe(HOSTED_SERVER)
+    expect(signInServer('')).toBe(HOSTED_SERVER)
+  })
+
+  it('is the server of the build (KILN_SERVER), with no slash at the end', () => {
+    expect(signInServer('https://auth.acme.dev/')).toBe('https://auth.acme.dev')
+    expect(signInServer('https://kiln-auth.test')).toBe('https://kiln-auth.test')
+  })
+
+  it('refuses a build server that is not https', () => {
+    expect(() => signInServer('http://localhost:3101')).toThrow(
+      'The server URL must start with https://',
+    )
   })
 })

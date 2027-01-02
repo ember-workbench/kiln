@@ -22,6 +22,9 @@ module.exports = function (environment) {
       // The Kiln server of the tracker (Kiln Tracker WI-4), for the flags (FR-2) and Operate
       // (FR-3). With none, each flag keeps its default and Operate says that Kiln has no server.
       trackerServer: process.env.KILN_TRACKER_SERVER || null,
+      // The auth server of the sign-in of the PWA (FR-3). With none, the hosted server. The
+      // local Q/A stack (compose.local.yaml) sets it to its own worker.
+      server: process.env.KILN_SERVER || null,
       // The OTel Collector of Benchdog Observe (OTLP/HTTP), for the RUM core of the PWA
       // (services/observe.ts). With none, the PWA sends no telemetry. The demo of the site calls
       // no network, so it never gets one.
