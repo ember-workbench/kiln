@@ -525,6 +525,9 @@ importers:
       '@dovetail-ts/core':
         specifier: 2.4.0
         version: 2.4.0(@real-enums/core@2.3.1)
+      '@dovetail-ts/crdt':
+        specifier: 2.4.0
+        version: 2.4.0
       '@dovetail-ts/crdt-yjs':
         specifier: 2.4.0
         version: 2.4.0
@@ -622,9 +625,6 @@ importers:
       ember-source:
         specifier: ~7.4.2
         version: 7.4.2(@glimmer/component@2.2.1)(supports-color@7.2.0)
-      kiln:
-        specifier: workspace:*
-        version: link:../../app
       postcss:
         specifier: ^8.5.0
         version: 8.5.34
@@ -721,9 +721,6 @@ importers:
       ember-source:
         specifier: ~7.4.2
         version: 7.4.2(@glimmer/component@2.2.1)(supports-color@7.2.0)
-      kiln:
-        specifier: workspace:*
-        version: link:../../../app
       playwright-core:
         specifier: ^1.58.2
         version: 1.63.0

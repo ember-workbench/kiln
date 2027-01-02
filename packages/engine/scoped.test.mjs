@@ -17,5 +17,4 @@ const cases = [
 ]
 
 for (const [css, expected] of cases)
-  test(`the rule ${css} stays in the engine`, async () =>
-    assert.equal(await scoped(css), expected))
+  test(`the rule ${css} stays in the engine`, async () => assert.equal(await scoped(css), expected))

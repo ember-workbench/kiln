@@ -1,0 +1,21 @@
+/*
+ * The rules that only a host app needs. Joinery's rules are in a cascade layer, so a rule of the
+ * host for each link wins over them, and over a rule of Kiln with no specificity.
+ */
+:where([data-kiln-root]) a {
+  color: var(--kiln-accent);
+}
+
+:where([data-kiln-root]) a:where(:hover) {
+  color: var(--kiln-ink);
+}
+
+:where([data-kiln-root]) a:where(.jn-button) {
+  color: revert-layer;
+}
+
+/* The link waits above the top of Kiln, and there the host has its own bar. */
+:where([data-kiln-root]) [data-jn-app-shell-skip-link]:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}

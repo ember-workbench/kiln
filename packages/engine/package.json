@@ -42,6 +42,7 @@
   "dependencies": {
     "@benchdog-ts/client": "0.10.0",
     "@dovetail-ts/core": "2.4.0",
+    "@dovetail-ts/crdt": "2.4.0",
     "@dovetail-ts/crdt-yjs": "2.4.0",
     "@dovetail-ts/transport-ws": "2.4.0",
     "@ember/test-waiters": "^4.1.2",
@@ -87,7 +88,6 @@
     "@rollup/plugin-babel": "^7.1.0",
     "babel-plugin-ember-template-compilation": "^4.0.1",
     "ember-source": "~7.4.2",
-    "kiln": "workspace:*",
     "postcss": "^8.5.0",
     "rollup": "^4.68.7"
   },

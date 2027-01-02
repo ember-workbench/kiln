@@ -81,9 +81,8 @@ const unused = {
 async function styles() {
   const own = ['app', 'loading', 'phone'].map(name => read(join(APP, `styles/${name}.css`)))
   const theme = read(require.resolve('@ember-joinery/ember/themes/zinc.css'))
-  return [read(join(APP, 'fonts.css')), await scoped([tokens(), theme, ...own].join('\n'))].join(
-    '\n',
-  )
+  const app = await scoped([tokens(), theme, ...own].join('\n'))
+  return [read(join(APP, 'fonts.css')), read(join(SRC, 'host.css')), app].join('\n')
 }
 
 /**
@@ -107,7 +106,8 @@ function moduleMap() {
       cwd: folder,
     }))
       files.set(file.replace(/\.\w+$/, ''), join(folder, file))
-  for (const name of LEFT_OUT) for (const type of ['routes', 'templates']) files.delete(`${type}/${name}`)
+  for (const name of LEFT_OUT)
+    for (const type of ['routes', 'templates']) files.delete(`${type}/${name}`)
   files.delete('services/observe')
   const entries = [...files].sort()
   return [
@@ -120,6 +120,8 @@ export default {
   onwarn(warning) {
     throw new Error(warning.message)
   },
+  // The recorded answers of the tests and of the demo have no side effect, so they are not in it.
+  treeshake: { moduleSideEffects: id => !/-fixtures\.ts$/.test(id) },
   output: addon.output(),
   plugins: [
     app,

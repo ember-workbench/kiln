@@ -17,11 +17,9 @@ const demoData = {
   },
 }
 
+const plugins = () => [demoData, ember(), babel({ babelHelpers: 'runtime', extensions })]
+
 export default defineConfig({
-  plugins: [
-    demoData,
-    classicEmberSupport(),
-    ember(),
-    babel({ babelHelpers: 'runtime', extensions }),
-  ],
+  plugins: [classicEmberSupport(), ...plugins()],
+  worker: { format: 'es', plugins },
 })

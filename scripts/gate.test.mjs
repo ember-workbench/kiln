@@ -13,6 +13,7 @@ test('the gate runs each step in the order of CI', () => {
       'build',
       'pwa',
       'guide',
+      'engine',
       'site',
       'controls',
       'screens',

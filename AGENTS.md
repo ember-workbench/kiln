@@ -27,7 +27,7 @@ pnpm gate
 the lockfile), the migration check of the server (`server/tests/migrations.test.ts` on PGlite), build, the check of the PWA
 build (`scripts/check-pwa.mjs`: the policy, the manifest, the shell list, no `FakeHost`, and the
 scripts of the page at 435,639 bytes with gzip or less, rebuild NFR-1), the check of the guide
-build (`scripts/check-guide.mjs`), lint,
+build (`scripts/check-guide.mjs`), the test of the engine in a host app (`packages/engine/host`), lint,
 typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome), then the
 Ember tests of the guide (`docs-app`). `pnpm gate --from <step>` starts at one step.
 
@@ -243,6 +243,12 @@ The Electron binary downloads when it starts for the first time.
   the build parts: the policy, the manifest, the shell list and the service worker itself
   (`app/vite-pwa.mjs` uses them). The `tracker` port of WebHost asks `GET /teams`, then opens
   the room of the first team with Dovetail (`team-room.ts`, loaded on the first open).
+- `packages/engine` (`@kiln-ts/engine`): Kiln as an Ember engine for a host app. It has no copy of the
+  code: `rollup.config.mjs` builds it from `app/app` and from the private packages. A host gives the
+  service `kiln-host` (`KilnHost` in `packages/host/src/host-app.ts`), and its server adds the tokens
+  (`GatewayHost` in `packages/web`). `left-out.mjs` has the routes that the engine does not have.
+  The gate step `engine` opens each page in the test host (`packages/engine/host`). In the styles of
+  the app, use `--kiln-host-height` for a part that is fixed to the top or as high as the window.
 - `packages/telemetry`: Benchdog Observe for the Node services (kiln-server and kiln-auth). See
   "Benchdog Observe".
 - `packages/test-support`: the Harnessed harnesses of the Kiln components. It is built (tsup and
