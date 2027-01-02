@@ -1,7 +1,6 @@
 {
   "name": "@kiln-ts/engine",
   "version": "0.5.1",
-  "private": true,
   "description": "Kiln as an Ember engine: the stacks of pull requests in a route of a host app.",
   "keywords": [
     "ember-addon",

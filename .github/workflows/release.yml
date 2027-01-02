@@ -25,9 +25,25 @@ jobs:
     with:
       node-version: '24.11.1'
       automatic-tags: true
-      version-files: app/package.json
+      version-files: packages/* app/package.json
     secrets:
       release-app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  # The engine for a host app (packages/engine), the one public npm package.
+  npm:
+    needs: release
+    if: needs.release.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: ember-workbench/release-kit/actions/publish-npm@422bfc178d2ced54c4f8619d0ec3219e31296b08
+        with:
+          sha: ${{ needs.release.outputs.sha }}
+          node-version: '24.11.1'
+          build: pnpm --filter @kiln-ts/engine build
+          legal-files: LICENSE
 
   app:
     needs: release

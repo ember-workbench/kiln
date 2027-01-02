@@ -104,7 +104,8 @@ pnpm package:desktop
   `latest-mac.yml` goes up later, with the update feed.
 - The Workbench release kit tags the verified version PR merge after CI passes.
   The version in `app/package.json` sets the tag. The `app` job in `release.yml` builds on
-  `macos-latest`, attests each file and attaches it to the GitHub release.
+  `macos-latest`, attests each file and attaches it to the GitHub release. The `npm` job publishes
+  `@kiln-ts/engine`, which has the same version.
 - The app is signed ad hoc, and Apple does not notarize it. The Developer ID signature comes when
   the owner has an Apple Developer account.
 - The asar archive holds only `dist/*.cjs` and the Ember build in `web/`. So `desktop` has no
