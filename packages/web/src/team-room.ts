@@ -7,7 +7,7 @@ import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import { WebSocketTransport } from '@dovetail-ts/transport-ws'
 import type { TeamSource } from '@kiln/host'
 import { TEAM_DOC } from '@kiln/tracker-docs'
-import type { TeamRoomOptions } from './web-host.ts'
+import type { TeamRoomOptions } from './team-port.ts'
 
 /**
  * Opens the room and starts the sync. shortcut: the storage keeps only the updates that

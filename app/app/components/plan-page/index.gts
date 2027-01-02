@@ -149,7 +149,7 @@ export default class PlanPage extends Component<{
 
   /** The address of this page: the app has its route in the hash, so a heading has no address. */
   get pageHref(): string {
-    return `#${this.router.currentURL}`
+    return this.router.urlFor('plan', ...this.args.repo.split('/'), this.args.planKey)
   }
 
   /** Goes to a heading of the page, and moves the focus to it, as a link to an ID does. */

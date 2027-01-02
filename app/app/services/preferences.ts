@@ -1,6 +1,7 @@
 import Service from '@ember/service'
 import { tracked } from '@glimmer/tracking'
 import { DiffView } from '@kiln/pr'
+import { kilnHostOf } from 'kiln/kiln-host'
 
 /** The part of `localStorage` that the preferences use. */
 export type PreferenceStorage = Pick<Storage, 'getItem' | 'setItem'>
@@ -87,6 +88,8 @@ export default class PreferencesService extends Service {
   }
 
   #applyTheme(): void {
+    // The theme of the page is the theme of the host app.
+    if (kilnHostOf(this) !== null) return
     globalThis.document?.documentElement.classList.toggle('dark', this.dark)
   }
 

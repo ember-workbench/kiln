@@ -366,6 +366,8 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       const hash = window.location.hash
       const page = new PlanPageHarness(ember())
 
+      // The router makes the address, so it is correct for a hash URL and for a URL of a host app.
+      await page.sectionAddresses.should.eql([HAR_PLAN])
       await page.openSection('Decisions')
 
       await value(() => document.activeElement?.id).should.equal('kiln-plan-decisions')

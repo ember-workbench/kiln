@@ -37,8 +37,11 @@ export interface RestOptions {
 
 export interface GitHubClientOptions {
   fetch: typeof globalThis.fetch
-  /** Called at each request, so that a refreshed token is used at once. */
-  token: () => string | Promise<string>
+  /**
+   * Called at each request, so that a refreshed token is used at once. With none, a request has no
+   * token: the server at `apiUrl` adds it.
+   */
+  token?: () => string | Promise<string>
   apiUrl?: string
 }
 
@@ -97,7 +100,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
       throw new GitHubError(GitHubErrorKind.Http, `The path must start with /: ${path}`)
     const headers: Record<string, string> = {
       accept: MEDIA[media],
-      authorization: `Bearer ${await options.token()}`,
+      ...(options.token && { authorization: `Bearer ${await options.token()}` }),
     }
     if (body !== undefined) headers['content-type'] = 'application/json'
     let response: Response
