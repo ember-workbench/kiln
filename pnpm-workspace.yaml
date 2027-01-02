@@ -5,6 +5,8 @@ packages:
   - 'desktop'
   - 'app'
   - 'docs-app'
+  # The test of the engine: a host app that mounts it.
+  - 'packages/engine/host'
 
 allowBuilds:
   core-js: false

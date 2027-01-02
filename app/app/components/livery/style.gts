@@ -25,7 +25,8 @@ export default class LiveryStyle extends Component {
   get css(): string {
     const { accent, accentDark, paper } = this.livery.livery
     const dark = accentDark ?? `color-mix(in oklab, ${accent} 62%, #fff)`
-    return `:root { --livery-accent: ${accent}; --livery-paper: ${paper}; --livery-accent-dark: ${dark}; }`
+    const root = this.host.app ? '[data-kiln-root]' : ':root'
+    return `${root} { --livery-accent: ${accent}; --livery-paper: ${paper}; --livery-accent-dark: ${dark}; }`
   }
 
   <template>

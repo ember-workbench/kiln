@@ -60,7 +60,7 @@
 
   .kiln-toolbar-row {
     position: sticky;
-    top: 0;
+    top: var(--kiln-host-height, 0px);
     z-index: 10;
     box-sizing: border-box;
     display: flex;
@@ -255,7 +255,7 @@
    * on the row opens its pull request.
    */
   .kiln-page > .kiln-list .kiln-tree {
-    height: calc(100dvh - 56px - 61px - 16px);
+    height: calc(100dvh - var(--kiln-host-height, 0px) - 56px - 61px - 16px);
   }
 
   .kiln-page > .kiln-list[data-view='tree']:not(.kiln-toolbar) {
@@ -349,7 +349,7 @@
   .kiln-page.kiln-pr-frame {
     display: flex;
     flex-direction: column;
-    min-height: 100dvh;
+    min-height: calc(100dvh - var(--kiln-host-height, 0px));
   }
 
   .kiln-page > .kiln-pr-article {

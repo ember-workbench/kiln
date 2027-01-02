@@ -8,7 +8,7 @@ body {
 
 /* The AppShell paints an opaque background, so axe can check the contrast of each text. */
 .kiln-shell {
-  min-height: 100vh;
+  min-height: calc(100vh - var(--kiln-host-height, 0px));
   background: var(--background);
   color: var(--foreground);
 }
@@ -545,7 +545,8 @@ body {
  */
 .kiln-sidebar {
   position: sticky;
-  top: 0;
+  /* The height of the bar of a host app over Kiln. */
+  top: var(--kiln-host-height, 0px);
   z-index: 31;
   align-self: start;
   box-sizing: border-box;
@@ -553,8 +554,8 @@ body {
   flex-direction: column;
   /* 280 px. The separator of the sidebar changes it (TP-13). */
   inline-size: var(--kiln-sidebar-width, 280px);
-  block-size: 100vh;
-  block-size: 100dvh;
+  block-size: calc(100vh - var(--kiln-host-height, 0px));
+  block-size: calc(100dvh - var(--kiln-host-height, 0px));
   max-height: none;
   overflow: visible;
   background: var(--kiln-paper);
@@ -602,7 +603,7 @@ body {
 
 .kiln-toolbar {
   position: sticky;
-  top: 0;
+  top: var(--kiln-host-height, 0px);
   z-index: 10;
   box-sizing: border-box;
   display: flex;
@@ -3910,7 +3911,7 @@ span.kiln-signal {
 
 .kiln-plan-page-toc {
   position: sticky;
-  top: 1rem;
+  top: calc(var(--kiln-host-height, 0px) + 1rem);
 }
 
 .kiln-plan-page-toc ul {
@@ -7074,7 +7075,7 @@ span.kiln-signal {
 
 .kiln-page > .kiln-list .kiln-tree {
   /* The toolbar, and 24 px under the table: the page is the window high. */
-  height: calc(100dvh - 52px - 24px);
+  height: calc(100dvh - var(--kiln-host-height, 0px) - 52px - 24px);
 }
 
 .kiln-list-count {
