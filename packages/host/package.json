@@ -8,7 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@dovetail-ts/crdt": "1.1.1",
+    "@dovetail-ts/crdt": "2.4.0",
     "@foreman-ts/core": "0.2.0",
     "@kiln/github": "workspace:*",
     "@real-enums/core": "2.3.1",

@@ -9,13 +9,13 @@
     "./testing": "./src/testing.ts"
   },
   "dependencies": {
-    "@dovetail-ts/crdt": "1.1.1",
+    "@dovetail-ts/crdt": "2.4.0",
     "@kiln/github": "workspace:*",
     "@kiln/tracker": "workspace:*",
     "@real-enums/core": "2.3.1"
   },
   "devDependencies": {
-    "@dovetail-ts/crdt-yjs": "1.1.1",
+    "@dovetail-ts/crdt-yjs": "2.4.0",
     "vitest": "^5.1.2"
   }
 }

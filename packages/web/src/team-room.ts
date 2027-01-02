@@ -10,9 +10,9 @@ import { TEAM_DOC } from '@kiln/tracker-docs'
 import type { TeamRoomOptions } from './web-host.ts'
 
 /**
- * Opens the room and starts the sync. shortcut: with Dovetail 1.1.1 the storage keeps only the
- * updates that the server does not have, so a cold start with no network has no copy of the
- * team; upgrade to the doc cache of Dovetail 1.2.0 (WI-27) when it is released.
+ * Opens the room and starts the sync. shortcut: the storage keeps only the updates that
+ * the server does not have, so a cold start with no network has no copy of the team; use the
+ * `cache` of `DocSession` (Dovetail 2.1.0) when a sign-out also deletes that copy.
  */
 export async function openTeamRoom(options: TeamRoomOptions): Promise<TeamSource> {
   const connection = new Connection({

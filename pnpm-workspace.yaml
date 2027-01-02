@@ -28,8 +28,8 @@ minimumReleaseAgeExclude:
   - '@switchyard-ts/graph@0.8.0'
   - '@millwork-ts/core@1.1.1'
   - '@till-ts/core@0.1.0'
-  - '@benchdog-ts/client@0.5.0 || 0.9.0'
-  - '@benchdog-ts/core@0.5.0 || 0.9.0'
+  - '@benchdog-ts/client@0.10.0'
+  - '@benchdog-ts/core@0.10.0'
   - '@dovetail-ts/server@1.1.1'
   - '@dovetail-ts/protocol@1.1.1'
   - '@dovetail-ts/crdt-yjs@1.1.1'
@@ -44,16 +44,17 @@ minimumReleaseAgeExclude:
   - '@scribe-ts/postgres@1.0.0'
   - '@scribe-ts/server@1.0.0'
   - '@scribe-ts/test-support@1.0.0'
-  - '@benchdog-ts/admin-api@0.9.0'
-  - '@benchdog-ts/authz-drizzle@0.9.0'
-  - '@benchdog-ts/authz@0.9.0'
-  - '@benchdog-ts/hono@0.9.0'
-  - '@benchdog-ts/stats@0.9.0'
-  - '@benchdog-ts/dashboard@0.9.0'
-  - '@benchdog-ts/kysely@0.9.0'
-  - '@benchdog-ts/observe@0.9.0'
-  - '@benchdog-ts/otel@0.9.0'
-  - '@benchdog-ts/rum@0.9.0'
+  - '@benchdog-ts/admin-api@0.10.0'
+  - '@benchdog-ts/authz-drizzle@0.10.0'
+  - '@benchdog-ts/authz@0.10.0'
+  - '@benchdog-ts/hono@0.10.0'
+  - '@benchdog-ts/stats@0.10.0'
+  - '@benchdog-ts/dashboard@0.10.0'
+  - '@benchdog-ts/kysely@0.10.0'
+  - '@benchdog-ts/observe@0.10.0'
+  - '@benchdog-ts/otel@0.10.0'
+  - '@benchdog-ts/rum@0.10.0'
+  - '@benchdog-ts/identity-oidc@0.10.0'
 
 # One copy of Switchyard and of Harnessed (rebuild plan FR-1; `pnpm gate` checks it). Jig 0.2.0
 # asks for Switchyard ^0.5.0, and Lattice test-support 1.1.0 asks for Harnessed ^0.10.0. Scribe
@@ -74,9 +75,9 @@ overrides:
   '@switchyard-ts/core': 0.8.0
   '@switchyard-ts/ember': 0.8.0
   '@switchyard-ts/graph': 0.8.0
-  # One copy of Joinery. Foreman 0.2.0, Scribe 1.0.0, Dovetail 1.1, Marquetry 1.0 and
+  # One copy of Joinery. Foreman 0.2.0, Scribe 1.1.0, Dovetail 1.1, Marquetry 1.0 and
   # @ember-joinery/formwright 1.1.0 ask for Joinery 1. Two copies make two sets of styles and of
-  # page state. The changelog of Joinery 2.0 to 2.4 lists no major change. The overrides stay
+  # page state. The changelog of Joinery 2.0 to 2.6 lists no major change. The overrides stay
   # until each tool accepts Joinery 2.
-  '@ember-joinery/ember': 2.4.0
-  '@ember-joinery/primitives': 2.4.0
+  '@ember-joinery/ember': 2.6.0
+  '@ember-joinery/primitives': 2.6.0
