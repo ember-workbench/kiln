@@ -341,7 +341,7 @@ export function createApp(given: ServerDeps): Hono {
 
   app.get('/cron/flags', async c => {
     if (!cronAllowed(c.req.header('authorization'), deps.env.CRON_SECRET))
-      return c.json({ error: 'Only the cron job of Vercel may poll' }, 401)
+      return c.json({ error: 'Only a caller with the cron secret may poll' }, 401)
     const polled = await pollFlags(deps)
     return c.json(
       deps.tracker ? { ...polled, ...(await syncFlagIssues(operate, deps.tracker)) } : polled,

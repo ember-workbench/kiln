@@ -59,7 +59,7 @@ export const serverManifest = defineManifest({
   KILN_APP_ID: server(string, undefined, optional),
   /** The private key of the Kiln GitHub App (PEM). A value with `\n` for each line end works. */
   KILN_PRIVATE_KEY: secret(string, undefined, optional),
-  /** Vercel sends it in the `Authorization` header of each cron job (the poll of the flags). */
+  /** The bearer token of the poll of the flags. With no value, the server does not poll. */
   CRON_SECRET: secret(string, undefined, optional),
   /**
    * The webhook secret of the Kiln GitHub App. The pull request events move issues (FR-15).
@@ -128,8 +128,8 @@ export const serverManifest = defineManifest({
 })
 
 /**
- * The keys of a server of your own only (`src/main.ts`, FR-30). Vercel does not read them. They
- * are not in `serverManifest`, because `databaseConfig` reads that env as text.
+ * The keys of the Node process only (`src/main.ts`, FR-30). They are not in `serverManifest`,
+ * because `databaseConfig` reads that env as text.
  */
 export const standaloneManifest = defineManifest({
   PORT: server(int, 3000),

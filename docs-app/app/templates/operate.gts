@@ -153,10 +153,10 @@ import GuideStatus from 'docs-app/components/guide-status'
       for this Benchdog.
     </p>
     <p>
-      Waffle, LaunchDarkly, Statsig and GrowthBook keep no history that Kiln can read. A cron job of
-      the server polls them every 5 minutes, and Postgres keeps the changes. Set
+      Waffle, LaunchDarkly, Statsig and GrowthBook keep no history that Kiln can read. The server
+      polls them every 5 minutes, and Postgres keeps the changes. Set
       <code>CRON_SECRET</code>
-      on the Vercel project. A cron job every 5 minutes needs the Pro plan of Vercel.
+      on the server: with no value, it does not poll.
     </p>
 
     <h2>Next</h2>

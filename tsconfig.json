@@ -14,7 +14,6 @@
     "worker/api/**/*.ts",
     "worker/tests/**/*.ts",
     "server/src/**/*.ts",
-    "server/api/**/*.ts",
     "server/tests/**/*.ts"
   ]
 }
