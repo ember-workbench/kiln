@@ -300,7 +300,7 @@ The Electron binary downloads when it starts for the first time.
     - The ledger gets a team at the first sync of its room, with the room key as the team ID and
       the prefix. The workspace is `kiln` (`WORKSPACE`).
     - The server writes keys and aliases to the store, and relays them on the bus with the origin
-      `server`. Use `writeDoc` of Dovetail 1.2.0 (WI-27) when it is released.
+      `server`. `writeDoc` of `@dovetail-ts/server` can replace this, but it needs a Dovetail server.
     - Only the pass writes the projection. `GET /export` (FR-13, owners only) reads it, with the
       snapshot of each document of the team rooms.
   - `src/config.ts` has the Till manifest of the settings. The first start of an instance runs

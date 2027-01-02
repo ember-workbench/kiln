@@ -690,8 +690,8 @@ export class Tracker {
 
   /**
    * Stores an update of the server and relays it to each member of the room, on each server.
-   * shortcut: the store and the bus of Dovetail 1.1.1; use `writeDoc` of the Dovetail server
-   * when Dovetail 1.2.0 (WI-27, dovetail#23) is released.
+   * shortcut: it writes to the store and the bus itself; use `writeDoc` of the Dovetail server
+   * (since 2.1.0) when the HTTP functions have a Dovetail server too.
    */
   async #write(room: string, update: Uint8Array, doc = TEAM_DOC) {
     const encoded = toBase64(update)
