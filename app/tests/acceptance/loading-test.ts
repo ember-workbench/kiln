@@ -17,6 +17,7 @@ import {
   StackPageHarness,
   StickPlansHarness,
   TreeHarness,
+  IssuesHarness,
 } from '@kiln/test-support'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import {
@@ -267,6 +268,10 @@ module(
       release()
       await visiting
       await rows.should.be.absent()
+      await new IssuesHarness(ember()).empty.should.equal('')
+      await value(async () => (await new IssuesHarness(ember()).rows()).join()).should.include(
+        'HAR-62',
+      )
     })
   },
 )
