@@ -22,6 +22,8 @@ async function answerOf({ url, method, body }) {
   if (path === '/teams') return { status: 200, body: { teams: [] } }
   if (path === '/flags') {
     const values = Object.entries(flags).map(([key, value]) => [key, { value }])
+    // The page of the team settings is behind this flag.
+    values.push(['tracker.parity', { value: true }])
     return { status: 200, body: { flags: Object.fromEntries(values) } }
   }
   return host.kilnServer.request(method, path, input)

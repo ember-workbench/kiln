@@ -31,3 +31,20 @@ export async function scoped(css) {
   }
   return (await postcss([scope]).process(css, { from: undefined })).css
 }
+
+/**
+ * The theme of Formwright without its color schemes: they follow the system and `data-fw-scheme`.
+ * Kiln gives these colors, for the scheme of the host (`.kiln-fw`).
+ */
+export function withoutSchemes(css) {
+  const root = postcss.parse(css)
+  root.walkAtRules('media', rule => {
+    if (rule.params.includes('prefers-color-scheme')) rule.remove()
+  })
+  root.walkRules(rule => {
+    rule.selectors = rule.selectors.filter(selector => !selector.includes('data-fw-scheme'))
+    if (!rule.selector) rule.remove()
+  })
+  root.walkDecls('color-scheme', declaration => void declaration.remove())
+  return root.toString()
+}

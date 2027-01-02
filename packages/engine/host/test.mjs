@@ -45,6 +45,7 @@ const PAGES = [
   'issues',
   'issues/stick',
   'issues/planning',
+  'issues/settings',
   'insights/cycles',
   'insights/estimates',
   'settings/white-label',
@@ -117,10 +118,18 @@ const looks = page =>
     // The height of the page changes with its content.
     for (const name of ['height', 'block-size', 'perspective-origin', 'transform-origin'])
       delete all['0 BODY'][name]
-    // Not its background: a full-screen shell of Joinery gives <html> the `--background` of the host.
     const style = getComputedStyle(html)
-    for (const name of ['color', 'font-family', 'color-scheme', '--primary', '--fw-accent'])
+    for (const name of [
+      'color',
+      'background-color',
+      'font-family',
+      'color-scheme',
+      '--primary',
+      '--fw-accent',
+    ])
       all[`html ${name}`] = style.getPropertyValue(name)
+    // A font is for the full page. So a font with a usual name changes the text of the host.
+    all.fonts = [...document.fonts].map(font => font.family).filter(name => !/^"?Kiln /.test(name))
     return all
   })
 
@@ -273,14 +282,20 @@ try {
     await demo.goto(`${BASE}/kiln${name && !name.startsWith('?') ? '/' : ''}${name}`)
     await until(name, () => demo.locator('[data-kiln-root] main').innerText())
     await quiet(demo)
+    // A page that moved to a different page must not pass for it.
+    assert.equal(new URL(demo.url()).pathname, `/kiln/${name.split('?')[0]}`.replace(/\/$/, ''))
+    assert.deepEqual(await looks(demo), before, `the host has its look on ${name}`)
     if (process.env.OUT)
       await demo.screenshot({ path: `${process.env.OUT}/${PAGES.indexOf(name)}.png` })
     for (const call of await calls(demo))
       if (call.status >= 400 && !EXPECTED.test(call.error))
         problems.push(`${name}: ${call.status} ${call.url} ${call.error}`)
   }
-  assert.deepEqual(await looks(demo), before, 'the host has its look on each page')
-  console.log(`ok each of the ${PAGES.length} pages opens`)
+  console.log(`ok each of the ${PAGES.length} pages opens, and the host keeps its look`)
+
+  await demo.goto(`${BASE}/kiln/there-is-no-such-page`)
+  await demo.locator('#host-not-found').waitFor()
+  console.log('ok the wildcard route of the host gets an address that Kiln does not have')
 
   assert.deepEqual(problems, [])
 } catch (error) {

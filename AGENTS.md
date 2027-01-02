@@ -122,8 +122,8 @@ KILN_SMOKE_APP=/tmp/kiln-packed/Kiln.app pnpm smoke:desktop
 ```
 
 The product has one version: the version of `app/package.json`. Changesets
-(`.changeset/config.json`) keeps `kiln` and `@kiln/desktop` in one fixed group, so the two
-versions stay the same. Each package is private, so changesets makes no git tag. For a change
+(`.changeset/config.json`) keeps `kiln`, `@kiln/desktop` and `@kiln-ts/engine` in one fixed group,
+so the versions stay the same. The release workflow makes the git tag, and changesets does not. For a change
 that users can see, add a changeset:
 
 ```bash

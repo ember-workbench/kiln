@@ -8,5 +8,6 @@ export default class Router extends EmberRouter {
 
 Router.map(function () {
   this.route('sign-in')
+  this.route('not-found', { path: '/*path' })
   this.mount('@kiln-ts/engine', { as: 'kiln', path: '/kiln' })
 })

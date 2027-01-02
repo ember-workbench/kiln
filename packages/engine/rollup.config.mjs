@@ -7,12 +7,13 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { babel } from '@rollup/plugin-babel'
 import { Addon } from '@embroider/addon-dev/rollup'
-import { scoped } from './scoped.mjs'
+import { scoped, withoutSchemes } from './scoped.mjs'
 import { LEFT_OUT } from './left-out.mjs'
 
 const APP = resolve(import.meta.dirname, '../../app/app')
 const SRC = resolve(import.meta.dirname, 'src')
 const MODULES = '\0kiln:modules'
+const FORMS = '@ember-formwright/ember/theme.css'
 const WORKER = resolve(APP, '../workers/stick.ts')
 
 const addon = new Addon({ srcDir: 'src', destDir: 'dist' })
@@ -32,6 +33,8 @@ const app = {
   },
   resolveId(id, importer) {
     if (id === 'kiln:modules') return MODULES
+    // It has rules for the full page, so styles() has it.
+    if (id === FORMS) return { id: '\0kiln:forms', moduleSideEffects: false }
     if (id === './kiln.css') return { id, external: true }
     if (id === 'kiln/config/environment') return join(SRC, 'config.js')
     if (id.startsWith('kiln/')) return fileOf(join(APP, id.slice('kiln/'.length)))
@@ -41,6 +44,7 @@ const app = {
     return null
   },
   load(id) {
+    if (id === '\0kiln:forms') return ''
     return id === MODULES ? moduleMap() : null
   },
   transform(code, id) {
@@ -77,12 +81,27 @@ const unused = {
   },
 }
 
+const STYLES = ['app', 'loading', 'phone']
+/** Joinery has the same rule now, so a host does not need it. */
+const NO_STYLES = ['cursor']
+
 /** The styles of the app, on the root of the engine. */
 async function styles() {
-  const own = ['app', 'loading', 'phone'].map(name => read(join(APP, `styles/${name}.css`)))
+  const names = globSync('*.css', { cwd: join(APP, 'styles') }).map(file => file.slice(0, -4))
+  const unknown = names.filter(name => !STYLES.includes(name) && !NO_STYLES.includes(name))
+  if (unknown.length) throw new Error(`Add to rollup.config.mjs the styles ${unknown}.`)
+  const own = STYLES.map(name => read(join(APP, `styles/${name}.css`)))
   const theme = read(require.resolve('@ember-joinery/ember/themes/zinc.css'))
-  const app = await scoped([tokens(), theme, ...own].join('\n'))
-  return [read(join(APP, 'fonts.css')), read(join(SRC, 'host.css')), app].join('\n')
+  // The app loads the theme of the forms last.
+  const forms = withoutSchemes(read(require.resolve(FORMS)))
+  const app = await scoped([tokens(), theme, ...own, forms].join('\n'))
+  return ownFonts([read(join(APP, 'fonts.css')), read(join(SRC, 'host.css')), app].join('\n'))
+}
+
+/** An `@font-face` rule is for the full page, so the fonts of Kiln have names of their own. */
+function ownFonts(css) {
+  const names = /(?<=font-family: |--font-sans: )Inter\b|(?<=[:,] )'JetBrains Mono'/g
+  return css.replace(names, name => `'Kiln ${name.replaceAll("'", '')}'`)
 }
 
 /**

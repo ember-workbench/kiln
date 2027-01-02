@@ -82,8 +82,7 @@ The Kiln server must accept the tokens of your app: give it the address of your 
 ## The styles
 
 The styles and the tokens go on the root element of the engine, `[data-kiln-root]`. They do not
-change the page of the host. While Kiln is open, its full-screen shell (Joinery) sets the background
-of `<html>` to the `--background` of the host.
+change the page of the host. The fonts have the names `Kiln Inter` and `Kiln JetBrains Mono`.
 
 Kiln is as high as the window. When your app shows a bar above it, give the height of the bar:
 
@@ -104,13 +103,14 @@ Kiln is dark when `<html>` has the class `dark`, as the Joinery components of yo
 - Some pages of Kiln are not in the engine: the interviews, which need the desktop app.
 - Kiln has query parameters, for example `list`, `view`, `mode` and `item`. The `application`
   controller of your app must not use the same names.
-- An address of Kiln that does not exist gives an error to your app. Show it with an `error` template.
+- Kiln has no page for an address that does not exist. Give your app a wildcard route for it, such as
+  `this.route('not-found', { path: '/*path' })`.
 - Use one copy of Joinery, Formwright and Lattice in the app. Scribe 1.1 asks for Joinery 1, so add an
   override for `@ember-joinery/ember` and `@ember-joinery/primitives`.
 - While Kiln is open and the focus is in it or on no element, it uses the keys ⌘K (Ctrl+K) and
   ⌘B (Ctrl+B). The files of a pull request also use J, K, N and P.
 - On a phone, the drawer covers the bars of the host.
-- A content policy of your app needs `style-src 'unsafe-inline'`, and the images of
+- A content policy of your app needs `style-src 'unsafe-inline'`, and the images of `data:` and of
   `https://avatars.githubusercontent.com`. Kiln needs no more than `'self'` for all the rest.
 
 ## How it is built
