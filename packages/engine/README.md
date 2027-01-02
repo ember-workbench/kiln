@@ -110,6 +110,8 @@ Kiln is dark when `<html>` has the class `dark`, as the Joinery components of yo
 - While Kiln is open and the focus is in it or on no element, it uses the keys ⌘K (Ctrl+K) and
   ⌘B (Ctrl+B). The files of a pull request also use J, K, N and P.
 - On a phone, the drawer covers the bars of the host.
+- A content policy of your app needs `style-src 'unsafe-inline'`, and the images of
+  `https://avatars.githubusercontent.com`. Kiln needs no more than `'self'` for all the rest.
 
 ## How it is built
 

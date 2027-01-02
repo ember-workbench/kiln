@@ -65,6 +65,18 @@ async function until(what, read) {
   }
 }
 
+/** A strict policy of a host app. Kiln must work with no more than this. */
+const POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https://avatars.githubusercontent.com",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ')
+
 const problems = []
 async function open(options = {}) {
   const context = await browser.newContext({
@@ -73,6 +85,9 @@ async function open(options = {}) {
   })
   context.setDefaultTimeout(15_000)
   const page = await context.newPage()
+  page.on('console', message => {
+    if (/Content Security Policy/.test(message.text())) problems.push(message.text())
+  })
   page.on('pageerror', error => problems.push(`${page.url()}: ${error.message}`))
   page.on('response', answer => {
     if (answer.status() >= 400) problems.push(`HTTP ${answer.status()} ${answer.url()}`)
@@ -126,7 +141,10 @@ async function quiet(page) {
 
 let host, browser
 try {
-  host = await preview({ root: import.meta.dirname, preview: { port: 4919, strictPort: true } })
+  host = await preview({
+    root: import.meta.dirname,
+    preview: { port: 4919, strictPort: true, headers: { 'content-security-policy': POLICY } },
+  })
   browser = await chromium.launch({ channel: 'chrome' })
   const page = await open()
   const root = page.locator('[data-kiln-root]')
