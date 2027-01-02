@@ -49,6 +49,8 @@ describe('WebHost: the team room of the tracker', () => {
       ['wss://kiln-server.example.com/dovetail/ws', 'HAR', 'joegaudet'],
     ])
     expect(await opened[0]!.token()).toBe('s_1')
+    // NFR-4: an edit with no network stays for the next start.
+    expect(opened[0]!.keepUnsent).toBe(true)
   })
 
   it('fails when GET /teams fails, and asks again at the next open', async () => {

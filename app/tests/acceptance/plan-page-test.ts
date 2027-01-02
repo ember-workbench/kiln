@@ -359,6 +359,13 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await a11yAuditChecked()
     })
 
+    test('the address of a link of the list "On this page" keeps the choices of the stick', async function () {
+      await startKiln(this.owner, stack5Host())
+      await visit(`${HAR_PLAN}?mode=lanes`)
+      await new PlanPageHarness(ember()).sectionAddresses.should.eql([`${HAR_PLAN}?mode=lanes`])
+      await a11yAuditChecked()
+    })
+
     // The address of the app is in the hash, so a plain link to `#kiln-plan-decisions` left the plan.
     test('a link of the list "On this page" goes to its heading, and stays on the plan', async function () {
       await startKiln(this.owner, stack5Host())

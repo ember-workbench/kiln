@@ -38,6 +38,7 @@ import type HostService from 'kiln/services/host'
 import type PreferencesService from 'kiln/services/preferences'
 import type PrFrameService from 'kiln/services/pr-frame'
 import { FrameLayout } from 'kiln/enums'
+import { isHostKey } from 'kiln/kiln-host'
 import { DiffScroll } from './diff-scroll.ts'
 import DiffView from './diff-view.gts'
 
@@ -396,7 +397,7 @@ export default class Files extends Component<FilesSignature> {
   /** j and k: the next and the last file. n and p: the next and the last thread or annotation. */
   #key = (event: KeyboardEvent): void => {
     if (!KEYS.has(event.key) || event.ctrlKey || event.altKey || event.metaKey) return
-    if (isField(event.target) || this.files === null) return
+    if (isField(event.target) || this.files === null || isHostKey(this.host.app, event)) return
     event.preventDefault()
     if (event.key === 'j') this.#goToFile(this.currentFile + 1)
     else if (event.key === 'k') this.#goToFile(this.currentFile - 1)

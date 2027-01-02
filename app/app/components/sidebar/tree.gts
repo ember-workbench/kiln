@@ -67,7 +67,7 @@ const count = (members: Member[], word: string) =>
 const repoName = (repo: string) => repo.split('/').at(-1) ?? repo
 const shownOnPr = /^(pr|polish-report)$/
 /** The repo and the number in the URL of the page of a pull request or of a stack. */
-const IDS = /\/(?:pr|stack)\/([^/]+\/[^/]+)\/(\d+)/
+const IDS = /\/(?:pr|stack)\/([^/]+\/[^/]+)\/(\d+)(?=[/?#]|$)/
 
 const PrLink: TOC<{ Args: { row: Row } }> = <template>
   <LinkTo

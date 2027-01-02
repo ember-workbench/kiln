@@ -43,7 +43,8 @@ function browserStorage(): PreferenceStorage | null {
  * not secret, so `localStorage` keeps them. Hide whitespace stays only until Kiln closes.
  */
 export default class PreferencesService extends Service {
-  #storage: PreferenceStorage | null = browserStorage()
+  // The sign-out of a host app does not tell Kiln, so nothing stays on the device there.
+  #storage: PreferenceStorage | null = kilnHostOf(this) ? memoryStorage() : browserStorage()
 
   @tracked diffView: DiffView = this.#read()
   @tracked hideWhitespace = false

@@ -61,6 +61,11 @@ export class ConnectionsHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-connections-loading')).count()) > 0
   }
 
+  /** True when the page has the link Add a connection. */
+  async canAdd(): Promise<boolean> {
+    return (await this.elementBy(role('link', { name: /Add a connection/ })).count()) > 0
+  }
+
   /** The address of Add a connection. */
   async addUrl(): Promise<string> {
     return (

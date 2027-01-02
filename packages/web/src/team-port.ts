@@ -15,6 +15,8 @@ export interface TeamRoomOptions {
   login: string
   /** The token for the auth of the Dovetail connection. Each connection asks for it. */
   token: () => Promise<string | null>
+  /** Keeps each change on the device until the server has it (NFR-4), for the next start of Kiln. */
+  keepUnsent: boolean
 }
 
 export type OpenRoom = (options: TeamRoomOptions) => Promise<TeamSource>

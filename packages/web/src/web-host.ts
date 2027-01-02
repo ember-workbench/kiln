@@ -65,6 +65,7 @@ export class WebHost implements Host {
           url: `${base.replace(/^https:/, 'wss:')}/dovetail/ws`,
           login: session.login ?? '',
           token: () => this.#sessionToken(),
+          keepUnsent: true,
         }),
         options.openRoom,
       )

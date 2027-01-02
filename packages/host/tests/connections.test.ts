@@ -140,6 +140,15 @@ describe('ConnectionsFlow: the connections of the Kiln GitHub App', () => {
     expect(flow.abilities).toEqual({ server: 'none', remove: false, disconnect: false })
   })
 
+  it('has no remove and no disconnect when the host has no port for them', async () => {
+    const host = hostWith()
+    delete host.connections
+    const flow = flowOf(host)
+    flow.open()
+    await settle(flow)
+    expect(flow.abilities).toEqual({ server: 'read-only', remove: false, disconnect: false })
+  })
+
   it('has no remove when the server has no private key of the app', async () => {
     const host = hostWith().serve('GET', CONNECTIONS_PATH, 200, { remove: false, disconnect: true })
     const flow = flowOf(host)

@@ -131,7 +131,7 @@ export default class KilnSidebar extends Component {
 
   get list(): string {
     if (this.route !== 'index') return ''
-    const query = this.router.currentURL?.split('?')[1]
+    const query = this.router.currentURL?.split('#')[0]?.split('?')[1]
     return new URLSearchParams(query).get('list') ?? 'created'
   }
 

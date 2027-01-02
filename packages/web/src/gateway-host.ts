@@ -22,7 +22,16 @@ import {
 import { teamPort, type OpenRoom } from './team-port.ts'
 
 /** The part of the answer of POST /rooms/token of the Kiln server that Kiln reads (ADR 0015). */
-const RoomTokenValue = defineValue<{ token: string }>('kiln-room-token', { token: text() })
+const RoomTokenValue = defineValue<{ token: string; login: string }>('kiln-room-token', {
+  token: text(),
+  login: text(),
+})
+
+/** The tokens of the person go to these addresses, so they are only on the origin of the page. */
+function pathOf(name: 'api' | 'github', path: string, origin: string): string {
+  if (/^\/[^/\\]/.test(path) && new URL(path, origin).origin === origin) return path
+  throw new Error(`The ${name} of kiln-host must be a path of the host app, for example /api/kiln.`)
+}
 
 export class GatewayHost implements Host {
   readonly #app: KilnHost
@@ -40,9 +49,12 @@ export class GatewayHost implements Host {
     },
   ) {
     this.#app = app
+    const api = pathOf('api', app.api, options.origin)
+    // The page has no token, so the cache of the browser cannot tell two persons apart.
+    const send: KilnHost['fetch'] = (url, init) => app.fetch(url, { ...init, cache: 'no-store' })
     const client = createGitHubClient({
-      fetch: (url, init) => app.fetch(String(url), init),
-      apiUrl: app.github,
+      fetch: (url, init) => send(String(url), init),
+      apiUrl: pathOf('github', app.github, options.origin),
     })
     this.github = {
       graphql: async (query, variables, account, callOptions) => {
@@ -56,7 +68,7 @@ export class GatewayHost implements Host {
     }
     this.kilnServer = {
       request: async (method, path, body) => {
-        const response = await app.fetch(`${app.api}${path}`, {
+        const response = await send(`${api}${path}`, {
           method,
           headers: {
             accept: 'application/json',
@@ -70,19 +82,26 @@ export class GatewayHost implements Host {
     this.tracker = teamPort(
       this.kilnServer,
       () => ({
-        url: `${options.origin.replace(/^http/, 'ws')}${app.api}/dovetail/ws`,
+        url: `${options.origin.replace(/^http/, 'ws')}${api}/dovetail/ws`,
         login: app.login,
         token: () => this.#roomToken(),
+        // The sign-out of the host app does not tell Kiln: the next person would send the changes.
+        keepUnsent: false,
       }),
       options.openRoom,
     )
   }
 
-  /** A room token opens one connection, and it lives 60 seconds. So each connection gets its own. */
+  /**
+   * A room token opens one connection, and it lives 60 seconds. So each connection gets its own. A
+   * token of a different person opens none: the session of the host app changed in another tab.
+   */
   async #roomToken(): Promise<string | null> {
     try {
       const { status, body } = await this.kilnServer.request('POST', '/rooms/token')
-      return status === 200 ? readValue(RoomTokenValue, body).value.token : null
+      if (status !== 200) return null
+      const { token, login } = readValue(RoomTokenValue, body).value
+      return login.toLowerCase() === this.#app.login.toLowerCase() ? token : null
     } catch {
       return null
     }

@@ -84,7 +84,11 @@ export default class Connections extends Component {
   @service declare connections: ConnectionsService
   @service declare host: HostService
 
-  addUrl = ADD_CONNECTION_URL
+  /** A host app can use a different GitHub App: then it gives the page, or Kiln has no link. */
+  get addUrl(): string | null {
+    const { app } = this.host
+    return app === null ? ADD_CONNECTION_URL : (app.installUrl ?? null)
+  }
 
   get loading(): boolean {
     const { state } = this.connections
@@ -167,7 +171,9 @@ export default class Connections extends Component {
             </b.List>
           </Breadcrumb></:default>
         <:actions>
-          <LinkOut @url={{this.addUrl}} @text='Add a connection ↗' {{asButton}} />
+          {{#if this.addUrl}}
+            <LinkOut @url={{this.addUrl}} @text='Add a connection ↗' {{asButton}} />
+          {{/if}}
         </:actions>
       </ShellToolbar>
 

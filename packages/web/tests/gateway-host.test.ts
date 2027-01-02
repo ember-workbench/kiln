@@ -61,6 +61,7 @@ describe('GatewayHost', () => {
       '/api/github/repos/o/r/pulls/1/files?per_page=100&page=1',
     ])
     expect(calls.map(c => headersOf(c.init).has('authorization'))).toEqual([false, false])
+    expect(calls.map(c => c.init.cache)).toEqual(['no-store', 'no-store'])
   })
 
   it('refuses a GitHub call for a different account', async () => {
@@ -86,6 +87,8 @@ describe('GatewayHost', () => {
       ['PUT', '/api/kiln/team/livery', '{"name":"A"}'],
     ])
     expect(headersOf(calls[1]!.init).get('content-type')).toBe('application/json')
+    // No token in the request, so the cache of the browser cannot tell two persons apart.
+    expect(calls.map(c => c.init.cache)).toEqual(['no-store', 'no-store'])
   })
 
   it('gives null for a body that is not JSON', async () => {
@@ -111,6 +114,31 @@ describe('GatewayHost', () => {
       Array.from({ length: 3 }, () => ['POST', '/api/kiln/rooms/token']),
     )
   })
+
+  it('keeps no unsent change on the device: the next person would send it', async () => {
+    const { host, opened } = setup([json({ teams: ['HAR'] })])
+    await host.tracker.openTeam()
+    expect(opened[0]!.keepUnsent).toBe(false)
+  })
+
+  it('refuses a room token of a different person: the session of the host app changed', async () => {
+    const { host, opened } = setup([
+      json({ teams: ['HAR'] }),
+      json({ token: 'r_1', login: 'bo', expires: 60 }),
+      json({ token: 'r_2', login: 'ANA', expires: 60 }),
+    ])
+    await host.tracker.openTeam()
+    expect(await opened[0]!.token()).toBeNull()
+    expect(await opened[0]!.token()).toBe('r_2')
+  })
+
+  it.each(['https://evil.example/k', '//evil.example/k', '@evil.example/k', 'api/kiln', ''])(
+    'refuses the address %j, which is not a path of the host app',
+    bad => {
+      expect(() => setup([], { api: bad })).toThrow('path')
+      expect(() => setup([], { github: bad })).toThrow('path')
+    },
+  )
 
   it('gives no room token when the network fails, so the connection tries again', async () => {
     const { host, opened } = setup([json({ teams: ['HAR'] })])
