@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kiln tracker issues</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--k-accent,#b45309)}a:hover{color:var(--k-ink,#8a3f06)}
+.k-btn:hover{background:#f1efeb}
+.k-issue:hover{background:#faf9f7}
+.k-btn:focus-visible,.k-issue:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--k-accent,#b45309);outline-offset:2px}
+</style>
+</helmet>
+<div style="{{ lv.vars }} display: flex; flex-wrap: wrap; min-height: 1000px; background: #ffffff; font-family: Inter, system-ui, sans-serif; color: #1c1917; font-size: 14px">
+
+<div style="flex: 0 0 314px; display: flex">
+<dc-import name="Sidebar" livery="custom" brand-name="{{ lv.name }}" accent="{{ lv.accent }}" paper="{{ lv.paper }}"active-nav="issues" active-pr="{{ none }}" hint-size="100%,1000px" style="flex: 1"></dc-import>
+</div>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px 6px 24px; border-bottom: 1px solid var(--k-line,#e6e3de); box-sizing: border-box">
+<nav aria-label="Breadcrumb" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #5f5851">
+<span>Issues</span><span aria-hidden="true">/</span><span aria-current="page" style="color: #1c1917; font-weight: 600">HAR · Harnessed</span>
+</nav>
+<div role="group" aria-label="View" style="display: inline-flex; padding: 3px; gap: 2px; background: #f1efeb; border-radius: 8px">
+<sc-for list="{{ views }}" as="v" hint-placeholder-count="2">
+<button type="button" aria-pressed="{{ v.pressed }}" onClick="{{ v.pick }}" style="{{ v.style }}">{{ v.label }}</button>
+</sc-for>
+</div>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: #15803d"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #15803d"></span>Synced</span>
+<button class="k-btn" type="button" style="min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--k-accent,#b45309); color: var(--k-on,#ffffff); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">New issue</button>
+</header>
+
+<div style="flex: 1; overflow: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px">
+<section style="border: 1px solid var(--k-line,#e6e3de); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5f5851">In flight</h2>
+<p style="margin: 0; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums">6 issues</p>
+<p style="margin: 0; font-size: 13px; color: #44403c">Medians 23 points. 1 issue waits in triage with no estimate.</p>
+</section>
+<section style="border: 1px solid var(--k-line,#e6e3de); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5f5851">Ranges</h2>
+<p style="margin: 0; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums">79% <span style="font-size: 14px; font-weight: 600; color: #a16207">target 80%</span></p>
+<p style="margin: 0; font-size: 13px; color: #44403c">22 of 28 Live issues landed inside their range, so the range hints get wider.</p>
+</section>
+</div>
+
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="5">
+<section aria-label="{{ g.name }}">
+<h2 style="margin: 0 0 6px; display: flex; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 700">{{ g.name }} <span style="font-size: 12.5px; font-weight: 400; color: #5f5851">{{ g.meta }}</span></h2>
+<ul style="list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--k-line,#e6e3de)">
+<sc-for list="{{ g.issues }}" as="i" hint-placeholder-count="2">
+<li>
+<a class="k-issue" href="#" aria-current="{{ i.current }}" style="{{ i.style }}">
+<span aria-label="{{ i.prioLabel }}" style="{{ i.prioStyle }}">{{ i.prio }}</span>
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #5f5851; width: 56px">{{ i.key }}</span>
+<span style="flex: 1; min-width: 0">{{ i.title }}</span>
+<span style="{{ i.estStyle }}">{{ i.est }}</span>
+<span aria-label="{{ i.whoLabel }}" style="{{ i.whoStyle }}">{{ i.who }}</span>
+</a>
+</li>
+</sc-for>
+</ul>
+</section>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isBoard }}" hint-placeholder-val="{{ false }}">
+<div style="overflow-x: auto">
+<div style="display: grid; grid-template-columns: repeat(5, minmax(180px, 1fr)); gap: 12px; min-width: 940px">
+<sc-for list="{{ columns }}" as="c" hint-placeholder-count="5">
+<section aria-label="{{ c.name }}" style="background: var(--k-paper2,#f8f7f5); border: 1px solid var(--k-line,#e6e3de); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 700">{{ c.name }}<span style="font-weight: 600; font-size: 12px; padding: 1px 7px; border-radius: 999px; background: #ffffff; border: 1px solid var(--k-line,#e6e3de)">{{ c.count }}</span></h2>
+<sc-for list="{{ c.issues }}" as="i" hint-placeholder-count="2">
+<a class="k-issue" href="#" style="{{ i.card }}">
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: #5f5851">{{ i.key }}</span>
+<span style="font-size: 13.5px; line-height: 1.35; color: #1c1917">{{ i.title }}</span>
+<span style="display: flex; justify-content: space-between; align-items: center"><span style="{{ i.estStyle }}">{{ i.est }}</span><span aria-label="{{ i.whoLabel }}" style="{{ i.whoStyle }}">{{ i.who }}</span></span>
+</a>
+</sc-for>
+</section>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</main>
+
+<aside aria-label="Issue HAR-62" style="flex: 1 1 360px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: var(--k-paper2,#f8f7f5); border-left: 1px solid var(--k-line,#e6e3de)">
+<div style="min-height: 52px; padding: 0 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--k-line,#e6e3de); box-sizing: border-box">
+<span style="flex: 1; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; font-weight: 600; color: #5f5851">HAR-62</span>
+<span style="font-size: 12px; color: #5f5851">You and agent-a edit now</span>
+<span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 12px; background: #e0ecfb; color: #1d4ed8; display: grid; place-items: center; font-size: 11px; font-weight: 700">A</span>
+</div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 16px; overflow: auto">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25">The Playwright driver</h2>
+
+<dl style="margin: 0; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; font-size: 13.5px; line-height: 1.4; align-items: start">
+<dt style="color: #5f5851; padding-top: 3px">State</dt>
+<dd style="margin: 0"><span style="display: inline-block; padding: 2px 10px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 999px; background: #ffffff; font-weight: 600">In review</span></dd>
+
+<dt style="color: #5f5851; padding-top: 22px">Estimate</dt>
+<dd style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<label for="est-min" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5f5851">Minimum<select id="est-min" style="min-height: 34px; padding: 0 6px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 7px; background: #ffffff; font: inherit; font-size: 13.5px; color: #1c1917"><option>2</option><option selected>3</option><option>5</option></select></label>
+<label for="est-med" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5f5851">Median<select id="est-med" style="min-height: 34px; padding: 0 6px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 7px; background: #ffffff; font: inherit; font-size: 13.5px; color: #1c1917"><option>3</option><option selected>5</option><option>8</option></select></label>
+<label for="est-max" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5f5851">Maximum<select id="est-max" style="min-height: 34px; padding: 0 6px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 7px; background: #ffffff; font: inherit; font-size: 13.5px; color: #1c1917"><option>8</option><option selected>13</option><option>21</option></select></label>
+</div>
+<p style="margin: 0; padding: 10px 12px; background: var(--k-soft,#fbeedd); border-radius: 8px; font-size: 13px; line-height: 1.45; color: var(--k-ink,#5c2d05)">5-point issues of HAR took 2 to 8 days to merge, most likely 4 (13 Live issues). 10 of the 13 landed inside their range.</p>
+</dd>
+
+<dt style="color: #5f5851; padding-top: 3px">Stages</dt>
+<dd style="margin: 0; display: flex; flex-wrap: wrap; gap: 6px">
+<span style="padding: 2px 9px; border: 1px solid #bfe0c8; background: #f0f8f2; border-radius: 999px; font-size: 12.5px; color: #15803d">✓ In progress 3 days</span>
+<span style="padding: 2px 9px; border: 2px solid #1c1917; border-radius: 999px; font-size: 12.5px; font-weight: 600">In review 2 days so far</span>
+<span style="padding: 2px 9px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 999px; font-size: 12.5px; color: #5f5851">Merged</span>
+<span style="padding: 2px 9px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 999px; font-size: 12.5px; color: #5f5851">In release</span>
+<span style="padding: 2px 9px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 999px; font-size: 12.5px; color: #5f5851">Live</span>
+</dd>
+
+<dt style="color: #5f5851">Assignee</dt><dd style="margin: 0">agent-a</dd>
+<dt style="color: #5f5851">Blocked by</dt><dd style="margin: 0"><code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #5f5851">HAR-61</code> The driver interface <span style="color: #5f5851">· In review</span></dd>
+<dt style="color: #5f5851">Blocks</dt><dd style="margin: 0; display: flex; flex-direction: column; gap: 4px"><span><code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #5f5851">HAR-63</code> The fixtures <span style="color: #5f5851">· In progress</span></span><span><code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #5f5851">HAR-64</code> The guide of the driver <span style="color: #5f5851">· Todo</span></span></dd>
+<dt style="color: #5f5851">Plan</dt><dd style="margin: 0">Playwright driver</dd>
+<dt style="color: #5f5851">Flag</dt><dd style="margin: 0"><code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; padding: 1px 6px; background: #ffffff; border: 1px solid var(--k-line,#e6e3de); border-radius: 4px">driver.playwright</code></dd>
+<dt style="color: #5f5851">Cycle</dt><dd style="margin: 0">Cycle 4</dd>
+</dl>
+
+<section style="background: #ffffff; border: 1px solid #1c1917; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5f5851">Effect on the plan</h3>
+<p style="margin: 0; font-size: 13.5px; line-height: 1.45">This range moves the plan end by 0 to 8 points. It is on the critical path.</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--k-line,#e6e3de); padding-top: 12px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5f5851">Activity</h3>
+<ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 6px 10px; font-size: 13px">
+<li style="display: contents"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: #5f5851">2 d ago</span><span>agent-a moved the issue to In review</span></li>
+<li style="display: contents"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: #5f5851">5 d ago</span><span>agent-a moved the issue to In progress</span></li>
+<li style="display: contents"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: #5f5851">5 d ago</span><span>joegaudet moved the issue to Todo</span></li>
+<li style="display: contents"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: #5f5851">6 d ago</span><span>joegaudet made the issue</span></li>
+</ol>
+</section>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"livery":{"editor":"enum","options":["kiln","acme","northwind","custom"],"default":"kiln","section":"White label"},"brandName":{"editor":"text","default":"Kiln","section":"White label"},"accent":{"editor":"color","default":"#b45309","options":["#b45309","#2f5bd3","#0f766e","#7c3aed"],"section":"White label"},"paper":{"editor":"color","default":"#f5f4f1","options":["#f5f4f1","#f2f4f8","#eff5f3"],"section":"White label"},"startView":{"editor":"enum","options":["list","board"],"default":"list"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  // The livery of a team (proposed): the name, the accent and the paper. Each tint comes from them, as in Skillsaw.
+  livery(p) {
+    const presets = { kiln: { name: 'Kiln', accent: '#b45309', paper: '#f5f4f1' }, acme: { name: 'Acme Review', accent: '#2f5bd3', paper: '#f2f4f8' }, northwind: { name: 'Northwind', accent: '#0f766e', paper: '#eff5f3' } };
+    const b = p.livery === 'custom' ? { name: p.brandName || 'Kiln', accent: p.accent || '#b45309', paper: p.paper || '#f5f4f1' } : (presets[p.livery] || presets.kiln);
+    const m = (x, pc, y) => 'color-mix(in oklab, ' + x + ' ' + pc + '%, ' + y + ')';
+    const a = b.accent, q = b.paper;
+    return Object.assign({}, b, {
+      mark: b.name.trim().charAt(0).toUpperCase(),
+      vars: '--k-accent: ' + a + '; --k-ink: ' + m(a, 72, '#000') + '; --k-on: #ffffff; --k-soft: ' + m(a, 13, '#fff') + '; --k-soft2: ' + m(a, 7, '#fff') + '; --k-mid: ' + m(a, 45, '#fff') + '; --k-faint: ' + m(a, 22, '#fff') + '; --k-paper: ' + q + '; --k-paper2: ' + m(q, 55, '#fff') + '; --k-hover: ' + m(q, 94, '#1c1917') + '; --k-line: ' + m(q, 92, '#1c1917') + '; --k-line2: ' + m(q, 86, '#1c1917') + ';',
+    });
+  }
+  constructor(props) { super(props); this.state = { view: null }; }
+  renderVals() {
+    const view = this.state.view ?? this.props.startView ?? 'list';
+    const seg = (on) => 'min-height: 30px; padding: 0 12px; border: 0; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; ' + (on ? 'background: #ffffff; box-shadow: 0 1px 2px rgba(28,25,23,.12); font-weight: 600; color: #1c1917;' : 'background: transparent; color: #44403c;');
+    const views = [['list', 'List'], ['board', 'Board']].map(([id, label]) => ({
+      label, pressed: view === id ? 'true' : 'false', style: seg(view === id), pick: () => this.setState({ view: id }),
+    }));
+    const PRIO = { 3: ['!!!', 'Urgent', '#b91c1c'], 2: ['!!', 'High', '#a16207'], 1: ['!', 'Medium', '#44403c'] };
+    const issue = (key, title, p, est, who) => {
+      const [prio, prioLabel, color] = PRIO[p];
+      const on = key === 'HAR-62';
+      const none = est === null;
+      return {
+        key, title, prio, prioLabel: 'Priority: ' + prioLabel,
+        prioStyle: 'width: 24px; font-family: \'JetBrains Mono\', ui-monospace, monospace; font-weight: 700; font-size: 12px; color: ' + color + ';',
+        est: none ? 'No estimate' : est,
+        estStyle: 'font-family: \'JetBrains Mono\', ui-monospace, monospace; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; ' + (none ? 'border: 1px dashed #a16207; color: #a16207;' : 'border: 1px solid var(--k-line2,#dcd8d2); color: #44403c; background: #ffffff;'),
+        who: who ?? '–', whoLabel: who ? 'Assignee: ' + (who === 'A' ? 'agent-a' : 'joegaudet') : 'No assignee',
+        whoStyle: 'width: 24px; height: 24px; flex: none; border-radius: 12px; display: grid; place-items: center; font-size: 11px; font-weight: 700; ' + (who === 'A' ? 'background: #e0ecfb; color: #1d4ed8;' : who ? 'background: var(--k-soft,#fbeedd); color: var(--k-ink,#8a3f06);' : 'border: 1px dashed #a8a29e; color: #6b645c;'),
+        current: on ? 'true' : 'false',
+        style: 'display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-bottom: 1px solid #f1efeb; color: #1c1917; text-decoration: none;' + (on ? ' background: var(--k-soft2,#fdf6ec); box-shadow: inset 3px 0 0 var(--k-accent,#b45309); font-weight: 600;' : ''),
+        card: 'display: flex; flex-direction: column; gap: 6px; padding: 10px; background: #ffffff; border-radius: 8px; text-decoration: none; ' + (on ? 'border: 2px solid var(--k-accent,#b45309);' : 'border: 1px solid var(--k-line,#e6e3de);'),
+      };
+    };
+    const triage = [issue('HAR-67', 'The rollout of fixtures.v2 halted: client errors 2.6%', 3, null, null)];
+    const progress = [issue('HAR-63', 'The fixtures', 2, '3 pt 2–8', 'D')];
+    const review = [issue('HAR-60', 'The runner, on its own', 2, '3 pt 2–5', 'D'), issue('HAR-61', 'The driver interface', 2, '5 pt 3–8', 'A'), issue('HAR-62', 'The Playwright driver', 2, '5 pt 3–13', 'A')];
+    const todo = [issue('HAR-64', 'The guide of the driver', 1, '2 pt 1–5', null), issue('HAR-65', 'Run the driver tests on Windows in CI', 1, '5 pt 3–8', null)];
+    const release = [issue('HAR-59', 'Install the Playwright browsers in the runner image', 2, '3 pt 2–5', 'D')];
+    const live = [issue('HAR-55', 'Split the runner from the reporter', 2, '5 pt 3–8', 'D')];
+    const groups = [
+      { name: 'Triage', meta: '1, with no estimate', issues: triage },
+      { name: 'In progress', meta: '1 · median 3 points', issues: progress },
+      { name: 'In review', meta: '3 · medians 13 points', issues: review },
+      { name: 'Todo', meta: '2 · medians 7 points', issues: todo },
+      { name: 'In release', meta: '1 · median 3 points', issues: release },
+      { name: 'Live', meta: '1 · median 5 points', issues: live },
+    ];
+    const columns = [
+      { name: 'Todo', issues: todo }, { name: 'In progress', issues: progress }, { name: 'In review', issues: review },
+      { name: 'In release', issues: release }, { name: 'Live', issues: live },
+    ].map((c) => ({ ...c, count: c.issues.length }));
+    return { lv: this.livery(this.props), views, groups, columns, isList: view === 'list', isBoard: view === 'board', none: 0 };
+  }
+}
+</script>
+</body>
+</html>

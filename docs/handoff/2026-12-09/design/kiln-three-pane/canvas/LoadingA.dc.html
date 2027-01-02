@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kiln loading: skeleton panes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1c1917}a:hover{color:#8a3f06}
+.k-sk{background:linear-gradient(90deg,#efece8 25%,#f8f6f3 50%,#efece8 75%);background-size:200% 100%;animation:k-sh 1.4s ease-in-out infinite;border-radius:5px}
+@keyframes k-sh{from{background-position:100% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.k-sk{animation:none}}
+.k-btn:focus-visible{outline:2px solid #b45309;outline-offset:2px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 900px; background: #ffffff; font-family: Inter, system-ui, sans-serif; color: #1c1917; font-size: 14px">
+
+<div style="flex: 0 0 314px; display: flex">
+<dc-import name="Sidebar" loading="{{ true }}" foot="Kiln reads GitHub…" active-pr="{{ none }}" hint-size="100%,900px" style="flex: 1"></dc-import>
+</div>
+
+<main aria-busy="true" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px 6px 24px; border-bottom: 1px solid #e6e3de; box-sizing: border-box">
+<h1 style="flex: 1; margin: 0; font-size: 15px; font-weight: 700">Stacks</h1>
+<div role="group" aria-label="View" style="display: inline-flex; padding: 3px; gap: 2px; background: #f1efeb; border-radius: 8px">
+<button type="button" aria-pressed="true" style="min-height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: #ffffff; box-shadow: 0 1px 2px rgba(28,25,23,.12); font: inherit; font-size: 13px; font-weight: 600; color: #1c1917">Tree</button>
+<button type="button" aria-pressed="false" style="min-height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: inherit; font-size: 13px; color: #44403c">Cards</button>
+<button type="button" aria-pressed="false" style="min-height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: inherit; font-size: 13px; color: #44403c">Graph</button>
+</div>
+<button class="k-btn" type="button" disabled style="min-height: 36px; padding: 0 12px; border: 1px solid #dcd8d2; border-radius: 8px; background: #ffffff; font: inherit; font-size: 13px; font-weight: 600; color: #8a837c">Refresh</button>
+</header>
+
+<div style="flex: 1; padding: 24px">
+<p role="status" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Kiln reads your pull requests from GitHub.</p>
+<table aria-hidden="true" style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13.5px">
+<thead>
+<tr style="text-align: left; color: #5f5851; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase">
+<th style="padding: 8px 12px; font-weight: 600; border-bottom: 1px solid #e6e3de">Pull request</th>
+<th style="padding: 8px 12px; font-weight: 600; border-bottom: 1px solid #e6e3de; width: 150px">Review</th>
+<th style="padding: 8px 12px; font-weight: 600; border-bottom: 1px solid #e6e3de; width: 130px">Checks</th>
+<th style="padding: 8px 12px; font-weight: 600; border-bottom: 1px solid #e6e3de; width: 140px">Restack</th>
+<th style="padding: 8px 12px; font-weight: 600; border-bottom: 1px solid #e6e3de; width: 90px">State</th>
+</tr>
+</thead>
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+<tbody>
+<tr style="background: #f8f7f5">
+<td colspan="5" style="padding: 12px; border-bottom: 1px solid #e6e3de"><div class="k-sk" style="{{ g.band }}"></div></td>
+</tr>
+<sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="4">
+<tr>
+<td style="padding: 12px; border-bottom: 1px solid #f1efeb">
+<div style="display: flex; gap: 10px; align-items: flex-start">
+<div class="k-sk" style="width: 30px; height: 18px; flex: none"></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 7px">
+<div class="k-sk" style="{{ r.title }}"></div>
+<div class="k-sk" style="{{ r.meta }}"></div>
+</div>
+</div>
+</td>
+<td style="padding: 12px; border-bottom: 1px solid #f1efeb"><div class="k-sk" style="width: 104px; height: 12px"></div></td>
+<td style="padding: 12px; border-bottom: 1px solid #f1efeb"><div class="k-sk" style="width: 86px; height: 12px"></div></td>
+<td style="padding: 12px; border-bottom: 1px solid #f1efeb"><div class="k-sk" style="width: 92px; height: 12px"></div></td>
+<td style="padding: 12px; border-bottom: 1px solid #f1efeb"><div class="k-sk" style="width: 52px; height: 20px; border-radius: 999px"></div></td>
+</tr>
+</sc-for>
+</tbody>
+</sc-for>
+</table>
+</div>
+</main>
+
+<aside aria-label="Inspector" aria-busy="true" style="flex: 1 1 320px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: #f8f7f5; border-left: 1px solid #e6e3de">
+<div style="min-height: 52px; padding: 0 16px; display: flex; align-items: center; border-bottom: 1px solid #e6e3de; box-sizing: border-box">
+<div class="k-sk" style="width: 96px; height: 14px"></div>
+</div>
+<div aria-hidden="true" style="padding: 16px 12px; display: flex; flex-direction: column; gap: 12px">
+<section style="background: #ffffff; border: 1px solid #e6e3de; border-radius: 10px; padding: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; justify-items: center">
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div class="k-sk" style="width: 22px; height: 24px"></div><div class="k-sk" style="width: 44px; height: 10px"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div class="k-sk" style="width: 22px; height: 24px"></div><div class="k-sk" style="width: 44px; height: 10px"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center"><div class="k-sk" style="width: 22px; height: 24px"></div><div class="k-sk" style="width: 58px; height: 10px"></div></div>
+</section>
+<section style="background: #ffffff; border: 1px solid #e6e3de; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div class="k-sk" style="width: 74px; height: 10px"></div>
+<div class="k-sk" style="width: 100%; height: 12px"></div>
+<div class="k-sk" style="width: 88%; height: 12px"></div>
+<div class="k-sk" style="width: 52%; height: 12px"></div>
+</section>
+<section style="background: #ffffff; border: 1px solid #e6e3de; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div class="k-sk" style="width: 40px; height: 10px"></div>
+<div class="k-sk" style="width: 70%; height: 12px"></div>
+</section>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // Bars of different widths, so the skeleton reads as rows of text and not as a grid of blocks.
+    const row = (t, m) => ({ title: 'width: ' + t + '%; height: 13px;', meta: 'width: ' + m + '%; height: 10px;' });
+    const groups = [
+      { band: 'width: 46%; height: 13px;', rows: [row(58, 34), row(64, 30), row(48, 36), row(54, 28)] },
+      { band: 'width: 38%; height: 13px;', rows: [row(62, 32), row(44, 26)] },
+    ];
+    return { groups, none: 0 };
+  }
+}
+</script>
+</body>
+</html>

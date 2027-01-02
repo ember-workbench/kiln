@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>board</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script type="module">
+// A small stand-in for the canvas runtime: it renders one .dc.html board with its default props.
+// Usage: render.html?board=Main&livery=acme
+const cache = new Map()
+class DCLogic {
+  constructor(props) { this.props = props; this.state = {} }
+  setState(patch) { this.state = { ...this.state, ...patch }; this.__rerender?.() }
+}
+async function load(name) {
+  if (cache.has(name)) return cache.get(name)
+  const text = await (await fetch(`./${name}.dc.html`)).text()
+  // <sc-for> in a table moves out of it in the HTML parser; a <template> stays in place.
+  const doc = new DOMParser().parseFromString(text.replace(/<sc-(for|if)\b/g, '<template data-sc="$1"').replace(/<\/sc-(for|if)>/g, '</template>'), 'text/html')
+  const script = doc.querySelector('script[data-dc-script]')
+  const props = JSON.parse(script.getAttribute('data-props') || '{}')
+  const Component = new Function('DCLogic', `${script.textContent}; return Component;`)(DCLogic)
+  for (const h of doc.querySelectorAll('helmet > *')) document.head.append(h.cloneNode(true))
+  const board = { tpl: doc.querySelector('x-dc'), props, Component }
+  cache.set(name, board)
+  return board
+}
+const scopeOf = vals => new Proxy(vals, { has: () => true, get: (t, k) => (k === Symbol.unscopables ? undefined : t[k]) })
+const evaluate = (expr, scope) => new Function('s', `with (s) { return (${expr}) }`)(scopeOf(scope))
+const whole = /^\s*\{\{([^}]*)\}\}\s*$/
+const interp = (str, scope) => str.replace(/\{\{([^}]*)\}\}/g, (_, e) => { const v = evaluate(e, scope); return v == null ? '' : String(v) })
+const attrValue = (str, scope) => { const m = str.match(whole); return m ? evaluate(m[1], scope) : interp(str, scope) }
+const camel = s => s.replace(/-([a-z])/g, (_, c) => c.toUpperCase())
+
+async function renderBoard(name, given) {
+  const board = await load(name)
+  const props = {}
+  for (const [k, v] of Object.entries(board.props)) if (!k.startsWith('$') && 'default' in v) props[k] = v.default
+  Object.assign(props, given)
+  const logic = new board.Component(props)
+  const host = document.createElement('div')
+  host.style.display = 'contents'
+  const draw = async () => {
+    const frag = document.createDocumentFragment()
+    await renderChildren(board.tpl, logic.renderVals(), frag)
+    host.replaceChildren(frag)
+  }
+  logic.__rerender = draw
+  await draw()
+  return host
+}
+async function renderChildren(node, scope, out) { for (const c of [...node.childNodes]) await renderNode(c, scope, out) }
+async function renderNode(node, scope, out) {
+  if (node.nodeType === 3) { out.append(document.createTextNode(interp(node.textContent, scope))); return }
+  if (node.nodeType !== 1) return
+  const tag = node.tagName.toLowerCase()
+  if (tag === 'helmet') return
+  const sc = tag === 'template' ? node.getAttribute('data-sc') : null
+  if (sc === 'for') {
+    const list = attrValue(node.getAttribute('list'), scope) || []
+    const as = node.getAttribute('as')
+    for (const item of list) await renderChildren(node.content, { ...scope, [as]: item }, out)
+    return
+  }
+  if (sc === 'if') { if (attrValue(node.getAttribute('value'), scope)) await renderChildren(node.content, scope, out); return }
+  if (tag === 'dc-import') {
+    const given = {}
+    for (const a of node.attributes) if (!['name', 'style', 'hint-size'].includes(a.name)) given[camel(a.name)] = attrValue(a.value, scope)
+    const wrap = document.createElement('div')
+    wrap.setAttribute('style', interp(node.getAttribute('style') || '', scope))
+    wrap.append(await renderBoard(node.getAttribute('name'), given))
+    out.append(wrap)
+    return
+  }
+  const el = document.createElementNS(node.namespaceURI, node.localName)
+  for (const a of node.attributes) {
+    if (/^on[a-z]/i.test(a.name)) {
+      const fn = attrValue(a.value, scope)
+      if (typeof fn === 'function') el.addEventListener(a.name.slice(2).toLowerCase(), e => fn(e))
+      continue
+    }
+    if (a.name.startsWith('hint-')) continue
+    const v = attrValue(a.value, scope)
+    if (v === false || v == null) continue
+    el.setAttribute(a.name, v === true ? '' : String(v))
+  }
+  if (tag === 'template') el.content.append(node.content.cloneNode(true))
+  await renderChildren(node, scope, el)
+  out.append(el)
+}
+const q = new URLSearchParams(location.search)
+const given = {}
+for (const [k, v] of q) if (k !== 'board') given[k] = v
+document.getElementById('root').append(await renderBoard(q.get('board'), given))
+document.body.dataset.ready = '1'
+</script>
+</body>
+</html>

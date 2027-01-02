@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kiln: #144, the Polish tab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#b45309}a:hover{color:#92400e}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #f6f4f1; color: #1c1917; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column">
+<dc-import name="Bar" active="stacks" hint-size="100%,56px"></dc-import>
+<main style="flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 16px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: #92400e; text-decoration: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>Stack #5 · The Playwright driver</a>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #57534e">Updated 20 s ago<button type="button" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #d6d0c8; background: #ffffff; color: #1c1917; font: 600 13px Inter, sans-serif">Refresh</button></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+<nav aria-label="Stack #5" style="flex: 1 1 230px; max-width: 260px; min-width: 0; background: #ffffff; border: 1px solid #e6e1da; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0 0 4px; font-size: 13px; font-weight: 700">Stack #5 <span style="font-weight: 500; color: #57534e">· 4 pull requests</span></h2>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{ rail }}" as="p" hint-placeholder-count="4">
+<li><a href="{{ p.href }}" aria-current="{{ p.current }}" style="{{ p.style }}">
+<span style="font: 600 11px/1 'JetBrains Mono', monospace; color: #57534e; padding-top: 3px; flex: none">{{ p.pos }}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+<span style="font-weight: 600; color: #1c1917; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">#{{ p.num }} {{ p.title }}</span>
+<span style="display: flex; align-items: flex-end; gap: 6px">
+<span aria-hidden="true" style="display: inline-flex; align-items: flex-end; gap: 2px; height: 14px">
+<sc-for list="{{ p.bars }}" as="b" hint-placeholder-count="2"><span style="{{ b }}"></span></sc-for>
+</span>
+<span style="font-size: 12px; color: #57534e">{{ p.ladder }}</span>
+</span>
+</span>
+</a></li>
+</sc-for>
+</ol>
+<p style="margin: 4px 0 0; padding-top: 10px; border-top: 1px dashed #ddd7cf; font: 500 12px 'JetBrains Mono', monospace; color: #57534e">main</p>
+<p style="margin: 0; font-size: 13px; color: #92400e; font-weight: 600">2 to do: re-review #142, then review #144.</p>
+</nav>
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font: 500 12px 'JetBrains Mono', monospace; color: #57534e">joegaudet/harnessed · stack #5 · 3 of 4</p>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em">Add the Playwright driver <span style="font-weight: 500; color: #6b645e">#144</span></h1>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: #57534e">
+<span style="padding: 3px 9px; border-radius: 999px; background: #eef4ff; color: #1e40af; font-size: 12px; font-weight: 600">To review</span>
+<span>dokafor wants to merge 7 commits into <code style="font: 500 12px 'JetBrains Mono', monospace; padding: 2px 5px; border-radius: 5px; background: #ece8e2; color: #1c1917">feat/driver-interface</code> from <code style="font: 500 12px 'JetBrains Mono', monospace; padding: 2px 5px; border-radius: 5px; background: #ece8e2; color: #1c1917">feat/playwright-driver</code></span>
+<span style="font-weight: 600; color: #166534">12 checks passed</span>
+</div>
+</div>
+
+<div role="tablist" aria-label="Pull request" style="display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid #e6e1da; padding-bottom: 8px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="6">
+<button type="button" role="tab" aria-selected="{{ t.selected }}" style="{{ t.style }}">{{ t.label }} <span style="font-size: 12px; font-weight: 600; color: #57534e">{{ t.count }}</span></button>
+</sc-for>
+</div>
+
+<section aria-labelledby="ladder-h" style="background: #ffffff; border: 1px solid #e6e1da; border-radius: 12px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; padding: 16px 18px; border-bottom: 1px solid #eee9e2">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 id="ladder-h" style="margin: 0; font-size: 17px; font-weight: 700">Polish ladder</h2>
+<span style="font-size: 13px; color: #57534e">3 rounds · level medium · up to date at a1c9e02 · posted by kiln[bot]</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="min-height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid #d6d0c8; background: #ffffff; color: #1c1917; font: 600 13px Inter, sans-serif">Run a round</button>
+<a href="Plan.dc.html" style="min-height: 38px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 8px; border: 1px solid #d6d0c8; color: #1c1917; font-weight: 600; text-decoration: none; box-sizing: border-box">Ladders of the plan</a>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap">
+<div style="flex: 1 1 280px; max-width: 340px; padding: 18px; box-sizing: border-box; background: #faf8f5; border-right: 1px solid #eee9e2">
+<div style="position: relative; padding: 0 14px; border-left: 4px solid #d6c3ab; border-right: 4px solid #d6c3ab; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; padding-bottom: 10px">
+<sc-for list="{{ rungs }}" as="r" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{ r.pressed }}" onClick="{{ r.pick }}" style="{{ r.style }}">
+<span style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+<span style="font-size: 13px; font-weight: 700">Round {{ r.round }}</span>
+<span style="font-size: 12px; color: #57534e">{{ r.when }}</span>
+</span>
+<span style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 20px; font-weight: 800">{{ r.after }}</span>
+<span style="font-size: 13px; color: #57534e">from {{ r.before }}</span>
+<span style="font-size: 13px; font-weight: 700; color: #166534">{{ r.delta }}</span>
+</span>
+<span aria-hidden="true" style="display: block; height: 6px; border-radius: 999px; background: #ece8e2; overflow: hidden"><span style="{{ r.bar }}"></span></span>
+<span style="display: flex; justify-content: space-between; font-size: 12px; color: #57534e">
+<span style="font-weight: 600; color: {{ r.openInk }}">{{ r.open }}</span>
+<span style="font-family: 'JetBrains Mono', monospace">{{ r.head }}</span>
+</span>
+</button>
+</sc-for>
+</div>
+<p style="margin: 10px 0 0; font-size: 12px; color: #57534e; text-align: center">Start: health 6.8 at 41b07ce, before round 1.</p>
+</div>
+
+<div style="flex: 999 1 380px; min-width: 0; padding: 18px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px">
+<h3 style="margin: 0; font-size: 18px; font-weight: 800">Round {{ cur.round }} of 3</h3>
+<span style="font-size: 13px; color: #57534e">{{ cur.meta }}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<div style="flex: 1 1 150px; border: 1px solid #e6e1da; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; color: #57534e">Health</span>
+<span style="font-size: 18px; font-weight: 800">{{ cur.before }} → {{ cur.after }} <span style="font-size: 13px; color: #166534">{{ cur.delta }}</span></span>
+</div>
+<div style="flex: 1 1 150px; border: 1px solid #e6e1da; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; color: #57534e">Gates</span>
+<span style="font-size: 15px; font-weight: 700">3 of 3 passed</span>
+<span style="font-size: 12px; color: #57534e">test, typecheck, lint</span>
+</div>
+<div style="flex: 1 1 150px; border: 1px solid #e6e1da; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; color: #57534e">Findings</span>
+<span style="font-size: 15px; font-weight: 700">{{ cur.tally }}</span>
+<span style="font-size: 12px; color: #57534e">fixed · accepted · not fixed</span>
+</div>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid #eee9e2">
+<sc-for list="{{ cur.findings }}" as="f" hint-placeholder-count="3">
+<li style="display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 12px 0; border-bottom: 1px solid #eee9e2">
+<span style="width: 104px; flex: none; display: flex; flex-direction: column; font-size: 12px; line-height: 1.3"><b style="color: {{ f.sevInk }}">{{ f.sev }}</b><span style="color: #57534e">{{ f.pass }}</span></span>
+<span style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span>{{ f.text }}</span>
+<span style="font-size: 12px; color: #57534e"><code style="font: 500 12px 'JetBrains Mono', monospace; padding: 1px 5px; border-radius: 4px; background: #f1efec; color: #1c1917">{{ f.file }}</code> {{ f.note }}</span>
+</span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+<span style="{{ f.chip }}">{{ f.state }}</span>
+<a href="#" style="font-size: 12px; font-weight: 600">Show in the diff</a>
+</span>
+</li>
+</sc-for>
+</ul>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<a href="#" style="min-height: 40px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 8px; background: #b45309; color: #ffffff; font-weight: 600; text-decoration: none">Open the report</a>
+<button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #d6d0c8; background: #ffffff; color: #1c1917; font: 600 13px Inter, sans-serif">Copy the team link</button>
+</div>
+<p style="margin: 0; font-size: 13px; color: #57534e">The report is in the knowledge base at <code style="font: 500 12px 'JetBrains Mono', monospace; color: #1c1917">{{ cur.key }}</code>, committed with the round. Kiln found the round from the marker of the review.</p>
+</div>
+</div>
+</section>
+</div>
+
+<aside aria-label="Plan of #144" style="flex: 1 1 280px; max-width: 340px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div role="group" aria-label="Side panel" style="display: flex; padding: 3px; border-radius: 9px; background: #ece8e2; gap: 2px">
+<button type="button" aria-pressed="true" style="flex: 1; min-height: 34px; border-radius: 7px; border: 0; background: #ffffff; color: #1c1917; font: 600 13px Inter, sans-serif; box-shadow: 0 1px 2px rgba(28,25,23,0.12)">Plan</button>
+<button type="button" aria-pressed="false" style="flex: 1; min-height: 34px; border-radius: 7px; border: 0; background: transparent; color: #57534e; font: 600 13px Inter, sans-serif">Claude</button>
+</div>
+<section style="background: #ffffff; border: 1px solid #e6e1da; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">Plan of #144</h2>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6b645e">Work item</span>
+<a href="Plan.dc.html" style="color: #1c1917; text-decoration: none; font-weight: 700"><span style="font: 600 12px 'JetBrains Mono', monospace; color: #92400e">WI-3</span> The Playwright driver</a>
+<span style="font-size: 13px; color: #57534e">PRD Playwright driver · 5 points · after WI-2 (#142) · issue <span style="font: 500 12px 'JetBrains Mono', monospace">HAR-62</span></span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6b645e">Covers</span>
+<p style="margin: 0; font-size: 13px"><b style="font-family: 'JetBrains Mono', monospace; font-size: 12px">FR-3</b> A suite runs in Chromium, Firefox and WebKit.</p>
+<p style="margin: 0; font-size: 13px"><b style="font-family: 'JetBrains Mono', monospace; font-size: 12px">FR-4</b> A failed test keeps its trace.</p>
+<p style="margin: 0; font-size: 13px"><b style="font-family: 'JetBrains Mono', monospace; font-size: 12px">FR-6</b> The driver reads its options from the suite.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6b645e">Acceptance criteria</span>
+<p style="margin: 0; display: flex; gap: 8px; font-size: 13px"><svg aria-label="Has a test" role="img" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><path d="M20 6 9 17l-5-5"></path></svg><span>Three browsers run the same suite. <span style="color: #57534e">driver.test.ts</span></span></p>
+<p style="margin: 0; display: flex; gap: 8px; font-size: 13px"><svg aria-label="Has a test" role="img" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><path d="M20 6 9 17l-5-5"></path></svg><span>A failed test writes its trace. <span style="color: #57534e">trace.test.ts</span></span></p>
+<p style="margin: 0; display: flex; gap: 8px; font-size: 13px"><svg aria-label="No test yet" role="img" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#92400e" stroke-width="2.2" stroke-linecap="round" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="8"></circle></svg><span>A bad option stops the run with its name. <span style="color: #92400e; font-weight: 600">No test yet</span></span></p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6b645e">Decisions</span>
+<span style="font-size: 13px"><b style="font: 600 12px 'JetBrains Mono', monospace; color: #92400e">ADR-0011</b> Drivers implement one interface.</span>
+<span style="font-size: 13px"><b style="font: 600 12px 'JetBrains Mono', monospace; color: #92400e">DEC-2</b> The runner owns the browser.</span>
+</div>
+<a href="Plan.dc.html" style="min-height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #d6d0c8; color: #1c1917; font-weight: 600; text-decoration: none">Open WI-3 in the PRD</a>
+</section>
+</aside>
+</div>
+</main>
+<dc-import name="Footer" hint-size="100%,190px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: 2 }; }
+  renderVals() {
+    var self = this, sel = this.state.sel;
+    var chip = function (bg, ink) { return 'padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: ' + bg + '; color: ' + ink; };
+    var st = {
+      Fixed: chip('#ecfdf3', '#166534'),
+      Accepted: chip('#f1efec', '#44403c'),
+      'Not fixed': chip('#fef3c7', '#92400e')
+    };
+    var f = function (sev, pass, text, file, state, note) {
+      return { sev: sev, pass: pass, text: text, file: file, state: state, note: note, chip: st[state], sevInk: sev === 'Important' ? '#92400e' : '#57534e' };
+    };
+    var rounds = [
+      { round: 1, before: 6.8, after: 7.6, open: 3, head: '5c1d2aa', when: '2 d ago', meta: 'level medium · kiln[bot] · 2 d ago · commit 5c1d2aa', tally: '1 · 0 · 3', key: 'docs/quality/2026-12-04-feat-playwright-driver',
+        findings: [
+          f('Important', 'Code review', 'The driver starts a browser for each test. Start one for each worker.', 'packages/playwright/src/driver.ts:48', 'Fixed', 'Fixed in 5c1d2aa'),
+          f('Important', 'Code quality', 'CQ-CC: launch has a complexity of 14. The limit is 10.', 'packages/playwright/src/launch.ts:12', 'Not fixed', ''),
+          f('Important', 'Security', 'The trace path comes from an environment variable with no check.', 'packages/playwright/src/trace.ts:21', 'Not fixed', ''),
+          f('Nit', 'Simplify', 'Two helpers build the same viewport. Keep one.', 'packages/playwright/src/viewport.ts:9', 'Not fixed', '')
+        ] },
+      { round: 2, before: 7.6, after: 8.4, open: 1, head: '8e04b71', when: '1 d ago', meta: 'level medium · kiln[bot] · 1 d ago · commit 8e04b71', tally: '2 · 1 · 1', key: 'docs/quality/2026-12-05-feat-playwright-driver',
+        findings: [
+          f('Important', 'Code quality', 'CQ-CC: launch has a complexity of 14. The limit is 10.', 'packages/playwright/src/launch.ts:12', 'Fixed', 'Fixed in 8e04b71'),
+          f('Important', 'Security', 'The trace path comes from an environment variable with no check.', 'packages/playwright/src/trace.ts:21', 'Fixed', 'Fixed in 8e04b71'),
+          f('Nit', 'Simplify', 'Two helpers build the same viewport. Keep one.', 'packages/playwright/src/viewport.ts:9', 'Accepted', 'Accepted: the second sets the device scale'),
+          f('Nit', 'Code quality', 'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.', 'packages/playwright/src/driver.ts:77', 'Not fixed', '')
+        ] },
+      { round: 3, before: 8.4, after: 8.7, open: 0, head: 'a1c9e02', when: '2 h ago', meta: 'level medium · kiln[bot] · 2 h ago · commit a1c9e02', tally: '2 · 0 · 0', key: 'docs/quality/2026-12-06-feat-playwright-driver',
+        findings: [
+          f('Nit', 'Code quality', 'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.', 'packages/playwright/src/driver.ts:77', 'Fixed', 'Fixed in a1c9e02'),
+          f('Nit', 'Code review', 'close does not wait for the trace to flush.', 'packages/playwright/src/driver.ts:103', 'Fixed', 'Fixed in a1c9e02')
+        ] }
+    ];
+    var rungs = rounds.slice().reverse().map(function (r) {
+      var i = r.round - 1, on = i === sel;
+      return {
+        round: r.round, when: r.when, after: r.after.toFixed(1), before: r.before.toFixed(1),
+        delta: '+' + (r.after - r.before).toFixed(1), head: r.head,
+        open: r.open === 0 ? 'None open' : r.open + ' open',
+        openInk: r.open === 0 ? '#166534' : '#92400e',
+        pressed: on ? 'true' : 'false',
+        pick: function () { self.setState({ sel: i }); },
+        bar: 'display: block; height: 100%; width: ' + (r.after * 10) + '%; background: ' + (on ? '#b45309' : '#d6b48c'),
+        style: 'width: 100%; min-height: 44px; text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-family: Inter, sans-serif; color: #1c1917; ' + (on ? 'background: #fdf2e3; border: 2px solid #b45309' : 'background: #ffffff; border: 1px solid #e6e1da; margin: 1px')
+      };
+    });
+    var c = rounds[sel];
+    var tab = function (label, count, on) {
+      return { label: label, count: count, selected: on ? 'true' : 'false',
+        style: 'min-height: 38px; padding: 0 12px; border-radius: 8px; font: 600 13px Inter, sans-serif; color: #1c1917; ' + (on ? 'background: #fdf2e3; border: 1px solid #b45309' : 'background: #ffffff; border: 1px solid #e6e1da') };
+    };
+    var railItem = function (pos, num, title, ladder, healths, href, on) {
+      return { pos: pos, num: num, title: title, ladder: ladder, href: href, current: on ? 'page' : undefined,
+        bars: healths.map(function (h, j) { return 'display: block; width: 5px; border-radius: 2px 2px 0 0; height: ' + Math.round((h - 5) / 5 * 14) + 'px; background: ' + (j === healths.length - 1 ? '#b45309' : '#d6b48c'); }),
+        style: 'display: flex; gap: 10px; padding: 8px 10px; border-radius: 8px; text-decoration: none; font-size: 13px; ' + (on ? 'background: #fdf2e3; box-shadow: inset 0 0 0 1px #b45309' : 'background: transparent') };
+    };
+    return {
+      rungs: rungs,
+      cur: { round: c.round, meta: c.meta, before: c.before.toFixed(1), after: c.after.toFixed(1), delta: '+' + (c.after - c.before).toFixed(1), tally: c.tally, findings: c.findings, key: c.key },
+      tabs: [tab('Conversation', 6, false), tab('Commits', 7, false), tab('Checks', 12, false), tab('Files changed', 9, false), tab('Documents', 4, false), tab('Polish', 3, true)],
+      rail: [
+        railItem('4/4', 145, 'Add the Playwright fixtures', 'Not polished', [], '#', false),
+        railItem('3/4', 144, 'Add the Playwright driver', '8.7 · 3 rounds', [7.6, 8.4, 8.7], 'PullRequest.dc.html', true),
+        railItem('2/4', 142, 'Add the driver interface', '8.4 · stale', [8.4], '#', false),
+        railItem('1/4', 141, 'Extract the runner', '8.6 · 2 rounds', [8.0, 8.6], '#', false)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kiln white label settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--k-accent,#b45309)}a:hover{color:var(--k-ink,#8a3f06)}
+.k-btn:hover{filter:brightness(0.96)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--k-accent,#b45309);outline-offset:2px}
+button:disabled{cursor:not-allowed;opacity:.55}
+</style>
+</helmet>
+<div style="{{ vars }} display: flex; flex-wrap: wrap; min-height: 1000px; background: #ffffff; font-family: Inter, system-ui, sans-serif; color: #1c1917; font-size: 14px">
+
+<div style="flex: 0 0 314px; display: flex">
+<dc-import name="Sidebar" livery="custom" brand-name="{{ name }}" accent="{{ accent }}" paper="{{ paper }}" active-nav="none" active-pr="{{ none }}" hint-size="100%,1000px" style="flex: 1"></dc-import>
+</div>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px 6px 24px; border-bottom: 1px solid var(--k-line,#e6e3de); box-sizing: border-box">
+<nav aria-label="Breadcrumb" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #5f5851">
+<span>Settings</span><span aria-hidden="true">/</span><span aria-current="page" style="color: #1c1917; font-weight: 600">White label</span>
+</nav>
+<button class="k-btn" type="button" onClick="{{ reset }}" style="min-height: 36px; padding: 0 12px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 8px; background: #ffffff; font: inherit; font-size: 13px; font-weight: 600; color: #1c1917; cursor: pointer">Use the Kiln look</button>
+<button class="k-btn" type="button" disabled="{{ blocked }}" style="min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--k-accent,#b45309); color: var(--k-on,#ffffff); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Save for the team</button>
+</header>
+
+<div style="flex: 1; overflow: auto; padding: 28px 24px 48px">
+<div style="max-width: 720px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">White label</h1>
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #44403c; max-width: 62ch">Give the app your team's name, logo and colours. Each tint, line and highlight comes from the accent and the paper, so three values change the whole app for each person on the team.</p>
+</div>
+
+<section aria-labelledby="h-preset" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="h-preset" style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5f5851">Start from</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ presets }}" as="p" hint-placeholder-count="3">
+<button type="button" onClick="{{ p.pick }}" aria-pressed="{{ p.pressed }}" style="{{ p.style }}"><span aria-hidden="true" style="{{ p.dot }}"></span>{{ p.name }}</button>
+</sc-for>
+</div>
+</section>
+
+<section aria-labelledby="h-name" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+<h2 id="h-name" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Name and logo</h2>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="wl-name" style="font-size: 13.5px; font-weight: 600">Name</label>
+<input id="wl-name" type="text" value="{{ name }}" onChange="{{ setName }}" maxlength="40" style="min-height: 40px; padding: 0 12px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 8px; font: inherit; font-size: 14px; color: #1c1917">
+<span style="font-size: 12.5px; color: #5f5851">Shows in the sidebar, the window title and the sign-in page.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13.5px; font-weight: 600">Logo</span>
+<div style="display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 9px; background: var(--k-accent,#b45309); color: var(--k-on,#ffffff); display: grid; place-items: center; font-weight: 700; font-size: 18px">{{ mark }}</span>
+<button class="k-btn" type="button" style="min-height: 40px; padding: 0 14px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 8px; background: #ffffff; font: inherit; font-size: 13.5px; font-weight: 600; color: #1c1917; cursor: pointer">Upload an SVG or PNG</button>
+</div>
+<span style="font-size: 12.5px; color: #5f5851">With no logo, the first letter of the name shows. The app removes scripts and outside links from an SVG.</span>
+</div>
+</section>
+
+<section aria-labelledby="h-accent" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="h-accent" style="margin: 0; font-size: 13.5px; font-weight: 600">Accent</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<sc-for list="{{ accents }}" as="c" hint-placeholder-count="6">
+<button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}" aria-label="{{ c.label }}" style="{{ c.style }}"></button>
+</sc-for>
+<label for="wl-accent" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Accent as a hex colour</label>
+<input id="wl-accent" type="text" value="{{ accentText }}" onChange="{{ setAccent }}" aria-invalid="{{ accentInvalid }}" aria-describedby="wl-accent-help" spellcheck="false" style="width: 120px; min-height: 40px; padding: 0 12px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13.5px; color: #1c1917">
+</div>
+<span id="wl-accent-help" style="{{ accentHelpStyle }}">{{ accentHelp }}</span>
+</section>
+
+<section aria-labelledby="h-paper" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="h-paper" style="margin: 0; font-size: 13.5px; font-weight: 600">Paper <span style="font-weight: 400; color: #5f5851">· the ground of the sidebar and the inspector</span></h2>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{ papers }}" as="c" hint-placeholder-count="4">
+<button type="button" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}" aria-label="{{ c.label }}" style="{{ c.style }}"></button>
+</sc-for>
+</div>
+</section>
+
+<section aria-labelledby="h-checks" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="h-checks" style="margin: 0; font-size: 13.5px; font-weight: 600">Contrast checks <span style="font-weight: 400; color: #5f5851">· WCAG 2.2 AA</span></h2>
+<div style="overflow-x: auto; border: 1px solid var(--k-line,#e6e3de); border-radius: 10px">
+<table style="width: 100%; min-width: 520px; border-collapse: collapse; font-size: 13.5px">
+<thead><tr style="text-align: left; background: var(--k-paper2,#f8f7f5); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #5f5851">
+<th scope="col" style="padding: 8px 12px; font-weight: 600">Where</th>
+<th scope="col" style="padding: 8px 12px; font-weight: 600">Sample</th>
+<th scope="col" style="padding: 8px 12px; font-weight: 600; text-align: right">Ratio</th>
+<th scope="col" style="padding: 8px 12px; font-weight: 600; text-align: right">Needs</th>
+<th scope="col" style="padding: 8px 12px; font-weight: 600">Result</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ checks }}" as="k" hint-placeholder-count="4">
+<tr>
+<td style="padding: 10px 12px; border-top: 1px solid #f1efeb">{{ k.where }}</td>
+<td style="padding: 10px 12px; border-top: 1px solid #f1efeb"><span style="{{ k.sample }}">Aa</span></td>
+<td style="padding: 10px 12px; border-top: 1px solid #f1efeb; text-align: right; font-variant-numeric: tabular-nums">{{ k.ratio }}</td>
+<td style="padding: 10px 12px; border-top: 1px solid #f1efeb; text-align: right; font-variant-numeric: tabular-nums; color: #5f5851">{{ k.needs }}</td>
+<td style="padding: 10px 12px; border-top: 1px solid #f1efeb"><span style="{{ k.resultStyle }}">{{ k.result }}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<p role="status" style="{{ verdictStyle }}">{{ verdict }}</p>
+</section>
+
+<section aria-labelledby="h-config" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="h-config" style="margin: 0; font-size: 13.5px; font-weight: 600">As config <span style="font-weight: 400; color: #5f5851">· proposed</span></h2>
+<pre style="margin: 0; padding: 16px 18px; background: #1c1917; color: #f5f4f1; border-radius: 10px; overflow-x: auto; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.6; white-space: pre">{{ config }}</pre>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #44403c; max-width: 64ch">It is the same livery block that Skillsaw reads, so the plans and the review app of a team look the same. The app uses the livery of the team on the server first, then the livery in the repo, then the Kiln look. Skillsaw has no paper key yet.</p>
+</section>
+</div>
+</div>
+</main>
+
+<aside aria-label="Preview" style="flex: 1 1 340px; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: var(--k-paper2,#f8f7f5); border-left: 1px solid var(--k-line,#e6e3de)">
+<div style="min-height: 52px; padding: 0 16px; display: flex; align-items: center; border-bottom: 1px solid var(--k-line,#e6e3de); box-sizing: border-box">
+<h2 style="margin: 0; font-size: 14px; font-weight: 700">Preview</h2>
+</div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div aria-hidden="true" style="display: flex; border: 1px solid var(--k-line,#e6e3de); border-radius: 10px; overflow: hidden; background: #ffffff; min-height: 220px">
+<div style="width: 112px; flex: none; background: var(--k-paper,#f5f4f1); border-right: 1px solid var(--k-line,#e6e3de); padding: 10px 8px; display: flex; flex-direction: column; gap: 6px; font-size: 11px">
+<div style="display: flex; align-items: center; gap: 6px; font-weight: 700"><span style="width: 18px; height: 18px; border-radius: 5px; background: var(--k-accent,#b45309); color: var(--k-on,#ffffff); display: grid; place-items: center; font-size: 10px">{{ mark }}</span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ name }}</span></div>
+<span style="padding: 4px 6px; border-radius: 5px; background: var(--k-soft,#fbeedd); color: var(--k-ink,#8a3f06); font-weight: 600">Stacks</span>
+<span style="padding: 4px 6px; color: #44403c">Issues</span>
+<span style="padding: 4px 6px; color: #44403c">Story stick</span>
+</div>
+<div style="flex: 1; min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 11.5px">
+<b style="font-size: 13px">Measure rows #229</b>
+<span style="display: flex; gap: 4px"><span style="padding: 1px 6px; border-bottom: 2px solid var(--k-accent,#b45309); font-weight: 600">Conversation</span><span style="padding: 1px 6px; color: #5f5851">Files</span></span>
+<span style="padding: 6px; border-radius: 5px; background: var(--k-soft2,#fdf6ec); box-shadow: inset 2px 0 0 var(--k-accent,#b45309)">HAR-62 The Playwright driver</span>
+<span style="display: flex; gap: 4px"><span style="height: 10px; width: 40%; border-radius: 2px; background: var(--k-mid,#e9b97a); border: 1px solid #a8a29e"></span><span style="height: 10px; width: 30%; border-radius: 2px; background: var(--k-faint,#f8e3c4); border: 1px solid #a8a29e"></span></span>
+<span style="color: var(--k-accent,#b45309); font-weight: 600">Open on GitHub ↗</span>
+<span style="align-self: flex-start; padding: 5px 10px; border-radius: 6px; background: var(--k-accent,#b45309); color: var(--k-on,#ffffff); font-weight: 600">Request a review</span>
+</div>
+</div>
+<label for="wl-built-on" style="display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.45; cursor: pointer">
+<input id="wl-built-on" type="checkbox" checked style="width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--k-accent,#b45309)">
+<span>Show “Built on Kiln” at the bottom of the sidebar</span>
+</label>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5f5851">The state colours stay the same in each livery: green for pass, red for fail, amber for waiting. Only the brand colours change.</p>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { name: 'Acme Review', accent: '#2f5bd3', accentText: '#2f5bd3', paper: '#f2f4f8' };
+  }
+  // WCAG 2.2 contrast with an oklab mix, so the checks see the same tints as CSS color-mix(in oklab, …).
+  contrast() {
+    const toLin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    const toByte = (c) => { const v = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; return Math.round(Math.min(1, Math.max(0, v)) * 255); };
+    const parse = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+    const toOk = ([r, g, b]) => { r = toLin(r); g = toLin(g); b = toLin(b); const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b); return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]; };
+    const fromOk = ([L, a, b]) => { const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3), m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3), s = Math.pow(L - 0.0894841775 * a - 1.291485548 * b, 3); return [toByte(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s), toByte(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s), toByte(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)]; };
+    const mix = (x, p, y) => { const A = toOk(parse(x)), B = toOk(parse(y)); return fromOk(A.map((v, i) => v * p / 100 + B[i] * (1 - p / 100))); };
+    const lum = ([r, g, b]) => 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+    const ratio = (c1, c2) => { const a = lum(c1), b = lum(c2); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    return { parse, mix, ratio };
+  }
+  renderVals() {
+    const { name, accent, accentText, paper } = this.state;
+    const { parse, mix, ratio } = this.contrast();
+    const W = [255, 255, 255], INK = [28, 25, 23], MUTED = [95, 88, 81];
+    const m = (x, pc, y) => 'color-mix(in oklab, ' + x + ' ' + pc + '%, ' + y + ')';
+    const vars = '--k-accent: ' + accent + '; --k-ink: ' + m(accent, 72, '#000') + '; --k-on: #ffffff; --k-soft: ' + m(accent, 13, '#fff') + '; --k-soft2: ' + m(accent, 7, '#fff') + '; --k-mid: ' + m(accent, 45, '#fff') + '; --k-faint: ' + m(accent, 22, '#fff') + '; --k-paper: ' + paper + '; --k-paper2: ' + m(paper, 55, '#fff') + '; --k-line: ' + m(paper, 92, '#1c1917') + '; --k-line2: ' + m(paper, 86, '#1c1917') + ';';
+    const rgb = (c) => 'rgb(' + c.join(',') + ')';
+    const ink = mix(accent, 72, '#000000'), soft = mix(accent, 13, '#ffffff'), mid = mix(accent, 45, '#ffffff');
+    const check = (where, fg, bg, needs) => {
+      const r = ratio(fg, bg), pass = r >= needs;
+      return {
+        where, pass, ratio: r.toFixed(2) + ':1', needs: needs + ':1', result: pass ? '✓ Pass' : '✕ Fail',
+        sample: 'display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: 700; color: ' + rgb(fg) + '; background: ' + rgb(bg) + '; border: 1px solid #e6e3de;',
+        resultStyle: 'font-weight: 700; color: ' + (pass ? '#15803d' : '#b91c1c') + ';',
+      };
+    };
+    const checks = [
+      check('Links, tabs and the focus ring on the page', parse(accent), W, 4.5),
+      check('Text on an accent button', W, parse(accent), 4.5),
+      check('The selected row in the sidebar', ink, soft, 4.5),
+      check('Grey text on the paper', MUTED, parse(paper), 4.5),
+      check('A label on an In review bar', INK, mid, 4.5),
+    ];
+    const fails = checks.filter((k) => !k.pass);
+    const blocked = fails.length > 0;
+    const accentInvalid = !/^#[0-9a-fA-F]{6}$/.test(accentText);
+    const sw = (c, on) => 'width: 36px; height: 36px; border-radius: 18px; cursor: pointer; background: ' + c + '; border: 2px solid #ffffff; box-shadow: 0 0 0 ' + (on ? '3px #1c1917' : '1px #a8a29e') + ';';
+    const accents = [['#b45309', 'Amber'], ['#2f5bd3', 'Blue'], ['#0f766e', 'Teal'], ['#7c3aed', 'Violet'], ['#be123c', 'Rose'], ['#eab308', 'Yellow']].map(([c, label]) => ({
+      label: label + ' ' + c, pressed: c === accent ? 'true' : 'false', style: sw(c, c === accent), pick: () => this.setState({ accent: c, accentText: c }),
+    }));
+    const papers = [['#f5f4f1', 'Warm stone'], ['#f2f4f8', 'Cool grey'], ['#eff5f3', 'Mint'], ['#ffffff', 'White']].map(([c, label]) => ({
+      label: label + ' ' + c, pressed: c === paper ? 'true' : 'false', style: sw(c, c === paper), pick: () => this.setState({ paper: c }),
+    }));
+    const PRESETS = [['Kiln', '#b45309', '#f5f4f1'], ['Acme Review', '#2f5bd3', '#f2f4f8'], ['Northwind', '#0f766e', '#eff5f3']];
+    const presets = PRESETS.map(([n, a, q]) => {
+      const on = n === name && a === accent && q === paper;
+      return {
+        name: n, pressed: on ? 'true' : 'false',
+        dot: 'width: 12px; height: 12px; border-radius: 6px; background: ' + a + ';',
+        style: 'display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 13.5px; cursor: pointer; background: #ffffff; color: #1c1917; border: ' + (on ? '2px solid #1c1917; font-weight: 600;' : '1px solid #dcd8d2;'),
+        pick: () => this.setState({ name: n, accent: a, accentText: a, paper: q }),
+      };
+    });
+    const config = '// .skillsaw/config.json\n{\n  "livery": {\n    "name": ' + JSON.stringify(name) + ',\n    "accent": "' + accent + '",\n    "paper": "' + paper + '",\n    "logo": "assets/logo.svg"\n  }\n}';
+    return {
+      vars, name, accent, paper, accentText, none: 0,
+      mark: (name.trim().charAt(0) || 'K').toUpperCase(),
+      presets, accents, papers, checks, config, blocked,
+      accentInvalid: accentInvalid ? 'true' : 'false',
+      accentHelp: accentInvalid ? 'Write the accent as # and six hex digits, for example #2f5bd3.' : 'Pick a colour, or write its hex value.',
+      accentHelpStyle: 'font-size: 12.5px; color: ' + (accentInvalid ? '#b91c1c; font-weight: 600;' : '#5f5851;'),
+      verdict: blocked ? fails.length + (fails.length === 1 ? ' check fails' : ' checks fail') + '. Pick a darker accent or another paper. You cannot save until each check passes.' : 'Each check passes. You can save this livery.',
+      verdictStyle: 'margin: 0; padding: 10px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 600; ' + (blocked ? 'background: #fdf1f1; color: #b91c1c;' : 'background: #f0f8f2; color: #15803d;'),
+      setName: (e) => this.setState({ name: e.target.value.slice(0, 40) || '' }),
+      setAccent: (e) => { const v = e.target.value.trim(); this.setState(/^#[0-9a-fA-F]{6}$/.test(v) ? { accentText: v, accent: v.toLowerCase() } : { accentText: v }); },
+      reset: () => this.setState({ name: 'Kiln', accent: '#b45309', accentText: '#b45309', paper: '#f5f4f1' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

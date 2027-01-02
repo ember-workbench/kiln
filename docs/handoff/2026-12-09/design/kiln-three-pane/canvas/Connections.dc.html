@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kiln connections settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--k-accent,#b45309)}a:hover{color:var(--k-ink,#8a3f06)}
+.k-btn:hover{filter:brightness(0.96)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--k-accent,#b45309);outline-offset:2px}
+button:disabled{cursor:not-allowed;opacity:.55}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1000px; background: #ffffff; font-family: Inter, system-ui, sans-serif; color: #1c1917; font-size: 14px">
+
+<div style="flex: 0 0 314px; display: flex">
+<dc-import name="Sidebar" active-nav="none" active-pr="{{ none }}" hint-size="100%,1000px" style="flex: 1"></dc-import>
+</div>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px 6px 24px; border-bottom: 1px solid var(--k-line,#e6e3de); box-sizing: border-box">
+<nav aria-label="Breadcrumb" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #5f5851">
+<span>Settings</span><span aria-hidden="true">/</span><span aria-current="page" style="color: #1c1917; font-weight: 600">Connections</span>
+</nav>
+<a class="k-btn" href="https://github.com/apps/kiln-github/installations/new" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 8px; background: var(--k-accent,#b45309); color: var(--k-on,#ffffff); font-size: 13px; font-weight: 600; text-decoration: none">Add a connection ↗</a>
+</header>
+
+<div style="flex: 1; overflow: auto; padding: 28px 24px 48px">
+<div style="display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Connections</h1>
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #44403c; max-width: 62ch">Kiln reads only the repositories where the Kiln GitHub App is installed. Each connection is one install on your account or on an organization.</p>
+</div>
+
+<p role="note" style="{{ noKeyStyle }}">The Kiln server has no private key of the Kiln GitHub App, so Kiln cannot remove a connection. Remove it on GitHub with Change repositories on GitHub.</p>
+
+<section aria-labelledby="h-list" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="h-list" style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #5f5851">{{ countText }}</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border: 1px solid var(--k-line,#e6e3de); border-radius: 10px">
+<sc-for list="{{ connections }}" as="c" hint-placeholder-count="2">
+<li style="{{ c.rowStyle }}">
+<span aria-hidden="true" style="{{ c.avatarStyle }}">{{ c.initial }}</span>
+<div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><b style="font-size: 14.5px">{{ c.login }}</b><span style="padding: 1px 8px; border-radius: 999px; background: var(--k-paper2,#f8f7f5); border: 1px solid var(--k-line,#e6e3de); font-size: 12px; font-weight: 600; color: #44403c">{{ c.repos }}</span></span>
+<span style="font-size: 13px; color: #5f5851">{{ c.kind }} · Installed on {{ c.date }}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<a class="k-btn" href="{{ c.settings }}" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 8px; background: #ffffff; font-size: 13px; font-weight: 600; color: #1c1917; text-decoration: none">Change repositories on GitHub ↗</a>
+<button class="k-btn" type="button" onClick="{{ c.ask }}" style="{{ removeStyle }}">Remove</button>
+</div>
+</li>
+</sc-for>
+</ul>
+<p role="status" style="{{ doneStyle }}">{{ done }}</p>
+</section>
+
+<section aria-labelledby="h-disconnect" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; border: 1px solid #f3c9c9; border-radius: 10px; background: #fdf8f8">
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px">
+<h2 id="h-disconnect" style="margin: 0; font-size: 13.5px; font-weight: 600">Disconnect Kiln from GitHub</h2>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #44403c; max-width: 64ch">GitHub removes the permission of Kiln to act for you, and Kiln signs you out. The connections stay: the other people of each account keep Kiln.</p>
+</div>
+<button class="k-btn" type="button" onClick="{{ askDisconnect }}" style="min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #b91c1c; color: #ffffff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Disconnect Kiln</button>
+</section>
+</div>
+</div>
+</main>
+
+<div role="alertdialog" aria-modal="true" aria-labelledby="d-title" aria-describedby="d-text" style="{{ dialogStyle }}">
+<div style="width: min(440px, calc(100% - 32px)); box-sizing: border-box; padding: 24px; border-radius: 12px; background: #ffffff; box-shadow: 0 20px 50px rgba(28,25,23,.25); display: flex; flex-direction: column; gap: 10px">
+<h2 id="d-title" style="margin: 0; font-size: 17px; font-weight: 700">{{ dialogTitle }}</h2>
+<p id="d-text" style="margin: 0; font-size: 14px; line-height: 1.55; color: #44403c">{{ dialogText }}</p>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px">
+<button class="k-btn" type="button" onClick="{{ cancel }}" style="min-height: 36px; padding: 0 14px; border: 1px solid var(--k-line2,#dcd8d2); border-radius: 8px; background: #ffffff; font: inherit; font-size: 13px; font-weight: 600; color: #1c1917; cursor: pointer">Cancel</button>
+<button class="k-btn" type="button" onClick="{{ confirm }}" style="min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #b91c1c; color: #ffffff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">{{ dialogAction }}</button>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"serverKey":{"editor":"boolean","default":true,"section":"Kiln server"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      connections: [
+        { id: 61001, login: 'joegaudet', type: 'User', repos: 3, date: '4 December 2026' },
+        { id: 61002, login: 'ember-workbench', type: 'Organization', repos: 'all', date: '6 December 2026' },
+      ],
+      asking: null,
+      done: '',
+    };
+  }
+  renderVals() {
+    const key = this.props.serverKey !== false;
+    const { connections, asking, done } = this.state;
+    const settingsOf = (c) => c.type === 'User'
+      ? 'https://github.com/settings/installations/' + c.id
+      : 'https://github.com/organizations/' + c.login + '/settings/installations/' + c.id;
+    const list = connections.map((c, i) => ({
+      ...c,
+      initial: c.login.charAt(0).toUpperCase(),
+      kind: c.type === 'User' ? 'Personal account' : 'Organization',
+      repos: c.repos === 'all' ? 'All repositories' : c.repos + (c.repos === 1 ? ' repository' : ' repositories'),
+      settings: settingsOf(c),
+      rowStyle: 'display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 16px;' + (i > 0 ? ' border-top: 1px solid var(--k-line,#e6e3de);' : ''),
+      avatarStyle: 'flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-weight: 700; font-size: 16px; color: #ffffff; background: ' + (c.type === 'User' ? '#57534e; border-radius: 20px;' : '#1c1917; border-radius: 9px;'),
+      ask: () => this.setState({ asking: c.id, done: '' }),
+    }));
+    const target = asking === 'kiln' ? null : connections.find((c) => c.id === asking);
+    const open = asking !== null;
+    const what = target
+      ? (target.type === 'User'
+        ? 'Kiln can no longer read the repositories of your account ' + target.login + '. Their stacks, checks and plans leave the lists of each person who uses Kiln.'
+        : 'Kiln can no longer read the repositories of the organization ' + target.login + '. Their stacks, checks and plans leave the lists of each person in ' + target.login + '. Only an owner of ' + target.login + ' can add it again.')
+      : 'GitHub removes the permission of Kiln to act for your account joegaudet. Kiln signs you out of each Kiln app, also the desktop app, and stops each list, review and merge for you until you sign in again.';
+    return {
+      none: 0,
+      connections: list,
+      countText: connections.length + (connections.length === 1 ? ' connection' : ' connections'),
+      removeStyle: key
+        ? 'min-height: 36px; padding: 0 12px; border: 1px solid #f3c9c9; border-radius: 8px; background: #ffffff; font: inherit; font-size: 13px; font-weight: 600; color: #b91c1c; cursor: pointer'
+        : 'display: none',
+      noKeyStyle: key ? 'display: none' : 'margin: 0; padding: 10px 12px; border-radius: 8px; background: #fdf6ec; color: #8a3f06; font-size: 13.5px; line-height: 1.5; max-width: 76ch',
+      done,
+      doneStyle: done ? 'margin: 0; padding: 10px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 600; background: #f0f8f2; color: #15803d;' : 'display: none',
+      dialogStyle: open ? 'position: fixed; inset: 0; display: grid; place-items: center; background: rgba(28,25,23,.45); z-index: 10' : 'display: none',
+      dialogTitle: target ? 'Remove the connection to ' + target.login + '?' : 'Disconnect Kiln from GitHub?',
+      dialogText: what,
+      dialogAction: target ? 'Remove ' + target.login : 'Disconnect Kiln',
+      askDisconnect: () => this.setState({ asking: 'kiln', done: '' }),
+      cancel: () => this.setState({ asking: null }),
+      confirm: () => target
+        ? this.setState({ asking: null, connections: connections.filter((c) => c.id !== target.id), done: 'Removed the connection to ' + target.login + '.' })
+        : this.setState({ asking: null, done: 'Disconnected. Kiln signs you out.' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

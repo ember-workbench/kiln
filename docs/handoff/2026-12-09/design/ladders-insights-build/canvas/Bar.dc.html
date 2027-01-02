@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Kiln bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<header style="background: #0b0b14; border-bottom: 1px solid rgba(255,255,255,0.12); color: #f8fafc; font-family: Inter, system-ui, sans-serif; color-scheme: dark">
+<div style="max-width: 1440px; min-height: 56px; margin: 0 auto; padding: 6px 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 10px; color: #f8fafc; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap"><img src="/_blob/8f3f393680dba3debae6de6f01c78aa8" alt="" width="28" height="28" style="display: block">Kiln</a>
+<nav aria-label="Kiln" style="display: flex; flex-wrap: wrap; gap: 2px">
+<sc-for list="{{ links }}" as="l" hint-placeholder-count="3">
+<a href="{{ l.href }}" aria-current="{{ l.current }}" style="{{ l.style }}">{{ l.label }}<sc-if value="{{ l.count }}" hint-placeholder-val="{{ false }}"><span style="min-width: 18px; padding: 1px 6px; border-radius: 999px; background: #b45309; color: #ffffff; font-size: 12px; font-weight: 700; text-align: center; box-sizing: border-box">{{ l.count }}</span></sc-if></a>
+</sc-for>
+</nav>
+<div style="flex: 1 1 0; min-width: 0"></div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" aria-label="Repository: joegaudet/harnessed" style="min-height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #f8fafc; font: 500 13px 'JetBrains Mono', monospace">joegaudet/harnessed<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button>
+<button type="button" aria-label="Search pull requests, plans and pages" style="width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #cbd5e1"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
+<button type="button" aria-label="Account: joegaudet" style="min-height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px 0 4px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #f8fafc; font: 600 13px Inter, sans-serif"><img src="/_blob/eb58e4ce2f52f0adf96d5686c80f93b6" alt="" width="28" height="28" style="display: block; border-radius: 50%">joegaudet</button>
+</div>
+</div>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["stacks","plans","reviews"],"default":"stacks"},"$preview":{"width":1440,"height":56}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var active = this.props.active ?? 'stacks';
+    var link = function (id, label, href, count) {
+      var on = id === active;
+      return {
+        label: label, href: href, count: count,
+        current: on ? 'page' : undefined,
+        style: 'min-height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 8px; font-size: 15px; font-weight: 500; text-decoration: none; color: ' + (on ? '#f8fafc; background: rgba(255,255,255,0.1)' : '#cbd5e1')
+      };
+    };
+    return {
+      links: [
+        link('stacks', 'Stacks', 'Main.dc.html', 0),
+        link('plans', 'Plans', 'Plan.dc.html', 0),
+        link('reviews', 'Review requests', 'Main.dc.html', 2)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
